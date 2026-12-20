@@ -4,7 +4,7 @@
 // The numbers do not know what was meant: a sleeper stands still, a hider's face is hidden. MEANT says so, after looking; what is in it is left out.
 const fs = require('fs'), [home, many = '25'] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`), lines = (p) => { try { return fs.readFileSync(`${home}/film/${p}${p.endsWith('pairs') ? '' : '.txt'}`, 'utf8').split('\n').filter(Boolean); } catch { say(`(no film/${p}.txt)`); return []; } };
 const MEANT = {
-    still: 'tor_stone tor_meets tor_met tor_carries mouse_lodges coil_rests giant_nests giant_yawns pendle_hangs breaker_yawns lume_hides sprite_hides sprite_comforts stag_stars scold_dozes_a twain_dozes hunter_stalks lume_unseen warden_waits warden_wakes reef_dreams bloom_wakes elephant_minds reef_frights stag_answers hind_returns',
+    still: 'tor_suns fawn_dreams croon_dozes tor_stonetor_meets tor_met tor_carries mouse_lodges coil_rests giant_nests giant_yawns pendle_hangs breaker_yawns lume_hides sprite_hides sprite_comforts stag_stars scold_dozes_a twain_dozes hunter_stalks lume_unseen warden_waits warden_wakes reef_dreams bloom_wakes elephant_minds reef_frights stag_answers hind_returns',
     // (The camera is with the other one, or goes from one to the next; or it has gone under its clouds.)
     out: 'giant_yawns breaker_yawns stag_answers shear_answers sprite_charmed sprite_perches elephant_minds drifter_leaps drifter_rises reef_dreams reef_frights reef_wakes reef_shell stilt_leads sprite_meets' /* (what is told as the reef's nose is the top of its mantle) */, small: 'stilt_leads', face: '',
     // (They go at one pace all the way, as one does who walks a long way in a file.)
