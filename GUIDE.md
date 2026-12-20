@@ -147,6 +147,8 @@ What makes motion look alive, as the user has judged it: muscles work hardest wh
     viewer/wornat.js <home> <name> <from x,y,z> <to x,y,z> [many]                   what a wrong patch of a finished skin is: which way it faces, whose it is, its colour
     bash viewer/looks.sh "<what look.sh takes>" "..."                               several looks on one sheet, for what you are comparing
     bash judge_many.sh <act>...         any number of acts, four at a time, and only what went wrong: after a change to what they share
+    cpu 60 worst.js $H [how many]       what to mend next: everything the tools above last said of every act, put together and ranked. What turns out to be meant goes into its `MEANT`
+    cpu 60 limbs.js $H <act> <leg> <from s> <to s> [moments a second]      one leg's knee, hock, swing and foot, moment by moment: for when a judge says that it flops, folds or snaps. Numbers that turn back on themselves are a shake
 
 ## 5. Make it act
 
