@@ -9,8 +9,8 @@ export function heardAs(S) {
 /** Its tenths of a second (dB), quietest first. */
 export const levels = (a) => { const w = Math.round(0.1 * RATE), L = []; for (let i = 0; i + w <= a.length; i += w) { let s = 0; for (let j = i; j < i + w; j++) s += a[j] * a[j]; L.push(10 * Math.log10(s / w + 1e-12)); } return L.sort((a, b) => a - b); };
 const at = (L, q) => L[Math.min(L.length - 1, Math.floor(q * L.length))];
-export function stands(name, how, soundtrack) {
-    const own = soundtrack(name, { ...how, only: 'own' }), place = at(levels(heardAs(soundtrack(name, { ...how, only: 'place' }))), 0.5), L = levels(heardAs(own)), is = L.filter((v) => v > place - 14);
+export async function stands(name, how, soundtrack) {
+    const own = await soundtrack(name, { ...how, only: 'own' }), place = at(levels(heardAs(await soundtrack(name, { ...how, only: 'place' }))), 0.5), L = levels(heardAs(own)), is = L.filter((v) => v > place - 14);
     return { place, usual: is.length ? at(is, 0.5) - place : -99, most: L.at(-1) - place, heard: is.length / L.length, own };
 }
 /** Those so small that, however near they are seen, they are not heard over where they are. */

@@ -1,11 +1,9 @@
 // Real animals, about their own business: how each carries itself (act.js's HOW), and what it does (act.js's scores).
-import { STEED } from "./steeds.js";
 const TAU = 2 * Math.PI, mix = (a, b, t) => a + (b - a) * t, ease = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
 const keyed = (K) => (t) => { let v = K[0][1]; for (const [at, to, over] of K.slice(1)) { if (t <= at) break; v = mix(v, to, ease((t - at) / over)); } return v; };
 /** A mouse at its wash: its paws go from behind its ears to its nose, so many times a second. 0: behind its ears; 1: at its nose. */
 const HZ = 3.6, stroke = (t) => 0.5 - 0.5 * Math.cos(TAU * HZ * t);
 export const BEASTS = {
-    horse: STEED,
     // (Its model is 1.28 m at the shoulder; it is 2.9. fan: how hard its ears go; spread: how far out they are held.)
     elephant: { pace: 0.75, loose: 0.6, lag: 0.075, gravity: 9.81 / 2.3, crouch: 0.012, jaw: 0, steps: { limit: [0.16, 0.16], swing: 0.62, lift: 0.07, ahead: [0.06, 0.06], aside: [0, 0] }, hang: [0, 0, 0], bend: [[-0.8, 0.5], [1, -0.5]], hold: [[-1, 0.2], [1, -0.4]], legs: [{ lift: 0.08 }, { lift: 0.09, slide: 0.03 }], tip: [0, 0.04, 1.06] /* (the end of its trunk) */, dangles: ['+', '-'].flatMap((s) => [{ bones: [`flap${s}`], hz: 1.15, damp: 0.2, most: 0.6, in: 0.15 }, { bones: [`lobe${s}`], hz: 1.4, damp: 0.18, most: 0.7, in: 0.15 }]) /* (its ears go after themselves) */, glows: true /* (run: the dust that lies on it) */,
         // (heave: its trunk up and back over its head from the root, rad.)

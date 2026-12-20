@@ -1,8 +1,8 @@
 // Judges what the heads of one that has more than one do (duets.js, yoke.js), and keeps each for the viewer:  <name> -> viewer/gone/scold_<name's rest>_a and _b
 //   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgenecks.js -- <home> <name> [picture.png]      (its body's file, viewer/gone/<name>, is made first: judge/judgecourse.js)
 import { yoked } from "../motion/yoke.js";
-import { DUETS } from "../acts/duets.js";
-const fs = require('fs'), [HOME, name, picture] = bro.app.argv, score = DUETS[name], say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
+import { DUETS } from "../acts/duets.js"; import { ownAct } from "../acts/load.js";
+const fs = require('fs'), [HOME, name, picture] = bro.app.argv, score = DUETS[name] ?? await ownAct('DUETS', name), say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
 if (!score) throw new Error(`no duet called ${name}: ${Object.keys(DUETS).join(', ')}`);
 const raw = fs.readFileSync(`${HOME}/viewer/gone/${name}.bin`), about = JSON.parse(fs.readFileSync(`${HOME}/viewer/gone/${name}.json`, 'utf8')), body = JSON.parse(fs.readFileSync(`${HOME}/maps/twain_body.json`, 'utf8')), head = JSON.parse(fs.readFileSync(`${HOME}/maps/scold_body.json`, 'utf8'));
 const S = yoked({ body: { about, all: new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)) }, head, seats: score.seats, on: 'chest' }, { ...score, rest: body.bones.find((b) => b.name === 'chest').at }), { rate, time, bones } = S, n = Math.floor(time * rate), nb = bones.length;

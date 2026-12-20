@@ -1,7 +1,7 @@
 // What each foot pushes over a stretch of a course, in its own weights: up, and along the way it goes.
 //   bro-headless --no-gpu --grant files <app> judge/pushes.js -- <home> <course> <body> <from> <until> <each>
-import { course } from "../motion/course.js"; import { COURSE } from "../acts/courses.js";
-const fs = require('fs'), [HOME, name, of, a, b, each] = bro.app.argv, body = JSON.parse(fs.readFileSync(`${HOME}/maps/${of}_body.json`, 'utf8')), plan = COURSE[name](body); plan.prepare(body); if (plan.part) Object.assign(plan, plan.part);
+import { course } from "../motion/course.js"; import { COURSE } from "../acts/courses.js"; import { ownCourse } from "../acts/load.js";
+const fs = require('fs'), [HOME, name, of, a, b, each] = bro.app.argv, body = JSON.parse(fs.readFileSync(`${HOME}/maps/${of}_body.json`, 'utf8')), plan = (COURSE[name] ?? await ownCourse(name))(body); plan.prepare(body); if (plan.part) Object.assign(plan, plan.part);
 const c = course(body, plan), G = plan.gravity ?? 9.81, f = (v, n = 1) => v.toFixed(n).padStart(6);
 // (Where each foot stands from its body's middle, as that is turned: ahead and to its own side, as it lands and as it leaves.)
 const from = (s, t) => { const p = s.go(t), [x, , z, yaw] = c.where(t), X = p[0] - x, Z = p[2] - z, C = Math.cos(yaw), Q = Math.sin(yaw); return `${f(Q * X + C * Z, 2)} ahead ${f((C * X - Q * Z) * body.legs[s.leg].side, 2)} out`; };

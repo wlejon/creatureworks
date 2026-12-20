@@ -1,11 +1,11 @@
 // Judges a course by measuring it: feet that slip, legs that cross or overreach, jerks, pushes no foot could make, what it touches going over.
 //   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgecourse.js -- <home> <course> [stick figures out .png]
 import { course } from "../motion/course.js";
-import { COURSE } from "../acts/courses.js";
+import { COURSE } from "../acts/courses.js"; import { ownCourse } from "../acts/load.js";
 import { thickness } from "./check.js";
 import { dangle } from "../motion/dangle.js";
 const fs = require('fs'), [HOME, name, picture, part, tried] = bro.app.argv, /* (`part`: only the stretch its plan says, quickly; nothing kept. `tried`: what of its plan to change, as JSON) */ say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
-const body = JSON.parse(fs.readFileSync(`${HOME}/maps/${name.split('_')[0]}_body.json`, 'utf8')), plan = COURSE[name](body, tried ? JSON.parse(tried) : {}); plan.prepare(body); if (part) Object.assign(plan, plan.part); if (tried) { const { weigh, ...rest } = JSON.parse(tried); Object.assign(plan, rest); plan.weigh = { ...plan.weigh, ...weigh }; }
+const body = JSON.parse(fs.readFileSync(`${HOME}/maps/${name.split('_')[0]}_body.json`, 'utf8')), plan = (COURSE[name] ?? await ownCourse(name))(body, tried ? JSON.parse(tried) : {}); plan.prepare(body); if (part) Object.assign(plan, plan.part); if (tried) { const { weigh, ...rest } = JSON.parse(tried); Object.assign(plan, rest); plan.weigh = { ...plan.weigh, ...weigh }; }
 /** How far a place is out of the ground. */
 const out = plan.clear ?? ((p) => p[1]);
 const SINCE = part ? plan.from + 0.35 : 0;

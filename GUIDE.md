@@ -94,13 +94,15 @@ Its skin's fine detail (pores, scales, lips, eyes) is `creatures/<name>/skin.bk`
 
 ## 4. Make it go
 
-**A gait that repeats** is an entry `<name>_<gait>` in `acts/specs.js`: how long a step is, when each foot is down, how high it lifts, how the back and neck follow.
+A creature's acts are in its folder, `creatures/<name>/acts.js`: one table for each kind it has (`SPECS`, `COURSES`, `SCORES`, ...; `acts/load.js` names them all, and the judges find them there). An act's name begins with its creature's: `<name>_<what it does>`. `creatures/horse/acts.js` is one whole: its gaits and its scores. (Older creatures' acts are still in the shared files under `acts/`; the judges read both.)
+
+**A gait that repeats** is an entry `<name>_<gait>` in its `SPECS`: how long a step is, when each foot is down, how high it lifts, how the back and neck follow (`four`, `bend` and `tail` from `acts/specs.js` help).
 
     bash tools/make.sh <name> gait
 
 The head of `motion/gait.js` says what each setting is. If hinds and fores meet under a galloping body, put the hinds wider (`out`) and the fores narrower.
 
-**Anything else** (a leap, a turn, a fall, a climb, a fight) is a course in `acts/courses.js`: say when and where each foot is put, and how it wants to head and how fast. `motion/course.js` works out the body from what those feet can push. In the air it only falls.
+**Anything else** (a leap, a turn, a fall, a climb, a fight) is a course in its `COURSES` (`(body, change) => plan`; the shared ones are in `acts/courses.js`): say when and where each foot is put, and how it wants to head and how fast. `motion/course.js` works out the body from what those feet can push. In the air it only falls.
 
     bash tools/judge_all.sh <course>
     bash tools/tries.sh <course> '{"knob":1}' '{"knob":2}'      (several changes at once)
@@ -156,16 +158,16 @@ What makes motion look alive, as the user has judged it: muscles work hardest wh
 
 ## 5. Make it act
 
-An act is one creature meaning something for half a minute. It is a score: what each part does, and when. The body, its weight and its feet are worked out from that (`motion/act.js`; the head of the file names every channel). Where to write one:
+An act is one creature meaning something for half a minute. It is a score: what each part does, and when. The body, its weight and its feet are worked out from that (`motion/act.js`; the head of the file names every channel). A score goes in a table of its creature's `acts.js`; how the creature carries itself through all of them is `how` in its `creature.jsonc`. Which table:
 
-| The creature | Score | Worked out by |
-|---|---|---|
-| stands on four legs, hops, flies | `acts/scores.js` and the files it gathers (`acts/moods.js`, `acts/whims.js`, `acts/lessons.js`, `acts/dances.js`...) | `motion/act.js`, `motion/fly.js` |
-| stands on two and has hands | `acts/uprights.js`, `acts/tempers.js`, `acts/rests.js` | `motion/upright.js` |
-| has two heads | `acts/duets.js` | `judge/necks.js` |
-| swims or slides | `acts/swims.js` | `motion/swim.js`, `motion/slither.js` |
-| is many-armed | `acts/reefs.js` | `motion/reach.js` |
-| is a plant | `acts/plants.js` | `motion/limp.js` |
+| The creature | Its table | Worked out by | Older ones, in `acts/` |
+|---|---|---|---|
+| stands on four legs, hops, flies | `SCORES` | `motion/act.js`, `motion/fly.js` | `scores.js` and the files it gathers (`moods.js`, `whims.js`, `lessons.js`...) |
+| stands on two and has hands | `UPRIGHTS` | `motion/upright.js` | `uprights.js`, `tempers.js`, `rests.js` |
+| has two heads | `DUETS` | `judge/necks.js` | `duets.js` |
+| swims or slides | `SWUM` | `motion/swim.js`, `motion/slither.js` | `swims.js` |
+| goes hand over hand | `SWUNG` | `motion/hung.js` | `swings.js` |
+| is many-armed, or a plant | `REEFS` | `motion/reach.js`, `motion/limp.js` | `reefs.js`, `plants.js` |
 
 For the postures of a great moment (a leap, a landing, a strike), ask the image model for that moment in five or six pictures, one posture each, with a picture of the finished creature given for its looks (`pictures/leaps.js`; from words alone it draws another animal). Read from them where the feet, back, neck and toes are, and key those by the time from the event (`GOES` in `acts/cliffcourse.js`). Path, timing, weight and footfalls are still worked out. Its wings are not drawn well: keep your own.
 

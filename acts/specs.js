@@ -1,15 +1,15 @@
 // How each animal goes: the settings gait.js makes its motion from. Legs in the body's order.
 // A hoofed one's legs: 0 left hind, 1 left fore, 2 right hind, 3 right fore.
 // turn: [about its left (+ turns its top forward: what is ahead of it goes down), about its up, about its front].
-const four = (hind, fore, [lh, lf, rh, rf]) => [{ ...hind, on: lh }, { ...fore, on: lf }, { ...hind, on: rh }, { ...fore, on: rf }];
-const bend = (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.75, 1.1] : [1, -1.05]; l.hold ??= l.fore ? [-1, 0.25] : [1, -0.9]; });
+export const four = (hind, fore, [lh, lf, rh, rf]) => [{ ...hind, on: lh }, { ...fore, on: lf }, { ...hind, on: rh }, { ...fore, on: rf }];
+export const bend = (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.75, 1.1] : [1, -1.05]; l.hold ??= l.fore ? [-1, 0.25] : [1, -0.9]; });
 /** A chain of bones (a trunk, a tail) that swings after what carries it: each bone's turn a little later than the last's, and more.
  * [mean, size about x, when; size about z (side to side), when], a joint's `late` of a cycle and `grow`. */
 const chain = (name, n, { hang = 0, nod = 0, at = 0, waves = 2, sway = 0, side = 0, late = 0.05, grow = 1.15, yaw = 0 }) => Object.fromEntries(Array.from({ length: n }, (_, i) => {
     const g = grow ** i, u = (w) => (w + late * i) % 1;
     return [`${name}${i}`, [[typeof hang === 'number' ? hang : hang[i], [nod * g, u(at), waves]], [0, [yaw * g, u(side)]], [0, [sway * g, u(side)]]]];
 }));
-const tail = (n, o) => { const c = chain('tail', n, o); c.tail = c.tail0; delete c.tail0; return c; };
+export const tail = (n, o) => { const c = chain('tail', n, o); c.tail = c.tail0; delete c.tail0; return c; };
 const ELEPHANT = 1 / 2.3, MOUSE = 1 / 0.06;   // how many of its model's metres a true one is
 export const SPECS = {
     // Never off the ground: a hind foot, then the fore of its side, each rolling flat onto its pad. 4.5 km/h.
@@ -122,50 +122,6 @@ export const SPECS = {
         turn: {
             pelvis: [[0, [0.015, 0.2, 2]], [0, [0.11, 0.98]], [0, [0.04, 0.25]]], loin: [[0], [0, [-0.1, 0]], [0, [-0.03, 0.25]]], chest: [[0], [0, [-0.09, 0.02]], [0, [-0.02, 0.25]]], neck0: [[0.06], [0, [0.06, 0.02]]], head: [[0.04, [0.02, 0.1, 2]], [0, [0.04, 0.05]]],
             ...tail(7, { hang: [0.1, 0, 0, 0, 0, 0, 0], nod: 0.015, yaw: 0.11, side: 0.05, late: 0.09, grow: 1.04 }),
-        },
-    },
-    // A horse. Four beats, each fore a quarter after the hind of its side; its neck nods down as each fore takes its weight. 6 km/h.
-    horse_walk: {
-        prepare: bend, time: 1.12, speed: 1.65, weight: 0, vault: 0.018, rock: 0, crouch: 0.037, gaze: { neck: ['neck0', 'neck1', 'neck2'], level: 0.55, hold: [0.1, 0] },
-        legs: four({ duty: 0.61, ahead: 0.67, lift: 0.1, out: -0.015, follow: 0.9, toe: [-0.12, 0.08, 0.6, 1.15] }, { duty: 0.62, ahead: 0.61, lift: 0.13, out: -0.02, slide: 0.08, follow: 0.8, peak: 0.36 }, [0, 0.24, 0.5, 0.74]),
-        plan: { pairs: [{ legs: [0, 2], lag: [0.45, 0.5] }, { legs: [1, 3], lag: [0.45, 0.5] }] },
-        turn: {
-            pelvis: [[0, [0.012, 0.3, 2]], [0, [0.05, 0]], [0, [0.04, 0.28]]], loin: [[0], [0, [-0.05, 0]], [0, [-0.025, 0.28]]], chest: [[0], [0, [-0.03, 0.22]], [0, [-0.03, 0.55]]],
-            neck0: [[0.16, [0.046, 0.08, 2]], [0, [0.03, 0.22]], [0, [0.02, 0.55]]], neck2: [[0.02, [0.015, 0.1, 2]]], head: [[-0.1, [-0.035, 0.05, 2]]], ...tail(4, { hang: [0.05, 0, 0, 0], nod: 0.01, yaw: 0.07, side: 0.1, late: 0.07 }),
-            'ear+': [[0.05, [0.04, 0.2]]], 'ear-': [[0.02, [0.05, 0.6]]],
-        },
-    },
-    // Two beats, a hind with the fore across from it, and off the ground between. 13 km/h.
-    horse_trot: {
-        prepare: bend, time: 0.72, speed: 3.6, gyration: 0.6, rock: 0.4, give: 0.02, crouch: 0.025, gaze: { neck: ['neck0', 'neck1', 'neck2'], level: 0.7, hold: [0.75, 0.1], stiff: 0.03 },
-        legs: four({ duty: 0.4, ahead: 0.61, lift: 0.17, out: -0.01, follow: 0.8, peak: 0.42 }, { duty: 0.39, ahead: 0.57, lift: 0.25, out: -0.015, slide: 0.08, follow: 0.8, peak: 0.38 }, [0, 0.5, 0.5, 0]),
-        plan: { pairs: [{ legs: [0, 2], lag: [0.45, 0.55] }, { legs: [1, 3], lag: [0.45, 0.55] }] },
-        turn: {
-            pelvis: [[0, [0.02, 0.2, 2]], [0, [0.045, 0]], [0, [0.03, 0.2]]], loin: [[0], [0, [-0.045, 0]], [0, [-0.02, 0.2]]], chest: [[0], [0, [-0.02, 0.5]], [0, [-0.015, 0.7]]],
-            neck0: [[-0.02, [0.02, 0.1, 2]]], neck2: [[0.04]], head: [[0.04, [-0.015, 0.1, 2]]], ...tail(4, { hang: [-0.5, 0.05, 0.1, 0.1], nod: 0.05, at: 0.1, yaw: 0.05, side: 0.1, late: 0.08 }),
-            'ear+': [[-0.05, [0.03, 0.1, 2]]], 'ear-': [[0, [0.03, 0.15, 2]]],
-        },
-    },
-    // Three beats: its left hind; then its right hind with its left fore; then its right fore, over which it rolls and leaves the ground. 21 km/h.
-    horse_canter: {
-        prepare: bend, time: 0.6, speed: 5.8, gyration: 0.6, rock: 0.6, give: 0.02, crouch: 0.035, gaze: { neck: ['neck0', 'neck1', 'neck2'], level: 0.65, hold: [0.5, 0.1], stiff: 0.03 },
-        legs: four({ duty: 0.34, ahead: 0.66, lift: 0.2, out: 0.01, share: 0.23, follow: 0.75, peak: 0.42 }, { duty: 0.34, ahead: 0.66, lift: 0.28, out: -0.02, share: 0.27, slide: 0.08, peak: 0.38 }, [0, 0.24, 0.2, 0.46]),
-        plan: { pairs: [{ legs: [0, 2], lag: [0.15, 0.3] }, { legs: [1, 3], lag: [0.15, 0.3] }] },
-        turn: {
-            pelvis: [[0, [-0.09, 0.95]], [0, [0.05, 0.05]], [0, [0.03, 0.1]]], loin: [[0.01, [0.06, 0.95]], [0, [-0.04, 0.08]]], chest: [[0.01, [0.04, 0.95]], [0, [0.03, 0.5]], [0, [0.025, 0.5]]],
-            neck0: [[0.04, [-0.05, 0.9]], [0, [-0.02, 0.55]]], neck2: [[0.03]], head: [[0, [0.05, 0.6]]], ...tail(4, { hang: [-0.45, 0, 0.1, 0.1], nod: 0.1, at: 0.15, waves: 1, yaw: 0.03, late: 0.09 }),
-            'ear+': [[0, [0.05, 0.1]]], 'ear-': [[0.04, [0.05, 0.16]]],
-        },
-    },
-    // Flat out: its hinds one after the other, its fores one after the other, then all four gathered under it in the air. 50 km/h.
-    horse_gallop: {
-        prepare: bend, time: 0.44, speed: 14, gyration: 0.6, rock: 0.5, give: 0.02, crouch: 0.075, gaze: { neck: ['neck0', 'neck1', 'neck2'], level: 0.6, hold: [0.75, 0.1], stiff: 0.03 },
-        legs: four({ duty: 0.2, ahead: 0.68, lift: 0.32, out: 0.03, share: 0.22, follow: 0.7, peak: 0.42 }, { duty: 0.19, ahead: 0.68, lift: 0.4, out: -0.03, share: 0.28, slide: 0.08, peak: 0.38 }, [0, 0.32, 0.13, 0.49]),
-        plan: { pairs: [{ legs: [0, 2], lag: [0.08, 0.22] }, { legs: [1, 3], lag: [0.08, 0.25] }] },
-        turn: {
-            pelvis: [[0.02, [-0.15, 0.93]], [0, [0.05, 0.05]], [0, [0.03, 0.1]]], loin: [[0.02, [0.11, 0.93]], [0, [-0.04, 0.08]]], chest: [[0.02, [0.07, 0.93]], [0, [0.035, 0.45]], [0, [0.03, 0.45]]],
-            neck0: [[0.34, [-0.06, 0.9]], [0, [-0.02, 0.5]]], neck1: [[0.06]], neck2: [[0.02]], head: [[-0.34, [0.04, 0.6]]], ...tail(4, { hang: [-0.75, 0.05, 0.1, 0.1], nod: 0.09, at: 0.15, waves: 1, yaw: 0.03, late: 0.1 }),
-            'ear+': [[0.5, [0.04, 0.1]]], 'ear-': [[0.5, [0.04, 0.16]]],
         },
     },
     // Hinds one after the other, a long flight, then the fores, a short flight gathered.

@@ -2,9 +2,9 @@
 //   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgereach.js -- <home> <name> [picture.png]
 import { reached } from "../motion/reach.js";
 import { PLANTS } from "../acts/plants.js";
-import { REEFS as SEAS } from "../acts/reefs.js";
+import { REEFS as SEAS } from "../acts/reefs.js"; import { ownAct } from "../acts/load.js";
 const REEFS = { ...SEAS, ...PLANTS };
-const fs = require('fs'), [HOME, name, picture] = bro.app.argv, score = REEFS[name], say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
+const fs = require('fs'), [HOME, name, picture] = bro.app.argv, score = REEFS[name] ?? await ownAct('REEFS', name), say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
 if (!score) throw new Error(`nothing called ${name}: ${Object.keys(REEFS).join(', ')}`);
 const began = Date.now(), about = JSON.parse(fs.readFileSync(`${HOME}/maps/${score.creature}_body.json`, 'utf8')), { bones } = about, S = reached(about, score), { rate, time, arms, thick } = S, n = Math.ceil(time * rate), nb = bones.length, F = Array.from({ length: n }, (_, s) => S.frame(s / rate)), len = (a) => Math.hypot(a[0], a[1], a[2]), sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 say(`${time} s, ${arms.reduce((v, A) => v + A.falls.filter((f) => f.on > 0 && f.off < time).length, 0)} steps, worked out in ${Date.now() - began} ms`);

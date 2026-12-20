@@ -20,6 +20,9 @@
     // (quaver: how many times a second its voice shakes as it cries; falls: how far its pitch goes down in a cry, of itself. A horse's neigh.)
     "throat": { "f": 430, "up": 1.2, "tract": 0.72, "vowel": "e", "rough": 0.2, "breath": 0.45, "loud": 0.5, "air": 0.15, "echo": 0.2, "weight": 0.5, "quaver": 10.5, "falls": 0.55 },
     "heavy": 0.7,
+    // (How it carries itself in act.js: its pace, how loose it is, its steps; how far down it lies and which end first; how much of a turn its hips and shoulders take, bone by bone.)
+    "how": { "pace": 0.95, "loose": 0.6, "lag": 0.05, "gravity": 9.81, "crouch": 0.03, "jaw": 0, "steps": { "limit": [0.24, 0.24], "swing": 0.42, "lift": 0.12, "ahead": [0.02, 0.02], "aside": [0, 0] }, "hang": [0], "bend": [[-0.8, 1.15], [1, -1.05]], "hold": [[-1, 0.35], [1, -0.9]], "legs": [{ "lift": 0.14 }, { "lift": 0.17, "slide": 0.06 }],
+        "lies": { "down": [0.895, 0.84], "slow": 1.35, "first": "fore" }, "turns": { "neck": [0.35, 0.85], "hips": [0.461, 0.46, 0.45, 0.428, 0.395, 0.353, 0.304, 0.268, 0.253, 0.235, 0.213, 0.189, 0.177], "shoulders": [0.513, 0.507, 0.493, 0.456, 0.407, 0.36, 0.311, 0.264, 0.254, 0.293, 0.328, 0.348, 0.355] } },
     "poses": { "stand": {} },
     "who": [
         "a fit Andalusian stallion with its mane shaved off and its tail clipped to its bare dock",

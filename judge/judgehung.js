@@ -1,8 +1,8 @@
 // Judges what one that goes by its arms does (swings.js, hung.js) by measuring it, and keeps it for the viewer as judgecourse.js does.
 //   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgehung.js -- <home> <name> [picture.png]
 import { hung } from "../motion/hung.js";
-import { SWUNG } from "../acts/swings.js";
-const fs = require('fs'), [HOME, name, picture] = bro.app.argv, score = SWUNG[name], say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
+import { SWUNG } from "../acts/swings.js"; import { ownAct } from "../acts/load.js";
+const fs = require('fs'), [HOME, name, picture] = bro.app.argv, score = SWUNG[name] ?? await ownAct('SWUNG', name), say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
 if (!score) throw new Error(`nothing hung called ${name}: ${Object.keys(SWUNG).join(', ')}`);
 const began = Date.now(), about = JSON.parse(fs.readFileSync(`${HOME}/maps/${score.creature}_body.json`, 'utf8')), { bones } = about, S = hung(about, score), { time, rate, of, SIDES, how } = S, n = Math.ceil(time * rate), nb = bones.length, F = Array.from({ length: n }, (_, s) => S.frame(s / rate)), P = (s, b) => F[s].J[b], len = (v) => Math.hypot(...v), away = (a, b) => len(a.map((v, e) => v - b[e]));
 say(`${time} s, worked out in ${Date.now() - began} ms`);

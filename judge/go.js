@@ -5,8 +5,9 @@ import { check } from "./check.js";
 import { make as crawl } from "../motion/crawl.js";
 import { CRAWL } from "../acts/crawlspecs.js";
 import { make } from "../motion/gait.js";
-import { SPECS as WALK } from "../acts/specs.js";
+import { SPECS as WALK } from "../acts/specs.js"; import { ownAct } from "../acts/load.js";
 const fs = require('fs'), SPECS = { ...WALK, ...CRAWL };
+for (const a of bro.app.argv.slice(1)) { const n = a.split(':')[0]; SPECS[n] ??= await ownAct('SPECS', n); }   // (a creature's own gaits: its acts.js)
 // (A name may carry changes to try: hind_gallop:crouch=0.05,0.follow=0.5 : its own setting, or a leg's.)
 const [dir, ...asked] = bro.app.argv, names = asked.map((a) => { const [name, more] = a.split(":"); for (const c of more?.split(",") ?? []) { const [k, v] = c.split("="), [l, f] = k.split("."); if (f) SPECS[name].legs[l][f] = Number(v); else SPECS[name][k] = Number(v); } return name; });
 for (const name of names) {

@@ -2,7 +2,7 @@
 //   soundtrack(name, { where, light, time }) -> { rate, left, right }       (a few hundred ms: sounder.js does it on a worker)
 // SOUNDS[name](time) -> [{ at (s), graph, gain, pan (-1 its left .. 1), seed, long, echo: how much comes back off the hills, far: how much of its top is lost on the way }...]
 import { VOICED } from "./voiced.js";
-import { WRITTEN } from "../acts/scores.js";
+import { WRITTEN } from "../acts/scores.js"; import { ownScore } from "../acts/load.js";
 import { spoken, THROATS, trodden } from "./mouths.js";
 import { borne, tellings } from "./tellings.js";
 import { sung } from "../acts/croons.js"; import { clashes, DUELLED } from "../motion/duel.js"; import { laid } from "../motion/rolling.js"; import { HOW } from "../motion/act.js";
@@ -78,7 +78,7 @@ function breezed(to, graph, gain) {
 export const beds = (where, light) => BEDS[light === 'night' || light === 'moon' ? 'night' : light === 'room' || light === 'hive' || light === 'pond' ? light : where] ?? BEDS.plain;
 export const SOUNDS = VOICED;
 /** What is heard of an act: what was written for it; if nothing was, its breath, voice and feet, from its score and its judged steps. `home`: where the judged acts are kept. */
-export function heardOf(name, { home, where, time, kind, marks }) {
+export async function heardOf(name, { home, where, time, kind, marks }) {
     if (SOUNDS[name]) return SOUNDS[name](time); const all = [], names = name.split('+'), ground = UNDERFOOT[where] ?? 'earth', told = tellings({ home, ground, air, pipe, struck, tread, throat, raining });
     // (Those that only go, or are acted by a motion of their own: from that, goings.js.)
     if (home && kind && !told[name]) { const going = goings({ home, ground, tread, air, perched: perching({ ground, tread }) })[kind]; if (going) return (going(name, time, marks) ?? []).filter((e) => e.at >= 0 && e.at < time); }
@@ -86,7 +86,7 @@ export function heardOf(name, { home, where, time, kind, marks }) {
     if (names.includes('breaker_drums')) all.push(...music({ struck, air }));
     for (const [i, one] of names.entries()) {
         const own = SOUNDS[one] ?? told[one]; if (own) { all.push(...own(time)); continue; }
-        const pan = names.length > 1 ? (i % 2 ? 0.4 : -0.4) : 0, score = SCORES[one], creature = score?.creature ?? one.split('_')[0], less = names.length > 2 ? 0.6 : 1; if (score) all.push(...spoken(score, time, { air, throat }, pan, less)); if (score?.notes) all.push(...sung(score, { throat })); if (creature === 'bloom') all.push(...rustled(score, time, pan)); if (score?.lies || score?.turns) all.push(...laid(score, { ...HOW[creature], ...score.how }, time, { tread, ground, weight: THROATS[creature]?.weight ?? 0.2, pan, quieter: less })); if (creature === 'reef' && score) all.push(...waded(score, time, { air, tread }, pan));
+        const pan = names.length > 1 ? (i % 2 ? 0.4 : -0.4) : 0, score = SCORES[one] ?? await ownScore(one), creature = score?.creature ?? one.split('_')[0], less = names.length > 2 ? 0.6 : 1; if (score) all.push(...spoken(score, time, { air, throat }, pan, less)); if (score?.notes) all.push(...sung(score, { throat })); if (creature === 'bloom') all.push(...rustled(score, time, pan)); if (score?.lies || score?.turns) all.push(...laid(score, { ...HOW[creature], ...score.how }, time, { tread, ground, weight: THROATS[creature]?.weight ?? 0.2, pan, quieter: less })); if (creature === 'reef' && score) all.push(...waded(score, time, { air, tread }, pan));
         const path = `${home}/viewer/gone/${one}`; if (home && fs.existsSync(`${path}.json`)) {
             const raw = fs.readFileSync(`${path}.bin`), kept = { about: JSON.parse(fs.readFileSync(`${path}.json`, 'utf8')), all: new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)) };
             if (kept.about.marks?.boughs) { all.push(...swung(kept, { air, tread }, pan)); continue; }   // (it has no feet on anything)
@@ -97,11 +97,11 @@ export function heardOf(name, { home, where, time, kind, marks }) {
     return all.filter((e) => e.at < time).map((e) => (where === 'sea' ? { ...e, far: Math.max(e.far ?? 0, 0.55) } : e));
 }
 /** kind: the viewer's way of showing it; marks: what its motion was seen to do (marks.js). */
-export function soundtrack(name, { home, where = 'plain', light, time, kind, marks, only /* 'own': without its place; 'place': without it */ }) {
+export async function soundtrack(name, { home, where = 'plain', light, time, kind, marks, only /* 'own': without its place; 'place': without it */ }) {
     const n = Math.ceil(time * RATE), left = new Float32Array(n), right = new Float32Array(n), clips = new Map();
     const about = (light ?? 'day') === 'day' || light === 'left' || light === 'low' || light === 'tops' ? ABOUT[where] : null, visits = []; if (about) { const rnd = random([...name].reduce((h, c) => (31 * h + c.charCodeAt(0)) >>> 0, 7)); for (let t = about[1] * (0.3 + 0.5 * rnd()), i = 0; t < time - 3; t += about[1] * (0.6 + 0.8 * rnd()), i++) visits.push({ at: t, graph: { song: about[0][Math.floor(rnd() * about[0].length)], of: 1 + Math.floor(40 * rnd()) }, gain: 0.018 + 0.03 * rnd() ** 2, pan: 1.6 * rnd() - 0.8, far: 0.45 + 0.2 * rnd(), echo: 0.3 }); }
     for (const [gain, graph, length, pan] of only === 'own' ? [] : beds(where, light)) { if (graph.voice) { breezed([left, right], graph, [gain * Math.SQRT2 * Math.cos((pan + 1) * Math.PI / 4), gain * Math.SQRT2 * Math.sin((pan + 1) * Math.PI / 4)]); continue; } const a = made(graph).render({ sampleRate: RATE, seed: 5, loop: { length, crossfade: 1.5, start: 0.5 } }).getChannelData(0); tiled(left, a, 1.8 * gain * Math.SQRT2 * Math.cos((pan + 1) * Math.PI / 4)); tiled(right, a, 1.8 * gain * Math.SQRT2 * Math.sin((pan + 1) * Math.PI / 4)); }
-    for (const e of only === 'place' ? visits : [...(only === 'own' ? [] : visits), ...heardOf(name, { home, where, time, kind, marks })]) {
+    for (const e of only === 'place' ? visits : [...(only === 'own' ? [] : visits), ...(await heardOf(name, { home, where, time, kind, marks }))]) {
         const { at, graph, gain = 1, pan = 0, seed = 1, long = 100, echo = 0, far = 0, params } = e, k = `${seed} ${far} ${JSON.stringify(params ?? 0)} ${JSON.stringify(graph)}`; let a = clips.get(k); if (!a) { a = heard(graph, seed, params, long); if (!graph.matter) { let top = 0; for (const v of a) top = Math.max(top, Math.abs(v)); if (top > 1.2) { a = a.slice(); for (let i = 0; i < a.length; i++) a[i] *= 1.2 / top; } /* (a throat whose pitch meets its mouth's is many times louder than it was meant) */ } if (far) a = dulled(a, far); clips.set(k, a); }
         const put = (a, t, g, p) => { const q = (clamp(p, -1, 1) + 1) * Math.PI / 4, from = Math.round(t * RATE); added(left, a, from, g * Math.SQRT2 * Math.cos(q)); added(right, a, from, g * Math.SQRT2 * Math.sin(q)); };
         put(a, at, gain, pan); if (echo) { let b = dulled(a, 0.45); put(b, at + 0.31, gain * echo * 0.5, -0.7); put(b, at + 0.47, gain * echo * 0.4, 0.75); b = dulled(b, 0.6); put(b, at + 0.83, gain * echo * 0.34, 0.3); put(b, at + 1.37, gain * echo * 0.22, -0.45); }

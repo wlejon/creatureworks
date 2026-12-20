@@ -2,8 +2,8 @@
 //   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgeswim.js -- <home> <name> [picture.png]
 import { swum } from "../motion/swim.js";
 import { slid } from "../motion/slither.js";
-import { SWUM } from "../acts/swims.js";
-const fs = require('fs'), [HOME, name, picture] = bro.app.argv, score = SWUM[name], say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
+import { SWUM } from "../acts/swims.js"; import { ownAct } from "../acts/load.js";
+const fs = require('fs'), [HOME, name, picture] = bro.app.argv, score = SWUM[name] ?? await ownAct('SWUM', name), say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
 if (!score) throw new Error(`no swim called ${name}: ${Object.keys(SWUM).join(', ')}`);
 const about = JSON.parse(fs.readFileSync(`${HOME}/maps/${score.creature}_body.json`, 'utf8')), { bones } = about, S = (score.creature === 'coil' ? slid : swum)(about, score), { rate, time } = S, n = Math.round(time * rate) + 1, F = Array.from({ length: n }, (_, i) => S.frame(i / rate)), nb = bones.length, len = (v) => Math.hypot(...v), sub = (a, b) => a.map((v, i) => v - b[i]);
 const P = (s, b) => F[s].J[b], turnOf = (a, b) => { let t = 0; a = a.turn ?? a; b = b.turn ?? b; for (let k = 0; k < 9; k++) t += a[k] * b[k]; return Math.acos(Math.max(-1, Math.min(1, (t - 1) / 2))); };
