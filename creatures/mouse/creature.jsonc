@@ -1,0 +1,18 @@
+{
+    "title": "Mouse",
+    "group": "Four legs",
+    "order": 4,
+    "skins": { "mouse": 2 },
+    "rate": [2.4, 0.8, 0.3, 1.2],
+    "throat": { "f": 2400, "up": 0.3, "tract": 5, "vowel": "i", "breath": 0.2, "loud": 0.1, "air": 0.012, "weight": 0, "feet": 0.006, "steps": 0.022 },
+    "poses": { "stand": {} },
+    "who": [
+        "a wood mouse with very short sleek hair",
+        "a fine pointed muzzle, large round eyes, big thin ears, an egg-shaped body, strong folded haunches, slim forelegs with small fingered hands, long narrow hind feet, a long smooth tail"
+    ],
+    "shows": {
+        "Wash its face": ["course", "mouse_washes", { "where": "garden", "light": "low", "from": [0.7, -0.08], "wider": 0.78, "aside": [0, -0.1, 0] }],
+        "Bound": ["stride", "mouse_bound", { "where": "garden", "light": "early", "from": [0.95, -0.06] }],
+        "Trot": ["stride", "mouse_trot", { "where": "garden", "light": "early", "from": [0.95, -0.06] }]
+    }
+}

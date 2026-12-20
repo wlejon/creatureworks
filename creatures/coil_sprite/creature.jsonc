@@ -1,0 +1,20 @@
+{
+    "title": "Coil and sprite",
+    "group": "Together",
+    "order": 7,
+    "shows": {
+        "Charmed, and sneezed at": [
+            "course",
+            ["coil_charms", "sprite_charmed"],
+            {
+                "where": "plain",
+                "light": "low",
+                "from": [-0.2, -0.04],
+                "near": ["loin", [0, 0.15, 0], 5.3],
+                "wider": 0.98,
+                "aside": [1.65, 0.98, 1],
+                "stands": { "at": [2.32, 2.03], "turn": 3.99159265359, "scale": 0.5 }
+            }
+        ]
+    }
+}

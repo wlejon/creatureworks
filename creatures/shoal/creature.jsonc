@@ -1,0 +1,53 @@
+{
+    "title": "Tidal shoal",
+    "group": "Invented",
+    "order": 1,
+    "skins": { "shoal": 1 },
+    "rate": [0.22, 1.15, 0.14, 0.85],
+    "throat": { "f": 96, "up": 0.45, "tract": 0.55, "vowel": "o", "rough": 0.16, "breath": 0.65, "loud": 0.54, "air": 0.14, "echo": 0.42, "weight": 0.52 },
+    "how": {
+        "pace": 0.88,
+        "loose": 0.58,
+        "lag": 0.06,
+        "gravity": 9.81,
+        "crouch": 0.035,
+        "jaw": 0.65,
+        "steps": { "limit": [0.19, 0.19], "swing": 0.44, "lift": 0.13, "ahead": [0.06, 0.06], "aside": [0.025, 0.025] },
+        "hang": [0.03, 0.01, 0, -0.01, -0.02],
+        "bend": [[-0.8, 1.15], [1, -1.05]],
+        "hold": [[-1, 0.4], [1, -0.85]],
+        "legs": [{ "lift": 0.13 }, { "lift": 0.15, "slide": 0.06 }]
+    },
+    "poses": { "stand": {} },
+    "who": [
+        "an invented solitary four-legged wader of tidal mudflats with bare smooth hide",
+        "a compact rear skull with high raised bony eye-hoods perched on top of the brow to watch the sky, no outer ears, a broad flat slightly upturned crescent shovel-like skimmer snout with clean horny rims, a soft pleated throat pouch tucked under the lower jaw and upper neck, a long supple cantilevered muscular neck, high arched shoulders and upper back armoured in smooth overlapping shell-like dorsal shingle plates, a deep narrow chest and rounded haunches, four sturdy lean wading legs with clear joints and dry tendons ending in broad flat splayed four-toed webbed mud-shoe feet, and a strong laterally flattened oar-like tail"
+    ],
+    "shows": {
+        "Skim the flat": [
+            "course",
+            "shoal_feeds",
+            {
+                "where": "flats",
+                "light": "tide",
+                "from": [0.85, -0.05],
+                "wider": 1.24,
+                "aside": [0, -0.62, 0.22],
+                "eye": [[0, 1, 0, 0], [5, 0.92, -0.12, 1.2, [0, 0.22]], [12.4, 0.98, 0.05, 1.2, [0, 0.1]], [18.5, 0.94, -0.1, 1.4, [0, 0.2]], [24, 1.02, 0, 1.6]]
+            }
+        ],
+        "Something in the sky": [
+            "course",
+            "shoal_sky",
+            {
+                "where": "flats",
+                "light": "tide",
+                "from": [0.64, -0.04],
+                "wider": 1.26,
+                "aside": [0, -0.66, 0.15],
+                "eye": [[0, 1.04, 0, 0], [6, 0.96, -0.04, 1, [0, 0.08]], [14.4, 0.94, 0.06, 1, [0, 0.1]], [20.5, 1.04, 0, 1.6], [25.4, 0.96, 0.06, 1.2, [0, 0.12]], [30, 0.92, 0.02, 1, [0, 0.15]]]
+            }
+        ],
+        "Walk": ["stride", "shoal_walk", { "where": "flats", "light": "tide", "from": [1.05, -0.05] }]
+    }
+}

@@ -1,0 +1,6 @@
+{
+    "title": "Butterfly",
+    "group": "Insects",
+    "order": 2,
+    "shows": { "Be new": ["hatch", "hatch_first", { "where": "garden", "light": "new", "from": [-2.5, -0.06], "size": 2 }], "Fly": ["fly", "butterfly", { "where": "garden", "light": "early", "from": [0.9, -0.06] }] }
+}

@@ -1,0 +1,67 @@
+// Every creature's folder, checked: what it says of itself is whole and of the right shapes, and the files
+// beside it are what they should be. A folder that fails is told of, with why; nothing else is touched.
+//   bro-headless --no-gpu --grant files ../bro/tests/_smoke_app $PWD/tools/creatures.js -- [name...]      (or tools/creatures.sh)
+import { CREATURES, jsonc, names } from "../lib/creatures.js";
+const fs = require('fs'), asked = bro.app.argv.filter((a) => !a.includes('/') && !a.includes('\\')), say = (s) => console.log(`CREATURES ${s}`);
+
+/** What may be in a folder, and what each is. */
+export const FILES = {
+    'creature.jsonc': 'what it is (JSON with // comments): read by the library and every tool',
+    'body.js': 'its body: export make(cell, real) -> the body made of its bones and parts',
+    'coat.js': 'what it is covered in: export coat { at(place, normal, on) -> [r, g, b, hair], hair?, rough? }',
+    'acts.js': 'what it does: export SCORES { name: score } for act.js, and any other kind of score it plays',
+    'skin.bk': 'the skin program its worn skin is drawn with (furred.bk calls it)',
+    'README.md': 'anything more to be said of it',
+};
+/** What creature.jsonc may say, and the shape of each. */
+const isNum = (v) => typeof v === 'number' && Number.isFinite(v), isStr = (v) => typeof v === 'string' && v.length > 0, isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+export const FIELDS = {
+    title: [isStr, 'its name, as people say it'],
+    group: [isStr, 'the viewer group it is listed under'],
+    order: [isNum, 'where in its group it comes'],
+    family: [isStr, 'the family it is made from (bodies/families/)'],
+    says: [isStr, 'a sentence of what it is'],
+    skins: [(v) => isObj(v) && Object.values(v).every((e) => Number.isInteger(e) && e > 0), '{ skin: edition } of the skins it wears'],
+    game: [(v) => isObj(v) && isStr(v.says) && isStr(v.goes) && Array.isArray(v.skins) && isNum(v.high) && isNum(v.weight), 'what the library is told: { says, goes, skins: [[skin, out to m]...], high, weight, ... }'],
+    rate: [(v) => Array.isArray(v) && v.length === 4 && v.every(isNum), '[breaths a second, how deep, blinks a second, how restless its eyes are]'],
+    throat: [(v) => isObj(v) && isNum(v.f), 'its voice (sound/mouths.js): { f, up, tract, vowel, ... }'],
+    heavy: [isNum, 'how tall the viewer grass is beside it (1 as tall as it is)'],
+    breath: [(v) => isObj(v) && isStr(v.bone), 'what fire it breathes: { bone, at, way, kindles, how }'],
+    how: [isObj, 'how it carries itself in act.js: its feet, weight and parts'],
+    poses: [(v) => isObj(v) && Object.values(v).every(isObj), '{ pose: { bone: [x, y, z] } } for the studio'],
+    who: [(v) => Array.isArray(v) && v.length === 2 && v.every(isStr), '[what it is, what its blocked-in body has wrong]: for the image model'],
+    like: [(v) => isStr(v) || isObj(v),'pictures of its own for the image model: a path, or { side, front, rear }'],
+    shows: [(v) => isObj(v) && Object.values(v).every((s) => Array.isArray(s) && isStr(s[0]) && (isStr(s[1]) || (Array.isArray(s[1]) && s[1].every(isStr))) && (s[2] === undefined || isObj(s[2]))), "{ 'What it does': [kind, score or [scores], { where, light, from, ... }] } in the viewer"],
+};
+
+/** What is wrong with creature `name`'s folder: [] if nothing. */
+export async function check(name) {
+    const dir = `${CREATURES}/${name}`, wrong = [];
+    if (!/^[a-z][a-z0-9_]*$/.test(name)) wrong.push('its folder\'s name is not lower case letters, figures and _');
+    for (const f of fs.readdirSync(dir)) if (!FILES[f]) wrong.push(`${f} is not one of ${Object.keys(FILES).join(', ')}`);
+    let m;
+    try { m = jsonc(fs.readFileSync(`${dir}/creature.jsonc`, 'utf8')); } catch (e) { return [...wrong, `creature.jsonc: ${e.message}`]; }
+    for (const [k, v] of Object.entries(m)) {
+        if (!FIELDS[k]) { wrong.push(`creature.jsonc says ${k}, which is not one of ${Object.keys(FIELDS).join(', ')}`); continue; }
+        if (!FIELDS[k][0](v)) wrong.push(`creature.jsonc's ${k} is not ${FIELDS[k][1]}`);
+    }
+    if (m.shows && !(m.title && m.group)) wrong.push('it is shown, so it needs its title and group');
+    if (m.game) for (const [s] of m.game.skins) if (m.skins?.[s] === undefined) wrong.push(`game.skins names ${s}, which is not in its skins`);
+    for (const [f, what] of [['body.js', 'make'], ['coat.js', 'coat']]) {
+        if (!fs.existsSync(`${dir}/${f}`)) continue;
+        try { const mod = await import(`../creatures/${name}/${f}`); if (!mod[what]) wrong.push(`${f} does not export ${what}`); } catch (e) { wrong.push(`${f}: ${e.message}`); }
+    }
+    if (fs.existsSync(`${dir}/acts.js`)) {
+        try { const mod = await import(`../creatures/${name}/acts.js`); for (const [k, v] of Object.entries(mod)) if (!isObj(v) && typeof v !== 'function') wrong.push(`acts.js exports ${k}, which is not scores`); } catch (e) { wrong.push(`acts.js: ${e.message}`); }
+    }
+    return wrong;
+}
+
+const all = names(), which = asked.length ? asked : all;
+let bad = 0;
+for (const n of which) {
+    if (!all.includes(n)) { say(`${n}: there is no such creature`); bad++; continue; }
+    const wrong = await check(n);
+    if (wrong.length) { bad++; for (const w of wrong) say(`${n}: ${w}`); }
+}
+say(bad ? `${bad} of ${which.length} FAILED` : `${which.length} creatures: ALL PASSED`);

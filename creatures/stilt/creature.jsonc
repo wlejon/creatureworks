@@ -1,0 +1,58 @@
+{
+    "title": "Stilt",
+    "group": "Of the tide",
+    "order": 0,
+    "skins": { "stilt": 1 },
+    "rate": [0.13, 1.1, 0.1, 0.35],
+    // (The stilt: a long pipe of a neck, low and hollow, with air round every note.)
+    "throat": { "f": 62, "up": 0.8, "tract": 0.4, "vowel": "u", "rough": 0.05, "breath": 0.6, "loud": 0.5, "air": 0.2, "echo": 0.3, "weight": 0.7 },
+    "how": {
+        "pace": 0.55,
+        "loose": 0.62,
+        "lag": 0.09,
+        "gravity": 4.905,
+        "crouch": 0.065,
+        "lower": 0.5,
+        "jaw": 0.5,
+        "steps": { "limit": [0.14, 0.14], "swing": 0.95, "lift": 0.17, "ahead": [0.02, 0.03], "aside": [0, 0] },
+        "hang": [0.12, 0.1, 0.06, 0.04],
+        "bend": [[-0.8, 1.15], [0.9, -1.1]],
+        "hold": [[-1, 0.4], [1, -0.8]],
+        "legs": [{ "lift": 0.16 }, { "lift": 0.19, "slide": 0.04 }]
+    },
+    "poses": { "stand": {} },
+    "shows": {
+        "Cross before anybody is up": [
+            "course",
+            "stilt_crosses",
+            { "where": "flats", "light": "dawn", "from": [0.75, 0.04], "wider": 2.5, "aside": [0, -2.7, 0.6], "eye": [[0, 1.05, 0, 0], [11, 0.62, 1.7, 5], [20.5, 0.62, 1.6, 2], [26, 0.95, 0.2, 4], [33, 1.15, -0.2, 4]] }
+        ],
+        "Go by in a file, one of them asleep": [
+            "course",
+            ["stilt_leads", "stilt_second", "stilt_dozes", "stiltling_along"],
+            {
+                "where": "flats",
+                "light": "dawn",
+                "mist": 3,
+                "from": [1.25, 0.03],
+                "wider": 3.7,
+                "aside": [0, -2.7, -2.2],
+                "stands": [{ "at": [0.15, -6.2], "turn": 0, "scale": 1 }, { "at": [-0.05, -9.85], "turn": 0, "scale": 1 }, { "at": [1.9, -0.6], "turn": 0, "scale": 0.42 }],
+                "eye": [[0, 1, 0, 0], [13.6, 0.6, 0.6, 4, [0, -2.2]], [22.5, 1, 0, 6, [0, 0]]]
+            }
+        ],
+        "Wait for its young one": [
+            "course",
+            ["stilt_waits", "stiltling_follows"],
+            {
+                "where": "flats",
+                "light": "dawn",
+                "from": [0.85, 0.03],
+                "wider": 2.7,
+                "aside": [0, -2.7, -0.6],
+                "stands": { "at": [0, 0], "turn": 0, "scale": 0.42 },
+                "eye": [[0, 1.05, 0, 0], [13, 0.95, -0.1, 4], [21.5, 0.72, 0.35, 5], [31.5, 0.95, 0.1, 5]]
+            }
+        ]
+    }
+}

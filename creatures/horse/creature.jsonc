@@ -1,0 +1,39 @@
+{
+    "title": "Horse",
+    "group": "Four legs",
+    "order": 0,
+    "skins": { "horse": 2, "horse_mid": 2, "horse_far": 2 },
+    // (A stride's length for a deer's is 1; its neck's carriage standing and grazing, by bone from its root to its head; its gallop.)
+    // (m/s that each gait is well into: it trots from 1.6, gallops from 3.2.)
+    "game": {
+        "says": "A horse, 1.6 m at its withers: it walks, trots and gallops where it is sent, grazes, looks about, pricks its ears and calls.",
+        "goes": "four legs",
+        "skins": [["horse", 9], ["horse_mid", 30], ["horse_far", 1e9]],
+        "high": 1.6,
+        "weight": 0.5,
+        "stride": 1.35,
+        "neck": { "up": [0.1, 0.04, 0, -0.1], "down": [1.36, 0.25, 0.1, -0.95], "drop": [-0.33, 0.17] },
+        "run": { "back": 6, "gyration": 0.7, "reach": 1.8, "nose": 0.45, "pump": 0.3 },
+        "swish": [-0.08, 0.4, 0],
+        "speeds": { "walk": 1.2, "trot": 2.6, "gallop": 6 }
+    },
+    // (quaver: how many times a second its voice shakes as it cries; falls: how far its pitch goes down in a cry, of itself. A horse's neigh.)
+    "throat": { "f": 430, "up": 1.2, "tract": 0.72, "vowel": "e", "rough": 0.2, "breath": 0.45, "loud": 0.5, "air": 0.15, "echo": 0.2, "weight": 0.5, "quaver": 10.5, "falls": 0.55 },
+    "heavy": 0.7,
+    "poses": { "stand": {} },
+    "who": [
+        "a fit Andalusian stallion with its mane shaved off and its tail clipped to its bare dock",
+        "a long fine dry head with a straight nose, large round nostrils, a ridge of bone down its cheek, broad flat round cheeks, full soft lips, large eyes out on its sides, small upright ears, a thick arched muscular neck, high withers, a sloping shoulder, a deep breast with two round muscles, a rounded barrel, a strong level back, round powerful haunches and thighs, long hard forearms, plain knees, sharp hocks, thin dry cannons with clear tendons, sloping pasterns, small neat hooves"
+    ],
+    "like": { "side": "draw/horse_side_3_framed.png", "front": "draw/horse_side_3_framed.png", "rear": "draw/horse_side_3_framed.png" },
+    "shows": {
+        "Roll on its back": ["course", "horse_rolls", { "where": "plain", "light": "low", "from": [0.95, -0.1], "wider": 1.3, "aside": [0.05, -0.5, 0], "eye": [[0, 1, 0, 0], [9.5, 0.86, 0.12, 4], [24.6, 1, 0.05, 3]] }],
+        "Call for the others": ["course", "horse_calls", { "where": "plain", "light": "low", "from": [0.95, -0.04], "wider": 1.35, "aside": [0, -0.5, 0.2] }],
+        "Rear at something in the grass": ["course", "horse_rears", { "where": "plain", "light": "low", "from": [1.1, -0.04], "wider": 1.5, "aside": [0, -0.4, 0.2] }],
+        "Graze, and look at the evening": ["course", "horse_grazes", { "where": "fen", "light": "low", "from": [0.9, -0.05], "wider": 1.35, "aside": [0, -0.6, 0.25] }],
+        "Walk": ["stride", "horse_walk"],
+        "Trot": ["stride", "horse_trot"],
+        "Canter": ["stride", "horse_canter"],
+        "Gallop": ["stride", "horse_gallop"]
+    }
+}

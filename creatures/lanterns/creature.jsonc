@@ -1,0 +1,6 @@
+{
+    "title": "Lanterns",
+    "group": "Of the night, of the woods",
+    "order": 1,
+    "shows": { "Fall into step, take fright": ["crowd", "lanterns", { "where": "garden", "light": "night", "from": [0.5, 0.02] }] }
+}

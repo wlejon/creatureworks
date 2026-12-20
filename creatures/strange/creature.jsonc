@@ -1,0 +1,48 @@
+{
+    // One long arm flung ahead, its weight on the other, its one leg driving out behind.
+    // Reared, both arms up, its neck curled over.
+    "poses": {
+        "stand": {},
+        "reach": {
+            "pelvis": [0.15, 0, 0],
+            "chest": [-0.1, 0.12, 0.1],
+            "neck": [-0.35, 0, 0],
+            "head": [0.1, 0, 0],
+            "tail": [-0.25, 0, 0],
+            "arm+": [-0.35, 0, 0.1],
+            "fore+": [-0.75, 0, 0],
+            "wrist+": [0.75, 0, 0],
+            "hand+": [0.6, 0, 0],
+            "arm-": [0.2, 0, 0],
+            "fore-": [0.3, 0, 0],
+            "wrist-": [-0.15, 0, 0],
+            "thigh": [0.65, 0, 0],
+            "shin": [-0.35, 0, 0],
+            "foot": [0.35, 0, 0],
+            "toes": [0.8, 0, 0],
+            "small+": [-0.4, 0, 0],
+            "small-": [0.2, 0, 0]
+        },
+        "rear": {
+            "pelvis": [-0.55, 0, 0],
+            "chest": [-0.45, 0, 0],
+            "neck": [0.55, 0, 0],
+            "head": [0.5, 0, 0],
+            "tail": [0.5, 0, 0],
+            "arm+": [-0.3, 0, 0.35],
+            "fore+": [-1.5, 0, 0],
+            "wrist+": [0.9, 0, 0],
+            "hand+": [0.7, 0, 0],
+            "arm-": [-0.2, 0, -0.3],
+            "fore-": [-1.1, 0, 0],
+            "wrist-": [1.1, 0, 0],
+            "hand-": [0.7, 0, 0],
+            "thigh": [0.6, 0, 0],
+            "shin": [0.15, 0, 0],
+            "foot": [0, 0, 0],
+            "toes": [-0.2, 0, 0],
+            "small+": [-0.7, 0, 0],
+            "small-": [-0.5, 0, 0]
+        }
+    }
+}

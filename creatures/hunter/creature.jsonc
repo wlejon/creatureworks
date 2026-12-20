@@ -1,0 +1,38 @@
+{
+    "title": "Fen hunter",
+    "group": "Invented",
+    "order": 3,
+    "skins": { "hunter": 2 },
+    "rate": [0.5, 0.9, 0.16, 1],
+    "throat": { "f": 120, "up": 0.5, "tract": 0.85, "vowel": "schwa", "rough": 0.4, "breath": 0.8, "loud": 0.5, "air": 0.14, "weight": 0.35, "soft": 0.2 },
+    "how": {
+        "pace": 1.2,
+        "loose": 0.6,
+        "lag": 0.04,
+        "gravity": 9.81,
+        "crouch": 0.05,
+        "jaw": 0,
+        "steps": { "limit": [0.18, 0.18], "swing": 0.3, "lift": 0.1, "ahead": [0.02, 0.02], "aside": [0.02, -0.01] },
+        "hang": [0.05, 0.01, 0, 0, 0, 0],
+        "bend": [[-0.8, 1.15], [1, -1.05]],
+        "hold": [[-1, 0.35], [1, -0.9]],
+        "legs": [{ "lift": 0.14 }, { "lift": 0.16, "slide": 0.07 }]
+    },
+    "poses": { "stand": {} },
+    "who": [
+        "an invented lean four-legged running beast with a long deep head and a heavy lizard-like tail",
+        "a long, narrow, deep head with an arched keel of bone along its nose, long jaws, eyes under a heavy brow, long narrow pointed ears laid back, a long muscular neck, a high shoulder blade, a deep narrow chest, a drawn-up waist, a powerful arched loin, full hard thighs, thin dry lower legs with clear tendons and joints, feet of three toes each with a blunt claw, a hooked thumb claw inside each front wrist, a thick smooth tapering tail"
+    ],
+    "shows": {
+        "Hunt on its fen": ["fen", "hunter_hunt"],
+        "Catch a scent": ["fen", "hunter_scents"],
+        "Hunt its own tail": ["fen", "hunter_tail"],
+        "Miss, and hope nobody saw": [
+            "course",
+            "hunter_misses",
+            { "where": "fen", "light": "low", "from": [0.62, 0], "wider": 1, "eye": [[0, 1, -0.25], [5.5, 1, -0.35, 3, [0, 0.5]], [10.2, 1, -0.25, 1.5], [14.9, 0.56, -0.27, 1.2, [0.1, 0.95]], [21.6, 1.05, -0.2, 1.6]] }
+        ],
+        "Run": ["stride", "hunter_run"],
+        "Walk": ["stride", "hunter_walk"]
+    }
+}

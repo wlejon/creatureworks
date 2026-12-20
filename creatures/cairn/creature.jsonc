@@ -1,0 +1,11 @@
+{
+    "title": "Cairn",
+    "group": "Of stones",
+    "order": 0,
+    "shows": {
+        "Make somebody": ["wraith", "cairn_makes", { "where": "plain", "light": "low", "from": [0.8, -0.12], "wider": 0.88, "aside": [0, 0, 0.3], "up": -0.06, "small": ["cairn_made", 0.42, -0.02, 0.74, 1.55] }],
+        "Put itself together": ["wraith", "cairn_gathers", { "where": "plain", "light": "left", "from": [0.3, 0.03], "wider": 1.2 }],
+        "Be a wheel": ["wraith", "cairn_rolls", { "where": "plain", "light": "left", "from": [0.66, 0.03], "wider": 1.35 }],
+        "Sneeze": ["wraith", "cairn_sneezes", { "where": "plain", "light": "left", "from": [0.45, 0.03], "wider": 1.3 }]
+    }
+}

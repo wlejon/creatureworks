@@ -1,0 +1,58 @@
+{
+    "title": "Highland shear",
+    "group": "Invented",
+    "order": 0,
+    "skins": { "shear": 1 },
+    "rate": [0.36, 1.15, 0.15, 1.05],
+    // The shear (~72 kg): clear resonant high-altitude horn-call carrying across the chasm with strong pillar-echo, crisp breath, compact rock paws.
+    "throat": { "f": 285, "up": 0.82, "tract": 0.88, "vowel": "o", "rough": 0.08, "breath": 0.42, "loud": 0.62, "air": 0.12, "echo": 0.68, "weight": 0.34 },
+    "how": {
+        "pace": 1.15,
+        "loose": 0.56,
+        "lag": 0.048,
+        "gravity": 9.81,
+        "crouch": 0.04,
+        "jaw": 0.68,
+        "steps": { "limit": [0.17, 0.17], "swing": 0.34, "lift": 0.11, "ahead": [0.04, 0.05], "aside": [0, 0] },
+        "hang": [0.03, 0.02, 0.01, 0, -0.01],
+        "bend": [[-0.8, 1.12], [1, -1.04]],
+        "hold": [[-1, 0.4], [1, -0.85]],
+        "legs": [{ "lift": 0.11 }, { "lift": 0.13, "slide": 0.04 }]
+    },
+    "poses": { "stand": {} },
+    "who": [
+        "an invented high-altitude rock-pillar flier as heavy as a grown person",
+        "a sculpted aerodynamic wedge-helm head with a swept ivory-edged cranial wind-crest, deep overhanging sun-visor brows over large pale glacier-gold eyes, a short chiselled wind-snout with recessed slit intake nostrils, sleek swept-back acoustic ear-flanges, a tucked pleated signal pouch under its articulated jaw, a long supple S-arched neck, a high deep narrow keeled chest, a tucked alpine waist, lean sinewy narrow-tracked rock-climbing legs with compact hooked crampon-claws, and a long slender tail ending in a vertical rudder vane"
+    ],
+    "shows": {
+        "Leave its ledge, soar and land": ["course", "shear_soars", { "where": "spires", "light": "alpine", "from": [0.95, -0.08], "wider": 1.25, "aside": [0, -0.1, 0] }],
+        "Make itself plain across the gap": [
+            "course",
+            ["shear_signals", "shear_answers"],
+            {
+                "where": "spires",
+                "light": "alpine",
+                "from": [1.18, -0.05],
+                "near": ["chest", [0, 1.1, 0.2], 3.8],
+                "wider": 1.55,
+                "aside": [0.55, -0.05, 3],
+                "stands": { "at": [1.5, 9.2], "turn": 2.98159265359, "scale": 0.96 },
+                "eye": [[0, 1, 0, 0], [3, 1.08, 0.08, 1, [0.1, -0.4]], [7.4, 1.18, 0.08, 1.2, [0.35, 1.2]], [12.4, 1.05, 0.1, 1, [0, -0.3]], [17.8, 1.02, 0, 1.6, [0.2, 0.4]]]
+            }
+        ],
+        "Caught by a gust": [
+            "course",
+            "shear_gust",
+            {
+                "where": "spires",
+                "light": "alpine",
+                "from": [0.72, -0.06],
+                "wider": 1.18,
+                "aside": [0, -0.15, 0],
+                "eye": [[0, 0.96, 0.05, 0], [8.2, 0.92, 0.02, 0.9], [11.2, 1.38, 0.05, 0.7], [17.2, 0.98, -0.04, 1.4], [20.6, 0.84, 0.14, 1, [0, 0.15]], [23.8, 1.02, 0.05, 1.6]]
+            }
+        ],
+        "Walk": ["stride", "shear_walk", { "where": "spires", "light": "alpine", "from": [1.05, -0.06] }],
+        "Open and fold": ["opening", "shear_walk", { "where": "spires", "light": "alpine", "from": [1.05, -0.06] }]
+    }
+}

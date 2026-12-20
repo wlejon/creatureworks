@@ -1,0 +1,11 @@
+{
+    "title": "Golden eagle",
+    "group": "Birds",
+    "order": 3,
+    "shows": {
+        "Sit out the snow": ["snowed", "eagle_snowed", { "where": "snow", "light": "snow", "from": [0.62, -0.05], "size": 2 }],
+        "Stoop and snatch": ["trip", "eagle_snatch"],
+        "Take off and land": ["trip", "eagle"],
+        "Soar": ["soar", "eagle"]
+    }
+}

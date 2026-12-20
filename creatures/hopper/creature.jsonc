@@ -1,0 +1,6 @@
+{
+    "title": "Hopper",
+    "group": "Crawlers",
+    "order": 0,
+    "shows": { "Dance for somebody": ["strut", "strut_courts", { "where": "garden", "light": "left", "from": [0, -0.22] }] }
+}

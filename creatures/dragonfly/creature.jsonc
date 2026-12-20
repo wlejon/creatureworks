@@ -1,0 +1,6 @@
+{
+    "title": "Dragonfly",
+    "group": "Insects",
+    "order": 1,
+    "shows": { "Meet the one in the water": ["mirror", "dragonfly_meets", { "light": "pond", "from": [0, -0.11], "size": 4.4 }], "Fly": ["fly", "dragonfly", { "where": "garden", "light": "early", "from": [0.6, -0.04] }] }
+}

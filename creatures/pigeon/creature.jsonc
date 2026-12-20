@@ -1,0 +1,6 @@
+{
+    "title": "Pigeon",
+    "group": "Birds",
+    "order": 1,
+    "shows": { "Take off and land": ["trip", "pigeon"], "Strut": ["perch", "pigeon"] }
+}

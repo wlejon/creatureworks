@@ -4,7 +4,6 @@
 one() { local a=$1 b=$2 O; O=$(cpu ${SECONDS_EACH:-280} judge/judgetouch.js $H $a $b ${3:-2} ${4:-0} ${5:-1e9} $6 | grep -E "COURSE|rror" | sed "s/.*COURSE //"); case "$O" in *"nearest"*|*rror*) ;; *) O="$O
 FAIL $a $b: out of time: give it fewer moments, or part of it";; esac; echo "$O" | tee film/touch/${a}_$b.txt; }
 if [ "$1" != all ]; then one "$@"; exit; fi
-grep -oE "\['course', \['[a-z_]+'(, '[a-z_]+')+\]" viewer/main.js | grep -oE "'[a-z]+_[a-z_]+'(, '[a-z_]+')*" | tr -d "', " > /dev/null
-grep -oE "\['course', \['[a-z_]+'(, '[a-z_]+')+\]" viewer/main.js | sed "s/\['course', \[//; s/[]',]//g" | while read a more; do for b in $more; do echo $a $b; done; done | sort -u > film/touch/pairs
+cat creatures/*/creature.jsonc | tr -d ' \n' | grep -oE '\["course",\["[a-z_]+"(,"[a-z_]+")+\]' | sed 's/\["course",\[//; s/[]",]/ /g' | while read a more; do for b in $more; do echo $a $b; done; done | sort -u > film/touch/pairs
 while read a b; do one $a $b ${OFTEN:-1} > /dev/null & while [ $(jobs -r | wc -l) -ge 3 ]; do wait -n; done; done < film/touch/pairs; wait
 while read a b; do echo "== $a $b"; tail -n +2 film/touch/${a}_$b.txt; done < film/touch/pairs

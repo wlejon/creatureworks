@@ -1,0 +1,6 @@
+{
+    "title": "Shadow",
+    "group": "Of no light",
+    "order": 0,
+    "shows": { "Be tired of it": ["shade", "pips_shade", { "where": "plain", "light": "wall", "from": [0.12, -0.1] }] }
+}

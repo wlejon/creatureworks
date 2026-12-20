@@ -1,0 +1,6 @@
+{
+    "title": "Stag",
+    "group": "Four legs",
+    "order": 3,
+    "shows": { "Roar, and be answered": ["course", ["stag_roars", "stag_answers"], { "where": "fen", "light": "dawn", "mist": 0.45, "from": [-1.35, -0.02], "near": ["chest", [0, 1.15, 0.75], 4.2] }] }
+}

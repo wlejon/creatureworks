@@ -17,9 +17,9 @@ const MEANT = {
     tones: 'horse_rolls lume_stalks lume_calls croon_wisp',
 };
 const meant = (what, name) => MEANT[what].split(' ').includes(name);
-// The viewer's list: which scores each of its acts plays.
-const main = fs.readFileSync(`${home}/viewer/main.js`, 'utf8'), list = main.slice(main.indexOf("['Invented', ["), main.indexOf('const PACES')), acts = []; let id = null;
-for (const m of list.matchAll(/\['([^']+)', '([a-z_0-9]+)', \{|(?:'([^']+)'|([A-Z][A-Za-z]*)): \['([a-z]+)', (\[[^\]]*\]|'[^']*')/g)) { if (m[2]) id = m[2]; else acts.push({ id, act: m[3] ?? m[4], kind: m[5], scores: [...m[6].matchAll(/'([^']+)'/g)].map((q) => q[1]), wrong: [] }); }
+// The viewer's list: which scores each of its acts plays (the `shows` of each creature.jsonc).
+const { manifests } = await import('../lib/creatures.js');
+const acts = manifests().flatMap((m) => Object.entries(m.shows ?? {}).map(([act, [kind, names]]) => ({ id: m.name, act, kind, scores: [names].flat(), wrong: [] })));
 // (A name in MEANT that is no act's is a slip, two names run together or one gone: it is said, and leaves out nothing.)
 { const known = new Set(acts.flatMap((q) => [q.id, ...q.scores])), slips = Object.entries(MEANT).flatMap(([k, v]) => v.split(' ').filter((n) => n && !known.has(n)).map((n) => `${k}: ${n}`)); if (slips.length) say(`MEANT names what is no act's: ${slips.join(', ')}`); }
 const find = (a, b) => acts.find((q) => q.id === a && q.act === b), each = (score, f) => acts.filter((q) => q.scores.includes(score)).forEach(f), add = (q, much, what) => { if (q && much > 0) q.wrong.push([Math.min(3, much), what]); }, num = (s) => parseFloat(s);

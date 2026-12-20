@@ -1,0 +1,51 @@
+{
+    "title": "Great dragon",
+    "group": "From words",
+    "order": 0,
+    "skins": { "dragon": 2 },
+    "rate": [0.16, 1.2, 0.09, 0.5],
+    "throat": { "f": 52, "up": 0.9, "tract": 0.36, "vowel": "o", "rough": 0.55, "breath": 0.8, "loud": 0.9, "air": 0.26, "echo": 0.5, "weight": 0.9 },
+    "heavy": 0.35,
+    "breath": { "bone": "head", "at": [0, 1.79, 1.66], "way": [0, -0.14, 0.99], "kindles": 2.2, "how": { "speed": 6.6, "burns": 0.85, "wide": 0.72, "bright": 15000, "light": 420000 } },
+    "how": {
+        "pace": 0.75,
+        "loose": 0.55,
+        "lag": 0.085,
+        "gravity": 2.4525,
+        "crouch": 0.03,
+        "jaw": 0.75,
+        "steps": { "limit": [0.2, 0.2], "swing": 0.62, "lift": 0.12, "ahead": [0.3, 0.12], "aside": [-0.05, -0.05] },
+        "hang": [0.04, 0.02, 0, 0, 0, 0],
+        "bend": [[-0.8, 1.15], [1, -1.05]],
+        "hold": [[-1, 0.45], [1, -0.8]],
+        "legs": [{ "lift": 0.12 }, { "lift": 0.16, "slide": 0.06 }]
+    },
+    "poses": { "stand": {} },
+    "who": [
+        "a colossal ancient dragon without its wings",
+        "a long wedge-shaped head with a hard brow, a scaled muzzle with nostrils at its tip, a long mouth with the points of teeth showing, a heavy jaw, a crown of long horns swept back, spikes at its jaw, a long powerful arched neck with broad belly plates down its front, a row of spikes down its whole spine, huge shoulder muscles, a very deep chest, a drawn-up waist, heavy haunches, thick legs with hard tendons and broad feet of four toes with hooked claws, a very long tapering tail"
+    ],
+    "like": "draw/great_grey_side_framed.png",
+    "shows": {
+        "Have the hiccups": [
+            "course",
+            "dragon_hiccups",
+            {
+                "where": "ash",
+                "light": "low",
+                "from": [0.85, 0],
+                "near": ["chest", [0, 1.65, 1], 2.7],
+                "eye": [[0, 1, 0, 0], [22.6, 1.05, -0.45, 1.6, [0, 0.2]], [26.5, 1, 0, 1], [30.8, 1.9, 0, 2, [0, 0.8]], [36.4, 0.85, 0.05, 2.4]]
+            }
+        ],
+        "Wake and roar": ["course", "dragon_roar", { "where": "ash", "light": "low" }],
+        "Warn you off": ["course", "dragon_warns", { "where": "ash", "light": "low" }],
+        "Burn a line, from the air": ["course", "dragon_strafes", { "where": "plain", "light": "dusk", "wider": 1.35, "from": [0.95, 0.03] }],
+        "Burn the field": ["course", "dragon_burns", { "where": "plain", "light": "dusk", "wider": 1, "aside": [0, -0.3, 1.3] }],
+        "Lie down to sleep": ["course", "dragon_sleeps", { "where": "ash", "light": "low", "from": [0.7, -0.12], "wider": 0.66, "aside": [0, -0.5, 0.5], "eye": [[0, 1.08, 0.1, 0], [8, 0.84, -0.5, 6, [0.4, 0.4]]] }],
+        "Tend its egg": ["course", "dragon_tends", { "where": "ash", "light": "low", "from": [0.7, -0.16], "wider": 0.64, "aside": [0, -0.85, 1.1] }],
+        "Take to the air": ["course", "dragon_flies", { "where": "ash", "light": "low", "wider": 1.25, "from": [0.8, 0.02] }],
+        "Walk": ["stride", "dragon_walk"],
+        "Open its wings": ["opening", "dragon_walk"]
+    }
+}

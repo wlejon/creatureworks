@@ -1,17 +1,14 @@
 // How near two creatures of one act come to each other, skin to skin, as they are seen together: when they touch and with what, when there is a gap where there should be none, when one goes into the other and how far.
 //   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgetouch.js -- <home> <act of the first> <act of another in it> [moments a second] [from] [to] [every: y, to be told each moment]
-// (Where the second stands, or what it sits on, is read out of viewer/main.js, where the two are named together.)
+// (Where the second stands, or what it sits on, is read out of the show of a creature.jsonc where the two are named together.)
 // (Told is the nearest place of one skin to the other's, whose it is, and where in the world; and how deep the furthest in is, to as far as NEAR. A thin sheet, a wing or an ear, has an inside too: one that lies close along another may be told as in it by its own thickness.)
-const [home, one, two, often = '4', from = '0', to = '1e9', every] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`), fs = require('fs'), NEAR = 0.07; const { skinned } = await import('../motion/skinned.js'), { nearest } = await import('../motion/near.js'), { riding, standing } = await import('../viewer/ride.js');
+const [home, one, two, often = '4', from = '0', to = '1e9', every] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`), fs = require('fs'), NEAR = 0.07; const { skinned } = await import('../motion/skinned.js'), { nearest } = await import('../motion/near.js'), { riding, standing } = await import('../viewer/ride.js'), { manifests } = await import('../lib/creatures.js');
 /** Where the second is, as that act has it: { rides } or { stands }, ride.js's. */
 function seat() {
-    const main = fs.readFileSync(`${home}/viewer/main.js`, 'utf8'), here = main.indexOf(`['${one}'`), line = here < 0 ? '' : main.slice(here, main.indexOf('\n', here)), cast = [...(line.match(/^\[([^\]]*)\]/)?.[1] ?? '').matchAll(/'([a-z_]+)'/g)].map((m) => m[1]), nth = cast.indexOf(two), end = line.indexOf("['course'", 1);
-    if (nth < 1) throw new Error(`error: viewer/main.js has no act of ${one} and ${two}`);
-    for (const word of ['rides', 'stands']) {
-        const from = line.slice(0, end < 0 ? undefined : end).indexOf(`${word}: `); if (from < 0) continue; let i = from + word.length + 2, open = 0; const start = i; do { if ('[{'.includes(line[i])) open++; if (']}'.includes(line[i])) open--; i++; } while (open);
-        const number = (s) => { const [a, ...more] = s.replace(/\s+/g, '').match(/[-+*/]?[0-9.]+/g); return String(more.reduce((v, e) => { const n = Number(e.slice(1)); return e[0] === '+' ? v + n : e[0] === '-' ? v - n : e[0] === '*' ? v * n : v / n; }, Number(a))); };
-        const said = JSON.parse(line.slice(start, i).replace(/Math\.PI/g, String(Math.PI)).replace(/-?[0-9.]+(\s*[-+*/]\s*[0-9.]+)+/g, number).replace(/'/g, '"').replace(/([{,]\s*)([a-zA-Z]+):/g, '$1"$2":')); return { [word]: Array.isArray(said) ? said[nth - 1] : said };
-    }
+    const shows = manifests().flatMap((m) => Object.values(m.shows ?? {})), found = shows.find(([, cast]) => Array.isArray(cast) && cast[0] === one && cast.includes(two));
+    if (!found) throw new Error(`error: no creature shows an act of ${one} and ${two}`);
+    const [, cast, said] = found, nth = cast.indexOf(two);
+    for (const word of ['rides', 'stands']) if (said[word]) return { [word]: Array.isArray(said[word]) ? said[word][nth - 1] : said[word] };
     return { stands: { at: [0, 0] } };
 }
 const P = seat(), A = skinned(home, one), B = skinned(home, two), cm = (v) => `${(100 * v).toFixed(1)} cm`, size = (P.rides ?? P.stands).scale ?? 1;

@@ -1,0 +1,9 @@
+{
+    "title": "Page",
+    "group": "Of paper",
+    "order": 0,
+    "shows": {
+        "Be rained on": ["paper", "paper_rains", { "where": "plain", "light": "low", "from": [0.9, -0.2], "wider": 0.85, "aside": [0, 0.05, 0] }],
+        "Want to fly": ["paper", "paper_flies", { "where": "plain", "light": "low", "from": [0.9, -0.15], "wider": 0.85, "aside": [0, 0.12, 0] }]
+    }
+}

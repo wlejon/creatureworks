@@ -1,0 +1,21 @@
+{
+    "skins": { "stiltling": 1 },
+    "rate": [0.45, 1.1, 0.25, 1.2],
+    "throat": { "f": 210, "up": 0.9, "tract": 0.95, "vowel": "u", "rough": 0.05, "breath": 0.5, "loud": 0.4, "air": 0.1, "echo": 0.2, "weight": 0.3, "quaver": 6, "falls": 0.2 },
+    // (Its young one is worked out as large as it, and set down at less than half that: so it is quicker, and falls faster.)
+    "how": {
+        "pace": 1,
+        "loose": 0.52,
+        "lag": 0.055,
+        "gravity": 12.753,
+        "crouch": 0.085,
+        "lower": 0.5,
+        "jaw": 0.5,
+        "steps": { "limit": [0.15, 0.15], "swing": 0.5, "lift": 0.17, "ahead": [0.02, 0.03], "aside": [0.05, 0.06] },
+        "hang": [0.12, 0.1, 0.06, 0.04],
+        "bend": [[-0.8, 1.15], [0.9, -1.1]],
+        "hold": [[-1, 0.4], [1, -0.8]],
+        "legs": [{ "lift": 0.16 }, { "lift": 0.19, "slide": 0.04 }]
+    },
+    "poses": { "stand": {} }
+}

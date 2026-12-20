@@ -1,0 +1,32 @@
+{
+    "title": "Lume",
+    "group": "Of the night, of the woods",
+    "order": 2,
+    "skins": { "lume": 2 },
+    "rate": [0.4, 0.9, 0.12, 1.1],
+    "throat": { "f": 240, "up": 0.6, "tract": 1.25, "vowel": "u", "rough": 0, "breath": 0.5, "loud": 0.45, "air": 0.06, "weight": 0.1, "soft": 0.35 },
+    "how": {
+        "pace": 1.35,
+        "loose": 0.55,
+        "lag": 0.034,
+        "gravity": 9.81,
+        "crouch": 0.05,
+        "jaw": 0.6,
+        "steps": { "limit": [0.17, 0.17], "swing": 0.27, "lift": 0.1, "ahead": [0.02, 0.03], "aside": [0.01, 0] },
+        "hang": [0.03, 0.01, 0, 0, 0, 0, 0],
+        "bend": [[-0.8, 1.15], [1, -1.05]],
+        "hold": [[-1, 0.35], [1, -0.9]],
+        "legs": [{ "lift": 0.13 }, { "lift": 0.15, "slide": 0.06 }],
+        "glows": true
+    },
+    "poses": { "stand": {} },
+    "who": [
+        "an invented lean long-legged night hunter",
+        "a long narrow pointed head, a fan of long thin blades swept back from the back of its head, narrow eyes, a long slim neck, a high shoulder blade, a deep narrow chest, a drawn-up belly, lean hard thighs, thin dry legs with clear tendons and joints, long slender clawed toes, a very long whip-thin tail"
+    ],
+    "like": "draw/lume_grey_side_framed.png",
+    "shows": {
+        "Stalk and flash": ["course", "lume_stalks", { "where": "garden", "light": "night", "from": [0.9, -0.04] }],
+        "Find one another": ["course", ["lume_calls", "lume_answers"], { "where": "garden", "light": "night", "from": [1.45, -0.1], "wider": 1.1, "eye": [[0, 1, -0.1, 0], [7, 0.78, -0.22, 5], [21, 0.86, -0.22, 4]] }]
+    }
+}

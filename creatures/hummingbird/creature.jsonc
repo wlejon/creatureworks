@@ -1,0 +1,6 @@
+{
+    "title": "Hummingbird",
+    "group": "Birds",
+    "order": 2,
+    "shows": { "Wait on a bud": ["sips", "hummingbird_sips", { "where": "garden", "light": "early", "from": [1.25, 0.02], "size": 5.6 }], "Hover": ["soar", "hummingbird"] }
+}

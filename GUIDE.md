@@ -172,7 +172,7 @@ For the postures of a great moment (a leap, a landing, a strike), ask the image 
 Then:
 
     bash tools/judge_all.sh <score> <score>...                                (four at most; it keeps what it worked out for the viewer)
-    (an entry in ALL in viewer/main.js: 'What it does': ['course', 'score', { where, light, from, wider }])
+    (in its creatures/<name>/creature.jsonc, shows: { "What it does": ["course", "score", { "where": ..., "light": ..., "from": ..., "wider": ... }] })
     TO=<x> bash viewer/look.sh <creature> "<first words>" <times>       (film/<x>.jpg; it prints where the camera is and what it looks at)
     bash viewer/check.sh <creature>                                     (twice after an edit: the first run compiles)
 
@@ -273,7 +273,6 @@ Smoke, flame, paper, cloth, stones, wire, a drop, a hill, a constellation: each 
 - Long hair that swings (a mane, a tail) is `viewer/mane.js`: guides set on its bones in its body's own file (`HORSE_HAIR` in `bodies/horse.js`), kept in `maps/<name>_solid.json` by the `bones` stage, worked out for a whole act as it opens. `off` is how far a guide is held off the body's parts: the finished skin lies 1 to 3 cm outside them, so hair that goes in under it wants more. For one that is ridden or driven, so that nobody knows where it will be next, `swinging()` in the same file works it out as it goes (`step(dt, at, by, facing)`, `reset()`); `viewer/ridden.js` judges it.
 - One that is also seen from far off: `tools/further.sh <creature> <name> <cell> <evens>` makes it again with a coarser skin, from the same pictures. `viewer/costskins.js` tells what each costs the GPU, pass by pass, and pictures them. The shells of a coat are the most of it: `furred(..., { shells })` draws fewer.
 - Before a new file is written: is there one of that name? `motion/solid.js` was once written over, and the robin's worm was broken by it; `motion/reach.js`, and the reef and the bloom could not be judged. `cpu 60 judge/whole.js $H` finds it in two seconds: every name that a file takes out of another is there, and every script this guide calls. After a file that many share is changed, `viewer/checkall.js` opens every act of every creature.
-- In `viewer/main.js` an act is written `Name: ['kind', ...` with its space: the tools read that list by pattern, and pass over one without.
 - Lips that gape at the corner of a shut mouth, or a line as straight as a cut: give `mouth()` (`bodies/jaw.js`) a curved `line`, and `meets: true`, which draws each lip's measured edge onto that line. Fat round lips have their edges far apart: lay a slim roll along each, widest close by the line, and give `groove: 7` (the croon). Without `meets` a jaw is swung shut about its hinge.
 - A folded leg gets the corners of its bones by itself (`k_joints` in `lib/look/carry.bk`): knees, elbows, hocks and wrists of bones named `leg<n>.1` and `.2`. A limb named otherwise bends like a hose.
 - Strands from lip to lip in an open mouth: the cut is thinner than a cell of the clay somewhere, mostly at the cheeks. Make `wide` or `gap` larger, and the jaw deeper if the cut then eats it. Look at the mouth open, from the side and from the front.

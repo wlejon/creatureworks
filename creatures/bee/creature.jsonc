@@ -1,0 +1,6 @@
+{
+    "title": "Bee",
+    "group": "Insects",
+    "order": 0,
+    "shows": { "Hover": ["fly", "bee", { "where": "garden", "light": "early", "from": [1, -0.06] }] }
+}

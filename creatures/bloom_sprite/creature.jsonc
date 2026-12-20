@@ -1,0 +1,19 @@
+{
+    "title": "Bloom and sprite",
+    "group": "Together",
+    "order": 6,
+    "shows": {
+        "Make friends": [
+            "course",
+            ["bloom_meets", "sprite_meets"],
+            {
+                "where": "garden",
+                "light": "left",
+                "from": [1.05, 0.02],
+                "near": ["pelvis", [0, 0.86, 0.95], 3.7],
+                "stands": { "at": [0, 0.95], "turn": 3.14159265359, "scale": 0.42 },
+                "eye": [[0, 1, 0, 0], [14.5, 0.8, 0.04, 3, [0, -0.15]], [21.5, 1, 0, 1.5], [29.4, 0.8, 0.04, 1.5, [0, -0.15]], [31.8, 1, 0, 1]]
+            }
+        ]
+    }
+}

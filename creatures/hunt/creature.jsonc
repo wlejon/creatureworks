@@ -1,0 +1,6 @@
+{
+    "title": "Eagle and mouse",
+    "group": "Together",
+    "order": 11,
+    "shows": { "After the mouse": ["hunt", "mouse"], "The mouse, close": ["prey", "mouse"] }
+}

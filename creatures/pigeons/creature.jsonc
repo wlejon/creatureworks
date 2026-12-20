@@ -1,0 +1,6 @@
+{
+    "title": "Two pigeons",
+    "group": "Together",
+    "order": 10,
+    "shows": { "Squabble over a crust": ["duo", "pigeons"] }
+}

@@ -1,0 +1,12 @@
+{
+    "title": "Two breakers",
+    "group": "Together",
+    "order": 4,
+    "shows": {
+        "Quarrel, and make it up": [
+            "course",
+            ["breaker_keeps", "breaker_tries"],
+            { "where": "plain", "light": "low", "from": [1.35, -0.04], "wider": 1.22, "aside": [0, 0.05, 0], "stands": { "at": [0, 4.5], "turn": 3.14159265359, "scale": 0.86 } }
+        ]
+    }
+}

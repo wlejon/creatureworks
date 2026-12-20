@@ -1,0 +1,9 @@
+{
+    "title": "Centipede",
+    "group": "Crawlers",
+    "order": 3,
+    "shows": {
+        "Think about its legs": ["alone", "centipede_thinks", { "where": "garden", "light": "left", "from": [0.1, -0.22], "size": 2.7 }],
+        "Run": ["crawl", "centipede_run", { "where": "garden", "light": "early", "from": [0.8, -0.2] }]
+    }
+}

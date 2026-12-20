@@ -1,0 +1,15 @@
+{
+    "title": "Bloom",
+    "group": "Of the garden",
+    "order": 0,
+    "skins": { "bloom": 2 },
+    "rate": [0.15, 0, 0, 0],
+    "throat": { "f": 330, "up": 0.5, "tract": 1.6, "vowel": "u", "breath": 0.8, "loud": 0.25, "air": 0.03, "weight": 0 },
+    "poses": { "stand": {} },
+    "shows": {
+        "Wake with the sun": ["course", "bloom_wakes", { "where": "garden", "light": "left", "from": [0.25, 0], "wider": 0.75, "aside": [0, 0.12, 0] }],
+        "Steal into the light": ["course", "bloom_steals", { "where": "garden", "light": "left", "from": [0.3, 0.02], "wider": 0.8, "aside": [0, 0.1, 0] }],
+        "Shut up in fright": ["course", "bloom_frights", { "where": "garden", "light": "left", "from": [0.3, 0], "wider": 0.75, "aside": [0, 0.1, 0] }],
+        "Dance": ["course", "bloom_dances", { "where": "garden", "light": "dusk", "from": [0.1, 0], "wider": 0.8, "aside": [0, 0.1, 0] }]
+    }
+}

@@ -1,0 +1,6 @@
+{
+    "title": "Bees",
+    "group": "Of one mind",
+    "order": 0,
+    "shows": { "Say where the flowers are": ["hive", "bees_tell", { "light": "hive", "from": [0.12, -0.85], "size": 6.4 }] }
+}

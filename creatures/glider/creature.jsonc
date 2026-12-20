@@ -1,0 +1,45 @@
+{
+    "title": "Cliff glider",
+    "group": "Invented",
+    "order": 2,
+    "skins": { "glider": 2 },
+    "rate": [0.3, 1, 0.12, 0.8],
+    "throat": { "f": 190, "up": 0.5, "tract": 0.9, "vowel": "u", "rough": 0.1, "breath": 0.7, "loud": 0.5, "air": 0.12, "weight": 0.4 },
+    "how": {
+        "pace": 1,
+        "loose": 0.6,
+        "lag": 0.06,
+        "gravity": 9.81,
+        "crouch": 0.05,
+        "jaw": 0.42,
+        "steps": { "limit": [0.22, 0.22], "swing": 0.4, "lift": 0.1, "ahead": [0.06, 0.08], "aside": [-0.03, -0.04] },
+        "hang": [0.05, 0.03, 0.02, 0],
+        "bend": [[-0.8, 1.15], [1, -1.05]],
+        "hold": [[-1, 0.35], [1, -0.9]],
+        "legs": [{ "lift": 0.14 }, { "lift": 0.16, "slide": 0.05 }]
+    },
+    "poses": { "stand": {} },
+    "who": [
+        "an invented heavy four-legged animal with a giant salamander's head",
+        "a long, broad, flat head with a very wide mouth whose lips run back under the eyes, large round eyes out on its sides, small nostrils at the tip, a thick short neck, high heavy shoulders, a deep chest, a drawn-up belly, strong bent hind legs, broad feet with four long hooked claws each, a heavy tapering tail"
+    ],
+    "shows": {
+        "At its cliff": ["cliff", "glider_cliff", { "where": "shore" }],
+        "Leap": ["cliff", "glider_cliff", { "where": "shore", "part": [7.2, 14] }],
+        "Dance": ["course", "glider_dances", { "where": "snow", "light": "snow", "from": [0.8, -0.06], "wider": 1.1 }],
+        "Meet its shadow": [
+            "course",
+            "glider_shadowed",
+            {
+                "where": "snow",
+                "light": "day",
+                "from": [-0.6, -0.3],
+                "wider": 1.25,
+                "eye": [[0, 1, -0.5, 0, [-0.5, -0.4]], [5.6, 1.08, -0.6, 1.6, [-0.95, -0.8]], [15.2, 1.6, -1.5, 1.9, [-1.5, -1.2]], [20.6, 1.1, -0.65, 1.9, [-0.9, -0.75]], [24.2, 0.86, -0.75, 4, [-0.8, -0.65]]]
+            }
+        ],
+        "Put its wings on for a coat": ["course", "glider_cold", { "where": "snow", "light": "dusk", "from": [-0.6, -0.04], "wider": 1.15 }],
+        "Walk": ["stride", "glider_walk"],
+        "Open and fold": ["opening", "glider_walk"]
+    }
+}

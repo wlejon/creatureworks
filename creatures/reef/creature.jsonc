@@ -1,0 +1,19 @@
+{
+    "title": "Reef",
+    "group": "Of the sea",
+    "order": 0,
+    "skins": { "reef": 2 },
+    "rate": [0.22, 1.2, 0.06, 0.6],
+    "throat": { "f": 120, "up": 0.6, "tract": 0.6, "vowel": "u", "breath": 0.3, "loud": 0.3, "air": 0.06, "weight": 0 },
+    "poses": { "stand": {} },
+    "shows": {
+        "Find a hat": ["course", "reef_shell", { "where": "sea", "light": "sea", "from": [0.3, -0.06], "wider": 0.92, "aside": [0, 0.06, 0], "eye": [[0, 1, 0], [24.4, 0.64, 0.22, 1.5], [30.6, 1, 0, 2]] }],
+        "Dream in colours": ["course", "reef_dreams", { "where": "sea", "light": "sea", "from": [0.25, -0.04], "wider": 0.8 }],
+        "Sulk": ["course", "reef_sulks", { "where": "sea", "light": "sea", "from": [0.1, -0.06], "wider": 0.85 }],
+        "A stone wakes": ["course", "reef_wakes", { "where": "sea", "light": "sea", "from": [0.02, -0.06], "wider": 0.9 }],
+        "Frightened white": ["course", "reef_frights", { "where": "sea", "light": "sea", "from": [0.3, -0.05], "wider": 0.8 }],
+        "Make itself big": ["course", "reef_rages", { "where": "sea", "light": "sea", "from": [-0.35, 0.02], "wider": 0.95 }],
+        "Argue with its own arm": ["course", "reef_argues", { "where": "sea", "light": "sea", "from": [-0.45, -0.04], "wider": 0.8 }],
+        "Go calling": ["course", "reef_goes", { "where": "sea", "light": "sea", "from": [0.7, -0.07], "wider": 0.95 }]
+    }
+}

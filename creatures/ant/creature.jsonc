@@ -1,0 +1,6 @@
+{
+    "title": "Ant",
+    "group": "Crawlers",
+    "order": 1,
+    "shows": { "Bring home a petal": ["sail", "ant_sails", { "where": "garden", "light": "left", "from": [0.12, -0.14] }], "Run": ["crawl", "ant_run", { "where": "garden", "light": "early", "from": [0.8, -0.12] }] }
+}

@@ -2,28 +2,10 @@
 // air is heard as it goes in and out; with the mouth open and the breath going out, or the throat held, its folds sound. So a laugh is heard as a laugh without being told of again.
 //   spoken(score, time) -> sounds (sounds.js's)
 import { moved } from "../motion/act.js";
+import { having } from "../lib/creatures.js";
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = (a, b, v) => { const u = clamp((v - a) / (b - a)); return u * u * (3 - 2 * u); };
 /** (feet, steps: what its feet weigh and how loud they are, if that is not to be told by its weight.) Each one's throat.f: its pitch as it rests (Hz); up: how much that rises as it cries out; tract: how small its head is (a deer's 0.8); loud; air: how much its breath is heard; none: it has no voice. */
-export const THROATS = {
-    // (quaver: how many times a second its voice shakes as it cries; falls: how far its pitch goes down in a cry, of itself. A horse's neigh.)
-    horse: { f: 430, up: 1.2, tract: 0.72, vowel: 'e', rough: 0.2, breath: 0.45, loud: 0.5, air: 0.15, echo: 0.2, weight: 0.5, quaver: 10.5, falls: 0.55 },
-    giant: { f: 74, up: 0.75, tract: 0.5, vowel: 'a', rough: 0.22, breath: 0.35, loud: 0.8, air: 0.2, echo: 0.35, weight: 0.82 }, dragon: { f: 52, up: 0.9, tract: 0.36, vowel: 'o', rough: 0.55, breath: 0.8, loud: 0.9, air: 0.26, echo: 0.5, weight: 0.9 }, breaker: { f: 58, up: 0.5, tract: 0.45, vowel: 'schwa', rough: 0.5, breath: 0.9, loud: 0.6, air: 0.34, weight: 0.8, snorts: 1 },
-    sprite: { f: 620, up: 0.7, tract: 2.4, vowel: 'e', rough: 0, breath: 0.25, loud: 0.35, air: 0.035, weight: 0.02 }, lume: { f: 240, up: 0.6, tract: 1.25, vowel: 'u', rough: 0, breath: 0.5, loud: 0.45, air: 0.06, weight: 0.1, soft: 0.35 }, shag: { f: 170, up: 0.6, tract: 1.05, vowel: 'o', rough: 0.15, breath: 0.5, loud: 0.5, air: 0.1, weight: 0.35 }, hunter: { f: 120, up: 0.5, tract: 0.85, vowel: 'schwa', rough: 0.4, breath: 0.8, loud: 0.5, air: 0.14, weight: 0.35, soft: 0.2 /* (it stalks: it is to be heard late) */ },
-    glider: { f: 190, up: 0.5, tract: 0.9, vowel: 'u', rough: 0.1, breath: 0.7, loud: 0.5, air: 0.12, weight: 0.4 }, twain: { f: 96, up: 0.6, tract: 0.6, vowel: 'o', rough: 0.2, breath: 0.6, loud: 0.5, air: 0.14, weight: 0.6 }, scold: { f: 900, up: 0.6, tract: 2.6, vowel: 'a', rough: 0.2, breath: 0.2, loud: 0.3, air: 0.0, weight: 0 },
-    fawn: { f: 640, up: 0.55, tract: 1.9, vowel: 'e', breath: 0.35, loud: 0.3, air: 0.045, weight: 0.12, quaver: 8, falls: 0.3 }, hind: { f: 210, up: 0.4, tract: 0.95, vowel: 'e', breath: 0.5, loud: 0.3, air: 0.07, weight: 0.3 }, stag: { f: 110, up: 0.3, tract: 0.82, vowel: 'o', rough: 0.3, breath: 0.4, loud: 0.5, air: 0.09, weight: 0.36 }, elephant: { f: 31, up: 0.5, tract: 0.34, vowel: 'o', rough: 0.1, breath: 0.7, loud: 0.7, air: 0.2, echo: 0.15, weight: 0.78 }, mouse: { f: 2400, up: 0.3, tract: 5, vowel: 'i', breath: 0.2, loud: 0.1, air: 0.012, weight: 0, feet: 0.006, steps: 0.022 },
-    warden: { f: 64, up: 0.4, tract: 0.55, vowel: 'u', rough: 0.35, breath: 1.4, loud: 0.5, air: 0.22, echo: 0.3, weight: 0.7, rings: true }, coil: { f: 90, up: 0.3, tract: 0.7, vowel: 'schwa', breath: 3, loud: 0.18, air: 0.12, hiss: 4200, weight: 0 }, bloom: { f: 330, up: 0.5, tract: 1.6, vowel: 'u', breath: 0.8, loud: 0.25, air: 0.03, weight: 0 }, drifter: { f: 92, up: 1.1, tract: 0.34, vowel: 'u', breath: 0.3, loud: 0.75, air: 0.22, echo: 0.9, weight: 0 }, reef: { f: 120, up: 0.6, tract: 0.6, vowel: 'u', breath: 0.3, loud: 0.3, air: 0.06, weight: 0 },
-    // (The stilt: a long pipe of a neck, low and hollow, with air round every note.)
-    stilt: { f: 62, up: 0.8, tract: 0.4, vowel: 'u', rough: 0.05, breath: 0.6, loud: 0.5, air: 0.2, echo: 0.3, weight: 0.7 }, stiltling: { f: 210, up: 0.9, tract: 0.95, vowel: 'u', rough: 0.05, breath: 0.5, loud: 0.4, air: 0.1, echo: 0.2, weight: 0.3, quaver: 6, falls: 0.2 },
-    // (The tor: what there is of its voice comes from far in, and it would rather you had not heard it.)
-    tor: { f: 104, up: 0.7, tract: 0.6, vowel: 'u', rough: 0.14, breath: 0.6, loud: 0.42, air: 0.16, weight: 0.6, steps: 0.5 /* (on the tips of its toes) */ },
-    // (The croon: its song is croons.js's; here its breath, and its feet, flat and wet.)
-    croon: { f: 88, up: 0.3, tract: 0.5, vowel: 'o', rough: 0.2, breath: 0.4, loud: 0.5, air: 0.13, weight: 0.45 },
-    // (The pendle: a small throat in what is nearly all head: it hoots.)
-    pendle: { f: 410, up: 0.85, tract: 1.7, vowel: 'o', rough: 0.06, breath: 0.35, loud: 0.42, air: 0.07, echo: 0.22, weight: 0 },
-    shoal: { f: 96, up: 0.45, tract: 0.55, vowel: 'o', rough: 0.16, breath: 0.65, loud: 0.54, air: 0.14, echo: 0.42, weight: 0.52 },
-    // The shear (~72 kg): clear resonant high-altitude horn-call carrying across the chasm with strong pillar-echo, crisp breath, compact rock paws.
-    shear: { f: 285, up: 0.82, tract: 0.88, vowel: 'o', rough: 0.08, breath: 0.42, loud: 0.62, air: 0.12, echo: 0.68, weight: 0.34 },
-};
+export const THROATS = having('throat');   // (each creature's `throat`)
 /**
  * Its feet as they come down on the ground that is there (matter.js's GROUNDS), from the act as it was judged: where each leg's last bone stops falling, harder the faster it fell, for as long as it stands.
  * kept: { about (the .json), all (the .bin) }. -> sounds

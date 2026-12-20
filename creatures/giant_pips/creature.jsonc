@@ -1,0 +1,21 @@
+{
+    "title": "Giant and pips",
+    "group": "Together",
+    "order": 2,
+    "shows": {
+        "Not dare to move": [
+            "course",
+            "giant_nests",
+            {
+                "where": "wood",
+                "light": "left",
+                "from": [-0.3, -0.26],
+                "near": ["pelvis", [0, 1.5, 0.55], 2.5],
+                "wider": 1,
+                "eye": [[0, 1.4, -0.36, 1], [8.5, 1, -0.08, 6], [23.8, 0.82, 0.2, 4], [35.5, 0.98, 0.14, 4], [56, 1.4, -0.12, 9]],
+                "pips": ["pips_giant", 0.4],
+                "held": { "from": 17.5, "on": [["hand+", [0.83, 0.75, -0.04]], ["hand-", [-0.83, 0.75, -0.04]]] }
+            }
+        ]
+    }
+}

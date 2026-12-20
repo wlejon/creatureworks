@@ -1,0 +1,6 @@
+{
+    "title": "Stag of stars",
+    "group": "Of stars",
+    "order": 0,
+    "shows": { "Come down, and lose one": ["stars", "stag_stars", { "where": "garden", "light": "night", "from": [0.15, 0.02], "size": 5 }] }
+}

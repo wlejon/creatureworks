@@ -1,0 +1,10 @@
+{
+    "title": "Wraith",
+    "group": "Of cloth",
+    "order": 0,
+    "shows": {
+        "Get up, and find nobody in it": ["wraith", "wraith_rises", { "where": "ash", "light": "left", "from": [0.25, 0.02], "wider": 1.25, "aside": [0, 0.08, 0] }],
+        "Dance with somebody who is not there": ["wraith", "wraith_dances", { "where": "ash", "light": "dusk", "from": [0.2, 0.02], "wider": 1.2 }],
+        "Stand up to the wind": ["wraith", "wraith_wind", { "where": "ash", "light": "left", "from": [0.5, 0.02], "wider": 1.5 }]
+    }
+}

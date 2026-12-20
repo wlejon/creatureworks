@@ -1,0 +1,12 @@
+{
+    "title": "Coil",
+    "group": "Of the ground",
+    "order": 1,
+    "skins": { "coil": 2 },
+    "rate": [0.2, 1, 0, 0.5],
+    "throat": { "f": 90, "up": 0.3, "tract": 0.7, "vowel": "schwa", "breath": 3, "loud": 0.18, "air": 0.12, "hiss": 4200, "weight": 0 },
+    "shows": {
+        "Rise, sway and strike": ["course", "coil_rises", { "where": "plain", "light": "low", "from": [0.5, -0.03], "wider": 0.62, "aside": [0.1, 0.5, 0.2] }],
+        "Wind up and go to sleep": ["course", "coil_rests", { "where": "plain", "light": "dusk", "from": [0.5, -0.2], "wider": 0.42, "aside": [0, -0.6, 0] }]
+    }
+}

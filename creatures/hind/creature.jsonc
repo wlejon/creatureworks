@@ -1,0 +1,73 @@
+{
+    "title": "Red deer",
+    "group": "Four legs",
+    "order": 2,
+    "skins": { "hind": 2 },
+    "rate": [0.5, 0.8, 0.25, 1],
+    "throat": { "f": 210, "up": 0.4, "tract": 0.95, "vowel": "e", "breath": 0.5, "loud": 0.3, "air": 0.07, "weight": 0.3 },
+    // All four feet under it, its back round, its neck low and out.
+    // Flung out long, its back hollow.
+    "poses": {
+        "stand": {},
+        "gather": {
+            "air": 0.22,
+            "pelvis": [-0.42, 0, 0],
+            "loin": [0.42, 0, 0],
+            "chest": [0.42, 0, 0],
+            "neck0": [0.25, 0, 0],
+            "neck1": [0.05, 0, 0],
+            "neck2": [0, 0, 0],
+            "head": [-0.55, 0, 0],
+            "tail": [0.5, 0, 0],
+            "leg0.0": [-0.55, 0, 0],
+            "leg0.1": [0.25, 0, 0],
+            "leg0.2": [-0.25, 0, 0],
+            "leg0.3": [0.5, 0, 0],
+            "leg2.0": [-0.3, 0, 0],
+            "leg2.1": [0.35, 0, 0],
+            "leg2.2": [-0.3, 0, 0],
+            "leg2.3": [0.6, 0, 0],
+            "leg1.0": [0.35, 0, 0],
+            "leg1.1": [-0.25, 0, 0],
+            "leg1.2": [0.9, 0, 0],
+            "leg1.3": [0.5, 0, 0],
+            "leg3.0": [0.1, 0, 0],
+            "leg3.1": [-0.35, 0, 0],
+            "leg3.2": [1.2, 0, 0],
+            "leg3.3": [0.5, 0, 0]
+        },
+        "extend": {
+            "air": 0.3,
+            "pelvis": [0.22, 0, 0],
+            "loin": [-0.2, 0, 0],
+            "chest": [-0.2, 0, 0],
+            "neck0": [0.45, 0, 0],
+            "neck1": [0.1, 0, 0],
+            "neck2": [0, 0, 0],
+            "head": [-0.5, 0, 0],
+            "tail": [0.9, 0, 0],
+            "leg0.0": [0.75, 0, 0],
+            "leg0.1": [-0.45, 0, 0],
+            "leg0.2": [0.5, 0, 0],
+            "leg0.3": [0.7, 0, 0],
+            "leg2.0": [0.55, 0, 0],
+            "leg2.1": [-0.35, 0, 0],
+            "leg2.2": [0.4, 0, 0],
+            "leg2.3": [0.8, 0, 0],
+            "leg1.0": [-0.75, 0, 0],
+            "leg1.1": [-0.4, 0, 0],
+            "leg1.2": [0.1, 0, 0],
+            "leg1.3": [0.1, 0, 0],
+            "leg3.0": [-0.5, 0, 0],
+            "leg3.1": [-0.55, 0, 0],
+            "leg3.2": [0.6, 0, 0],
+            "leg3.3": [0.3, 0, 0]
+        }
+    },
+    "shows": {
+        "Hear something": ["course", "hind_listens", { "where": "fen", "light": "low", "from": [0.85, -0.05], "wider": 1.1, "aside": [0, -0.15, 0.2] }],
+        "Leap, skid, turn": ["course", "hind_flight"],
+        "Gallop": ["stride", "hind_gallop"],
+        "Walk": ["stride", "hind_walk"]
+    }
+}
