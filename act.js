@@ -1,7 +1,7 @@
 // Acting: what a creature means, as a score of what each part of it does and when, made into a motion whose weight is real.
 //   act(body, score) -> a plan for course.js (its feet, its balance and its legs are worked out there)
 //
-// score: { how: HOW[creature], time, place?: [[t, x, z, yaw]...] (where it stands and goes; it steps as it must), rears?: [{ from, to, up (rad), ...}], stamps?: [{ leg, t, lift, high, times }], marks?, over?: plan,
+// score: { how: HOW[creature], time, place?: [[t, x, z, yaw]...] (where it stands and goes; it steps as it must), rears?: [{ from, to, up (rad), ...}], strikes?: [{ t, side: 1 | -1 (its left or right), far, takes }...] (a fore foot struck out as it rears),stamps?: [{ leg, t, lift, high, times }], marks?, over?: plan,
 //   parts: { channel: [[t, value, how long it takes (s), wind: how far it first goes the other way (of the change)]...] } }
 // runs: [{ from, to, beat (s, a stride), on: [when in it each leg comes down, 0..1], down: [hind, fore] (how much of it each is on the ground), lift, ahead }]: there its feet go by a beat.
 // leaps: [{ t (it leaves the ground), lands, sinks, gives (m: how far down it gathers, and is let down), gathers (s), late? (s: how much after `lands` its feet are put down, where they would else be out of its reach), apart, first }]: how high follows from how long; `place` says where to, `tip` how its nose goes.
@@ -190,7 +190,10 @@ export function act(body, score) {
         legs: body.legs.map((l) => ({ ...how.legs[l.fore ? 1 : 0], out: how.steps.aside[l.fore ? 1 : 0] })), neck: necks, level: 0, hold: [0, 0], also,
         ...(rears.length ? {
             /** Off the ground its fores go with its chest: hung before it, bent, pawing a little. */
-            air(t) { const a = rear(t), s = body.bones[fore.bone].at, y = s[1] - mid[1], z = s[2] - mid[2], c = Math.cos(a), q = Math.sin(a), paw = (score.paw ?? 0.1) * Math.sin(TAU * 0.55 * how.pace * t), long = 0.66 * (s[1]); const foot = [0.02, (c * y + q * z - y) - long * (0.8 - 0.1 * q) + paw, (-q * y + c * z - z) + long * (0.3 + 0.35 * q) + 0.5 * paw]; return { share: smooth(0.05, 0.35, a), feet: [[0, -hip[1], 0], foot], toe: [0.2, 0.9 - a] }; },
+            air(t) { const a = rear(t), s = body.bones[fore.bone].at, y = s[1] - mid[1], z = s[2] - mid[2], c = Math.cos(a), q = Math.sin(a), long = 0.66 * (s[1]);
+                // (Each of them in its own time; and struck out, if `strikes` say so: drawn up, thrown out before it, and back.)
+                const foot = (side) => { const paw = (score.paw ?? 0.1) * Math.sin(TAU * 0.55 * how.pace * t + 1.1 * side); let out = 0, high = 0; for (const { t: at, side: which, far = 1, takes = 0.62 / how.pace } of score.strikes ?? []) { if (which !== side) continue; const u = (t - at) / takes; if (u <= -0.6 || u >= 1.4) continue; const draws = smooth(-0.6, -0.1, u) * (1 - smooth(-0.1, 0.35, u)), throws = smooth(-0.1, 0.35, u) * (1 - smooth(0.45, 1.4, u)); out += far * (0.3 * throws - 0.12 * draws); high += far * (0.2 * throws + 0.14 * draws); } return [score.strikes ? 0.05 : 0.02,(c * y + q * z - y) - long * (0.8 - 0.1 * q - high) + paw, (-q * y + c * z - z) + long * (0.3 + 0.35 * q + out) + 0.5 * paw]; };
+                return { share: smooth(0.05, 0.35, a), feet: [[0, -hip[1], 0], foot], toe: [0.2, 0.9 - a] }; },
         } : {}),
         ...(F ? {
             push(t) { const k = airborne(t); if (!k) return [0, 0, 0]; const l = (s) => place(s); return [k * twice((s) => l(s)[0], t, E), k * (twice(high, t, E) + how.gravity), k * twice((s) => l(s)[1], t, E)]; },

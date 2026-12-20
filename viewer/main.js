@@ -202,7 +202,7 @@ const MAKE = {
                 const nose = g.carried('head'), tip = g.tip, warmth = (u) => { let w = 0.04; for (const [a, b, h] of g.marks.warm) w += h * ease(a, b, u) * (1 - 0.5 * ease(b, b + 9, u)); return w; }, e = egg(scene, read, { ...g.marks.egg, time, muzzle: (u) => nose(u, tip).at, warm: warmth, bright: 1.1 * b.how.bright * lit.bright }), d = g.draw; things.push(e); g.draw = (u) => { e.draw(u); d(u); };
             }
         }
-        return { time, loops: false, carried: all[0].carried, draw: (u) => { around?.draw(u); for (const g of all) g.draw(Math.min(u, time - 1e-3)); }, zoom: eye && ((u) => seen(u)[0]), middle: (u) => { const m = middle(u); m[1] += up; if (eye) { const [, y, x, z] = seen(u); m[0] += x; m[1] += y; m[2] += z; } return m; }, wide: near ? size : Math.max(3.4, size) + 1.2 * (all.length - 1), destroy() { for (const g of [...all, ...things]) g.destroy(); }, count: all.reduce((v, g) => v + g.count, 0) };
+        return { time, loops: false, cast: all /* (framing.js asks where they are) */, carried: all[0].carried, draw: (u) => { around?.draw(u); for (const g of all) g.draw(Math.min(u, time - 1e-3)); }, zoom: eye && ((u) => seen(u)[0]), middle: (u) => { const m = middle(u); m[1] += up; if (eye) { const [, y, x, z] = seen(u); m[0] += x; m[1] += y; m[2] += z; } return m; }, wide: near ? size : Math.max(3.4, size) + 1.2 * (all.length - 1), destroy() { for (const g of [...all, ...things]) g.destroy(); }, count: all.reduce((v, g) => v + g.count, 0) };
     },
     /** Lanterns over a garden at night: each to its own beat; then in step; then something frightens them. */
     crowd(spec, _, { where }) {
@@ -280,7 +280,7 @@ const MAKE = {
         ground.visible = false; scene.setAtmosphere({ groundAlbedo: [0.012, 0.035, 0.045] }); /* (the sea, as far as there is) */
         // (What is looked at goes after it evenly: more so the faster it goes.)
         const middle = (u) => { let w = 0; const p = [0, 0, 0]; for (let i = -6; i <= 6; i++) { const k = Math.exp(-((i / 3) ** 2)), q = at(u + 0.04 * i); w += k; for (let e = 0; e < 3; e++) p[e] += k * q[e]; } return p.map((v) => v / w); };
-        return { time, loops: true, carried: g.carried, draw(u) { g.draw(u % time); place.draw(u); }, middle, wide: 5, destroy() { g.destroy(); place.destroy(); ground.visible = true; scene.setAtmosphere(LAND); }, count: g.count, marks: g.marks };
+        return { time, loops: true, cast: [g], carried: g.carried, draw(u) { g.draw(u % time); place.draw(u); }, middle, wide: 5, destroy() { g.destroy(); place.destroy(); ground.visible = true; scene.setAtmosphere(LAND); }, count: g.count, marks: g.marks };
     },
     /** Two birds over one thing. */
     duo(spec) {

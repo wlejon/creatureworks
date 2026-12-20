@@ -186,7 +186,7 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
     let lean = null;
     /** Where a leg is carried in the air; and how fast a foot that stands is left behind, as the body has it. */
     /** (It goes over with its trunk as that leans: in a steep turn its feet would else be carried through its breast. How it leans is known from the round before.) */
-    const carried = (l, s) => { const at = bones[l.bone].at, o = plan.air(time(s)).feet[l.fore ? 1 : 0], x = at[0] - middle[0] + o[0] * l.side, y = at[1] - middle[1] + o[1], a = lean?.[s] ?? 0, c = Math.cos(a), q = Math.sin(a); return [c * x - q * y, q * x + c * y + C[1][s], at[2] - middle[2] + o[2]]; };
+    const carried = (l, s) => { const at = bones[l.bone].at, f = plan.air(time(s)).feet[l.fore ? 1 : 0], o = typeof f === 'function' ? f(l.side) : f /* (each side may go its own way) */, x = at[0] - middle[0] + o[0] * l.side, y = at[1] - middle[1] + o[1], a = lean?.[s] ?? 0, c = Math.cos(a), q = Math.sin(a); return [c * x - q * y, q * x + c * y + C[1][s], at[2] - middle[2] + o[2]]; };
     const left = (f, t, s) => { const a = Math.max(0, s - 1), b = Math.min(S - 1, s + 1); return -(local(f.go(t), b)[2] - local(f.go(t), a)[2]) / ((b - a) * dt); };
     const foot = L.map(() => []);
     function feet() {
