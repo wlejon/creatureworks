@@ -14,6 +14,22 @@ const blinks = (...T) => ({ lid: T.flatMap((t) => [[t, 1, 0.08], [t + 0.15, 0.04
 const nears = (t) => ({ draw: [[t, 0, 1.1]], tip: [[t + 2.4, -0.03, 0.8]], roll: [[t + 3.2, 0.02, 0.6], [t + 4.2, -0.02, 0.7], [t + 5.2, 0, 0.7]], holds: [[t, 0, 0.6]], lift: [[t + 2.6, 0.5, 0.6]] });
 const TOGETHER = 27.3, ACHOO = 29.6, FLAT = { quick: 0.55, folds: 0.45 };
 export const TORS = {
+    // The sun has come out on the moor. A stone puts its head out: a little; then all of it, and up, as far as a neck will go, to the warm. Its eyes half shut.
+    // It yawns, slowly, the whole of a yawn. Then its chin comes down on the moss, out in the sun, and it is asleep, which is not the same as being a stone.
+    tor_suns: {
+        creature: 'tor', time: 34, marks: {}, how: { supple: 0.7 }, lies: [[-9, 60]], place: [[-1, 0, 0, 0], [34, 0, 0, 0]],
+        parts: all(STONE, peeks(2.2, 0.35, 1.4), blinks(6.6, 11.2), {
+            draw: [[5.2, 0, 2.2]], ears: [[6, -0.1, 1]],
+            look: [[7.2, 0.1, -0.3, 1.8], [12.6, -0.08, -0.35, 2], [17.6, 0, -0.1, 1.2], [20.5, 0, 0, 2.4]],
+            bow: [[6.4, -0.34, 2.2], [17.4, -0.2, 0.9], [20.2, 0.0, 2.6], [24.5, 0.03, 2.4, 0]],
+            nod: [[6.8, -0.16, 2], [14, -0.24, 1.2], [16.9, -0.05, 0.9], [20.4, 0.04, 2.4], [24.8, 0.06, 2.4, 0]],
+            lid: [[8.4, 0.55, 1.4], [12.4, 0.7, 1.2], [13.9, 1, 0.5], [16.8, 0.65, 0.5], [21, 0.85, 1.8, 0], [25, 1, 2, 0]],
+            // (The yawn: slow open, held, and slow shut; its throat fills with it.)
+            jaw: [[13.6, 0.06, 0.6], [14.4, 0.42, 1.3], [16.1, 0.38, 0.4], [16.6, 0, 1.0]], throat: [[14.2, 0.45, 1], [16.4, 0, 0.7]],
+            holds: [[3, 0, 0.6]], breath: [[13.4, 1.3, 1.4], [16.3, -0.7, 1.3], [17.8, 0.2, 1], [22.5, 0.6, 2.2], [25.2, -0.3, 2.2], [28, 0.6, 2.4], [30.8, -0.3, 2.4], [33.4, 0.6, 2.4]],
+            tip: [[13.8, -0.02, 1], [16.8, 0, 1.2]],
+        }),
+    },
     // Two stones on a moor, rather near each other. One has a look at the other: only a stone. The other has a look: only a stone, with a nose. They both know what they saw, and each is a better stone than ever. It is a long time before anybody is so bold as to be the first. Nose to nose. Then one of them sneezes.
     tor_meets: {
         creature: 'tor', time: 42, marks: {}, how: { supple: 0.7 }, lies: [[-9, 19.6], [ACHOO + 0.3, 80, FLAT]],
