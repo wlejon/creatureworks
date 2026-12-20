@@ -5,6 +5,7 @@
 //   parts: { channel: [[t, value, over, wind]...] } (act.js's `moved`), hands?: { l, r: [{ t, till, over, in: 'head' | 'chest', at: [x, y, z] (as it was made, out to that hand's own side) }...] } (what a hand does that holds nothing) }
 // Nobody says when it takes hold: what it weighs says so (`goes`: printed by its judge). Lengths are as it is built, and its weight's pull as many times greater.
 // channels: pull (its arms bent, 0..1) look [yaw, down] nod tilt bend (its seat forward) twist tuck (its feet, 0..1) kick swing (its tail aside) ears jaw throat breath holds lid pupil glow brow
+//   sway, rock: how it throws itself to its left and ahead as it stays (of its weight: 0.05 is a little; it swings about 0.6 times a second, so thrown in time with that it goes far)
 import { moved } from "./act.js";
 import { dangle } from "./dangle.js";
 const TAU = 2 * Math.PI, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (a, b, t) => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); }, mix = (a, b, t) => a + (b - a) * t;
@@ -22,7 +23,7 @@ export const HANGS = {
     pendle: { gravity: 9.81 * 4, rate: 120, loose: 0.5, quick: 1.2, middle: [0, 3.16, -0.012], palm: 0.2, bough: 0.1, gives: 0.006, springs: 3.1, calm: 1.1, hz: 1.9, lids: 0.06, body: { at: [0, 3.14, 0], r: [0.5, 0.6, 0.5] }, curls: [[X, 1.15], [X, 1.45]],
         chains: [{ bones: Array.from({ length: 10 }, (_, i) => `tail${i}`), hz: 0.35, damp: 0.2, slack: true, most: 1.9, in: 1.2 }, { bones: ['ear+'], hz: 3.4, damp: 0.3, most: 0.9, in: 0.5 }, { bones: ['ear-'], hz: 3.4, damp: 0.3, most: 0.9, in: 0.5 }] },
 };
-const CHANNELS = 'pull nod tilt bend twist tuck kick swing ears jaw throat breath holds lid pupil glow brow'.split(' ');
+const CHANNELS = 'pull nod tilt bend twist tuck kick swing ears jaw throat breath holds lid pupil glow brow sway rock'.split(' ');
 /** The least of f, from x, stepping by `by`: a simplex that walks downhill. */
 function least(f, x, by, turns = 260) {
     const n = x.length, P = [x, ...x.map((_, i) => x.map((v, j) => v + (i === j ? by[i] : 0)))].map((p) => ({ p, v: f(p) }));
@@ -56,7 +57,7 @@ export function hung(body, score) {
     const keep = (load, n, hand) => { for (const b of boughs) b.dips.push([...b.dip]); path.push({ C: [...C], V: [...V], on: { ...on }, way, load, n, go: goes.length, hand }); now += dt; };
     let lead = { P: start.P, long: start.long };
     /** It stays, hung from what it holds, for as long as that. */
-    const stay = (s) => { const H = hangs(on), P0 = lead.P, l0 = lead.long, N = Math.round(s * HZ); for (let i = 0; i < N; i++) { const u = smooth(0, 0.6, i * dt), st = { C, V }, T = sub(hangs(on).P, [0, 0, 0]), dips = Object.values(on).map((b) => boughs[b].dip), dip = dips.reduce((a, b) => add(a, b), [0, 0, 0]).map((v) => v / dips.length); lead = { P: mixed(P0, T, u), long: mix(l0, H.long, u) }; const r = swing(st, { ...still, P: add(lead.P, dip) }, lead.long - 0.42 * FULL * ch.pull(now), [0, 0, 0], Object.keys(on).length > 1 ? 2.2 * how.calm : how.calm); C = st.C; V = st.V; const L = {}; for (const b of Object.values(on)) L[b] = r.n.map((v) => v * r.pull / dips.length); sway(L); keep(r.pull / G, r.n, null); } };
+    const stay = (s) => { const H = hangs(on), P0 = lead.P, l0 = lead.long, N = Math.round(s * HZ); for (let i = 0; i < N; i++) { const u = smooth(0, 0.6, i * dt), st = { C, V }, T = sub(hangs(on).P, [0, 0, 0]), dips = Object.values(on).map((b) => boughs[b].dip), dip = dips.reduce((a, b) => add(a, b), [0, 0, 0]).map((v) => v / dips.length); lead = { P: mixed(P0, T, u), long: mix(l0, H.long, u) }; const r = swing(st, { ...still, P: add(lead.P, dip) }, lead.long - 0.42 * FULL * ch.pull(now), [0, 1, 2].map((e) => G * (ch.sway(now) * [Math.cos(way), 0, -Math.sin(way)][e] + ch.rock(now) * [Math.sin(way), 0, Math.cos(way)][e])), Object.keys(on).length > 1 ? 2.2 * how.calm : how.calm); C = st.C; V = st.V; const L = {}; for (const b of Object.values(on)) L[b] = r.n.map((v) => v * r.pull / dips.length); sway(L); keep(r.pull / G, r.n, null); } };
     stay(-t0 + (score.wait ?? 1));
     for (const leg of score.ways ?? []) {
         const both = Object.keys(on).length > 1, hand = leg.hand ?? (both ? 'l' : other(Object.keys(on)[0])), holder = other(hand); if (on[holder] === undefined) throw new Error(`its ${holder} hand does not hold as it is to go to ${leg.to}`);
@@ -98,7 +99,7 @@ export function hung(body, score) {
         child(of.jaw, about(X, 0.55 * ch.jaw(t))); for (const [b, e] of [['ear+', 1], ['ear-', -1]]) child(of[b], mul(about(Z, e * 0.7 * ch.ears(t)), about(Y, e * 0.4 * Math.max(0, -ch.ears(t)))));
         // Its feet: drawn up, or kicked out before it as it comes through under its hand.
         { const want = ch.kick(t) + 0.5 * clamp(mine[2] + 0.2 * mine[1], -1, 1), w = TAU * 2.0, d = 1 / rate; legs.v += d * (w * w * (want - legs.a) - 2 * 0.45 * w * legs.v); legs.a += d * legs.v; const tuck = clamp(ch.tuck(t) + (go && !q0 && !q1 ? 0.35 : 0), -0.2, 1); for (const [e, g] of [['+', 1], ['-', -1]]) { child(of[`thigh${e}`], euler(0, -legs.a * (1 + 0.15 * g) - 0.9 * tuck, 0.1 * g)); child(of[`shin${e}`], about(X, 1.2 * tuck + 0.35 * Math.max(0, -legs.a))); child(of[`foot${e}`], about(X, 0.5 * tuck - 0.3 * legs.a)); } }
-        for (let e = 0; of[`tail${e}`] !== undefined; e++) child(of[`tail${e}`], e < 4 ? about(Z, 0.3 * ch.swing(t)) : null);
+        for (let e = 0; of[`tail${e}`] !== undefined; e++) child(of[`tail${e}`], about(Z, (e < 4 ? 0.3 : 0.16) * ch.swing(t - 0.03 * e)));   // (each bone a little after the one it is on)
         // Its arms.
         const Cm = M[of.chest], grips = {}; for (const k of 'lr') {
             const q = SIDES[k], h = heldBy(k, t), hk = holds[k], S = add(J[of.chest], app(Cm, sub(rest[q.arm], rest[of.chest]))), prev = hk.filter((o) => o.to !== undefined && o.to < t).at(-1), next = hk.find((o) => o.from > t);
@@ -124,7 +125,8 @@ export function hung(body, score) {
         const m = new Float32Array(16 * nb); for (let b = 0; b < nb; b++) { if (!M[b]) child(b); const a = M[b], p = J[b]; m.set([a[0], a[3], a[6], 0, a[1], a[4], a[7], 0, a[2], a[5], a[8], 0, p[0] - s.C[0], p[1], p[2] - s.C[2], 1], 16 * b); }
         const y = turn - (steps.at(-12)?.turn ?? turn), e = down - (steps.at(-12)?.down ?? down); steps.push({ at: m, pulls: [0.3, 0.3, 0.2 + 0.7 * (q0 ? clamp(s.load / 2) : 0), 0.2 + 0.7 * (q1 ? clamp(s.load / 2) : 0)], where: [s.C[0], 0, s.C[2], heading], life: [clamp(ch.holds(t)), ch.breath(t), clamp(ch.throat(t), 0, 1.3), clamp(how.lids + (1 - how.lids) * ch.lid(t)), clamp(2 * y, -0.5, 0.5), clamp(-2 * e, -0.4, 0.4), Math.max(0.2, ch.pupil(t)), 0, Math.max(0, ch.glow(t))], M, J, held: { l: q0?.b, r: q1?.b }, turn, down, load: s.load, C: s.C, V: s.V });
     }
-    dangle(body, steps, rate, how.chains.filter((c) => c.bones.every((b) => of[b] !== undefined)), G); for (const s of steps) for (const c of how.chains) for (const name of c.bones) { const b = of[name], o = 16 * b, m = s.at; s.M[b] = [m[o], m[o + 4], m[o + 8], m[o + 1], m[o + 5], m[o + 9], m[o + 2], m[o + 6], m[o + 10]]; s.J[b] = [m[o + 12] + s.where[0], m[o + 13], m[o + 14] + s.where[2]]; }
+    // (A tail does as it is told for as long as it is told, and hangs else.)
+    dangle(body, steps, rate, how.chains.filter((c) => c.bones.every((b) => of[b] !== undefined)).map((c) => (c.slack ? { ...c, hz: (t) => c.hz + 1.5 * clamp(2 * Math.abs(ch.swing(t + t0))) } : c)), G); for (const s of steps) for (const c of how.chains) for (const name of c.bones) { const b = of[name], o = 16 * b, m = s.at; s.M[b] = [m[o], m[o + 4], m[o + 8], m[o + 1], m[o + 5], m[o + 9], m[o + 2], m[o + 6], m[o + 10]]; s.J[b] = [m[o + 12] + s.where[0], m[o + 13], m[o + 14] + s.where[2]]; }
     if (worst[0] > 0.04) said.push(['an arm is too short to hold', worst[1], worst[2], worst[0]]);
     return { time, rate, frame: (t) => steps[clamp(Math.round((t - t0) * rate), 0, n - 1)], said, goes, holds, boughs: boughs.map(({ at, along, dips }) => ({ at, along, dips })), HZ, t0, of, SIDES, place, FULL, how };
 }
