@@ -1,0 +1,154 @@
+// The shoal's weathered tidal-flat hide, close: matte-damp pebbled amphibious skin with fine skin creases across joints and flanks;
+// smooth overlapping weathered mussel-shell dorsal shingles across its shoulders and back; pleated dusty-coral throat pouch under
+// its jaw; glossy dark wet tidal silt up its wading shins and broad webbed mud-shoes; pale weathered horn along its crescent skimmer
+// rim with fine side-filtering slots; and high-set pale silver-gold eyes with horizontal bar pupils.
+module skin;
+import mesh;
+import grain;
+
+fn lip_y(z: f32) -> f32 {
+    return 1.220 + 0.145 * clamp((1.56 - z) / 0.34, 0.0, 1.0);
+}
+
+fn eyeball(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    var o = s;
+    let side = sign(at.p.x);
+    let d = normalize(at.p - vec3<f32>(at.eye.x * side, at.eye.yz));
+    // High-set eye looking out and gently up toward the open sky.
+    let look = normalize(vec3<f32>(side * 0.92, 0.22, 0.34));
+    let up = normalize(vec3<f32>(0.0, 1.0, 0.0) - look * look.y);
+    let x = dot(d, cross(up, look));
+    let y = dot(d, up);
+    let r = length(vec2<f32>(x, y));
+    let a = atan2(y, x);
+    let streak = grain::noise(vec3<f32>(a * 11.0, r * 6.0, 1.0)).w * 0.6 + grain::noise(vec3<f32>(a * 28.0, r * 11.0, 3.0)).w * 0.4;
+    // Pale luminous silver-gold iris with dark slate limbal rim and warm amber ring around the horizontal pupil.
+    var iris = mix(vec3<f32>(0.18, 0.16, 0.09), vec3<f32>(0.58, 0.49, 0.24), streak);
+    iris = mix(vec3<f32>(0.36, 0.22, 0.06), iris, smoothstep(0.18, 0.42, r));
+    iris = mix(iris, vec3<f32>(0.04, 0.06, 0.075), 0.8 * smoothstep(0.56, 0.84, r));
+    // Horizontal bar pupil (open-flat horizon watcher!), scaled by at.pupil.
+    let w = clamp(0.46 * at.pupil, 0.22, 0.66);
+    let h = clamp(0.17 * at.pupil, 0.08, 0.42);
+    let pupil = length(vec2<f32>(x / w, y / h));
+    var c = mix(vec3<f32>(0.002, 0.002, 0.003), iris, smoothstep(0.86, 1.06, pupil));
+    c = mix(c, vec3<f32>(0.006, 0.007, 0.009), smoothstep(0.76, 0.88, r));
+    if (dot(d, look) < 0.0) { c = vec3<f32>(0.006, 0.007, 0.009); }
+    // Upper orbital visor-lid shadow.
+    o.base_color = c * mix(1.0, 0.36, smoothstep(0.08, 0.42, d.y));
+    o.roughness = 0.035;
+    o.specular = 1.0;
+    return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+}
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    let e = p - vec3<f32>(at.eye.x * sign(p.x), at.eye.yz);
+    let away = length(e);
+    if (away < at.eye.w * 1.04 && s.roughness < 0.2) { return eyeball(at, s); }
+    var o = s;
+    var rise = vec3<f32>(0.0);
+    // Wet inside of mouth.
+    let inside = grain::wet(s.base_color);
+    if (inside > 0.05) {
+        let deep = smoothstep(1.52, 1.24, p.z);
+        let m = grain::mouthed(p, s, deep);
+        o.base_color = mix(o.base_color, m.base_color, inside);
+        o.roughness = mix(o.roughness, m.roughness, inside);
+        o.subsurface = mix(o.subsurface, m.subsurface, inside);
+        if (inside > 0.85) { return grain::Painted { s: o, rise: rise }; }
+    }
+    let near = smoothstep(12.0, 2.2, at.far);
+    let fine = smoothstep(5.0, 1.4, at.far);
+    let broad = grain::noise(p * vec3<f32>(11.0, 13.0, 9.0)).w;
+    let speck = grain::noise(p * vec3<f32>(34.0, 30.0, 26.0)).w;
+    let med = grain::noise(p * 56.0);
+    let micro = grain::noise(p * 240.0);
+
+    // Matte-weathered living amphibious hide (NOT glossy plastic!): organic tidal mottling + subtle speckles.
+    o.base_color = o.base_color * (0.76 + 0.44 * broad) * (0.88 + 0.24 * speck);
+    o.roughness = 0.64 + 0.20 * broad;
+    o.specular = 0.48;
+    if (near <= 0.0) { return grain::Painted { s: o, rise: rise }; }
+
+    // 1. Overlapping weathered mussel-shell dorsal shingles across shoulders and back (sky-predator armor).
+    let dorsal = smoothstep(0.10, 0.56, at.n.y) * smoothstep(-0.72, -0.44, p.z) * smoothstep(0.56, 0.28, p.z) * smoothstep(0.35, 0.16, abs(p.x));
+    if (dorsal > 0.01) {
+        let row_z = p.z * 11.5 + 0.22 * med.w;
+        let row_i = floor(row_z);
+        let row_f = fract(row_z);
+        let col_x = p.x * 13.5 + 0.5 * (row_i - 2.0 * floor(row_i * 0.5)) + 0.18 * broad;
+        let col_f = fract(col_x) - 0.5;
+        let arch = row_f - 0.34 * (1.0 - 4.0 * col_f * col_f);
+        let lip = smoothstep(0.0, 0.16, arch) * smoothstep(0.95, 0.72, arch);
+        let seam = smoothstep(0.15, 0.01, abs(arch)) + 0.55 * smoothstep(0.41, 0.495, abs(col_f));
+        let ring = 0.5 + 0.5 * sin(arch * 36.0 + med.w * 4.0);
+        rise += vec3<f32>(col_f * 0.6, 0.0, -smoothstep(0.22, 0.0, arch) * 1.25 + 0.14 * ring) * dorsal * near * 0.62;
+        let edge = smoothstep(0.22, 0.06, arch) * smoothstep(0.0, 0.06, arch);
+        o.base_color = mix(o.base_color, o.base_color * 0.30, min(1.0, seam) * dorsal * near * 0.85);
+        o.base_color = mix(o.base_color, vec3<f32>(0.26, 0.28, 0.29), edge * dorsal * near * 0.44);
+        o.base_color = o.base_color * (1.0 - 0.16 * ring * lip * dorsal * fine);
+        o.roughness = mix(o.roughness, 0.42 + 0.18 * (1.0 - edge), dorsal * near);
+        o.specular = mix(o.specular, 0.68, dorsal * near);
+    }
+
+    // 2. Pleated dusty-coral throat / gular pouch beneath the jaw and upper neck.
+    let pouch = smoothstep(1.42, 1.32, p.z) * smoothstep(1.04, 1.15, p.z) * smoothstep(1.225, 1.155, p.y) * smoothstep(0.072, 0.024, abs(p.x));
+    if (pouch > 0.01) {
+        let w = (p.x * 230.0 + p.z * 28.0 + med.w * 4.5);
+        let fold = smoothstep(-0.2, 0.9, cos(w));
+        rise += vec3<f32>(sin(w) * 0.72, 0.0, 0.1 * sin(w)) * pouch * near;
+        o.base_color = o.base_color * mix(0.52, 1.10, fold * pouch + (1.0 - pouch));
+        o.roughness = mix(o.roughness, 0.44 + 0.22 * (1.0 - fold), pouch * near);
+        o.subsurface = mix(o.subsurface, 0.26, pouch);
+    }
+
+    // 3. Broad flat crescent skimmer snout: weathered pale horn rim, dark clean lip line, fine filtering slots, high slit nostrils.
+    let head = smoothstep(1.16, 1.26, p.z) * smoothstep(1.10, 1.18, p.y);
+    if (head > 0.01) {
+        let rim = smoothstep(1.48, 1.62, p.z) * smoothstep(1.29, 1.235, p.y);
+        let horn_grain = grain::noise(vec3<f32>(p.x * 160.0, p.y * 80.0, p.z * 320.0)).w;
+        o.base_color = o.base_color * mix(1.0, 0.82 + 0.34 * horn_grain, rim * fine);
+        o.roughness = mix(o.roughness, 0.34 + 0.16 * horn_grain, rim * near);
+        o.specular = mix(o.specular, 0.72, rim * near);
+        // Clean dark slate lip seam along the shut mouth line (no red bleed).
+        let mouth_d = abs(p.y - lip_y(p.z));
+        let seam_line = smoothstep(1.24, 1.32, p.z) * smoothstep(1.68, 1.60, p.z) * smoothstep(0.010, 0.002, mouth_d);
+        o.base_color = mix(o.base_color, vec3<f32>(0.018, 0.018, 0.020), 0.85 * seam_line * head);
+        // Fine vertical filtering slots along the side-rims of the skimmer bill.
+        let slot_zone = smoothstep(1.40, 1.48, p.z) * smoothstep(1.67, 1.60, p.z) * smoothstep(0.020, 0.004, mouth_d) * smoothstep(0.04, 0.075, abs(p.x));
+        let slots = 0.5 + 0.5 * cos(p.z * 480.0);
+        o.base_color = mix(o.base_color, vec3<f32>(0.02, 0.02, 0.022), 0.72 * slots * slot_zone * fine);
+        rise += vec3<f32>(0.0, 0.0, sin(p.z * 480.0) * 0.25) * slot_zone * fine;
+        // High slit nostrils set back from the flat water-skimming rim so it breathes while skimming.
+        let nq = vec3<f32>(abs(p.x) - 0.026, p.y - 1.292, p.z - 1.468);
+        let slit = length(vec3<f32>(nq.x * 1.1, nq.y * 1.8, nq.z * 0.55));
+        rise += nq * 35.0 * smoothstep(0.018, 0.010, slit) * smoothstep(0.005, 0.009, slit) * head * fine;
+        o.base_color = mix(o.base_color, vec3<f32>(0.004, 0.004, 0.005), smoothstep(0.009, 0.005, slit) * head);
+        // Fine orbital rings around the sky-watching eye-hoods.
+        let ed = away / max(at.eye.w, 0.001);
+        rise += e / max(away, 1e-4) * cos(ed * 16.0 + med.w * 4.0) * 0.22 * smoothstep(2.2, 1.25, ed) * smoothstep(1.05, 1.2, ed) * fine;
+    }
+
+    // 4. Tail: subtle transverse leathery scale-bands along the oar-tail.
+    let tail = smoothstep(-0.78, -0.96, p.z);
+    if (tail > 0.01) {
+        let band = 0.5 + 0.5 * sin(p.z * 95.0 + med.w * 2.5);
+        rise += vec3<f32>(0.0, 0.0, cos(p.z * 95.0 + med.w * 2.5) * 0.22) * tail * fine;
+        o.base_color = o.base_color * (1.0 - 0.14 * band * tail * near);
+    }
+
+    // 5. Fine pebbled amphibious skin + soft flank creases; glossy dark wet mud sheen strictly on lower wading shins & webbed feet!
+    let wet_mud = smoothstep(0.50, 0.16, p.y + 0.06 * broad);
+    let peb = grain::plates(p * vec3<f32>(115.0, 115.0, 115.0));
+    let peb_line = smoothstep(0.24, 0.02, peb.w);
+    let skin_zone = (1.0 - dorsal) * (1.0 - pouch);
+    // Subtle skin folds along the neck and over the flank/shoulder joints.
+    let fold = sin(p.z * 58.0 + 4.0 * broad + 12.0 * p.y) * smoothstep(0.35, 0.72, grain::noise(p * 18.0 + 2.0).w);
+    rise += (peb.xyz * 0.22 + micro.xyz * 0.10 + med.xyz * 0.08 + vec3<f32>(0.0, 0.0, fold * 0.14)) * skin_zone * fine;
+    o.base_color = o.base_color * mix(1.0, 1.0 - 0.22 * peb_line, skin_zone * fine);
+    // Glossy dark wet mud splash on the lower wading shins and broad webbed mud-shoes.
+    let splash = smoothstep(0.32, 0.68, grain::noise(p * vec3<f32>(16.0, 24.0, 16.0)).w);
+    o.roughness = mix(o.roughness, 0.16 + 0.18 * (1.0 - splash), wet_mud * near);
+    o.specular = mix(o.specular, 0.95, wet_mud * 0.85);
+    return grain::Painted { s: o, rise: rise * near };
+}

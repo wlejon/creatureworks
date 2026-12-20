@@ -191,4 +191,17 @@ export const SPECS = {
             neck0: [[0.12, [0.05, 0.08, 2]], [0, [0.03, 0.22]], [0, [0.02, 0.55]]], neck2: [[0, [0.02, 0.1, 2]]], head: [[-0.1, [-0.05, 0.05, 2]]], tail: [[0.1], [0, [0.1, 0.1]]],
         },
     },
+    // The shoal: an unhurried all-day wading walk across soft tidal mud — high duty so three broad mud-shoes bear its weight,
+    // each foot lifting cleanly out of the water film, its cantilevered neck nodding gently, its oar-tail swaying in counterbalance. 3.5 km/h.
+    shoal_walk: {
+        prepare: (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.8, 1.15] : [1, -1.05]; l.hold ??= l.fore ? [-1, 0.4] : [1, -0.85]; }),
+        time: 1.48, speed: 0.96, weight: 0, vault: 0.015, rock: 0, crouch: 0.035, give: 0.014, gaze: { neck: ['neck0', 'neck1', 'neck2'], level: 0.72, hold: [0.5, 0] },
+        legs: four({ duty: 0.66, ahead: 0.42, lift: 0.125, out: 0.025, follow: 0.85, peak: 0.42, toe: [-0.08, 0.04, 0.52, 0.9] }, { duty: 0.64, ahead: 0.42, lift: 0.155, out: 0.025, slide: 0.07, follow: 0.85, peak: 0.38, toe: [-0.1, 0.04, 0.48, 0.95] }, [0, 0.24, 0.5, 0.74]),
+        plan: { pairs: [{ legs: [0, 2], lag: [0.45, 0.5] }, { legs: [1, 3], lag: [0.45, 0.5] }] },
+        turn: {
+            pelvis: [[0, [0.012, 0.3, 2]], [0, [0.055, 0]], [0, [0.042, 0.28]]], loin: [[0], [0, [-0.055, 0]], [0, [-0.025, 0.28]]], chest: [[0], [0, [-0.04, 0.22]], [0, [-0.042, 0.54]]],
+            neck0: [[0.06, [0.018, 0.08, 2]], [0, [0.03, 0.24]], [0, [0.018, 0.55]]], neck1: [[-0.02, [0.008, 0.12, 2]], [0, [0.022, 0.3]]], neck2: [[-0.02, [0.008, 0.16, 2]]], head: [[-0.02, [-0.018, 0.06, 2]], [0, [0.015, 0.34]]],
+            ...tail(5, { hang: [0.03, 0.01, 0, -0.01, -0.02], nod: 0.014, sway: 0.02, yaw: 0.085, side: 0.12, late: 0.075, grow: 1.12 }),
+        },
+    },
 };

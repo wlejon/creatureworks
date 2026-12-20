@@ -63,6 +63,7 @@ export const HOW = {
         dangles: [1, -1].map((s) => (s > 0 ? '+' : '-')).map((s) => ({ bones: [`ear${s}`, `lobe${s}`, `flap${s}`], hz: 1.5, damp: 0.16, most: 1.25, in: 0.12 })) },
     twain: { pace: 0.9, loose: 0.5, lag: 0.05, gravity: 9.81 * 1.3, crouch: 0.03, jaw: 0, steps: { limit: [0.15, 0.15], swing: 0.34, lift: 0.09, ahead: [0.02, 0.02], aside: [0, 0] }, hang: [0, 0], bend: [[-0.7, 1.1], [1, -0.9]], hold: [[-1, 0.4], [1, -0.7]], legs: [{ lift: 0.09 }, { lift: 0.09, slide: 0.02 }] },
     glider: { pace: 1, loose: 0.6, lag: 0.06, gravity: 9.81, crouch: 0.05, jaw: 0, steps: { limit: [0.22, 0.22], swing: 0.4, lift: 0.1, ahead: [0.06, 0.08], aside: [-0.03, -0.04] }, hang: [0.05, 0.03, 0.02, 0], bend: [[-0.8, 1.15], [1, -1.05]], hold: [[-1, 0.35], [1, -0.9]], legs: [{ lift: 0.14 }, { lift: 0.16, slide: 0.05 }] },
+    shoal: { pace: 0.88, loose: 0.58, lag: 0.06, gravity: 9.81, crouch: 0.035, jaw: 0.65, steps: { limit: [0.19, 0.19], swing: 0.44, lift: 0.13, ahead: [0.06, 0.06], aside: [0.025, 0.025] }, hang: [0.03, 0.01, 0, -0.01, -0.02], bend: [[-0.8, 1.15], [1, -1.05]], hold: [[-1, 0.4], [1, -0.85]], legs: [{ lift: 0.13 }, { lift: 0.15, slide: 0.06 }] },
 };
 export function act(body, score) {
     const how = { ...HOW[score.creature], ...score.how }, { time, parts = {}, rears = [], stamps = [] } = score, from = -0.8, to = time + 0.8, way = { from: from - 0.5, to: to + 0.5, quick: 1, loose: how.loose }, names = body.bones.map((b) => b.name), at = (n) => body.bones[names.indexOf(n)].at;

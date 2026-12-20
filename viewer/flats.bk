@@ -1,0 +1,71 @@
+// Wide open tidal flats: wet grey rippled silt, meandering shallow tidal rills, and a mirror skin of shallow water
+// stretching unbroken to the horizon. Anti-aliased with fwidth so distant flats stay silky without shimmer.
+module hook;
+import mesh;
+import grain;
+
+struct Params { time: f32, slide: vec2<f32> }
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = vec4<f32>(v_in.pos.xz, 0.0, 1.0);
+    return v;
+}
+
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let p = vec3<f32>(v.v0.x + params.slide.x, 0.0, v.v0.y + params.slide.y);
+    let w = max(fwidth(v.v0.x), fwidth(v.v0.y));
+    let k1 = smoothstep(0.6, 0.08, w);
+    let k2 = smoothstep(0.14, 0.025, w);
+    let k3 = smoothstep(0.028, 0.005, w);
+    let k4 = smoothstep(0.009, 0.0018, w);
+
+    // Broad meandering tidal mud-bars and shallow sheet-water channels.
+    let bar = grain::noise(vec3<f32>(p.x * 0.14, 1.2, p.z * 0.095));
+    let sub = grain::noise(vec3<f32>(p.x * 0.55 + 1.2 * bar.w, 3.7, p.z * 0.42));
+    let fine = grain::noise(p * 3.8);
+    let silt = grain::noise(p * 24.0);
+    let grit = grain::noise(p * 115.0);
+
+    // Height of mud relative to the thin skin of water: ~62% shallow mirror water, ~38% wet exposed grey mud bars.
+    let elev = 0.58 * bar.w + 0.28 * mix(0.5, sub.w, k1) + 0.10 * mix(0.5, fine.w, k2) + 0.04 * mix(0.5, silt.w, k3);
+    // Current-carved tidal silt ripples (organically warped waves left by receding tide).
+    let phase = p.z * 29.0 + p.x * 7.5 + 6.8 * bar.w + 3.4 * sub.w + 0.9 * mix(0.5, fine.w, k2);
+    let rip = sin(phase);
+    let rip_dx = cos(phase) * 7.5;
+    let rip_dz = cos(phase) * 29.0;
+    let h = elev + 0.016 * rip * k2;
+
+    // Water skin mask: mirror sheet of water in the lows, slick glossy wet rim, damp grey mud on the bars.
+    let water = smoothstep(0.54, 0.47, h);
+    let wet_rim = smoothstep(0.62, 0.50, h);
+
+    // Grey tidal mud palette: cool silver-grey silt bars, darker wet mud in the tide-rims, subtle pale shell-grit close up.
+    let dry_mud = mix(vec3<f32>(0.085, 0.090, 0.094), vec3<f32>(0.155, 0.158, 0.156), 0.5 * mix(0.5, fine.w, k2) + 0.5 * mix(0.5, silt.w, k3));
+    let wet_mud = dry_mud * 0.52;
+    var c = mix(dry_mud, wet_mud, wet_rim);
+    // Subtle dark silt streaks in ripple troughs & tiny pale shell-flecks on exposed bars (faded cleanly with distance).
+    c = c * (1.0 - 0.14 * (0.5 - 0.5 * rip) * k2 * (1.0 - water));
+    let shell = k4 * smoothstep(0.84, 0.93, grit.w) * (1.0 - water);
+    c = mix(c, vec3<f32>(0.42, 0.41, 0.38), 0.55 * shell);
+    // Shallow water skin: dark cool grey-blue silt bed seen beneath a mirror surface!
+    let pool = mix(vec3<f32>(0.024, 0.032, 0.038), vec3<f32>(0.042, 0.050, 0.056), 0.5 + 0.5 * rip * k2);
+    c = mix(c, pool, water);
+
+    o.base_color = c;
+    // Mirror-smooth water film (roughness 0.045), slick wet mud margin (0.18), damp grey silt bars (0.48).
+    o.roughness = mix(mix(0.48, 0.18, wet_rim), 0.045, water);
+    o.specular = mix(mix(0.55, 0.92, wet_rim), 1.0, water);
+
+    // Subtle wind-driven capillary ripples across the mirror water film, plus mud-ripple & grain micro-relief on exposed bars.
+    let t = params.time;
+    let w1 = grain::noise(vec3<f32>(p.x * 2.6 + 0.42 * t, 0.55 * t, p.z * 2.6 - 0.31 * t));
+    let w2 = grain::noise(vec3<f32>(p.x * 8.5 - 0.8 * t, 1.1 * t, p.z * 8.5 + 0.65 * t));
+    let mud_n = vec2<f32>(rip_dx, rip_dz) * (0.0014 * k2 * (1.0 - 0.78 * water))
+        + (fine.xz * 0.055 * k2 + silt.xz * 0.065 * k3 + grit.xz * 0.045 * k4) * (1.0 - water);
+    let wat_n = (w1.xz * 0.0085 * k1 + w2.xz * 0.0045 * k2) * water;
+    o.normal = normalize(s.normal - vec3<f32>(mud_n.x + wat_n.x, 0.0, mud_n.y + wat_n.y));
+    return o;
+}

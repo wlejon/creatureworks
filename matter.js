@@ -33,9 +33,10 @@ export const GROUNDS = {
     ash: { push: [0.5, 520], bits: [60, 0.004, 700, 3000, 0.9], blades: [44, 0.06, 500, 2600, 0.9], slow: 1.2, after: 0.6 },
     earth: { push: [0.5, 820], bits: [70, 0.0026, 1500, 6000, 1.1], blades: [14, 0.02, 1700, 5000, 0.45], slow: 0.7, after: 0.25 },
     stone: { push: [0.35, 1700], bits: [34, 0.0018, 2400, 8000, 1.1], blades: [12, 0.022, 2400, 5800, 0.6], slow: 0.6, after: 0.1, knock: 1.1 },
+    mud: { push: [0.55, 480], bits: [44, 0.0028, 1200, 5800, 0.72], blades: [40, 0.036, 700, 3400, 0.78], slow: 1.35, after: 0.45, wet: 1.15 },
 };
 /** The ground of each place (places.js). */
-export const UNDERFOOT = { garden: 'soil', wood: 'litter', fen: 'sedge', snow: 'snow', ash: 'ash', plain: 'earth', clouds: 'snow', sea: 'ash' /* (soft sand) */ };
+export const UNDERFOOT = { garden: 'soil', wood: 'litter', fen: 'sedge', snow: 'snow', ash: 'ash', plain: 'earth', clouds: 'snow', sea: 'ash' /* (soft sand) */, flats: 'mud' };
 export const MATTER = {
     /**
      * A foot comes down. weight: 0 a mouse, 0.35 a deer, 1 a hill. ground: one of GROUNDS. hard: 0.3 set down .. 1.5 stamped. long: how long it is on the ground (s): what is under it goes on giving way, and it is heard to leave.
@@ -136,6 +137,34 @@ export const MATTER = {
     tsip(sr, { hz = 3600, long = 0.07 }, seed) {
         const rnd = random(83 * seed + 2), out = new Float32Array(Math.ceil((long * 2 + 0.05) * sr)), k = share(2200, sr); let low = 0, a = 0, phase = 0; const up = share(hz * 1.6, sr);
         for (let i = 0; i < out.length - 8; i++) { const t = i / sr, x = rnd() * 2 - 1; a += up * (x - a); low += k * (a - low); phase += TAU * hz * (0.62 - 0.22 * Math.min(1, t / long)) / sr; out[i] = Math.min(1, t / 0.0012) * Math.exp(-t / (0.3 * long)) * (1.5 * (a - low) + 0.22 * Math.sin(phase) * Math.exp(-t / (0.12 * long))); }
+        return peaked(out);
+    },
+    /** A broad flat bill ploughing back and forth through a thin skin of shallow tidal water over wet silt. */
+    skim(sr, { long = 2.0, sweeps = 3 }, seed) {
+        const rnd = random(719 * seed + 17), out = new Float32Array(Math.ceil((long + 0.3) * sr)), each = long / Math.max(1, sweeps);
+        for (let k = 0; k < sweeps; k++) {
+            const t0 = k * each, mid = t0 + 0.45 * each;
+            brush(out, sr, rnd, t0, each * 0.92, 460 + 220 * rnd(), 0.9, 0.7);
+            brush(out, sr, rnd, t0 + 0.08 * each, each * 0.78, 1300 + 850 * rnd(), 0.75, 0.9);
+            push(out, sr, rnd, mid - 0.1 * each, 0.06, 0.12, 260, 0.45);
+            for (let j = 0; j < 26; j++) {
+                const u = rnd(), t = t0 + each * (0.08 + 0.84 * u), env = Math.sin(Math.PI * u);
+                if (rnd() < 0.55) tick(out, sr, rnd, t, 0.0022 + 0.003 * rnd(), 1800 + 4600 * rnd(), 0.28 * env * heavy(rnd, 2.5));
+                else brush(out, sr, rnd, t, 0.018 + 0.028 * rnd(), 700 + 1800 * rnd(), 0.35 * env * heavy(rnd, 2.5), 1.1);
+            }
+        }
+        return peaked(out);
+    },
+    /** Water and wet silt draining out through the side-slots of a raised bill and pattering back onto the flat. */
+    drain(sr, { long = 1.35 }, seed) {
+        const rnd = random(823 * seed + 29), out = new Float32Array(Math.ceil((long + 0.25) * sr));
+        brush(out, sr, rnd, 0, 0.45 * long, 1450 + 500 * rnd(), 0.45, 0.8);
+        for (let t = 0.02; t < long;) {
+            const u = t / long, rate = 55 * (1 - 0.72 * u) + 8, amp = (1 - 0.65 * u) * heavy(rnd, 2.8);
+            tick(out, sr, rnd, t, 0.0018 + 0.0026 * rnd(), 1500 + 4800 * rnd(), 0.45 * amp);
+            if (rnd() < 0.25) brush(out, sr, rnd, t, 0.012 + 0.016 * rnd(), 900 + 1400 * rnd(), 0.22 * amp, 1.2);
+            t -= Math.log(1 - rnd()) / rate;
+        }
         return peaked(out);
     },
 };
