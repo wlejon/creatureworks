@@ -1,0 +1,79 @@
+// The tor, close: its dome granite, of grains of three kinds, split fine, some of them glinting; lichen rough as a crust on it. Its hide old and soft, in folds across its legs and round its neck, crossed by small cracks.
+// Its nose wet. Its eye nearly all pupil, dark brown, wide awake.
+module skin;
+import mesh;
+import grain;
+
+fn eyeball(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    var o = s;
+    let side = sign(at.p.x);
+    let d = normalize(at.p - vec3<f32>(at.eye.x * side, at.eye.yz));
+    let look = normalize(vec3<f32>(0.84 * side, 0.04, 0.54));
+    let up = normalize(vec3<f32>(0.0, 1.0, 0.0) - look * look.y);
+    let x = dot(d, cross(up, look));
+    let y = dot(d, up);
+    let r = length(vec2<f32>(x, y));
+    let a = atan2(y, x);
+    let streak = grain::noise(vec3<f32>(a * 22.0, r * 3.0, 5.0)).w;
+    var c = mix(vec3<f32>(0.022, 0.01, 0.005), vec3<f32>(0.085, 0.036, 0.013), streak);
+    c = mix(vec3<f32>(0.0015, 0.0013, 0.0015), c, smoothstep(0.5, 0.6, r / at.pupil));
+    c = mix(c, vec3<f32>(0.008, 0.005, 0.004), smoothstep(0.7, 0.84, r));
+    if (dot(d, look) < 0.0) { c = vec3<f32>(0.03, 0.02, 0.018); }
+    o.base_color = c;
+    o.roughness = 0.035;
+    return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+}
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    let e = p - vec3<f32>(at.eye.x * sign(p.x), at.eye.yz);
+    if (length(e) < at.eye.w * 1.04 && s.roughness < 0.2) { return eyeball(at, s); }
+    var o = s;
+    let near = smoothstep(11.0, 3.5, at.far);
+    let fine = smoothstep(4.5, 1.2, at.far);
+    if (grain::wet(s.base_color) > 0.5) { return grain::Painted { s: grain::mouthed(p, s, 0.5), rise: vec3<f32>(0.0) }; }
+    let a = grain::noise(p * 260.0);
+    let b = grain::noise(p * 46.0);
+    let c0 = grain::noise(p * 11.0);
+    var c = s.base_color;
+    var rise = vec3<f32>(0.0);
+    // (Stone is what is over the line of its rim, and not its head.)
+    let off = (p.z + 0.235) / 1.297;
+    let line = 0.31 + select(p.z > -0.235, 0.22, 0.82) * off * off;
+    let stone = smoothstep(-0.035, -0.01, p.y - line) * smoothstep(0.02, -0.02, at.hair - 0.6);
+    if (stone > 0.5) {
+        // Its grains: pale, grey and black; under the lichen they are not seen, and it is a crust.
+        let g = grain::plates(p * 210.0 + b.xyz * 0.4);
+        let big = grain::plates(p * 88.0 + b.xyz * 0.5);
+        let crust = smoothstep(0.03, 0.12, max(s.base_color.r, s.base_color.g) - s.base_color.b * 1.12);
+        let kind = grain::noise(floor(p * 210.0 + b.xyz * 0.4) * 3.7).w;
+        let mica = smoothstep(0.74, 0.8, kind);
+        let bright = mix(0.55, 1.5, smoothstep(0.3, 0.7, kind));
+        c = c * mix(1.0, bright, 0.75 * fine * (1.0 - crust));
+        c = c * (0.74 + 0.52 * b.w) * (0.82 + 0.36 * c0.w);
+        rise = b.xyz * 0.55 * near + c0.xyz * 0.35 + big.xyz * smoothstep(0.2, 0.0, big.w) * 0.35 * near + a.xyz * (0.2 + 0.45 * crust) * fine;
+        o.base_color = c;
+        o.roughness = mix(mix(0.82, 0.35, mica * fine * (1.0 - crust)), 0.95, crust);
+        o.specular = 0.4;
+        return grain::Painted { s: o, rise: rise };
+    }
+    let nose = smoothstep(0.05, 0.03, s.base_color.r) * smoothstep(1.26, 1.3, p.z);
+    let leg = smoothstep(0.5, 0.42, p.y) * step(p.z, 0.75);
+    let neck = smoothstep(1.08, 1.0, p.z) * smoothstep(0.55, 0.6, p.z) * (1.0 - leg);
+    // Folds: across its legs, and round its neck; deep, uneven, running into each other.
+    let wave = mix(p.z * 190.0, p.y * 210.0, leg) + 7.0 * c0.w + 2.4 * b.w;
+    let fold = sin(wave) * smoothstep(0.25, 0.6, grain::noise(p * 9.0 + vec3<f32>(4.0, 1.0, 7.0)).w + 0.2);
+    let where_ = max(leg * smoothstep(0.1, 0.16, p.y), neck);
+    let way = mix(vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(0.0, 1.0, 0.0), leg);
+    rise += way * cos(wave) * 0.55 * where_ * near;
+    c = c * mix(1.0, 0.55 + 0.6 * smoothstep(-1.0, 0.4, fold), where_ * near);
+    let crack = grain::plates(p * vec3<f32>(110.0, 110.0, 110.0) + b.xyz * 0.5);
+    let soft = 1.0 - nose;
+    rise += (crack.xyz * smoothstep(0.0, 0.16, crack.w) * 0.22 + b.xyz * 0.16) * near * soft + a.xyz * 0.12 * fine;
+    c = c * (0.76 + 0.46 * b.w) * mix(1.0, mix(0.66, 1.06, smoothstep(0.0, 0.12, crack.w)), 0.6 * near * soft);
+    o.base_color = c;
+    o.roughness = mix(0.68 + 0.14 * b.w, 0.2 + 0.16 * a.w, nose);
+    o.specular = mix(0.3, 0.6, nose);
+    o.subsurface = 0.12;
+    return grain::Painted { s: o, rise: rise };
+}

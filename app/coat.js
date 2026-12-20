@@ -180,11 +180,12 @@ export function dress(creature, body, P, N, whole) {
     for (let i = 0; i < n; i++) {
         const at = [P[3 * i], P[3 * i + 1], P[3 * i + 2]], d = [N[3 * i], N[3 * i + 1], N[3 * i + 2]];
         if (eye[i]) { colors.set([0.004, 0.003, 0.003, 0], 4 * i); continue; }
-        if (!whole[i]) { colors.set(own.subarray(4 * i, 4 * i + 4), 4 * i); if (coat.parts) colors[4 * i + 3] = 0; continue; }
+        // (`laid`: what is laid on it on that bone, a dome of stone, is coloured and grown over as its skin is.)
+        const laid = !whole[i] && coat.laid?.test(names[B[4 * i]]); if (!whole[i] && !laid) { colors.set(own.subarray(4 * i, 4 * i + 4), 4 * i); if (coat.parts) colors[4 * i + 3] = 0; continue; }
         const on = (t) => { let s = 0; for (let k = 0; k < 4; k++) if (W[4 * i + k] && t.test(names[B[4 * i + k]])) s += W[4 * i + k]; return s; };
         let deep = 0;
         if (crease) [deep, crease[i]] = coat.crease(at, on, d[2]);
-        colors.set(coat.at(at, d, on, deep), 4 * i);
+        colors.set(coat.at(at, d, on, deep, laid), 4 * i);
     }
     // (Its hairs stand in a grid over this, metres: along it, and round it from its back down, so its back has them as its sides do.)
     const uvs = new Float32Array(2 * n);

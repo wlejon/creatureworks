@@ -45,6 +45,7 @@ const BEDS = {
     shore: [[0.17, voice('air', 21, { low: 90, high: 700 }, 0.9), 0, -0.35], [0.05, voice('air', 22, { low: 900, high: 3800 }, 0.95), 0, 0.3], [0.1, voice('air', 23, { low: 220, high: 1300 }, 0.5), 0, 0.2]],   // (the swell on the rocks far below, and the wind over the edge)
     plain: [[0.12, voice('air', 1, { low: 220, high: 1300 }), 0, -0.3], [0.05, voice('air', 2, { low: 1400, high: 4800 }, 0.8), 0, 0.4]],
     fen: [[0.09, voice('air', 3, { low: 260, high: 1500 }), 0, -0.4], [0.11, voice('air', 4, { low: 1300, high: 4600 }, 0.8), 0, 0.35]],   // (the wind in sedge)
+    moor: [[0.085, voice('air', 41, { low: 170, high: 1050 }, 0.75), 0, -0.35], [0.05, voice('air', 42, { low: 900, high: 3400 }, 0.85), 0, 0.4]],   // (the wind, with nothing in its way but stones and grass)
     canopy: [[0.07, voice('air', 27, { low: 320, high: 2100 }), 0, -0.25], [0.1, voice('leafage', 28, {}, 0.8), 0, 0.4], [0.06, voice('leafage', 29, {}, 0.6), 0, -0.6]],
     wood: [[0.12, voice('air', 5, { low: 300, high: 2400 }), 0, 0.3], [0.07, voice('leafage', 6, {}, 0.7), 0, -0.45]],
     ash: [[0.2, voice('air', 7, { low: 90, high: 620 }, 0.7), 0, 0], [0.03, voice('crackle', 8, { ticks: 1.5 }, 0.3), 0, 0.35]],
@@ -59,7 +60,7 @@ const BEDS = {
     spires: [[0.065, voice('air', 25, { low: 160, high: 980 }, 0.65), 0, -0.35], [0.036, voice('air', 26, { low: 1250, high: 4200 }, 0.85), 0, 0.4]],
 };
 /** Who else is about by day, far off: songs of voices.js, and how far apart (s). */
-const ABOUT = { garden: [['goldfinch', 'willowWarbler'], 13], wood: [['wren', 'chaffinch', 'blackbird'], 9], canopy: [['blackbird', 'goldfinch', 'wren'], 8], fen: [['curlew', 'dipper'], 17], plain: [['willowWarbler'], 19], flats: [['curlew'], 22] };
+const ABOUT = { garden: [['goldfinch', 'willowWarbler'], 13], wood: [['wren', 'chaffinch', 'blackbird'], 9], canopy: [['blackbird', 'goldfinch', 'wren'], 8], fen: [['curlew', 'dipper'], 17], plain: [['willowWarbler'], 19], flats: [['curlew'], 22], moor: [['curlew', 'willowWarbler'], 23] };
 /** Low-passes a clip, as the air does to what is far off: `far` 0 near .. 1 a mile. */
 function dulled(a, far) { const k = 1 - Math.exp(-TAU * (9000 * (1 - far) ** 2 + 350) / RATE), out = new Float32Array(a.length); let y = 0, z = 0; for (let i = 0; i < a.length; i++) { y += k * (a[i] - y); z += k * (y - z); out[i] = z; } return out; }
 function added(to, a, from, gain) { const n = Math.min(a.length, to.length - from); for (let i = Math.max(0, -from); i < n; i++) to[from + i] += gain * a[i]; }

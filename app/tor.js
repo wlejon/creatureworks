@@ -1,27 +1,27 @@
-// The cairn: from words alone (wonders.js: CAIRN), a shy heavy beast of the moors that can be taken for a boulder, and would like to be.
-// Places are pixels of its side picture (draw/cairn_11.png). Its dome is one hood of stone on one bone (`loin`), laid over it as a surface of its own, with its seams pressed into it; its body is slighter than it looks and hangs inside, so that the dome comes down to the ground all round when it lies down, with its legs and its head drawn in (act.js: `draw`).
+// The tor: from words alone (wonders.js: TOR), a shy heavy beast of the moors that can be taken for a boulder, and would like to be.
+// Places are pixels of its side picture (draw/tor_11.png). Its dome is one hood of stone on one bone (`loin`), laid over it as a surface of its own, with its seams pressed into it; its body is slighter than it looks and hangs inside, so that the dome comes down to the ground all round when it lies down, with its legs and its head drawn in (act.js: `draw`).
 import { mouth } from "./jaw.js";
 import { lids } from "./lids.js";
 import { drawn, horn, measured, table } from "./measured.js";
 import { pinna } from "./pinna.js";
 const HINGE = [250, 660], SIDES = [1, -1], mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-const TRUNK = drawn([[318, 596, 108], [360, 586, 118], [420, 576, 130], [500, 566, 140], [640, 560, 146], [800, 560, 146], [930, 566, 138], [1010, 584, 112], [1060, 606, 76], [1092, 640, 34], [1112, 676, 17], [1122, 692, 7]], 26);
+const TRUNK = drawn([[318, 596, 108], [360, 586, 118], [420, 572, 126], [500, 562, 130], [640, 558, 130], [800, 558, 130], [900, 564, 122], [960, 576, 102], [1006, 600, 66], [1034, 626, 34], [1052, 644, 16], [1062, 656, 7]], 26);
 const m = measured({
-    K: 0.00235, x0: 690, ground: 826, melts: 0.05, trunk: TRUNK, wide: [[318, 118], [360, 128], [420, 152], [500, 188], [640, 214], [800, 216], [930, 204], [1010, 164], [1060, 104], [1092, 40], [1112, 18], [1122, 7]],
-    spine: { pelvis: [960, 560], loin: [740, 550], chest: [560, 556], neck0: [450, 572], neck1: [378, 584], head: [318, 588], tail: [1078, 616], tail1: [1104, 660] },
+    K: 0.00235, x0: 690, ground: 826, melts: 0.05, trunk: TRUNK, wide: [[318, 118], [360, 128], [420, 152], [500, 188], [640, 214], [800, 216], [900, 196], [960, 160], [1006, 108], [1034, 46], [1052, 18], [1062, 7]],
+    spine: { pelvis: [960, 560], loin: [740, 550], chest: [560, 556], neck0: [450, 572], neck1: [378, 584], head: [318, 588], tail: [1022, 614], tail1: [1046, 638] },
     legs: {
-        fore: { joints: [[484, 570], [530, 668], [476, 762], [462, 794], [402, 820]], out: [168, 190, 196, 198, 198], flat: [0.95, 1, 1, 1.1], rows: drawn([[484, 572, 84], [508, 630, 76], [510, 686, 68], [484, 740, 62], [470, 776, 62], [462, 796, 58]], 14) },
-        hind: { joints: [[970, 576], [916, 668], [976, 762], [964, 794], [904, 820]], out: [160, 184, 196, 198, 198], flat: [0.95, 1, 1, 1.1], rows: drawn([[970, 578, 92], [944, 636, 78], [946, 690, 66], [966, 742, 59], [970, 776, 60], [964, 796, 57]], 14) },
+        fore: { joints: [[484, 570], [530, 668], [476, 762], [462, 794], [402, 820]], out: [122, 158, 194, 198, 198], flat: [0.95, 1, 1, 1.1], rows: drawn([[484, 572, 66], [508, 630, 66], [510, 686, 68], [484, 740, 62], [468, 772, 54], [460, 796, 30]], 14) },
+        hind: { joints: [[970, 576], [916, 668], [976, 762], [964, 794], [904, 820]], out: [112, 150, 194, 198, 198], flat: [0.95, 1, 1, 1.1], rows: drawn([[970, 578, 70], [944, 636, 68], [946, 690, 66], [966, 742, 59], [968, 772, 53], [962, 796, 30]], 14) },
     },
-    more: [['ear+', [290, 512], 78, 'head'], ['ear-', [290, 512], -78, 'head'], ['jaw', HINGE, 0, 'head']],
+    more: [['ear+', [262, 540], 94, 'head'], ['ear-', [262, 540], -94, 'head'], ['jaw', HINGE, 0, 'head']],
 });
 const { at, piece, pair, K } = m;
-export const CAIRN = m.frame;
-export const CAIRN_EYE = { at: at([196, 604], 91), r: 21 * K };
+export const TOR = m.frame;
+export const TOR_EYE = { at: at([196, 602], 89), r: 26 * K };
 const M = mouth({ at, K, line: [[96, 688], [110, 693], [128, 695], [146, 694], [162, 690], [178, 683]], hinge: HINGE, wide: 70, gap: 2.4, meets: true, groove: 5 });
-export const CAIRN_MOUTH = M;
+export const TOR_MOUTH = M;
 // Its dome along its length (pixels x): how high its rim is, its top over that, and half its width there.
-const RIM = [[238, 478], [300, 500], [380, 542], [470, 592], [560, 636], [680, 668], [800, 676], [900, 668], [980, 646], [1050, 618], [1100, 590], [1126, 566]];
+const RIM = [[238, 482], [300, 516], [380, 574], [470, 630], [560, 664], [680, 688], [800, 694], [900, 688], [980, 680], [1050, 668], [1100, 652], [1126, 634]];
 const TOP = drawn([[238, 452], [262, 412], [300, 376], [345, 334], [400, 292], [470, 250], [560, 214], [680, 192], [800, 204], [900, 240], [980, 290], [1040, 352], [1085, 428], [1112, 500], [1126, 548]], 60), WIDE = drawn([[238, 74], [262, 128], [300, 174], [345, 210], [400, 242], [470, 272], [560, 297], [680, 312], [800, 312], [900, 300], [980, 272], [1040, 232], [1085, 176], [1112, 112], [1126, 50]], 60);
 const rim = (x) => table(RIM, x), top = (x) => table(TOP, x), wide = (x) => table(WIDE, x), ROUND = 0.86;
 /** A place on the dome: how far along it (pixel x), and how far round from its top (0) to its rim (1; -1 on its right); `up` (pixels) off it. */
@@ -48,6 +48,7 @@ function hood({ vertex, sheet }, bone) {
     const N = 250, U = 190, IN = 5, rows = [];
     for (let j = 0; j <= N; j++) {
         const f = j / N, x = mix(238, 1126, f + 0.06 * Math.sin(2 * Math.PI * f) * -1), lip = smooth(0, 0.02, f) * smooth(1, 0.975, f), row = [];
+        // (Its hips and its shoulders are set well in under it: folded, its legs would else come out through the stone.)
         // (Its rim: rolled, 22 thick, and in under by as much as is ever seen. At its two ends it is closed.)
         for (let i = -IN; i <= U + IN; i++) {
             const out = i < 0 ? -i : i > U ? i - U : 0, side = i < U / 2 ? 1 : -1, u = out ? side : 1 - 2 * i / U, near = 1 - smooth(0.86, 1, Math.abs(u));
@@ -59,7 +60,7 @@ function hood({ vertex, sheet }, bone) {
     const sub = (a, b) => a.map((v, i) => v - b[i]);
     sheet(rows.map((row, j) => row.map((p, i) => {
         const a = sub(row[Math.min(row.length - 1, i + 1)], row[Math.max(0, i - 1)]), b = sub(rows[Math.min(N, j + 1)][i], rows[Math.max(0, j - 1)][i]), n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...n) || 1;
-        return vertex(p, n.map((v) => v / l), [0.3, 0.3, 0.28], 0, bone);
+        return vertex(p, n.map((v) => -v / l), [0.3, 0.3, 0.28], 0, bone);
     })), true);
 }
 const FLESH = (() => {
@@ -72,21 +73,21 @@ const FLESH = (() => {
     // Its lips, full, the upper over the lower; its jaw; its chin.
     run('head', [[214, 662, 20, 88], [180, 671, 17, 72], [150, 679, 14, 56], [124, 680, 12, 43], [104, 676, 11, 32]], 8, { melt: 0.016, run: 12 });
     run('jaw', [[276, 672, 44, 100], [240, 686, 36, 92], [200, 700, 24, 74], [164, 709, 17, 55], [134, 710, 14, 41], [114, 706, 11, 29]], 12, { melt: 0.02, run: 14 });
-    pair('head', [304, 540], [290, 512], 30, 12, [66, 78], { melt: 0.03 });                                                                                             // what its ears stand on
+    pair('head', [272, 560], [262, 540], 26, 12, [84, 92], { melt: 0.03 });                                                                                            // what its ears stand on
     // The folds of its neck and its throat: skin for more neck than it shows.
     for (const [x, y, r, w, b] of [[352, 590, 120, 132, 'neck1'], [384, 588, 124, 142, 'neck1'], [418, 584, 128, 152, 'neck0'], [452, 580, 132, 162, 'neck0']]) piece(b, [x, y], [x + 9, y], r, r, undefined, { flat: w / r, melt: 0.012 });
     // Its toes: four and blunt, each a stone of a nail before a fold of skin.
-    for (const [n, leg] of CAIRN.legs.entries()) { const [x, o] = leg.fore ? [452, 198] : [954, 198], place = (d, u, h) => { const a = 0.4 * d; return at([x - u * Math.cos(a), h], leg.side * (o + 6 * d + u * Math.sin(a))); }; for (const [i, d] of [-1.5, -0.5, 0.5, 1.5].entries()) m.add(`leg${n}.3`, place(d, 16, 798), place(d, 50 - 3 * Math.abs(d), 806), 23, 20, { melt: 0.008, run: 50 + 4 * n + i }); piece(`leg${n}.3`, [x + 8, 800], [x - 16, 802], 25, 25, [o * leg.side, o * leg.side], { flat: 2.1, melt: 0.014 }); }
+    for (const [n, leg] of TOR.legs.entries()) { const [x, o] = leg.fore ? [452, 198] : [954, 198], place = (d, u, h) => { const a = 0.4 * d; return at([x - u * Math.cos(a), h], leg.side * (o + 6 * d + u * Math.sin(a))); }; for (const [i, d] of [-1.5, -0.5, 0.5, 1.5].entries()) m.add(`leg${n}.3`, place(d, 16, 798), place(d, 50 - 3 * Math.abs(d), 806), 23, 20, { melt: 0.008, run: 50 + 4 * n + i }); piece(`leg${n}.3`, [x + 8, 800], [x - 16, 802], 25, 25, [o * leg.side, o * leg.side], { flat: 2.1, melt: 0.014 }); }
     return m.parts;
 })();
-export const cairnParts = () => [...FLESH, ...M.cuts];
-export const cairnOpts = {
+export const torParts = () => [...FLESH, ...M.cuts];
+export const torOpts = {
     melt: 0.016, share: 0.07,
     more: (t) => {
-        const { of } = CAIRN, E = CAIRN_EYE;
+        const { of } = TOR, E = TOR_EYE;
         for (const s of SIDES) t.ball([E.at[0] * s, E.at[1], E.at[2]], [E.r, E.r, E.r], [0, 0, 0]);
         for (const s of SIDES) lids(t, s, { at: E.at, r: E.r, way: [0.84, 0.04, 0.54], bone: of.head, rim: [0.02, 0.013, 0.01], skin: [0.17, 0.11, 0.075], tilt: 0.16, open: [0.62, 0.72], long: 1.2, reach: 1.5, thick: 0.07 });
-        const ear = pinna(t, CAIRN); for (const side of SIDES) ear({ side, way: [side * 0.66, 0.72, -0.2], wide: [side * 0.5, -0.3, 0.8], long: 64 * K, half: 32 * K, cup: 0.04, point: 0, inner: (u) => [0.2, 0.1, 0.075].map((v) => v * (0.5 + 0.6 * Math.abs(u))), outer: [0.17, 0.112, 0.07] });
+        const ear = pinna(t, TOR); for (const side of SIDES) ear({ side, way: [side * 0.88, 0.46, -0.1], wide: [side * -0.2, 0.5, 0.8], long: 66 * K, half: 34 * K, cup: 0.04, point: 0, inner: (u) => [0.2, 0.1, 0.075].map((v) => v * (0.5 + 0.6 * Math.abs(u))), outer: [0.17, 0.112, 0.07] });
         hood(t, of.loin);
         M.tongue(t, horn, { of, from: 236, to: 112, r: 14, color: () => [0.42, 0.14, 0.13] });
     },

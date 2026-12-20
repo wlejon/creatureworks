@@ -27,7 +27,7 @@ import { SHOAL, SHOAL_MOUTH, shoalOpts, shoalParts } from "./shoal.js";
 import { PENDLE, PENDLE_MOUTH, pendleOpts, pendleParts } from "./pendle.js";
 import { CROON, CROON_MOUTH, croonOpts, croonParts } from "./croon.js";
 import { STILT, STILTLING } from "./stilt.js";
-import { CAIRN, CAIRN_MOUTH, cairnOpts, cairnParts } from "./cairn.js";
+import { TOR, TOR_MOUTH, torOpts, torParts } from "./tor.js";
 import { SHEAR, SHEAR_MOUTH, shearOpts, shearParts } from "./shear.js";
 
 /** (A body keeps the parts it was built of: own.js finds its muscles among them.) */
@@ -60,7 +60,7 @@ export const BODY = {
     horse: (cell = 0.0125, real = false) => ({ ...HORSE_MOUTH.hang({ frame: HORSE, ...skinned(HORSE, horseParts(), { ...horseOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: HORSE_MOUTH, mid: 0.1, tips: {}, look: [1.05, 0.2, 3.9] }),
     shoal: (cell = 0.0125, real = false) => ({ ...SHOAL_MOUTH.hang({ frame: SHOAL, ...skinned(SHOAL, shoalParts(), { ...shoalOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: SHOAL_MOUTH, mid: -0.05, tips: {}, look: [0.9, -0.05] }),
     pendle: (cell = 0.0125, real = false) => ({ ...PENDLE_MOUTH.hang({ frame: PENDLE, ...skinned(PENDLE, pendleParts(), { ...pendleOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: PENDLE_MOUTH, mid: 0, tips: {}, look: [0.9, 0] }),
-    cairn: (cell = 0.0125, real = false) => ({ ...CAIRN_MOUTH.hang({ frame: CAIRN, ...skinned(CAIRN, cairnParts(), { ...cairnOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: CAIRN_MOUTH, mid: 0, tips: {}, look: [1.0, 0.5] }),
+    tor: (cell = 0.0125, real = false) => ({ ...TOR_MOUTH.hang({ frame: TOR, ...skinned(TOR, torParts(), { ...torOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: TOR_MOUTH, mid: 0, tips: {}, look: [1.0, 0.5] }),
     stilt: (cell = 0.02, real = false) => ({ ...deer(STILT, cell, real), mid: 0, look: [1.4, 0.4] }), stiltling: (cell = 0.02, real = false) => ({ ...deer(STILTLING, cell, real), mid: 0, look: [1.4, 0.4] }),
     croon: (cell = 0.0125, real = false) => ({ ...CROON_MOUTH.hang({ frame: CROON, ...skinned(CROON, croonParts(), { ...croonOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: CROON_MOUTH, mid: 0, tips: {}, look: [0.8, 0] }),
     shear: (cell =0.0125, real = false) => ({ ...SHEAR_MOUTH.hang({ frame: SHEAR, ...skinned(SHEAR, shearParts(), { ...shearOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: SHEAR_MOUTH, mid: -0.06, tips: {}, look: [0.85, -0.06] }),

@@ -14,6 +14,8 @@ export const THROATS = {
     warden: { f: 64, up: 0.4, tract: 0.55, vowel: 'u', rough: 0.35, breath: 1.4, loud: 0.5, air: 0.22, echo: 0.3, weight: 0.7, rings: true }, coil: { f: 90, up: 0.3, tract: 0.7, vowel: 'schwa', breath: 3, loud: 0.18, air: 0.12, hiss: 4200, weight: 0 }, bloom: { f: 330, up: 0.5, tract: 1.6, vowel: 'u', breath: 0.8, loud: 0.25, air: 0.03, weight: 0 }, drifter: { f: 92, up: 1.1, tract: 0.34, vowel: 'u', breath: 0.3, loud: 0.75, air: 0.22, echo: 0.9, weight: 0 }, reef: { f: 120, up: 0.6, tract: 0.6, vowel: 'u', breath: 0.3, loud: 0.3, air: 0.06, weight: 0 },
     // (The stilt: a long pipe of a neck, low and hollow, with air round every note.)
     stilt: { f: 62, up: 0.8, tract: 0.4, vowel: 'u', rough: 0.05, breath: 0.6, loud: 0.5, air: 0.2, echo: 0.3, weight: 0.7 }, stiltling: { f: 210, up: 0.9, tract: 0.95, vowel: 'u', rough: 0.05, breath: 0.5, loud: 0.4, air: 0.1, echo: 0.2, weight: 0.3, quaver: 6, falls: 0.2 },
+    // (The tor: what there is of its voice comes from far in, and it would rather you had not heard it.)
+    tor: { f: 104, up: 0.7, tract: 0.6, vowel: 'u', rough: 0.14, breath: 0.6, loud: 0.42, air: 0.16, weight: 0.6, steps: 0.5 /* (on the tips of its toes) */ },
     // (The croon: its song is croons.js's; here its breath, and its feet, flat and wet.)
     croon: { f: 88, up: 0.3, tract: 0.5, vowel: 'o', rough: 0.2, breath: 0.4, loud: 0.5, air: 0.13, weight: 0.45 },
     // (The pendle: a small throat in what is nearly all head: it hoots.)

@@ -1,5 +1,5 @@
 // Somewhere for a creature to be: place(scene, read, kind, way, glow) -> { draw(t), land, destroy() }
-//   kind: 'ash' (black sand over something still hot, spires of old lava), 'plain' (split mud, straw, boulders, far hills), 'snow' (under mountains), 'garden' (moss, blades, clover and fungus, for a thing a finger long)
+//   kind: 'ash' (black sand over something still hot, spires of old lava), 'plain' (split mud, straw, boulders, far hills), 'snow' (under mountains), 'garden' (moss, blades, clover and fungus, for a thing a finger long), 'moor' (moss, old grass, grey stones as big as a cow)
 //   way: [[x, z]...] where it goes: flat there (y = 0), and kept clear
 import { fine } from "../app/plume.js";
 import { facing } from "../app/skin.js";
@@ -26,6 +26,9 @@ const KIND = {
     // (The floor of a sea, not deep. water: its colour level with the eye and overhead (nits), the light that comes from all round, how soon it hides what is in it.)
     sea: { n: 5, close: 1.9, dips: 0.4, hills: [12, 60, 9], water: { low: [130, 1250, 1750], high: [900, 4200, 4800], dim: { color: [0.32, 0.78, 1], intensity: 5200 }, thick: 0.078, thins: 0.035 },
         stones: { count: 70, dark: [0.05, 0.05, 0.045, 1], light: [0.24, 0.2, 0.16, 1], top: [0.16, 0.11, 0.09, 0.85], size: 0.5, tall: 0.9, big: 0.4, from: 2.5, out: 20 } },
+    // (A high moor: moss and old grass, hills gone blue, and grey stones all about, as big as a cow.)
+    moor: { n: 4, close: 2.2, dips: 0.3, hills: [22, 320, 62], air: { mieScattering: [0.0042, 0.0045, 0.0049], mieAbsorption: [0.0002, 0.0002, 0.0002], mieScaleHeight: 40, mieG: 0.7 }, albedo: [0.06, 0.07, 0.03],
+        stones: { count: 85, dark: [0.045, 0.045, 0.042, 1], light: [0.27, 0.265, 0.235, 1], top: [0.075, 0.105, 0.022, 0.75], size: 0.8, tall: 0.8, big: 0.8, from: 3.6, out: 34 }, straw: 26000, dry: 0.45 },
     garden: { n: 2, close: 1.5, dips: 0.34, hills: [14, 60, 13], albedo: [0.05, 0.08, 0.02], stones: { count: 70, dark: [0.05, 0.045, 0.04, 1], light: [0.2, 0.18, 0.15, 1], top: [0.06, 0.11, 0.015, 0.9], size: 0.8, tall: 0.7, big: 0.36, from: 2.2, out: 18 } },
 };
 /** What stands far off: a hill round its own middle, `wide` at its foot: a mountain with its mouth open, its lava running ('cone'), or a butte, cliffs over a slope of what fell from them. */
@@ -119,7 +122,7 @@ export function place(scene, read, kind, way, glow = 3000, night = null, open = 
     /** How far moss has grown over it here (0..1): in cushions, less where it is walked on. */
     const mossy = (x, z, d) => smooth(-0.1, 0.12, fine([x, 21, z], 0.9) + 0.5 * fine([x, 27, z], 2.6) - 0.22 * smooth(1.6, 0.2, d));
     const X = steps(box[0], box[1], 0.16, 900), Z = steps(box[2], box[3], 0.16, 900), w = X.length, h = Z.length, P = new Float32Array(3 * w * h), C = new Float32Array(4 * w * h), I = new Uint32Array(6 * (w - 1) * (h - 1)); let k = 0, n = 0;
-    for (const z of Z) for (const x of X) { const d = off(x, z), y = high(x, z, d); P.set([x, y, z], 3 * k); C.set([smooth(2.2, 0.4, d), y, kind === 'garden' ? (d < 24 ? mossy(x, z, d) : 1) : 0, 1], 4 * k); k++; }
+    for (const z of Z) for (const x of X) { const d = off(x, z), y = high(x, z, d); P.set([x, y, z], 3 * k); C.set([smooth(2.2, 0.4, d), y, kind === 'garden' || kind === 'moor' ? (d < 24 ? mossy(x, z, d) : 1) : 0, 1], 4 * k); k++; }
     for (let j = 0; j + 1 < h; j++) for (let i = 0; i + 1 < w; i++) { const a = j * w + i; I.set([a, a + w, a + 1, a + 1, a + w, a + w + 1], n); n += 6; }
     // (What is far off casts no shadow: a low sun would put all of it in the shade of its hills.)
     const ground = (name, data) => { const q = scene.createMesh({ name, data, roughness: 0.95, metallic: 0, castsShadow: false }); q.setShader({ module: read('viewer/land.bk'), file: 'land.bk', modules, uniforms: { kind: K.n, time: 0, burnt: 0, glow } }); nodes.push(q); return q; };
@@ -132,7 +135,7 @@ export function place(scene, read, kind, way, glow = 3000, night = null, open = 
     const S = K.stones, stones = spots(S.count, S.from, S.out), heaps = [[], [], []];
     for (const [i, [x, z, d]] of stones.entries()) { const s = S.big * (0.25 + 1.5 * random() ** 3) * mix(0.6, 1.9, smooth(S.from, S.out, d)), tall = S.tall * mix(0.6, 1.3, random()); heaps[i % 3].push(row([x, high(x, z, d) + 0.25 * s * tall, z], [s * mix(0.8, 1.3, random()), s * tall, s], TAU * random(), mix(-0.25, 0.25, random()))); for (let e = 0; e < 4; e++) { const a = TAU * random(), f = s * mix(1.1, 2.2, random()), t = s * mix(0.06, 0.24, random()), u = x + f * Math.cos(a), v = z + f * Math.sin(a); if (off(u, v) > 0.8 * S.from) heaps[(i + e) % 3].push(row([u, high(u, v) + 0.2 * t, v], [t, t * 0.8, t], TAU * random(), random())); } }
     heaps.forEach((rows, i) => many('stones', boulder(5 + 31 * i), rows, 'stone', { dark: S.dark, light: S.light, top: S.top, size: S.size }));
-    if (K.straw) { const t = tufts(scene, read, modules, { count: K.straw, at(_, r) { const p = way[Math.floor(r() * way.length)], a = TAU * r(), f = 1 + 24 * r() ** 0.8, x = p[0] + f * Math.cos(a), z = p[1] + f * Math.sin(a), d = off(x, z), g = 0.5 + 0.5 * fine([x, 8, z], 0.5); return r() < smooth(0.5, 0.72, g) * smooth(0.9, 2.4, d) ? { p: [x, high(x, z, d), z], grown: mix(0.6, 1.9, g * r()) } : null; } }); t.setShaderUniform('dry', 1); nodes.push(t); winds.push(t); }
+    if (K.straw) { const t = tufts(scene, read, modules, { count: K.straw, at(_, r) { const p = way[Math.floor(r() * way.length)], a = TAU * r(), f = 1 + 24 * r() ** 0.8, x = p[0] + f * Math.cos(a), z = p[1] + f * Math.sin(a), d = off(x, z), g = 0.5 + 0.5 * fine([x, 8, z], 0.5); return r() < smooth(0.5, 0.72, g) * smooth(0.9, 2.4, d) ? { p: [x, high(x, z, d), z], grown: mix(0.6, 1.9, g * r()) } : null; } }); t.setShaderUniform('dry', K.dry ?? 1); nodes.push(t); winds.push(t); }
     if (kind === 'wood') {
         // (In stands, with clearings between: thick away from its way, a few small ones beside it.)
         const grows = (x, z) => fine([x, 5, z], 0.13) + 0.4 * fine([x, 11, z], 0.4), firs = (list, sizes) => list.map(([x, z, d]) => { const s = mix(...sizes, random()) * mix(0.35, 1, smooth(1.1, 4.5, d)) * clear(x, z); return row([x, high(x, z, d) - 0.015, z], [s * mix(0.85, 1.2, random()), s, s], TAU * random(), mix(-0.03, 0.03, random())); }), leaf = { time: 0, leaf: 2, gloss: 0, spots: 0, shine: 0 }, mx = (box[0] + box[1]) / 2, mz = (box[2] + box[3]) / 2, clear = (x, z) => { if (open === undefined) return 1; const u = (x - mx) * Math.sin(open) + (z - mz) * Math.cos(open), v = Math.abs((x - mx) * Math.cos(open) - (z - mz) * Math.sin(open)); return u > 0.5 && u < 16 && v < 1.2 + 0.35 * u ? 0.28 : 1; };   // (low where it is looked at from)
