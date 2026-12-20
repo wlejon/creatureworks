@@ -218,7 +218,7 @@ Write the thought before the keys: what it wants, what happens, what it makes of
 
 ### Where and in what light
 
-- `where` gives the ground and what stands on it at a scale: 'wood' is a giant's, 'garden' a mouse's, 'fen' life size, 'plain', 'ash', 'snow', 'sea', 'clouds'. A life-sized animal in 'wood' is a toy.
+- `where` gives the ground and what stands on it at a scale: 'wood' is a giant's, 'garden' a mouse's, 'fen' life size, 'plain', 'ash', 'snow', 'sea', 'clouds'. A life-sized animal in 'wood' is a toy. A garden does not go by: a gait or a flight that goes along, given it, has the plain's grass go by under it and is seen as closely, through a lens held near. With no `light` it is 'fair', a sun low enough to show its shape.
 - Choose the light for the moment that matters. A low light from the side shows shape; from behind, outline, breath and thin wings; 'day' throws a shadow about one and a half times as far as the creature is high, along `[-0.55, -0.45]`, which an act can use as somebody else.
 - 'moor' is moss, old grass and grey stones as big as a cow, life size, under long hills.
 - 'flats' is shallow water to the horizon: it gives back whatever stands in it, and rings go out from every foot and from a bill, by the act's own footfalls (`stir` in `viewer/flats.js`). A creature that is nearly all outline, seen from low down (`from`'s second number about 0.03), belongs there.
