@@ -6,6 +6,27 @@ const called = (L, mouth) => ({
     jaw: L.flatMap(([t, l]) => [[t - 0.05, mouth, 0.14], [t + l, 0, 0.25]]), throat: L.flatMap(([t, l]) => [[t, 0.55, 0.08], [t + l, 0, 0.14]]), breath: L.flatMap(([t, l]) => [[t - 0.7, 1.1, 0.6], [t, -0.6, l + 0.15], [t + l + 0.4, 0.2, 0.8]]),
 });
 export const FAWNS = {
+    // Asleep in the sedge, its chin down. It dreams: its lids go, an ear, another, its nose; a shiver from its tail to its head; a sigh.
+    // Then something in the dream is real enough to wake it. Its head comes up, all ears: nothing. It lays its head round along its side, and is gone again.
+    fawn_dreams: {
+        creature: 'fawn', time: 34, marks: {}, lies: [[-9, 80]], place: [[-1, 0, 0, 0], [34, 0, 0, 0]],
+        parts: {
+            bow: [[-0.8, 1.55, 0.2], [19.6, 0.4, 0.5], [21.8, 0.2, 0.8], [25.4, 0.9, 1.4], [27.6, 1.35, 1.2]],
+            crook: [[-0.8, -0.2, 0.2], [19.6, 0.15, 0.5], [25.4, -0.1, 1.2]],
+            nod: [[-0.8, -0.9, 0.2], [6.3, -0.82, 0.12], [6.6, -0.9, 0.3], [13.2, -0.84, 0.1], [13.5, -0.9, 0.3], [19.6, -0.2, 0.5], [21.8, -0.1, 0.8], [25.4, -0.6, 1.4], [27.6, -0.85, 1.2]],
+            // (Round along its side to sleep again, its nose to its flank.)
+            look: [[-0.8, 0.15, 0, 0.2], [19.8, 0.45, -0.05, 0.4], [21, -0.35, -0.05, 0.6], [22.4, 0.1, 0, 0.6], [25.2, 0.9, 0.1, 1.8], [28, 1.05, 0.15, 1.4]],
+            tilt: [[20.2, 0.2, 0.3], [21.2, -0.15, 0.4], [22.6, 0, 0.5], [26, 0.15, 1.4]],
+            ears: [[-0.8, 0.95, 0.2], [19.6, -0.7, 0.2], [21.6, -0.3, 0.5], [24.4, 0.6, 1], [27, 0.95, 1]],
+            ears2: [[3.1, -0.7, 0.08], [3.25, 0.15, 0.1], [7.8, -0.8, 0.08], [7.95, 0, 0.12], [8.3, -0.6, 0.08], [8.45, 0, 0.12], [14.6, -0.8, 0.08], [14.8, 0, 0.15], [30.4, -0.6, 0.08], [30.55, 0, 0.15]],
+            // (Its lids flutter as it dreams; open as it wakes; shut again slowly.)
+            lid: [[-0.8, 1, 0.2], [4.4, 0.8, 0.06], [4.55, 1, 0.06], [4.7, 0.75, 0.06], [4.85, 1, 0.08], [11.4, 0.8, 0.06], [11.55, 1, 0.06], [11.7, 0.78, 0.06], [11.85, 1, 0.08], [19.5, 0, 0.12], [24.6, 0.5, 1], [26.4, 0.8, 1], [28.4, 1, 1.2]], pupil: [[0, 1.2, 0.1], [19.5, 1.5, 0.2], [23, 1.2, 1]],
+            tremble: [[9.6, 0.35, 0.3], [10.6, 0, 0.6], [16.2, 0.3, 0.3], [17, 0, 0.5], [19.5, 0.25, 0.15], [20.4, 0, 0.5]],
+            holds: [[-0.8, 1, 0.1], [19.4, 0, 0.3], [25.6, 1, 1.4]],
+            breath: [[-0.8, 0.4, 0.2], [1.8, -0.3, 1.4], [3.6, 0.5, 1.4], [5.4, -0.3, 1.4], [7.2, 0.5, 1.4], [9, -0.3, 1.2], [10.8, 0.5, 1.4], [12.6, -0.3, 1.4], [14.4, 1.2, 1.2], [16.1, -0.9, 1.6], [18, 0.4, 1.2], [26, 0.5, 1.6], [28, -0.3, 1.6], [30, 0.5, 1.6], [32, -0.3, 1.6]],
+            lift: [[9.4, 0.25, 0.2], [10.2, 0, 0.6], [19.6, 0.4, 0.2], [22, 0.1, 0.8]], lash: [[9.5, 0.2, 0.2], [10.4, 0, 0.5]], lashes: [[0, 2.5, 0.1]],
+        },
+    },
     // It was told to lie here, so there is nothing here: a piece of ground with spots on it. A fly comes. One ear. The ear is sorry. That was her. Was it? Its head comes up, all ears. That was her!
     // It gets up by its hind end, and is for a moment a fawn that stops half way; then all of it is up, and the legs go each where they like. Nose to nose: yes. Then along her, and under, and it knows what is there.
     fawn_waits: {
