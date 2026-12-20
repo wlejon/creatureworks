@@ -41,7 +41,7 @@ export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets =
                 // (How far each lip's edge is from the line, above and below, all along: the cut rounds as it comes out through the skin, more where that is narrow. The edge is where the skin has turned half way from the mouth's inside to the face's outside.)
                 const N = mesh.normals, STEP = 0.75 * g, from = z0 - 1.2 * g, M = Math.ceil((front - from) / STEP) + 1, edge = [0, 1].map(() => new Float64Array(M).fill(Infinity)), its = [];
                 for (let i = 0; i < n; i++) {
-                    if (find(i) !== main || Q[3 * i + 2] < from) continue; let mine = 0; for (let k = 0; k < 4; k++) if (B[4 * i + k] === head || B[4 * i + k] === J) mine += W[4 * i + k]; if (mine < 0.5) continue;
+                    if (find(i) !== main || Q[3 * i + 2] < from) continue; let mine = 0; for (let k = 0; k < 4; k++) if (B[4 * i + k] === head || B[4 * i + k] === J) mine += W[4 * i + k]; if (mine < 0.12) continue;   // (by its corner much of it is its neck's)
                     its.push(i); const z = Q[3 * i + 2], d = Q[3 * i + 1] - lip(z), j = Math.max(0, Math.min(M - 1, Math.floor((z - from) / STEP))), e = edge[d > 0 ? 0 : 1]; if (Math.hypot(N[3 * i], N[3 * i + 2]) > 0.75 && Math.abs(d) < 3.5 * g && Math.abs(d) < e[j]) e[j] = Math.abs(d);
                 }
                 const even = edge.map((e) => { const f = Array.from(e, (_, j) => { let s = 0, w = 0; for (let k = -3; k <= 3; k++) if (e[j + k] < Infinity) { const u = 4 - Math.abs(k); s += u * e[j + k]; w += u; } return w ? s / w : g; }); return (z) => { const u = Math.max(0, Math.min(M - 1.001, (z - from) / STEP - 0.5)), j = Math.floor(u); return f[j] + (f[j + 1] - f[j]) * (u - j); }; });

@@ -74,7 +74,8 @@ export function swum(body, score) {
         const last = spine.length - 1, swing = (e) => (sways(t - e + 0.04, 0.93) - sways(t - e - 0.04, 0.93)) / 0.08, w5 = of[spine[last]], feather = 0.5 * Math.tanh(1.8 * swing(0.1) / Math.max(0.35, v)); M[w5] = mul(M[w5], about(X, 0.5 * feather));
         for (const [n, sgn] of [['fluke+', 1], ['fluke-', -1]]) if (n in of) child(of[n], mul(about(Z, sgn * 0.55 * Math.tanh(-0.75 * swing(0.2) / 0.55)), about(X, 0.45 * feather)));
         if ('jaw' in of) child(of.jaw, about(X, ch.jaw(t)));
-        for (const [n, sgn] of [['ear+', 1], ['ear-', -1]]) if (n in of) child(of[n], mul(about(Y, sgn * (0.1 * drift(t, 4 + sgn))), about(X, clamp(0.35 * Math.min(1.6, speed(t - 0.3)) + 0.12 * Math.sin(phase(t) - 1.1) * ch.beat(t) - ch.feel(t - 0.06 * sgn) + 0.08 * drift(t, 8 + sgn), -0.9, 0.75))));
+        if ('gum' in of) { child(of.gum, [1, 0, 0, 0, 1, 0, 0, 0, 1]); J[of.gum] = add(J[of.gum], app(M[of.gum], [0, 1, 0]), Math.max(0, 0.085 - 0.22 * Math.max(0, ch.jaw(t)))); } /* (its fringe comes down as its mouth opens) */
+        for (const [k, name] of ['ear', 'barb', 'wisp'].entries()) for (const [n, sgn] of [[`${name}+`, 1], [`${name}-`, -1]]) if (n in of) { const late = [0, 0.14, 0.07][k], u = t - late; child(of[n], mul(about(Y, sgn * (0.1 * drift(u, 4 + sgn + 9 * k))), about(X, clamp(0.35 * Math.min(1.6, speed(u - 0.3)) + 0.12 * Math.sin(phase(u) - 1.1) * ch.beat(u) - ch.feel(u - 0.06 * sgn) + 0.08 * drift(u, 8 + sgn + 9 * k), -0.9, 0.75) - 0.85 * ch.jaw(u - 0.1)))); } /* (they hang from its jaw, and down as it opens) */
         // Its fins: rowed down and back, tipped to bite; each joint later than the one before it.
         for (const leg of body.legs) {
             const g = leg.side, mine = leg.fore ? (g > 0 ? ch.left : ch.right) : () => 0, size = leg.fore ? 1 : 0.6, late = leg.fore ? 0 : 1.5, quiet = leg.fore ? 0.12 : 0.16;

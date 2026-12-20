@@ -11,9 +11,12 @@ const m = measured({
         fore: { joints: [[392, 388], [404, 392], [428, 398], [474, 404], [548, 412]], out: [84, 205, 340, 470, 600], rows: [] },
         hind: { joints: [[858, 396], [872, 399], [896, 402], [928, 405], [968, 409]], out: [62, 112, 166, 218, 268], rows: [] },
     },
-    more: [['ear+', [150, 408], 34, 'head'], ['ear-', [150, 408], -34, 'head'], ['jaw', [232, 392], 0, 'head'], ['fluke+', [1150, 404], 34, 'tail5'], ['fluke-', [1150, 404], -34, 'tail5']],
+    more: [['jaw', [232, 392], 0, 'head'], ...[['ear', [138, 407], 30], ['barb', [161, 406], 43], ['wisp', [120, 406], 17]].flatMap(([n, p, out]) => [[`${n}+`, p, out, 'jaw'], [`${n}-`, p, -out, 'jaw']]), ['gum', [150, 380], 0, 'head'], ['fluke+', [1150, 404], 34, 'tail5'], ['fluke-', [1150, 404], -34, 'tail5']],
 });
-export const DRIFTER_MOUTH = mouth({ at: m.at, K: m.K, line: [[78, 387], [100, 388.5], [130, 390], [165, 391.5], [196, 389], [214, 383]], hinge: [232, 390], wide: 92, gap: 2.6 });
+export const DRIFTER_MOUTH = mouth({ at: m.at, K: m.K, line: [[78, 387], [100, 388.5], [130, 390], [165, 391.5], [196, 389], [214, 383]], hinge: [232, 390], wide: 92, gap: 2.6, meets: true, deep: [222, 44] });
+/** How far out its lips are at each place along its mouth: what is red, and what hangs in it, is within them. */
+const LIPS = [[78, 4], [94, 21], [110, 38], [134, 51], [187, 66], [214, 69]],lips = (x) => { let i = 0; while (i + 2 < LIPS.length && LIPS[i + 1][0] < x) i++; const [a, b] = [LIPS[i], LIPS[i + 1]], u = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * u; };
+export const behindLips = ([x, , z]) => { const px = 560 - z / m.K, d = lips(px) - Math.abs(x) / m.K, t = Math.max(0, Math.min(1, (d - 3) / 4)); return t * t * (3 - 2 * t); };
 const { at, pair, K } = m;
 export const DRIFTER = m.frame;
 /** A fin: down its middle, [x, y, out, half its breadth, half its thickness]. */
@@ -34,13 +37,15 @@ export const drifterParts = () => FLESH;
 export const DRIFTER_EYE = { at: at([160, 366], 62), r: 12.5 * K };
 const BEADS = [[[124, 364], 44, 6], [[200, 356], 72, 6.5]];
 /** The feelers of its chin: [its root .. its tip] (x, y, how far out), and how thick. */
-const FEELERS = [[[[138, 410, 30], [146, 446, 42], [176, 486, 52], [232, 516, 58], [300, 530, 58]], 4.4], [[[160, 414, 44], [172, 440, 58], [204, 466, 70], [250, 482, 78]], 3.6], [[[120, 408, 18], [122, 434, 24], [140, 462, 30], [176, 486, 32]], 3.2]];
+const FEELERS = [[[[136, 403, 28], [138, 410, 31], [146, 446, 42], [176, 486, 52], [232, 516, 58], [300, 530, 58]], 4.4], [[[159, 403, 41], [161, 410, 45], [172, 440, 58], [204, 466, 70], [250, 482, 78]], 3.6], [[[119, 402, 16], [120, 409, 18], [122, 434, 24], [140, 462, 30], [176, 486, 32]], 3.2]];
 export const drifterOpts = {
     melt: 0.014, share: 0.07,
     more: (t) => {
         const { of } = DRIFTER, E = DRIFTER_EYE;
         for (const s of [-1, 1]) { t.ball([E.at[0] * s, E.at[1], E.at[2]], [E.r * 0.85, E.r, E.r], [0, 0, 0]); for (const [p, out, r] of BEADS) t.ball(at(p, out * s), [r * K * 0.8, r * K, r * K], [0, 0, 0]); }
         DRIFTER_MOUTH.tongue(t, horn, { of, from: 206, to: 112, r: 9, color: () => [0.36, 0.1, 0.12] });
-        for (const s of [1, -1]) for (const [line, r] of FEELERS) horn(t, line.map(([x, y, out]) => at([x, y], out * s)), r * K, { bone: of[s > 0 ? 'ear+' : 'ear-'], color: (u) => [0.06 + 0.5 * u * u, 0.085 + 0.42 * u * u, 0.12 + 0.3 * u * u], sharp: 0.55, U: 24, V: 8 });
+        // What it sieves the clouds with: a fringe behind its upper lips, drawn up into its gum as its mouth shuts (`gum`, swim.js).
+        for (let i = 0; i < 170; i++) { const r1 = Math.sin(i * 12.9) * 43758.5, own = r1 - Math.floor(r1), x = 90 + 112 * (i / 169) ** 1.05, out = lips(x) - 6.5 - 3.5 * (i % 3), long = 28 * Math.min(1, (216 - x) / 70) ** 0.8 * Math.min(1, 0.55 + (x - 86) / 50) * (0.8 + 0.2 * own), lean = 2 + 3 * own; for (const s of [1, -1]) horn(t, [[0, -8], [0.2 * lean, 0.4 * long], [lean, long]].map(([back, down]) => { const p = at([x + back, 0], s * (out - 0.12 * Math.max(0, down) + (own - 0.5) * 0.08 * Math.max(0, down))); p[1] = DRIFTER_MOUTH.lip(p[2]) - down * K; return p; }), 1.05 * K, { bone: of.gum, color: (u) => [0.11 + 0.2 * u * u + 0.05 * own, 0.1 + 0.17 * u * u + 0.045 * own, 0.085 + 0.11 * u * u + 0.03 * own], sharp: 0.45, U: 6, V: 5 }); }
+        for (const s of [1, -1]) for (const [k, [line, r]] of FEELERS.entries()) horn(t, line.map(([x, y, out]) => at([x, y], out * s)), r * K, { bone: of[['ear', 'barb', 'wisp'][k] + (s > 0 ? '+' : '-')], color: (u) => [0.06 + 0.5 * u * u, 0.085 + 0.42 * u * u, 0.12 + 0.3 * u * u], sharp: 0.55, U: 24, V: 8 });
     },
 };
