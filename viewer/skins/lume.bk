@@ -62,6 +62,9 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
         o.emissive = glowing(clamp(0.45 - 0.5 * p.z + 0.25 * broad, 0.0, 1.0)) * lit;
         c = mix(c, vec3<f32>(0.12, 0.3, 0.36), 0.5 * g * what);
     }
+    // (Its hide is nearly black looked straight at, and silvers where it turns away, blue to violet along it, as an oily feather does: its shape is read by that at night.)
+    let turns = 1.0 - clamp(abs(dot(normalize(at.faces), normalize(-at.world))), 0.0, 1.0);
+    c += mix(vec3<f32>(0.05, 0.16, 0.24), vec3<f32>(0.17, 0.08, 0.27), clamp(0.5 - 0.7 * p.z + 0.5 * (broad - 0.5), 0.0, 1.0)) * (0.1 + 0.9 * turns * turns) * (0.7 + 0.6 * a.w);
     c = mix(c, vec3<f32>(0.002), 0.7 * smoothstep(1.5, 1.05, away));
     rise += normalize(e + vec3<f32>(1e-5, 0.0, 0.0)) * cos(away * 12.0) * 0.4 * smoothstep(2.0, 1.1, away) * near;
     o.base_color = c;

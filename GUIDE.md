@@ -49,7 +49,7 @@ Work in plain clay until the shape is right with no colour to help it. It takes 
     bash clay.sh <name> 0.0085 0 side,quarter,head,mouth       (views: side quarter front rear top head mouth; the 0 leaves its wings off)
 
 - Build what lies under the skin: the muscle that shuts the jaw, the brow, the cheek's bone, the shoulder blade, the knee's cap. `melt` is how softly a part runs into the rest, `flat` and `square` its section, `cut` takes away. The head is what is looked at most: give it half of the work.
-- What is finer than the cell (8.5 mm) cannot be built of parts. Lids and ears are thin sheets laid on (`lids()` in `app/glider.js`, `app/pinna.js`). Lids belong in the face's own fur: sunk a little, as dark and as dull as what is about them. Shiny or standing out, they are a ball stuck on.
+- What is finer than the cell (8.5 mm) cannot be built of parts. Lids and ears are thin sheets laid on (`app/lids.js`, `app/pinna.js`). Lids belong in the face's own fur: sunk a little, as dark and as dull as what is about them. Shiny or standing out, they are a ball stuck on.
 - One animal, one covering. A bare reptile's head on a furred body does not hold together, however good each is. Carry the coat over the face and down to the toes, thinning; let an edge between two colours be uneven, and pass through a third.
 
 Then let the image model say what it might look like, from the clay alone. Put what it is in `HOW` in `paints.js`:
@@ -84,6 +84,8 @@ Look at `film/<name>_studies.jpg`. Top row: the finished body. Below: the same s
     bash viewer/look.sh <name> <act's first word> <times, comma between> [turn] [nearer] [aim x,y,z]
 
 Turn 0 looks it in the face, 1.57 at its left side, 3.14 from behind.
+
+Ears, lids or hooves made otherwise after that do not need new pictures: `bash run.sh body 100 app/refit.js maps/<name>_flesh.bin <name>` keeps the fitted skin and lays the new ones on it. "Flesh ... is of another mesh" is what is said until then.
 
 Its skin's fine detail (pores, scales, lips, eyes) is `viewer/skins/<name>.bk`; `plain.bk` is used without one.
 
@@ -128,6 +130,14 @@ Do not pose a body through a motion by hand. If the judge says a foot cannot pus
 
 What makes motion look alive, as the user has judged it: muscles work hardest when the foot presses, not when it is lifted; small fast animals keep a flat back and let their legs do the moving; birds move quickly and are still between moves; a head is never quite still.
 
+**Ways to see motion when you cannot see motion.** Each turns it into a still or a number; use them before you believe a still:
+
+    bash viewer/onion.sh <creature> "<act's first word>" <from s> <to s> [how many] [turn] [nearer] [apart]     a stretch as many bodies in one picture: the arc a leap makes, feet that slide, a spin that stops half way
+    bash lively.sh                      every kept act in a line of numbers: how much its back, neck, head, tail and legs do, how much of the time it stands still, which parts are dead, what lags, what folds too far. Read down a column: the worst is the next thing to mend
+    bash viewer/survey.sh <ids,|-> [turn] [nearer] [across] [act's first word]       many creatures from one side on one sheet: which is the weakest
+    gpu 110 640 360 viewer/torn.js <ids,> [act's first words] [times]               its skin as it is drawn, any act, walks too: how much has turned over or is pulled long, when, on which bones
+    bash judge_many.sh <act>...         any number of acts, four at a time, and only what went wrong: after a change to what they share
+
 ## 5. Make it act
 
 An act is one creature meaning something for half a minute. It is a score: what each part does, and when. The body, its weight and its feet are worked out from that (`act.js`; the head of the file names every channel). Where to write one:
@@ -157,6 +167,9 @@ Write the thought before the keys: what it wants, what happens, what it makes of
 - Its eyes go first, then its head, then the rest. `look` does that by itself; give `look` before anything it is the reason for.
 - Hold still before and after what matters. A stare of a second and a half is as much a move as a leap is. Looking straight at the viewer is a beat, and should be used once.
 - Breath carries the feeling: in and held before an effort, out long after it. The sound is made from it too.
+- Every key winds up the other way first, by itself. Where that is wrong (a key that follows hard on another), its fourth number 0 turns it off: `[t, value, over, 0]`.
+- Effort has to move something. A hard push that barely lifts it reads as a fault: give a leap its height and its way, or make the push smaller.
+- Small hops are stances shorter than a walk's: `quick` and `short` in the act's `how` say how short one may be and still be one swell, `give` how far its joints ease (3 mm for one a hand high, 12 for most), `lower` how far it sinks to reach its feet. A leap's `late` puts its feet down after the rest of it.
 - A joke wants its own close picture: `eye` in the entry moves the camera within an act.
 - Dignity is funny, and so is something large being careful of something small. A small second thing (a moth, a hat, its own shadow) gives one creature somebody to play to.
 - Big ones are slow and arrive late (`loose` low); small ones go in jumps and are still between them.
