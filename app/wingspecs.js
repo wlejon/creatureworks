@@ -21,3 +21,30 @@ export const SPRITE_WING = {
     front: ['neck0', [0.09, 0.77, 0.52]],
     thick: { upper: [0.055, 0.062, 0.05, 0.036, 0.032], fore: [0.033, 0.036, 0.026, 0.022], hand: [0.022, 0.016, 0.016, 0.013, 0.009, 0.003], finger: [0.013, 0.009, 0.003], thumb: [0.012, 0.01, 0.007, 0.001] },
 };
+/** The shear's high-aspect soaring wings (~2.42 m half-span -> ~4.84 m full span). Shut, upper arm hugs upper flank smoothly, wrist tucks beside shoulder, long hand/fingers sweep back clear of hips. */
+export const SHEAR_WING = {
+    carries: 'chest', shoulder: [0.138, 1.12, 0.22], root: [0.045, 1.04, 0.30], draws: 0.80, deep: 0.055,
+    arm: [
+        bone(0.54, [0.92, 0.14, -0.05], [0.16, -0.04, -0.98], [0, 0.6]),
+        bone(0.76, [0.93, 0.05, 0.25], [0.05, 0.08, 0.99], [0.08, 0.75]),
+        bone(0.70, [0.97, -0.02, -0.08], [0.09, -0.02, -0.99], [0.25, 0.95]),
+        bone(0.64, [0.89, -0.05, -0.36], [0.07, -0.10, -0.99], [0.35, 1]),
+    ],
+    fingers: [
+        bone(1.18, [0.82, -0.05, -0.57], [0.10, -0.05, -0.99], [0.3, 0.97]),
+        bone(0.96, [0.46, -0.07, -0.88], [0.11, -0.07, -0.99], [0.29, 0.93]),
+        bone(0.72, [0.08, -0.08, -0.99], [0.13, -0.09, -0.98], [0.28, 0.9]),
+    ],
+    flank: [[['chest'], [0.150, 1.08, 0.14]], [['loin'], [0.135, 1.03, -0.14]], [['pelvis'], [0.138, 0.98, -0.38]], [['pelvis'], [0.145, 0.94, -0.49]]],
+    front: ['chest', [0.132, 1.09, 0.35]],
+    // Storm-slate furred arms (claw.w: 1), dark basalt wing-base melting seamlessly into the shoulder fleece and opening into translucent sunlit amber-ivory soaring sails with fine dark veins.
+    look: {
+        dark: [0.016, 0.020, 0.028, 0], pale: [0.14, 0.105, 0.065, 0],
+        vein: [0.014, 0.015, 0.022, 0.65], edge: [0.26, 0.21, 0.15, 0.52],
+        arm: [0.013, 0.016, 0.024, 0], limb: [0.032, 0.037, 0.048, 0],
+        claw: [0.32, 0.28, 0.22, 1],
+        glow: [0.46, 0.32, 0.15, 0.68],
+        see: [1.45, 1.15, 0, 0],
+    },
+    thick: { upper: [0.048, 0.058, 0.048, 0.036, 0.030], fore: [0.030, 0.036, 0.024, 0.020], hand: [0.020, 0.016, 0.017, 0.013, 0.009, 0.003], finger: [0.012, 0.008, 0.003], thumb: [0.009, 0.008, 0.0055, 0.001] },
+};

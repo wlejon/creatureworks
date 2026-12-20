@@ -25,6 +25,7 @@ import { TWAIN,twainOpts, twainParts } from "./twain.js";
 import { STRANGE,strangeParts } from "./strange.js";
 import { HORSE, HORSE_MOUTH, horseOpts, horseParts } from "./horse.js";
 import { SHOAL, SHOAL_MOUTH, shoalOpts, shoalParts } from "./shoal.js";
+import { SHEAR, SHEAR_MOUTH, shearOpts, shearParts } from "./shear.js";
 
 /** (A body keeps the parts it was built of: own.js finds its muscles among them.) */
 const skinned = (frame, parts, opts) => ({ ...skinOver(frame, parts, opts), parts });
@@ -56,6 +57,7 @@ export const BODY = {
     lume: (cell = 0.0075, real = false) => ({ ...LUME_MOUTH.hang({ frame: LUME, ...skinned(LUME, lumeParts(), { ...lumeOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: LUME_MOUTH, mid: -0.12, tips: {}, look: [0.75, -0.12] }),
     horse: (cell = 0.0125, real = false) => ({ ...HORSE_MOUTH.hang({ frame: HORSE, ...skinned(HORSE, horseParts(), { ...horseOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: HORSE_MOUTH, mid: 0.1, tips: {}, look: [1.05, 0.2, 3.9] }),
     shoal: (cell = 0.0125, real = false) => ({ ...SHOAL_MOUTH.hang({ frame: SHOAL, ...skinned(SHOAL, shoalParts(), { ...shoalOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: SHOAL_MOUTH, mid: -0.05, tips: {}, look: [0.9, -0.05] }),
+    shear: (cell = 0.0125, real = false) => ({ ...SHEAR_MOUTH.hang({ frame: SHEAR, ...skinned(SHEAR, shearParts(), { ...shearOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: SHEAR_MOUTH, mid: -0.06, tips: {}, look: [0.85, -0.06] }),
     shag: (cell = 0.0125, real = false) => ({ frame: SHAG, ...skinned(SHAG, shagParts(), { ...shagOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0, tips: {}, look: [0.6, 0] }),
     strange: (cell = 0.0125) => ({
         frame: STRANGE, ...skinned(STRANGE, strangeParts(), { cell, melt: 0.03, share: 0.06, coat: () => [...GREY, 0] }), mid: -0.15,

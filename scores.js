@@ -15,7 +15,7 @@ import { DANCES } from "./dances.js";
 import { GAMES } from "./games.js";
 import { MEETINGS } from "./meetings.js"; import { YAWNS } from "./yawns.js";
 import { BUSY } from "./beasts.js";
-import { RUT } from "./rut.js"; import { STARS } from "./stars.js"; import { STEEDS } from "./steeds.js"; import { SHOALS } from "./shoals.js";
+import { RUT } from "./rut.js"; import { STARS } from "./stars.js"; import { STEEDS } from "./steeds.js"; import { SHOALS } from "./shoals.js"; import { SHEARS } from "./shears.js";
 const SCORE = {
     // A thing so old that it has nothing to fear is woken by something small. It looks, it makes up its mind; then it stands up over it and lets the whole valley know.
     dragon_roar: {
@@ -114,5 +114,5 @@ const SCORE = {
     },
 };
 /** Every score as it is written. */
-export const WRITTEN = { ...SCORE, ...MOODS, ...FLIGHTS, ...PAIRS, ...WONDERED, ...QUIET, ...QUARRELS, ...DUETS, ...VISITS, ...WARDENS, ...WHIMS, ...LESSONS, ...DANCES, ...GAMES, ...MEETINGS, ...YAWNS, ...BUSY, ...RUT, ...STARS, ...STEEDS, ...SHOALS };
+export const WRITTEN = { ...SCORE, ...MOODS, ...FLIGHTS, ...PAIRS, ...WONDERED, ...QUIET, ...QUARRELS, ...DUETS, ...VISITS, ...WARDENS, ...WHIMS, ...LESSONS, ...DANCES, ...GAMES, ...MEETINGS, ...YAWNS, ...BUSY, ...RUT, ...STARS, ...STEEDS, ...SHOALS, ...SHEARS };
 export const ACTED = Object.fromEntries(Object.entries(WRITTEN).map(([name, score]) => [name, (body, change = {}) => act(body, { ...score, ...change.score, parts: { ...score.parts, ...change.score?.parts } })]));

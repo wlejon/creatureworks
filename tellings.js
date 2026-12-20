@@ -116,5 +116,17 @@ export function borne({ about, all }, { air, struck }, { weight, pan = 0, quiete
     // (The shoal skimming shallow tidal water with its broad bill, and draining silt & water back onto the flat.)
     for (const [i, [a, b]] of (marks?.skims ?? []).entries()) out.push({ at: a, graph: { matter: 'skim', long: Math.max(0.4, b - a), sweeps: Math.max(2, Math.round((b - a) / 1.15)) }, gain: 0.36 * quieter, pan, seed: 3 + i });
     for (const [i, t] of (marks?.drains ?? []).entries()) out.push({ at: t, graph: { matter: 'drain', long: 1.35 }, gain: 0.26 * quieter, pan, seed: 11 + i });
+    // (The shear: smooth wind-rush over outstretched wings during a silent glide, and a fierce high-altitude cross-gust whistling off bare rock.)
+    if (marks?.glide) {
+        const [a, b] = marks.glide, long = Math.max(1, b - a);
+        out.push({ at: a, graph: air({ long, f: [[0, 380], [0.35 * long, 820], [0.7 * long, 640], [long, 360]], a: [[0, 0], [0.2 * long, 0.85], [0.75 * long, 0.7], [long, 0]], q: 0.55 }), gain: 0.24 * quieter, pan, seed: 7 });
+    }
+    if (marks?.gust) {
+        const [a, b] = marks.gust, long = Math.max(2, b - a);
+        out.push(
+            { at: a, graph: air({ long, f: [[0, 260], [0.22 * long, 740], [0.42 * long, 1180], [0.72 * long, 820], [long, 280]], a: [[0, 0], [0.18 * long, 0.45], [0.34 * long, 1.0], [0.76 * long, 0.72], [long, 0]], q: 0.75 }), gain: 0.42 * quieter, pan: 0.28, seed: 13 },
+            { at: a + 1.2, graph: air({ long: long - 1.5, f: [[0, 920], [0.35 * (long - 1.5), 2150], [0.7 * (long - 1.5), 1450], [long - 1.5, 860]], a: [[0, 0], [0.25 * (long - 1.5), 0.95], [0.7 * (long - 1.5), 0.6], [long - 1.5, 0]], q: 2.2 }), gain: 0.22 * quieter, pan: 0.35, seed: 17 },
+        );
+    }
     return out.filter((e) => e.at < time - 0.2);
 }

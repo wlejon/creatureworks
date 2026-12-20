@@ -204,4 +204,18 @@ export const SPECS = {
             ...tail(5, { hang: [0.03, 0.01, 0, -0.01, -0.02], nod: 0.014, sway: 0.02, yaw: 0.085, side: 0.12, late: 0.075, grow: 1.12 }),
         },
     },
+    // The shear: a sure-footed, narrow-tracked alpine walk along a rock ledge — high duty so three crampon paws always hold rock,
+    // crisp dry foot lifts, proud steady wind-watching head on its arched neck, slender rudder-tail counterbalancing. 3.6 km/h.
+    shear_walk: {
+        prepare: (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.8, 1.12] : [1, -1.04]; l.hold ??= l.fore ? [-1, 0.4] : [1, -0.85]; }),
+        time: 1.14, speed: 0.98, weight: 0, vault: 0.013, rock: 0, crouch: 0.032, give: 0.012, gaze: { neck: ['neck0', 'neck1', 'neck2'], level: 0.72, hold: [0.45, 0] },
+        legs: four({ duty: 0.65, ahead: 0.34, lift: 0.105, out: -0.015, follow: 0.85, peak: 0.43, toe: [-0.08, 0.02, 0.46, 0.85] }, { duty: 0.63, ahead: 0.33, lift: 0.125, out: -0.018, slide: 0.05, follow: 0.85, peak: 0.39, toe: [-0.08, 0.02, 0.44, 0.88] }, [0, 0.24, 0.5, 0.74]),
+        plan: { pairs: [{ legs: [0, 2], lag: [0.45, 0.5] }, { legs: [1, 3], lag: [0.45, 0.5] }] },
+        turn: {
+            pelvis: [[0, [0.012, 0.3, 2]], [0, [0.055, 0]], [0, [0.042, 0.28]]], loin: [[0], [0, [-0.055, 0]], [0, [-0.025, 0.28]]], chest: [[0], [0, [-0.042, 0.22]], [0, [-0.045, 0.54]]],
+            neck0: [[0.04, [0.018, 0.08, 2]], [0, [0.032, 0.24]], [0, [0.018, 0.55]]], neck1: [[-0.02, [0.008, 0.12, 2]], [0, [0.02, 0.3]]], neck2: [[-0.02, [0.008, 0.16, 2]]], head: [[0.02, [-0.016, 0.06, 2]], [0, [0.014, 0.34]]],
+            'ear+': [[0, [0.04, 0.2, 2]], [0, [0.04, 0.2]]], 'ear-': [[0, [0.04, 0.26, 2]], [0, [0.04, 0.6]]],
+            ...tail(5, { hang: [0.03, 0.02, 0.01, 0, -0.01], nod: 0.014, sway: 0.022, yaw: 0.09, side: 0.12, late: 0.075, grow: 1.12 }),
+        },
+    },
 };

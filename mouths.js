@@ -13,6 +13,8 @@ export const THROATS = {
     hind: { f: 210, up: 0.4, tract: 0.95, vowel: 'e', breath: 0.5, loud: 0.3, air: 0.07, weight: 0.3 }, stag: { f: 110, up: 0.3, tract: 0.82, vowel: 'o', rough: 0.3, breath: 0.4, loud: 0.5, air: 0.09, weight: 0.36 }, elephant: { f: 31, up: 0.5, tract: 0.34, vowel: 'o', rough: 0.1, breath: 0.7, loud: 0.7, air: 0.2, echo: 0.15, weight: 0.78 }, mouse: { f: 2400, up: 0.3, tract: 5, vowel: 'i', breath: 0.2, loud: 0.1, air: 0.012, weight: 0, feet: 0.006, steps: 0.022 },
     warden: { f: 64, up: 0.4, tract: 0.55, vowel: 'u', rough: 0.35, breath: 1.4, loud: 0.5, air: 0.22, echo: 0.3, weight: 0.7, rings: true }, coil: { f: 90, up: 0.3, tract: 0.7, vowel: 'schwa', breath: 3, loud: 0.18, air: 0.12, hiss: 4200, weight: 0 }, bloom: { f: 330, up: 0.5, tract: 1.6, vowel: 'u', breath: 0.8, loud: 0.25, air: 0.03, weight: 0 }, drifter: { f: 92, up: 1.1, tract: 0.34, vowel: 'u', breath: 0.3, loud: 0.75, air: 0.22, echo: 0.9, weight: 0 }, reef: { f: 120, up: 0.6, tract: 0.6, vowel: 'u', breath: 0.3, loud: 0.3, air: 0.06, weight: 0 },
     shoal: { f: 96, up: 0.45, tract: 0.55, vowel: 'o', rough: 0.16, breath: 0.65, loud: 0.54, air: 0.14, echo: 0.42, weight: 0.52 },
+    // The shear (~72 kg): clear resonant high-altitude horn-call carrying across the chasm with strong pillar-echo, crisp breath, compact rock paws.
+    shear: { f: 285, up: 0.82, tract: 0.88, vowel: 'o', rough: 0.08, breath: 0.42, loud: 0.62, air: 0.12, echo: 0.68, weight: 0.34 },
 };
 /**
  * Its feet as they come down on the ground that is there (matter.js's GROUNDS), from the act as it was judged: where each leg's last bone stops falling, harder the faster it fell, for as long as it stands.

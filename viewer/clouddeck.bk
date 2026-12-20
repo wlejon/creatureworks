@@ -1,0 +1,57 @@
+// Sunlit sea of billowing cumulus clouds far below the rock pillars (y ~ -15 m):
+// luminous bright snow-white cloud tops, soft pale alpine-blue shadows in the troughs (never harsh dark ocean stripes!),
+// drifting slowly on the constant high-altitude wind and melting smoothly into the crisp alpine horizon.
+module hook;
+import mesh;
+import grain;
+import scene;
+import lighting;
+
+struct Params { time: f32, pad0: f32, pad1: f32, pad2: f32 }
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = v_in.color; // r: cumulus height 0..1, g: distance fade 0..1
+    return v;
+}
+
+fn billow(p: vec3<f32>) -> f32 {
+    let a = grain::noise(p).w;
+    let b = grain::noise(p * 2.1 + vec3<f32>(7.3, 1.9, 4.1)).w;
+    let c = grain::noise(p * 4.5 + vec3<f32>(1.2, 5.4, 9.7)).w;
+    return a * 0.56 + b * 0.29 + c * 0.15;
+}
+
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let world = v.world_pos + scene::camera.eye_world.xyz;
+    let drift = vec3<f32>(params.time * 0.95, 0.0, params.time * 0.35);
+    let q = (world + drift) * 0.014;
+    let h1 = billow(q);
+    let h2 = billow(q * 2.4 + vec3<f32>(11.0, 2.0, 6.0));
+    let puff = clamp(0.48 * v.v0.x + 0.36 * h1 + 0.22 * h2, 0.0, 1.0);
+
+    // Soft voluminous cumulus shading: gentle normals, high-albedo multiple-scattering cloud brightness!
+    let sun = normalize(lighting::to_sun());
+    let n = normalize(grain::raised(normalize(s.normal), world * 0.06, (h1 * 0.55 + h2 * 0.22) * 1.1));
+    let lit = clamp(dot(n, sun) * 0.45 + 0.55, 0.0, 1.0);
+    let crest = smoothstep(0.18, 0.86, puff * 0.65 + lit * 0.45);
+
+    // Bright multiple-scattered cloud tones: pale misty glacier-blue troughs -> luminous sunlit cloud-white crests.
+    let troughCol = vec3<f32>(0.54, 0.61, 0.72);
+    let midCol = vec3<f32>(0.78, 0.82, 0.88);
+    let sunCol = vec3<f32>(0.98, 0.98, 0.99);
+    var c = mix(troughCol, midCol, smoothstep(0.10, 0.55, crest));
+    c = mix(c, sunCol, smoothstep(0.50, 0.94, crest));
+
+    // Soft horizon veil into bright thin alpine sky-glow.
+    let far = smoothstep(110.0, 820.0, v.cam_dist);
+    c = mix(c, vec3<f32>(0.76, 0.83, 0.92), far * 0.78);
+
+    o.base_color = c;
+    o.roughness = 0.98;
+    o.specular = 0.02;
+    o.normal = n;
+    return o;
+}

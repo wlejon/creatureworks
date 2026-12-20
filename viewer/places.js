@@ -6,6 +6,7 @@ import { facing } from "../app/skin.js";
 import { reef } from "./corals.js";
 import { fen } from "./fen.js";
 import { flats } from "./flats.js";
+import { spires } from "./spires.js";
 import { distant, fir } from "./firs.js";
 import { tufts } from "./tufts.js";
 const mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, TAU = 2 * Math.PI;
@@ -102,6 +103,7 @@ export function place(scene, read, kind, way, glow = 3000, night = null, open = 
     // (A fen: pools and sedge, its far side gone in the mist that lies on it.)
     if (kind === 'fen') { const f = fen(scene, read, way); return { ...f, air: { groundAlbedo: [0.035, 0.035, 0.02], mieScattering: [0.011, 0.0105, 0.0095], mieAbsorption: [0.0003, 0.0004, 0.0006], mieScaleHeight: 12, mieG: 0.72 }, haze: { mode: 'none' } }; }
     if (kind === 'flats') { const f = flats(scene, read, way); return { ...f, air: { groundAlbedo: [0.11, 0.12, 0.13], mieScattering: [0.0052, 0.0056, 0.0062], mieAbsorption: [0.00015, 0.0002, 0.0003], mieScaleHeight: 28, mieG: 0.72 }, haze: { mode: 'none' } }; }
+    if (kind === 'spires') return spires(scene, read, way);
     const K = KIND[kind], modules = { grain: read('viewer/skins/common.bk') }, random = seeded(11), xs = way.map((p) => p[0]), zs = way.map((p) => p[1]), box = [Math.min(...xs) - 9, Math.max(...xs) + 9, Math.min(...zs) - 9, Math.max(...zs) + 9], nodes = [], winds = [];
     const thin = []; for (const p of way) if (!thin.some((q) => (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 < 0.02)) thin.push(p);   // (one of those that lie together)
     const off = (x, z) => { let d = Infinity; for (const p of thin) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };

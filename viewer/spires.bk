@@ -1,0 +1,102 @@
+// Bare high-altitude rock pillars rising out of the clouds: craggy frost-riven cold alpine granite/basalt,
+// sharp stratified bedding planes, dark vertical crevices, wind-scoured pale ledges, and rime-dusted crevices.
+// Uses world coordinates `v.world_pos + scene::camera.eye_world.xyz` so the rock NEVER slides as the camera moves!
+module hook;
+import mesh;
+import grain;
+import scene;
+
+struct Params { slide: vec2<f32>, time: f32, pad: f32 }
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = v_in.color; // r: ledge top wear (1 on flat crown), g: pillar seed, b: ridge mode (1 scrolls with slide)
+    return v;
+}
+
+fn fbm(p: vec3<f32>) -> f32 {
+    return grain::noise(p).w * 0.54 + grain::noise(p * 2.3 + vec3<f32>(4.1, 1.7, 8.3)).w * 0.29 + grain::noise(p * 5.2).w * 0.17;
+}
+
+fn one(a: f32, b: f32) -> f32 { return fract(sin(a * 12.9898 + b * 78.233) * 43758.547); }
+
+// Stratified alpine rock strata & frost-fracture blocks.
+fn strata(q: vec3<f32>, tall: f32, wide: f32) -> vec2<f32> {
+    let warp = grain::noise(vec3<f32>(q.x * 0.65 / wide, q.y * 0.85 / tall, q.z)).w;
+    let h = q.y / tall + 0.55 * grain::noise(vec3<f32>(2.5, q.y * 0.45 / tall, q.z)).w + 0.28 * warp;
+    let k = floor(h);
+    let f = h - k;
+    let u = q.x / (wide * (0.65 + 0.8 * one(k, 1.0))) + one(k, 4.0) * 7.0 + 0.32 * warp;
+    let j = floor(u);
+    let g = u - j;
+    let id = one(k, j + 2.0);
+    let shut = smoothstep(0.42, 0.64, grain::noise(vec3<f32>(q.x * 1.0 / wide + 3.0, q.y * 0.8 / tall, q.z + 5.0)).w) * tall * 0.48;
+    let shut_up = smoothstep(0.32, 0.54, grain::noise(vec3<f32>(q.x * 0.7 / wide, q.y * 0.6 / tall, q.z + 11.0)).w) * wide * 0.45;
+    let bed = min(f, 1.0 - f) * tall * 0.85;
+    let side = min(g, 1.0 - g) * wide;
+    let inside = smoothstep(0.0, 0.15 * tall, bed) * smoothstep(0.0, 0.15 * tall, side);
+    return vec2<f32>(mix(0.5, id, inside), min(bed + shut, side + shut_up + wide * smoothstep(0.1 * tall, 0.0, bed)));
+}
+
+fn bedded(p: vec3<f32>) -> vec3<f32> {
+    return vec3<f32>(p.x + 0.72 * p.z, p.y + 0.09 * p.x + fbm(p * 0.35) * 0.55, 0.0);
+}
+
+fn relief(p: vec3<f32>, fine: f32, far: f32) -> f32 {
+    let q = bedded(p);
+    let big = strata(q, 1.15, 1.9);
+    let small = strata(q + vec3<f32>(5.0, 2.0, 4.0), 0.22, 0.52);
+    let rough = fbm(p * vec3<f32>(4.5, 8.0, 4.5));
+    let worn = 0.006 + 0.018 * rough;
+    return 0.105 * big.x * smoothstep(0.0, 0.065 + worn + 0.004 * far, big.y) * smoothstep(140.0, 20.0, far)
+        + (0.025 * small.x * smoothstep(0.0, 0.018 + worn, small.y) + 0.020 * rough) * fine
+        + (0.006 * fbm(p * 30.0) + 0.0022 * grain::noise(p * 120.0).w) * smoothstep(0.45, 1.0, fine);
+}
+
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let world = v.world_pos + scene::camera.eye_world.xyz;
+    let p = world + vec3<f32>(params.slide.x, 0.0, params.slide.y) * v.v0.z;
+    let n = normalize(s.normal);
+    let fine = smoothstep(45.0, 5.0, v.cam_dist);
+    let broad = fbm(p * 0.28);
+    let mid = fbm(p * 1.55 + vec3<f32>(2.1, 0.4, 3.7));
+    let small = fbm(p * 12.0);
+    let grit = grain::noise(p * 46.0).w;
+
+    // Cold dark alpine basalt-granite with weathered slate strata and subtle mineral iron staining (no polka-dot spots!).
+    let y = p.y + 0.08 * p.x + fbm(p * 0.45) * 0.6;
+    let band = grain::noise(vec3<f32>(2.0, y * 1.25, 5.0)).w;
+    var c = mix(vec3<f32>(0.045, 0.050, 0.058), vec3<f32>(0.135, 0.138, 0.146), band * 0.62 + broad * 0.38);
+    c = mix(c, vec3<f32>(0.115, 0.095, 0.078), smoothstep(0.58, 0.84, broad) * 0.38);
+    c = c * (0.62 + 0.56 * mid + 0.26 * (small - 0.5));
+
+    // Block shading and deep crisp frost-fractured joints.
+    let q = bedded(p);
+    let block = strata(q, 1.15, 1.9);
+    let chip = strata(q + vec3<f32>(5.0, 2.0, 4.0), 0.22, 0.52);
+    c = c * (0.76 + 0.44 * block.x) * mix(1.0, 0.84 + 0.32 * chip.x, fine);
+    c = c * (0.38 + 0.62 * smoothstep(0.0, 0.045 + 0.003 * v.cam_dist, block.y + 0.025 * small)) * mix(1.0, 0.70 + 0.30 * smoothstep(0.0, 0.016, chip.y), fine);
+
+    // Wind-scoured pale granite top ledge & subtle frost rime caught in leeward ledges.
+    let flat = smoothstep(0.58, 0.88, n.y);
+    let rime = smoothstep(0.56, 0.84, mid + 0.35 * (small - 0.5)) * smoothstep(0.42, 0.82, n.y) * (1.0 - 0.6 * v.v0.x);
+    c = mix(c, vec3<f32>(0.19, 0.195, 0.205), flat * 0.34 * (0.6 + 0.7 * grit));
+    c = mix(c, vec3<f32>(0.68, 0.73, 0.80), rime * 0.38);
+
+    // Vertical dark weather streaks & subtle quartz mineral grain on sheer pillar cliffs.
+    let steep = smoothstep(0.68, 0.22, n.y);
+    let streak = grain::noise(vec3<f32>(p.x * 2.4 + p.z * 1.1, p.y * 0.12, 3.0)).w;
+    c = mix(c, vec3<f32>(0.020, 0.022, 0.026), steep * smoothstep(0.56, 0.78, streak) * 0.56);
+
+    // Soft bright cloud-sea mist enveloping the lower pillar shafts (y < -8 m) so they emerge organically out of the clouds!
+    let cloudMist = smoothstep(-7.5, -18.5, world.y);
+    c = mix(c, vec3<f32>(0.78, 0.83, 0.90), cloudMist * 0.88);
+
+    o.base_color = c;
+    o.roughness = mix(0.84 + 0.10 * grit, 0.58, rime * 0.5);
+    o.specular = mix(0.42, 0.65, rime * 0.5);
+    o.normal = grain::raised(n, p, relief(p, fine, v.cam_dist) * (1.0 - 0.75 * cloudMist));
+    return o;
+}

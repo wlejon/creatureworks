@@ -3,7 +3,7 @@
 // Writes <out>/clay_<view>.png. views: side quarter front rear top head mouth (mouth: its head from before).
 import { BODY, bent } from "./body.js";
 import { GLIDER_WING, winged } from "./wing.js";
-import { DRAGON_WING, SPRITE_WING } from "./wingspecs.js";
+import { DRAGON_WING, SPRITE_WING, SHEAR_WING } from "./wingspecs.js";
 const [out, creature, cell, wings = '1', views = 'side,quarter,front,rear,top,head'] = bro.app.argv, t0 = Date.now(), say = (s) => console.log(`CLAY ${((Date.now() - t0) / 1000).toFixed(1)} s: ${s}`);
 for (let i = 0; i < 4000 && !globalThis.herd?.ready; i++) { wallSleep(10); advanceTime(16); }
 const { herd } = globalThis, { scene, vp } = herd; globalThis.herdHeld = true; herd.add(0);
@@ -15,7 +15,7 @@ say(`${P.length / 3} vertices`);
 const CLAY = { color: [0.42, 0.4, 0.38], roughness: 0.62, metallic: 0 }, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
 for (let i = 0; i < P.length; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i]); hi[i % 3] = Math.max(hi[i % 3], P[i]); }
 scene.createMesh({ data: new Mesh({ positions: P, normals: N, indices: mesh.indices }), ...CLAY });
-const WING = { glider: GLIDER_WING, dragon: DRAGON_WING, sprite: SPRITE_WING }[creature];
+const WING = { glider: GLIDER_WING, dragon: DRAGON_WING, sprite: SPRITE_WING, shear: SHEAR_WING }[creature];
 if (WING && wings === '1') {
     const w = winged(WING, frame.bones.map(([name, at]) => ({ name, at }))), at = new Float32Array(16 * frame.bones.length);
     frame.bones.forEach(([, p], i) => { at[16 * i] = at[16 * i + 5] = at[16 * i + 10] = at[16 * i + 15] = 1; at.set(p, 16 * i + 12); });

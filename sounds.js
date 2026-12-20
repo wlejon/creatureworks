@@ -52,6 +52,7 @@ const BEDS = {
     room: [[0.03, voice('air', 18, { low: 70, high: 320 }, 0.2), 0, 0]], hive: [[0.06, { nodes: { a: { type: 'osc', wave: 'saw', freq: 228 }, b: { type: 'osc', wave: 'saw', freq: 236.5 }, c: { type: 'osc', wave: 'saw', freq: 117 }, l1: slow(0.25, 1, 0.1), g: { type: 'mix', inputs: [0.8, { node: 'l1', weight: 0.2 }] }, m: { type: 'mix', inputs: [{ node: 'a', weight: 0.4 }, { node: 'b', weight: 0.4 }, { node: 'c', weight: 0.4 }], gain: 'g' }, l: { type: 'filter', mode: 'lowpass', input: 'm', cutoff: 620, q: 0.7 } }, output: 'l' }, 12, 0]],
     pond: [[0.05, voice('air', 19, { low: 400, high: 2200 }), 0, -0.3], [0.035, voice('flow', 20, { low: 260, high: 1500, eddies: 8 }, 0.4), 0, 0.2], [0.012, voice('cricket', 21, { hz: 5000, chirps: 2.1 }, 0), 0, 0.6]],
     flats: [[0.065, voice('air', 22, { low: 190, high: 1150 }), 0, -0.35], [0.038, voice('air', 23, { low: 1100, high: 3800 }, 0.75), 0, 0.35], [0.028, voice('flow', 24, { low: 220, high: 1200, eddies: 5 }, 0.5), 0, 0.1]],
+    spires: [[0.065, voice('air', 25, { low: 160, high: 980 }, 0.65), 0, -0.35], [0.036, voice('air', 26, { low: 1250, high: 4200 }, 0.85), 0, 0.4]],
 };
 /** Who else is about by day, far off: songs of voices.js, and how far apart (s). */
 const ABOUT = { garden: [['goldfinch', 'willowWarbler'], 13], wood: [['wren', 'chaffinch', 'blackbird'], 9], fen: [['curlew', 'dipper'], 17], plain: [['willowWarbler'], 19], flats: [['curlew'], 22] };

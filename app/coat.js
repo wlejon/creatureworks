@@ -4,6 +4,7 @@
 import { BODY } from "./body.js";
 import { hash, noise } from "./noise.js";
 import { GLIDER_COAT } from "./glidercoat.js";
+import { SHEAR_COAT } from "./shearcoat.js";
 import { SHOAL_MOUTH } from "./shoal.js";
 import { WONDERCOATS } from "./wondercoats.js";
 
@@ -43,6 +44,7 @@ const COATS = {
         },
     },
     glider: GLIDER_COAT,
+    shear: SHEAR_COAT,
     // The hunter: bare charcoal hide, near black down its back, paler under, barred over its haunches and ringed down its tail; a long pale crest from its
     // nape to its tail, pale plumes behind its thighs and at its tail's end, for those that run behind it in the dark.
     // (`parts`: its eyes have lids, its claws go with their toes' skin, all that is put on it is bare; `sunk`: how deep its eyes may lie, of their size.)
