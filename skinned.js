@@ -21,8 +21,8 @@ export function skinned(home, name) {
     const who = name.split('_')[0], W = json(`${home}/viewer/worn/${who}.json`), raw = read(`${home}/viewer/worn/${who}.bin`), L = {}; { let at = 0; for (const [k, [kind, n]] of Object.entries(W.lists)) { L[k] = new ({ Float32Array, Uint32Array })[kind](raw, at, n); at += 4 * n; } }
     const G = json(`${home}/viewer/gone/${name}.json`), all = new Float32Array(read(`${home}/viewer/gone/${name}.bin`)), nb = G.names.length, n = W.count, I = L.triangles, chainOf = new Int8Array(nb).fill(-1), p = new Float32Array(3 * n), N = new Float32Array(3 * n); let held = 0;
     W.chains.forEach((c, k) => { for (const b of c.bones) if (W.bones[b][0] !== 'head') chainOf[b] = k; });
-    /** (only: a byte for each place, 1 for those that are wanted: the others are left, and which way any faces.) */
-    function carry(at, only) {
+    /** (only: a byte for each place, 1 for those that are wanted: the others are left, and which way any faces, but if `faces`: then of those.) */
+    function carry(at, only, faces) {
         const now = perf.stats().processBytes; held = Math.max(held, now); if (now > MOST) throw new Error(`error: more memory than it may have: ${(now / 1e9).toFixed(2)} GB`);
         const M = W.bones.map(([, r], b) => { const m = at.subarray(16 * b, 16 * b + 16), q = [m[0], m[4], m[8], m[1], m[5], m[9], m[2], m[6], m[10]], c = turned(q, r); return [...q, m[12] - c[0], m[13] - c[1], m[14] - c[2]]; }), S = W.chains.map((c) => curve(c, at));
         for (let i = 0; i < n; i++) {
@@ -31,7 +31,7 @@ export function skinned(home, name) {
             for (let k = 0; k < 4; k++) { const g = L.weight[4 * i + k]; if (!g) continue; sum += g; const o = L.bone[4 * i + k], h = chainOf[o]; if (h < 0) put(M[o], g); else { const f = L.along[4 * i + h] * PER, u = Math.max(0, Math.min(S[h].length - 2, Math.floor(f))), t = f - u; put(S[h][u], g * (1 - t)); put(S[h][u + 1], g * t); } }
             p[3 * i] = x / sum; p[3 * i + 1] = y / sum; p[3 * i + 2] = z / sum;
         }
-        if (only) return; N.fill(0); for (let t = 0; t < I.length; t += 3) { const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const o of [a, b, c]) { N[o] += x; N[o + 1] += y; N[o + 2] += z; } }
+        if (only && !faces) return; N.fill(0); for (let t = 0; t < I.length; t += 3) { if (only && !(only[I[t]] && only[I[t + 1]] && only[I[t + 2]])) continue; const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; for (const o of [a, b, c]) { N[o] += x; N[o + 1] += y; N[o + 2] += z; } }
         for (let o = 0; o < 3 * n; o += 3) { const l = Math.hypot(N[o], N[o + 1], N[o + 2]) || 1; N[o] /= l; N[o + 1] /= l; N[o + 2] /= l; }
     }
     let edge = 0; for (let t = 0; t < 3000; t += 3) edge += Math.hypot(...[0, 1, 2].map((a) => L.place[4 * I[t] + a] - L.place[4 * I[t + 1] + a])) / 1000;
