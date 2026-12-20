@@ -139,6 +139,8 @@ What makes motion look alive, as the user has judged it: muscles work hardest wh
     bash viewer/survey.sh <ids,|-> [turn] [nearer] [across] [act's first word]       many creatures from one side on one sheet: which is the weakest
     gpu 110 640 360 viewer/torn.js <ids,> [act's first words] [times]               its skin as it is drawn, any act, walks too: how much has turned over or is pulled long, when, on which bones
     bash viewer/flicks.sh <ids,|-> [act's first words|-] [moments]                  what blinks: a shadow that comes and goes, two skins in one place, a speck. Under 5 of 10000 is nothing; above it look at film/flicks.jpg, the worst place of each act over three pictures
+    bash viewer/framing.sh [ids,|-]     how every act is framed as the viewer opens it, all the way through it: a head out of the picture, a creature too small in it, a face never seen. A list to look at, not a verdict: a close look at its partner is meant to leave it out
+    bash judgestretch.sh <act>...|all   where its skin is pulled long, squeezed flat or wrung, worst first. It ranks the creatures; twice as long over a joint looks natural, and only looking tells
     bash viewer/looks.sh "<what look.sh takes>" "..."                               several looks on one sheet, for what you are comparing
     bash judge_many.sh <act>...         any number of acts, four at a time, and only what went wrong: after a change to what they share
 

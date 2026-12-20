@@ -12,11 +12,11 @@ const seen = (p) => { const [x, y, z, w] = cam.rot, d = p.map((v, e) => v - cam.
 for (const [i, { c }] of viewer.picks.entries()) {
     if (i % +of !== +part || (ids && !ids.includes(c.id))) continue;
     for (const act of Object.keys(c.acts)) {
-        viewer.show(c, act); until(() => !viewer.waiting && viewer.shown.act === act && viewer.shown.of === c, `${c.id}, ${act} is not made`); viewer.play(false); viewer.seek(0); step(2); const { cast, time } = viewer.shown;
+        viewer.show(c, act); until(() => !viewer.waiting && viewer.shown.act === act && viewer.shown.of === c, `${c.id}, ${act} is not made`); viewer.play(false); viewer.seek(0); step(2); const { cast, time, hears } = viewer.shown, own = hears?.at ?? ((t) => t);   /* (a part of an act: when in all of it that is) */
         if (!cast) { console.log(`FRAME ${c.id}, ${act} | no bones`); continue; }
         const who = cast.slice(0, 2).map((g) => ({ g, head: g.names.includes('head') && g.carried('head'), bones: g.names.map((b) => [g.carried(b), g.rest(b)]) })), fills = [], out = who.map(() => []), faces = who.map(() => 0); let cut = 0, n = 0;
-        for (let t = 0; t < time - 0.01; t += EVERY) {
-            viewer.seek(t); step(1); n++; let lo = [9, 9], hi = [-9, -9], gone = false;
+        for (let s = 0; s < time - 0.01; s += EVERY) {
+            viewer.seek(s); step(1); n++; const t = own(s); let lo = [9, 9], hi = [-9, -9], gone = false;
             for (const [k, { g, head, bones }] of who.entries()) {
                 for (const [at, rest] of bones) { const [x, y] = seen(at(t, rest).at); lo = [Math.min(lo[0], x), Math.min(lo[1], y)]; hi = [Math.max(hi[0], x), Math.max(hi[1], y)]; gone ||= Math.max(Math.abs(x), Math.abs(y)) > 1; }
                 if (!head || !g.tip) continue; const root = head(t, g.rest('head')).at, nose = head(t, g.tip).at, a = seen(root), b = seen(nose), to = nose.map((v, e) => v - root[e]), eye = cam.pos.map((v, e) => v - root[e]), l = Math.hypot(...to) * Math.hypot(...eye);
