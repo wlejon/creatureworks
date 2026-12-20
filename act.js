@@ -80,7 +80,9 @@ export function act(body, score) {
     const rear = (t) => rears.reduce((s, r) => s + r.up * smooth(r.from, r.from + (r.rise ?? 1.1), t) * (1 - smooth(r.to - (r.falls ?? 0.8), r.to, t)), 0);
     const balanced = (t) => rears.reduce((s, r) => s + smooth(r.from - (r.gathers ?? 0.5), r.from + 0.7 * (r.rise ?? 1.1), t) * (1 - smooth(r.to - 0.9 * (r.falls ?? 0.8), r.to + 0.25, t)), 0);
     const raised = (t) => { const a = rear(t), dy = mid[1] - hip[1], dz = mid[2] - hip[2]; return Math.cos(a) * dy + Math.sin(a) * dz - dy - (score.squat ?? 0.06) * Math.sin(a); };
-    const place = (t) => { const a = k3[2](t), l = ch.lean(t) + balanced(t) * hf; return [k3[0](t) + l * Math.sin(a), k3[1](t) + l * Math.cos(a), a]; }, stood = (t) => [k3[0](t), k3[1](t), k3[2](t)];
+    // (Standing, its weight goes slowly from one side to the other, and a little forward and back: nothing with legs stands square for long.)
+    const shifts = (how.shifts ?? 1) * alive * 0.022 * hip[1], eases = (t, k) => { let a = 0; for (const [w, p] of [[0.23, 1.3], [0.61, 4.1]]) a += Math.sin(TAU * w * Math.sqrt(how.pace) * t + p * k) / (w < 0.5 ? 1 : 2.2); return a; };
+    const place = (t) => { const a = k3[2](t), g = 1 - airborne(t), l = ch.lean(t) + balanced(t) * hf + g * 0.5 * shifts * eases(t, 2), o = g * shifts * (1 - balanced(t)) * eases(t, 1); return [k3[0](t) + l * Math.sin(a) + o * Math.cos(a), k3[1](t) + l * Math.cos(a) - o * Math.sin(a), a]; }, stood = (t) => [k3[0](t), k3[1](t), k3[2](t)];
     // Its feet: stepping as it is moved; off the ground where it rears or stamps.
     const treads = (a, b) => stepping(body, stood, { from: a, to: b, restless: 60, ...how.steps, ...score.steps });
     /** How high a leap has it: down, thrown up off its feet, falling as anything does, and down onto them. */
@@ -129,13 +131,26 @@ export function act(body, score) {
     const necks = names.filter((n) => /^neck/.test(n)), tails = names.filter((n) => /^tail/.test(n)), trunks = names.filter((n) => /^trunk/.test(n)), N = necks.length, T = tails.length, lag = how.lag, spin = (t) => (k3[2](t + 0.03) - k3[2](t - 0.03)) / 0.06, ears = names.includes('ear+');
     const phase = (hz, lo, hi) => { const n = Math.ceil((hi - lo) / STEP) + 2, a = new Float64Array(n); for (let i = 1; i < n; i++) a[i] = a[i - 1] + hz(lo + i * STEP) * STEP; return (t) => { const f = clamp((t - lo) / STEP, 0, n - 1.001), i = Math.floor(f); return a[i] + (a[i + 1] - a[i]) * (f - i); }; };
     const beats = phase((t) => ch.beats(t), way.from, way.to), lashes = phase((t) => ch.lashes(t) || 0.5 * how.pace, way.from, way.to), shakes = (t) => Math.sin(TAU * 3.1 * Math.max(1, how.pace) * t), fine = (t, k) => Math.sin(TAU * 13 * t + k) * 0.6 + Math.sin(TAU * 17.3 * t + 2.2 * k) * 0.4;
+    /** Which of its hind feet is off the ground (+1 its left, -1 its right: that hip hangs), and how far that one is through its step (-1 as it leaves .. 1 as it lands); and its fores'. */
+    const supple = how.supple ?? 1, stepped = [false, true].flatMap((fore) => {
+        const n = Math.ceil((way.to - way.from) / STEP) + 2, off = new Float64Array(n), on = new Float64Array(n), r = Math.max(1, Math.round(0.07 / how.pace / STEP)), even = (a) => { let b = a; for (let k = 0; k < 2; k++) { const c = new Float64Array(n); let s = 0; for (let i = -r; i < n; i++) { s += (b[i + r] ?? 0) - (b[i - r - 1] ?? 0); if (i >= 0) c[i] = s / (2 * r + 1); } b = c; } return b; };
+        for (const [i, l] of body.legs.entries()) if (l.fore === fore) { const S = stances.filter((f) => f.leg === i).sort((a, b) => a.on - b.on); for (let k = 0; k + 1 < S.length; k++) { const a = S[k].off, b = S[k + 1].on; if (b <= a || b - a > 2 / how.pace) continue; for (let q = Math.max(0, Math.ceil((a - way.from) / STEP)); q < n && way.from + q * STEP < b; q++) { const u = (way.from + q * STEP - a) / (b - a); off[q] += Math.sign(l.side); on[q] -= Math.sign(l.side) * (2 * u - 1); } } }
+        return [even(off), even(on)].map((a) => (t) => { const f = clamp((t - way.from) / STEP, 0, n - 1.001), i = Math.floor(f); return a[i] + (a[i + 1] - a[i]) * (f - i); });
+    });
     /** Its wings' beat: down hard, up folded a little and quicker. */
     const beat = (t) => { const a = ch.beat(t); if (Math.abs(a) < 1e-3) return { up: 0, fold: 0, twist: 0, load: 0 }; const p = TAU * beats(t), up = Math.cos(p) + 0.18 * Math.cos(2 * p), rising = Math.max(0, -Math.sin(p + 0.2)) ** 1.3; return { up: a * up, fold: 0.3 * Math.min(1, a) * rising, twist: 0.22 * Math.sin(p) * Math.min(1, a), load: 0.75 * (Math.sin(p) > 0 ? Math.sin(p) : 0.25 * Math.sin(p)) }; };
     function also(t) {
         const o = {}, put = (n, x, y = 0, z = 0) => { if (!names.includes(n)) return; const v = o[n] ??= [0, 0, 0]; v[0] += x; v[1] += y; v[2] += z; }, quiver = ch.tremble(t), sh = (k) => ch.shake(t - 0.05 * k / how.pace) * shakes(t - 0.05 * k / how.pace), still = alive * (1 - 0.7 * clamp(ch.tremble(t)));
         // Looking: its head first, each bone of its neck later, its chest last and least.
-        const total = 0.42 + 0.5 + 0.08;
-        put('head', 0.45 * look[1](t), 0.42 / total * look[0](t)); for (const [i, n] of necks.entries()) { const late = (N - i) * lag * 1.3, w = (i + 1) / (N * (N + 1) / 2); put(n, 0.55 * w * look[1](t - late), 0.5 * w * look[0](t - late)); } put('chest', 0, 0.08 * look[0](t - (N + 2) * lag));
+        put('head', 0.45 * look[1](t), 0.4 * look[0](t)); for (const [i, n] of necks.entries()) { const late = (N - i) * lag * 1.3, w = (i + 1) / (N * (N + 1) / 2); put(n, 0.55 * w * look[1](t - late), 0.46 * w * look[0](t - late)); } put('chest', 0, (0.14 - 0.06 * (1 - supple)) * look[0](t - (N + 2) * lag));
+        // What the rest of its trunk does of itself, with nothing said: it bends into a turn before it goes, its shoulders go down with its neck, its ribs rise with its breath,
+        // its hip drops and comes forward as that foot is off the ground, and its loin takes up the difference.
+        if (supple) {
+            const into = clamp(0.5 * (spin(t + 2 * lag) + spin(t + lag)) / how.pace, -1.2, 1.2), gaze = look[0](t - (N + 4) * lag), low = ch.bow(t - 1.5 * lag) - 0.5 * ch.crook(t - lag), air = ch.breath(t), [[hx, hz], [fx, fz]] = [[0, 1], [2, 3]].map(([a, b]) => [stepped[a](t), stepped[b](t)]);
+            const c = supple * (0.1 * low - 0.028 * air), l = supple * (0.07 * low + 0.022 * air), /* (and standing, the hip it rests on is the higher) */ hips = supple * (0.028 * alive * (1 - airborne(t)) * eases(t, 1) - 0.085 * hx);
+            put('chest', c, supple * (0.09 * into + 0.045 * fz), -supple * 0.05 * fx - 0.3 * hips); put('loin', l, supple * (0.1 * into + 0.05 * gaze - 0.08 * hz), -hips); put('pelvis', -0.5 * l, supple * 0.08 * hz, hips);
+            if (necks[0]) put(necks[0], -c - 0.5 * l, -supple * (0.045 * fz + 0.1 * into), supple * 0.05 * fx + 0.3 * hips); if (tails[0]) put(tails[0], 0.5 * l, -supple * 0.06 * hz, -0.8 * hips);
+        }
         put('head', ch.nod(t), 0, ch.tilt(t)); if (N) put(necks[N - 1], 0, 0, 0.25 * ch.tilt(t - lag));
         // Its neck: let down from its root, drawn back into an S, swung.
         const bow = ch.bow(t), sway = (i) => ch.wring(t - (i + 1) * lag);
