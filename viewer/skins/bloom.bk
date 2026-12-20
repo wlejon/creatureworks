@@ -1,0 +1,110 @@
+// The bloom, close: petals of velvet with veins that fork out from a throat of gold; leaves ribbed along, with a waxy bloom on them; a downy stalk; a bulb in papery skins; roots like twigs.
+// own: how bright its stamens' tips are, time (s), how much its petals blush darker, how far it has wilted.
+module skin;
+import mesh;
+import grain;
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    var o = s;
+    var rise = vec3<f32>(0.0);
+    let wilt = at.own.w;
+    let n1 = grain::noise(p * 9.0);
+    let n2 = grain::noise(p * 42.0);
+    let n3 = grain::noise(p * 170.0);
+    let near = smoothstep(5.0, 1.5, at.far);
+    let q = p - vec3<f32>(0.0, 1.16, 0.0);
+    let r = length(q.xz);
+    let leaf = smoothstep(0.035, 0.05, abs(p.x)) * step(p.y, 1.12) * step(0.52, p.y) * step(abs(p.z - 0.01), 0.115) * step(abs(p.y - 0.545 - abs(p.x) * 0.54), 0.06);
+    if (q.y > 0.012 && r > 0.004) {
+        // Its flower. How far round it, how far out along a petal.
+        let a = atan2(q.x, -q.z) / 6.2831853 * 8.0;
+        let u = (a - floor(a + 0.5)) * r * 0.785;
+        let out = length(q - vec3<f32>(0.0, 0.03, 0.0));
+        let bright = max(s.base_color.x, max(s.base_color.y, s.base_color.z));
+        let stamen = step(r, 0.06) * step(1.05, q.y / max(r, 0.001) * 0.5) ;
+        if (stamen > 0.5 && out < 0.16) {
+            // (Their tips, dusted, shine by themselves.)
+            let tip = smoothstep(0.118, 0.126, out);
+            o.roughness = 0.7;
+            o.emissive = vec3<f32>(1.0, 0.42, 0.06) * (at.own.x * tip);
+            o.base_color = s.base_color * (0.75 + 0.5 * n3.w) * (1.0 - 0.5 * wilt);
+            return grain::Painted { s: o, rise: n3.xyz * 0.12 * tip };
+        }
+        // Veins: down its middle, and others that leave it and run out to its edge.
+        let mid = smoothstep(0.0035, 0.0008, abs(u));
+        let run = abs(u) * 150.0 - out * 34.0 + 1.3 * n1.w;
+        let w = abs(sin(run));
+        let fan = smoothstep(0.24, 0.04, w) * smoothstep(0.05, 0.12, out);
+        let fine = grain::noise(vec3<f32>(u * 420.0, out * 26.0, 3.0)).w;
+        var c = s.base_color * (0.72 + 0.4 * fine) * (0.85 + 0.3 * n1.w);
+        c = mix(c, c * vec3<f32>(0.34, 0.2, 0.42), 0.75 * max(mid, 0.8 * fan));
+        // (Speckled dark toward its throat, as if to say: here.)
+        let spots = smoothstep(0.68, 0.76, grain::noise(p * 120.0).w) * smoothstep(0.17, 0.09, out) * smoothstep(0.045, 0.07, out);
+        c = mix(c, vec3<f32>(0.08, 0.002, 0.02), 0.85 * spots);
+        c = mix(c, c * vec3<f32>(0.5, 0.25, 0.5), clamp(at.own.z, 0.0, 1.0));
+        c = mix(c, c * vec3<f32>(1.25, 2.4, 1.5) + vec3<f32>(0.1, 0.06, 0.05), clamp(0.0 - at.own.z, 0.0, 1.0) * 0.6);
+        // (Wilted: brown from its edges in.)
+        let brown = smoothstep(1.15 - 1.2 * wilt, 1.35 - 1.2 * wilt, out * 2.6 + 0.35 * n1.w + abs(u) * 3.0);
+        c = mix(c, vec3<f32>(0.12, 0.06, 0.03) * (0.6 + 0.8 * fine), brown);
+        o.base_color = c;
+        o.roughness = 0.62;
+        o.specular = 0.35;
+        // (Velvet: light catches on its nap where it turns away. A little light comes through it.)
+        o.emissive = vec3<f32>(0.0);
+        o.leaf = 1.0;
+        o.subsurface = 0.6;
+        rise = vec3<f32>(n3.xyz * 0.05 * near);
+        return grain::Painted { s: o, rise: rise };
+    }
+    if (leaf > 0.5) {
+        let v = p.z - 0.01;
+        let along = abs(p.x);
+        let lines = abs(sin(v * 330.0 + 0.5 * n1.w));
+        let rib = smoothstep(0.006, 0.0015, abs(v));
+        let cross_ = grain::noise(vec3<f32>(along * 60.0, v * 260.0, 1.0)).w;
+        var c = s.base_color * (0.7 + 0.35 * n1.w + 0.3 * cross_);
+        c = mix(c * 0.72, c, smoothstep(0.0, 0.35, lines));
+        c = mix(c, vec3<f32>(0.3, 0.36, 0.13), 0.75 * rib);
+        // (A hole or two begun by something small; its edge red.)
+        c = mix(c, vec3<f32>(0.22, 0.04, 0.03), 0.6 * smoothstep(0.07, 0.1, abs(v)) );
+        c = mix(c, vec3<f32>(0.2, 0.13, 0.05) * (0.7 + 0.6 * cross_), 0.85 * smoothstep(0.75 - wilt, 1.0 - wilt, n1.w + 0.5 * along - 0.35) * step(0.02, wilt));
+        o.base_color = c;
+        o.roughness = 0.42;
+        o.specular = 0.5;
+        o.leaf = 1.0;
+        o.subsurface = 0.5;
+        rise = vec3<f32>(0.0, 0.0, 1.0) * (cos(v * 330.0) * 0.1 * near);
+        return grain::Painted { s: o, rise: rise };
+    }
+    if (r < 0.06 && p.y > 0.46) {
+        // Its stalk: ribbed, downy, flushed red on one side.
+        let a = atan2(p.x, p.z);
+        let ribs = sin(a * 9.0 + 0.8 * n1.w);
+        var c = s.base_color * (0.78 + 0.2 * ribs + 0.3 * n2.w);
+        c = mix(c, vec3<f32>(0.2, 0.05, 0.04), 0.4 * smoothstep(0.5, 0.8, n1.w) );
+        c = mix(c, vec3<f32>(0.14, 0.1, 0.05), 0.6 * wilt);
+        o.base_color = c;
+        o.roughness = 0.6;
+        rise = (vec3<f32>(cos(a), 0.0, 0.0 - sin(a)) * cos(a * 9.0) * 0.16 + n3.xyz * 0.12) * near;
+        return grain::Painted { s: o, rise: rise };
+    }
+    let root = smoothstep(0.125, 0.17, r);
+    // Its bulb: papery skins, veined up and down, torn at their edges, one over the next; its roots: bark, ringed and split along.
+    let a = atan2(p.x, p.z);
+    let paper = grain::noise(vec3<f32>(a * 11.0, p.y * 5.0, 2.0));
+    let thread = grain::noise(vec3<f32>(a * 46.0, p.y * 7.0, 5.0));
+    let torn = fract(p.y * 9.0 + 0.6 * paper.w + 0.1 * n2.w);
+    var c = s.base_color * (0.6 + 0.5 * thread.w + 0.3 * paper.w);
+    c = mix(c, c * vec3<f32>(0.45, 0.35, 0.3), smoothstep(0.16, 0.0, torn));
+    let along = grain::noise(vec3<f32>(p.x * 70.0, p.y * 70.0, p.z * 70.0));
+    let split = grain::plates(p * vec3<f32>(34.0, 60.0, 34.0));
+    var b = s.base_color * (0.55 + 0.6 * along.w + 0.3 * n1.w);
+    b = mix(b * 0.35, b, smoothstep(0.02, 0.16, split.w));
+    // (Earth on them, where they have been in it.)
+    b = mix(b, vec3<f32>(0.03, 0.02, 0.013), 0.7 * smoothstep(0.1, 0.02, p.y + 0.06 * (n2.w - 0.5)));
+    o.base_color = mix(c, b, root);
+    o.roughness = mix(0.55, 0.9, root);
+    rise = mix(vec3<f32>(0.0, 1.0, 0.0) * (0.9 * smoothstep(0.1, 0.0, torn)) + vec3<f32>(thread.x, 0.0, 0.0) * 0.1, along.xyz * 0.22 + split.xyz * 0.35 * smoothstep(0.16, 0.02, split.w), root) * near;
+    return grain::Painted { s: o, rise: rise };
+}

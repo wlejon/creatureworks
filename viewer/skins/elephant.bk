@@ -1,0 +1,19 @@
+// An elephant's hide: as its vertices have it, and what dust lies on it (own.z: how much, 0 to 1): thick along its back and its brow, thin down its sides, caught in its creases.
+module skin;
+import mesh;
+import grain;
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    var o = s;
+    let dust = at.own.z;
+    if (dust > 0.001 && s.roughness > 0.2) {
+        let a = grain::noise(at.p * 7.0);
+        let b = grain::noise(at.p * 38.0);
+        let up = 0.5 + 0.5 * at.faces.y;
+        let lies = dust * clamp(1.25 * smoothstep(0.25, 0.95, up + 0.3 * (a.w - 0.5)) + 0.08, 0.0, 1.0) * (0.75 + 0.4 * (a.w - 0.5) + 0.15 * b.w);
+        o.base_color = mix(s.base_color, vec3<f32>(0.34, 0.165, 0.08) * (0.92 + 0.12 * b.w), clamp(0.85 * lies, 0.0, 0.9));
+        o.roughness = mix(s.roughness, 0.95, clamp(lies, 0.0, 1.0));
+        o.specular = mix(s.specular, 0.15, clamp(lies, 0.0, 1.0));
+    }
+    return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+}

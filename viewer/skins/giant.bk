@@ -1,0 +1,75 @@
+// The giant, close: eyes of amber that look ahead of it, wet, deep under its brow; bare skin creased and cracked as old bark is, its wrinkles running round its eyes and
+// down beside its nose; the rest moss, in strands, each one shade all the way down.
+module skin;
+import mesh;
+import grain;
+
+fn eyeball(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    var o = s;
+    let side = sign(at.p.x);
+    let d = normalize(at.p - vec3<f32>(at.eye.x * side, at.eye.yz));
+    let look = normalize(vec3<f32>(side * 0.1, -0.02, 1.0));
+    let up = normalize(vec3<f32>(0.0, 1.0, 0.0) - look * look.y);
+    let x = dot(d, cross(up, look));
+    let y = dot(d, up);
+    let r = length(vec2<f32>(x, y)) / 0.62;
+    let streak = grain::noise(vec3<f32>(atan2(y, x) * 14.0, r * 5.0, 3.0)).w;
+    let hole = clamp(0.4 * at.pupil, 0.15, 0.7);
+    var c = mix(vec3<f32>(0.11, 0.035, 0.006), vec3<f32>(0.6, 0.27, 0.035), streak * 0.5 + 0.5 * smoothstep(0.5, -0.7, y));
+    c = mix(c, vec3<f32>(0.02, 0.008, 0.003), smoothstep(0.76, 0.95, r));
+    c = mix(vec3<f32>(0.0015), c, smoothstep(hole, hole + 0.06, r));
+    let white = mix(vec3<f32>(0.4, 0.34, 0.25), vec3<f32>(0.3, 0.13, 0.08), smoothstep(1.15, 1.55, r));
+    c = mix(c, white, smoothstep(0.97, 1.03, r));
+    if (dot(d, look) < 0.0) { c = vec3<f32>(0.1, 0.05, 0.035); }
+    o.base_color = c;
+    o.roughness = 0.04;
+    return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+}
+// A crease: dark along the lines of a wave, and how it leans there.
+fn crease(w: f32, sharp: f32) -> vec2<f32> { return vec2<f32>(smoothstep(sharp, 1.0, sin(w)), cos(w) * smoothstep(0.0, 0.9, sin(w))); }
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    let e = p - vec3<f32>(at.eye.x * sign(p.x), at.eye.yz);
+    let away = length(e) / at.eye.w;
+    if (away < 1.06 && s.roughness < 0.2) { return eyeball(at, s); }
+    var o = s;
+    let near = smoothstep(12.0, 3.0, at.far);
+    let bare = 1.0 - smoothstep(0.02, 0.2, at.hair);
+    let a = grain::noise(p * 22.0);
+    let b = grain::noise(p * 90.0);
+    // Strands.
+    let strand = grain::noise(p * vec3<f32>(85.0, 5.0, 85.0)).w;
+    let lock = grain::noise(p * vec3<f32>(26.0, 2.5, 26.0) + 5.0).w;
+    var c = s.base_color * mix(mix(0.4, 1.6, smoothstep(0.28, 0.74, 0.55 * strand + 0.45 * lock)), 1.0, bare);
+    c = mix(c, vec3<f32>(0.1, 0.088, 0.055), 0.35 * (1.0 - bare) * smoothstep(0.64, 0.82, strand));
+    var rise = vec3<f32>(0.0);
+    if (bare > 0.0) {
+        let mouth = smoothstep(0.12, 0.2, s.base_color.x - 3.0 * s.base_color.y);
+        // Bark: long plates with cracks between them, the way its skin is stretched; finer ones across those.
+        let k = grain::plates(p * vec3<f32>(46.0, 20.0, 46.0) + a.xyz * 0.35);
+        let f = grain::plates(p * 105.0);
+        let gap = smoothstep(0.16, 0.0, k.w);
+        let fine = smoothstep(0.16, 0.0, f.w);
+        c = c * (0.72 + 0.6 * a.w) * (1.0 - 0.55 * gap * near) * (1.0 - 0.3 * fine * near);
+        c = mix(c, vec3<f32>(0.07, 0.072, 0.045), 0.35 * smoothstep(0.62, 0.8, grain::noise(p * 9.0).w));
+        rise = (k.xyz * 0.35 * smoothstep(0.0, 0.2, k.w) + f.xyz * 0.16 + b.xyz * 0.1) * near;
+        // Its face: folds round its eyes, across its brow, from its nostrils down beside its mouth.
+        if (p.y > 1.82 && p.z > 0.2) {
+            let ring = crease(away * 7.0 + 0.8 * a.w, 0.35) * smoothstep(3.6, 1.2, away);
+            let brow = crease(p.y * 210.0 + 10.0 * abs(p.x) + 2.2 * a.w, 0.3) * smoothstep(2.16, 2.185, p.y) * smoothstep(0.13, 0.08, abs(p.x));
+            c = c * (1.0 - 0.6 * ring.x) * (1.0 - 0.55 * brow.x);
+            rise += normalize(e + vec3<f32>(1e-5, 0.0, 0.0)) * ring.y * 0.45 + vec3<f32>(0.0, 1.0, 0.0) * brow.y * 0.45;
+            c = mix(c, vec3<f32>(0.05, 0.028, 0.02), 0.75 * smoothstep(1.4, 1.03, away));
+            let hole = length((p - vec3<f32>(sign(p.x) * 0.056, 1.956, 0.506)) * vec3<f32>(0.85, 1.25, 0.7)) / 0.026;
+            c = mix(c, vec3<f32>(0.012, 0.006, 0.005), smoothstep(1.0, 0.7, hole));
+            c = mix(c, vec3<f32>(0.23, 0.135, 0.11), 0.35 * smoothstep(0.42, 0.5, p.z) * smoothstep(2.0, 2.06, p.y));
+        }
+        c = mix(c, vec3<f32>(0.28, 0.06, 0.05) * (0.7 + 0.6 * a.w), mouth);
+        rise = rise * (1.0 - 0.8 * mouth);
+        o.roughness = mix(s.roughness, mix(0.62 - 0.12 * b.w, 0.3, mouth), bare);
+        o.subsurface = 0.1 * bare;
+    }
+    o.base_color = c;
+    return grain::Painted { s: o, rise: rise };
+}

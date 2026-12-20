@@ -1,0 +1,221 @@
+// The ground of a place (places.js), by its kind: 0 ash and black sand, cracked over something still hot; 1 a dry plain, mud split into plates, dust over it;
+// 2 a garden's floor as something a finger long sees it: moss, crumbs of soil, dead leaf. What has been set alight on it is burnt black.
+module hook;
+import mesh;
+import grain;
+
+// way: how far it has been moved under its own pattern; fires: how many places have been set alight; glow: how bright a hot thing is
+// rain: a pool on it: its middle (x, z), how wide (m), how high its water is; damp: how wet the ground is, how hard it rains
+struct Params { kind: f32, time: f32, burnt: f32, glow: f32, rain: vec4<f32>, damp: vec4<f32> }
+@binding(4, 0) var params: uniform<Params>;
+@binding(4, 14) var fires: read_buffer<vec4<f32>>;   // each: where (x, z), when, how wide
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = v_in.color;           // how near where it goes (1 on it), how high it stands (m), loose
+    v.v1 = vec4<f32>(v_in.pos, 0.0);
+    if (params.rain.w > 0.0) { v.pos.y = max(v_in.pos.y, params.rain.w * smoothstep(1.0, 0.6, length(v_in.pos.xz - params.rain.xy) / params.rain.z)); }
+    return v;
+}
+fn chance(p: vec2<f32>) -> f32 { return fract(sin(dot(p, vec2<f32>(127.1, 311.7))) * 43758.547); }
+// Rings where drops fall into water: which way its top leans.
+fn rings(p: vec2<f32>, t: f32, hard: f32) -> vec2<f32> {
+    var lean = vec2<f32>(0.0);
+    for (var k: i32 = 0; k < 4; k += 1) {
+        let f = k as f32;
+        let q = p / 0.36 + vec2<f32>(0.37 * f, 0.61 * f);
+        let id = floor(q);
+        let own = chance(id + 17.0 * f);
+        let beat = t * 1.15 + own;
+        let turn = floor(beat);
+        let at = vec2<f32>(chance(id + turn + 3.0 * f), chance(id - turn + 9.0 * f)) * 0.3 + 0.35;
+        let d = (q - id - at) * 0.36;
+        let l = max(length(d), 0.0005);
+        let u = beat - turn;
+        let off = (l - 0.12 * u) / 0.012;
+        let on = step(chance(id + 2.0 * turn + 31.0 * f), hard) * (1.0 - u) * (1.0 - u);
+        lean += d / l * sin(off * 1.6) * exp(-off * off * 0.5) * on;
+    }
+    return lean;
+}
+fn many(p: vec3<f32>) -> f32 { return grain::noise(p).w * 0.55 + grain::noise(p * 2.3 + vec3<f32>(5.0, 1.0, 9.0)).w * 0.28 + grain::noise(p * 5.1).w * 0.17; }
+
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let p = v.v1.xyz;
+    let n = normalize(s.normal);
+    let trod = v.v0.x;
+    let steep = smoothstep(0.93, 0.7, n.y);
+    let near = smoothstep(26.0, 7.0, v.cam_dist);
+    let fine = smoothstep(8.0, 2.2, v.cam_dist);
+    let broad = many(p * 0.23);
+    let mid = many(p * 1.4 + vec3<f32>(3.0, 0.0, 7.0));
+    let small = many(p * 9.0);
+    let grit = grain::noise(p * 70.0);
+    var h: f32 = 0.0;
+    o.emissive = vec3<f32>(0.0);
+    if (params.kind < 0.5) {
+        // Ash drifted grey over black sand; slabs of old lava where it stands out of it.
+        let drift = smoothstep(0.42, 0.62, broad * 0.6 + mid * 0.4) * (1.0 - steep);
+        let wave = sin(p.x * 5.0 + p.z * 15.0 + 7.0 * mid) * 0.5 + 0.5;
+        var c = mix(vec3<f32>(0.012, 0.011, 0.011), vec3<f32>(0.035, 0.032, 0.031), small);
+        c = mix(c, vec3<f32>(0.1, 0.094, 0.09) * (0.75 + 0.5 * small), 0.8 * drift * (0.65 + 0.35 * wave));
+        h = 0.012 * small * near + 0.006 * wave * drift * near + 0.0014 * grit.w * fine;
+        // Splits in it: wide and deep where it is thin, and there they glow.
+        let q = grain::plates(vec3<f32>(p.x * 0.75, 2.0 + 0.3 * mid, p.z * 0.75) + 0.35 * vec3<f32>(mid, 0.0, small));
+        let thin = smoothstep(0.53, 0.72, many(p * 0.16 + vec3<f32>(40.0, 0.0, 11.0))) * (1.0 - trod) * smoothstep(60.0, 22.0, v.cam_dist);
+        let wide = 0.012 + 0.07 * thin;
+        let split = smoothstep(wide, 0.35 * wide, q.w) * smoothstep(0.02, 0.2, thin);
+        c = mix(c, vec3<f32>(0.006), smoothstep(wide * 2.6, wide, q.w) * smoothstep(0.02, 0.2, thin));
+        h = h - 0.05 * split;
+        let beat = 0.75 + 0.25 * sin(params.time * 0.9 + 9.0 * broad + 2.0 * mid);
+        o.emissive = (vec3<f32>(1.0, 0.17, 0.015) + vec3<f32>(0.9, 0.5, 0.1) * smoothstep(0.55 * wide, 0.0, q.w)) * split * params.glow * beat * (0.4 + 0.9 * small);
+        // A mountain (v0.z: 1 at its foot, 0 in its mouth; v0.w: how far round it): lava runs down it from its mouth, dulling as it goes.
+        if (v.v0.z > 0.0) {
+            let down = v.v0.z;
+            let round = v.v0.w * 6.2831853;
+            let e = vec2<f32>(cos(round), sin(round));
+            let bend = 0.22 * grain::noise(vec3<f32>(e.x * 3.0, down * 7.0, e.y * 3.0)).w;
+            let run = abs(grain::noise(vec3<f32>(e.x * 2.6 + bend, 1.0 + down * 0.7, e.y * 2.6 + bend)).w - 0.5);
+            let reaches = smoothstep(0.75, 0.2, down + 0.5 * (grain::noise(vec3<f32>(e.x * 1.6, 8.0, e.y * 1.6)).w - 0.5));
+            let hot = smoothstep(0.013 * reaches + 0.0005, 0.0, run) * reaches * reaches + smoothstep(0.12, 0.06, down);
+            c = mix(vec3<f32>(0.02, 0.018, 0.018), vec3<f32>(0.07, 0.06, 0.055), many(p * 0.11));
+            o.emissive = vec3<f32>(1.0, 0.2, 0.02) * params.glow * hot * (0.5 + 0.5 * sin(params.time * 0.6 + 30.0 * down)  * 0.5 + 0.25);
+        }
+        o.base_color = c;
+        o.roughness = mix(0.9, 0.6, small * (1.0 - drift));
+    } else if (params.kind < 1.5) {
+        let q = grain::plates(vec3<f32>(p.x * 2.9, 3.0, p.z * 2.9) + 0.5 * vec3<f32>(mid, 0.0, small));
+        let r = grain::plates(vec3<f32>(p.x * 9.5, 7.0, p.z * 9.5) + 0.4 * vec3<f32>(small, 0.0, mid));
+        let mud = smoothstep(0.4, 0.55, broad) * (1.0 - steep) * (1.0 - 0.45 * trod);
+        let dust = smoothstep(0.35, 0.75, mid + 0.3 * trod);
+        var c = mix(vec3<f32>(0.17, 0.115, 0.067), vec3<f32>(0.3, 0.225, 0.14), 0.6 * small + 0.4 * mid);
+        c = mix(c, vec3<f32>(0.2, 0.1, 0.05), 0.5 * smoothstep(0.5, 0.75, many(p * 0.5 + 9.0)));
+        let big_split = smoothstep(0.075, 0.02, q.w) * mud * near;
+        let small_split = smoothstep(0.07, 0.015, r.w) * mud * near * (1.0 - 0.7 * dust);
+        c = c * (1.0 - 0.75 * big_split) * (1.0 - 0.45 * small_split);
+        c = mix(c, vec3<f32>(0.33, 0.255, 0.165) * (0.8 + 0.4 * small), 0.5 * dust * (1.0 - big_split));
+        // Where it stands up it is beds of red stone, one over another, stained down from its edge.
+        let up = smoothstep(0.85, 0.55, n.y) * smoothstep(1.0, 4.0, v.v0.y);
+        let bed = grain::noise(vec3<f32>(p.x * 0.008, p.y * 0.42, p.z * 0.008)).w * 0.6 + grain::noise(vec3<f32>(p.x * 0.02, p.y * 1.5, p.z * 0.02)).w * 0.4;
+        let stain = many(vec3<f32>(p.x * 0.3, p.y * 0.025, p.z * 0.3));
+        c = mix(c, mix(vec3<f32>(0.2, 0.062, 0.03), vec3<f32>(0.42, 0.22, 0.12), smoothstep(0.3, 0.7, bed)) * (0.6 + 0.7 * stain), up);
+        c = mix(c, vec3<f32>(0.25, 0.115, 0.06) * (0.7 + 0.6 * broad), smoothstep(2.0, 10.0, v.v0.y) * (1.0 - up) * 0.8);
+        h = (0.014 * smoothstep(0.0, 0.16, q.w) + 0.005 * smoothstep(0.0, 0.12, r.w)) * mud * near + 0.012 * small * near + 0.0016 * grit.w * fine;
+        o.base_color = c * mix(1.0, 0.75 + 0.5 * broad, 1.0 - near);
+        o.roughness = 0.94;
+    } else if (params.kind > 4.5) {
+        // A sea's floor: pale sand in ripples, broken shell in it, furred green where nothing goes; the light of the water's top moves over it.
+        let wind = p.z * 14.0 + p.x * 5.0 + 5.0 * mid + 9.0 * broad;
+        let ripple = pow(0.5 + 0.5 * sin(wind), 1.4) * (0.45 + 0.55 * smoothstep(0.3, 0.6, broad)) * (1.0 - steep);
+        let shell = grain::plates(p * 38.0);
+        let bits = smoothstep(0.2, 0.12, length(shell.xyz)) * smoothstep(0.56, 0.7, mid + 0.25 * small - 0.1 * ripple);
+        var c = mix(vec3<f32>(0.4, 0.33, 0.22), vec3<f32>(0.62, 0.54, 0.4), 0.5 * ripple + 0.3 * small + 0.2 * grit.w);
+        c = mix(c, vec3<f32>(0.13, 0.14, 0.06), (1.0 - trod) * smoothstep(0.5, 0.72, many(p * 0.8 + 20.0)) * 0.75);
+        c = mix(c, mix(vec3<f32>(0.75, 0.68, 0.6), vec3<f32>(0.35, 0.12, 0.09), step(0.6, fract(small * 17.0))), bits * near);
+        h = (0.02 * ripple + 0.012 * mid + 0.003 * small + 0.004 * bits) * near + 0.0014 * grit.w * fine;
+        o.base_color = 0.62 * c * grain::water_light(v.world_pos, n, params.time);
+        o.roughness = 0.9;
+    } else if (params.kind > 3.5) {
+        // A wood's floor from high over it: moss and bilberry in drifts, needles and earth between; far off the dim of firs, and bare rock and old snow above them.
+        let drift = smoothstep(0.3, 0.5, many(p * 0.9) * 0.6 + mid * 0.4 - 0.12 * trod);
+        let point = many(p * 24.0);
+        let tips = grain::noise(p * 75.0).w;
+        var moss = mix(vec3<f32>(0.02, 0.042, 0.008), vec3<f32>(0.075, 0.12, 0.02), point * 0.7 + 0.3 * tips);
+        moss = mix(moss, vec3<f32>(0.12, 0.13, 0.03), 0.6 * smoothstep(0.45, 0.75, broad) * point);
+        let litter = mix(vec3<f32>(0.022, 0.015, 0.01), vec3<f32>(0.078, 0.053, 0.032), 0.6 * grit.w + 0.4 * small);
+        let off = smoothstep(14.0, 60.0, v.cam_dist);
+        let wood = mix(vec3<f32>(0.008, 0.02, 0.009), vec3<f32>(0.03, 0.06, 0.018), smoothstep(0.35, 0.7, many(p * 0.6)));
+        let bare = smoothstep(45.0, 80.0, v.v0.y + 30.0 * (many(p * 0.03) - 0.5));
+        let white = smoothstep(75.0, 100.0, v.v0.y + 40.0 * (many(p * 0.05) - 0.5)) * smoothstep(0.55, 0.75, n.y);
+        let rock = mix(vec3<f32>(0.05, 0.05, 0.052), vec3<f32>(0.16, 0.15, 0.145), many(p * vec3<f32>(0.1, 0.3, 0.1)));
+        o.base_color = mix(mix(mix(litter, moss, drift), wood, off), mix(rock, vec3<f32>(0.6, 0.65, 0.72), white), bare);
+        h = (0.012 * point * drift + 0.02 * mid + 0.006 * small + 0.002 * grit.w) * near;
+        o.roughness = 0.88;
+        o.leaf = 0.3 * drift * (1.0 - off);
+    } else if (params.kind > 2.5) {
+        // Snow, drawn into ripples by the wind, sparkling; pressed where it is walked on; bare rock where it is too steep to lie.
+        let wind = sin(p.z * 9.0 + p.x * 3.5 + 8.0 * mid + 3.0 * small);
+        let ripple = (0.5 + 0.5 * wind) * smoothstep(0.35, 0.6, broad) * (1.0 - 0.7 * trod);
+        // (Far off: crags and gullies finer than the land is made of.)
+        let away = smoothstep(90.0, 200.0, v.cam_dist);
+        let crag = many(p * vec3<f32>(0.16, 0.05, 0.16) + vec3<f32>(0.0, 0.02 * p.x, 0.0));
+        let lies = smoothstep(0.68, 0.78, n.y + 0.22 * (many(p * 0.12) - 0.5) + 0.12 * (mid - 0.5) * (1.0 - away) + 0.5 * (crag - 0.5) * away);
+        let bed = many(vec3<f32>(p.x * 0.03, p.y * 0.3 + 0.06 * p.x, p.z * 0.03));
+        let rock = mix(vec3<f32>(0.018, 0.02, 0.026), vec3<f32>(0.085, 0.082, 0.085), bed) * (0.55 + 0.9 * crag);
+        let crystal = grain::noise(p * 240.0);
+        o.base_color = mix(rock, vec3<f32>(0.6, 0.665, 0.76) * (0.92 + 0.1 * small), lies);
+        h = (0.016 * ripple + 0.02 * mid + 0.006 * small * (1.0 + 2.0 * trod)) * near + 0.0012 * grit.w * fine;
+        o.roughness = mix(0.9, mix(0.7, 0.22, smoothstep(0.78, 0.86, crystal.w) * fine), lies);
+        o.subsurface = 0.35 * lies;
+    } else {
+        // Moss: cushions of it, each a thousand soft points; soil in crumbs between.
+        let cushion = many(p * vec3<f32>(1.5, 1.5, 1.5) + 4.0);
+        let grown = smoothstep(0.2, 0.75, v.v0.z + 0.5 * (small - 0.5));
+        let point = many(p * 17.0);
+        let tips = grain::noise(p * 60.0).w;
+        var moss = mix(vec3<f32>(0.03, 0.058, 0.008), vec3<f32>(0.075, 0.13, 0.017), point * 0.7 + 0.3 * tips);
+        moss = mix(moss, vec3<f32>(0.13, 0.15, 0.024), 0.6 * smoothstep(0.45, 0.75, mid) * point);
+        // (Crumbs of many sizes, the damp between them dark.)
+        let crumb = grain::plates(p * 7.0 + 0.9 * small + 0.5 * mid);
+        let crumbs = smoothstep(0.0, 0.4, crumb.w) * (0.35 + 0.65 * many(p * 26.0));
+        let soil = mix(vec3<f32>(0.02, 0.0125, 0.008), vec3<f32>(0.058, 0.037, 0.023), crumbs * 0.75 + 0.25 * grit.w) * (0.75 + 0.5 * mid);
+        // (Far off it is the dim of other growth, not a hill of moss.)
+        let off = smoothstep(9.0, 26.0, v.cam_dist);
+        o.base_color = mix(mix(soil, moss, grown), mix(vec3<f32>(0.006, 0.016, 0.005), vec3<f32>(0.035, 0.07, 0.012), smoothstep(0.35, 0.7, many(vec3<f32>(p.x * 0.5, p.y * 0.14, p.z * 0.5)))), off);
+        h = mix(0.028 * crumbs + 0.003 * grit.w, 0.06 * cushion + 0.02 * point + 0.003 * tips, grown) * near;
+        o.roughness = mix(0.85, 0.75, grown);
+        o.leaf = 0.35 * grown;
+    }
+    var black: f32 = 0.0;
+    var ember: f32 = 0.0;
+    for (var i: i32 = 0; i < (params.burnt as i32); i += 1) {
+        let f = fires[i];
+        let age = params.time - f.z;
+        if (age <= 0.0) { continue; }
+        if (params.kind > 2.5 && params.kind < 3.5) {
+            // (In snow: a print. f.w: the way it points; glow: how big. A pad, and four toes before it.)
+            let e = (p.xz - f.xy) / params.glow;
+            let w = vec2<f32>(e.x * cos(f.w) - e.y * sin(f.w), e.x * sin(f.w) + e.y * cos(f.w));
+            if (length(w) > 2.6) { continue; }
+            var deep = smoothstep(1.0, 0.55, length((w + vec2<f32>(0.0, 0.25)) / vec2<f32>(0.62, 0.5)));
+            for (var k: i32 = 0; k < 4; k += 1) {
+                let x = ((k as f32) - 1.5) * 0.36;
+                deep = max(deep, smoothstep(1.0, 0.5, length((w - vec2<f32>(x, 0.52 - 0.5 * x * x)) / vec2<f32>(0.17, 0.25))));
+            }
+            let into = smoothstep(0.0, 0.12, age);
+            let rim = smoothstep(0.5, 0.0, abs(length(w) - 1.05)) * (1.0 - deep);
+            h += into * params.glow * (0.16 * rim - 0.55 * deep);
+            o.base_color *= 1.0 - 0.4 * deep * into;
+            continue;
+        }
+        let d = length(p.xz - f.xy) / f.w + 0.6 * (mid - 0.5) + 0.35 * (small - 0.5);
+        let went = 0.45 + 0.55 * smoothstep(0.0, 2.5, age);
+        let k = smoothstep(went, 0.55 * went, d);
+        black = 1.0 - (1.0 - black) * (1.0 - k);
+        ember += smoothstep(0.22, 0.0, abs(d - 0.75 * went)) * smoothstep(0.0, 0.3, age) * exp(-age / 3.0);
+    }
+    o.base_color *= 1.0 - 0.92 * black;
+    o.emissive += vec3<f32>(1.0, 0.2, 0.02) * params.glow * min(ember, 1.2) * pow(clamp(grit.w * 0.75 + small * 0.6 - 0.35, 0.0, 1.0), 2.6) * (0.7 + 0.3 * sin(params.time * 7.0 + 40.0 * small));
+    o.specular = 0.3;
+    o.normal = grain::raised(n, v.world_pos, h);
+    if (params.damp.x > 0.0) {
+        // Rained on: dark and shining, darkest where it is low; and a pool where it can sink in no more, the sky in it and the mud under it.
+        let flat = smoothstep(0.8, 0.97, n.y) * (1.0 - smoothstep(0.3, 1.5, v.v0.y));
+        let spots = smoothstep(1.15 - 1.3 * params.damp.x, 1.35 - 1.3 * params.damp.x, 0.55 * small + 0.45 * grit.w + 0.3 * params.damp.x);
+        let wet = params.damp.x * mix(0.6, 1.0, flat) * spots;
+        o.base_color *= 1.0 - 0.62 * wet;
+        o.roughness = mix(o.roughness, 0.42, wet * flat);
+        let away = length(p.xz - params.rain.xy) / max(params.rain.z, 0.01) + 0.55 * (mid - 0.5) + 0.22 * (small - 0.5);
+        let pool = smoothstep(0.86, 0.8, away) * step(0.0001, params.rain.z) * flat;
+        let deep = smoothstep(0.85, 0.35, away);
+        let near_by = smoothstep(16.0, 4.0, v.cam_dist);
+        let lean = rings(p.xz, params.time, params.damp.y) * 0.3 * near_by;
+        let breeze = grain::noise(vec3<f32>(p.x * 2.6 + 0.4 * params.time, 0.6 * params.time, p.z * 2.6)).xy * 0.014;
+        o.base_color = mix(o.base_color, mix(vec3<f32>(0.075, 0.048, 0.027), vec3<f32>(0.03, 0.023, 0.016), deep), pool);
+        o.roughness = mix(o.roughness, 0.06, pool);
+        o.specular = mix(0.3, 0.9, pool);
+        o.normal = normalize(mix(o.normal, normalize(vec3<f32>(lean.x + breeze.x, 1.0, lean.y + breeze.y)), pool));
+    }
+    return o;
+}

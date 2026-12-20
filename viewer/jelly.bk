@@ -1,0 +1,140 @@
+// What the drop is made of: a clear thick jelly, deep red-violet where there is much of it, rose and clear where it is thin, lit through by the sun, with bubbles in it.
+// v.color: x how much of it is behind a place as it is seen (m), y how much toward the sun (m). kind 1: one of its eyes.
+module hook;
+import mesh;
+import scene;
+import grain;
+from scene import camera;
+
+// tint: the colour of what is milky in it; lose: how fast it takes light out of what goes through it (1/m); sky, ground: what is round about (1: white in the sun)
+struct Params { tint: vec4<f32>, lose: vec4<f32>, sky: vec4<f32>, ground: vec4<f32>, sun: vec4<f32>, inside: vec4<f32>, kind: f32, lid: f32, wide: f32, time: f32, many: f32 }
+@binding(4, 0) var params: uniform<Params>;
+@binding(4, 14) var bubbles: read_buffer<vec4<f32>>;
+
+// How far each place near it is from its skin (goo.bk), and where that grid is: its corner and how big a cell is; its cells each way.
+@binding(4, 15) var field: read_buffer<f32>;
+@binding(4, 16) var grid: read_buffer<vec4<f32>>;
+
+fn far(w: vec3<f32>) -> f32 {
+    let n = grid[3].xyz;
+    let q = clamp((w - grid[0].xyz) / grid[0].w, vec3<f32>(0.0), n - 2.0);
+    let a = floor(q);
+    let u = q - a;
+    let nx = n.x as i32;
+    let r = nx * (n.y as i32);
+    let i = (a.x as i32) + nx * (a.y as i32) + r * (a.z as i32);
+    return mix(mix(mix(field[i], field[i + 1], u.x), mix(field[i + nx], field[i + nx + 1], u.x), u.y), mix(mix(field[i + r], field[i + r + 1], u.x), mix(field[i + r + nx], field[i + r + nx + 1], u.x), u.y), u.z);
+}
+fn faces(w: vec3<f32>) -> vec3<f32> {
+    let h = 1.3 * grid[0].w;
+    let x = vec3<f32>(h, 0.0, 0.0);
+    let y = vec3<f32>(0.0, h, 0.0);
+    let z = vec3<f32>(0.0, 0.0, h);
+    let d = vec3<f32>(far(w + x) - far(w - x), far(w + y) - far(w - y), far(w + z) - far(w - z));
+    return d / max(length(d), 1e-9);
+}
+// How far it is through it along a way, to where it ends.
+fn through(w: vec3<f32>, way: vec3<f32>) -> f32 {
+    var t = 0.012;
+    for (var k = 0; k < 44; k += 1) {
+        let f = far(w + way * t);
+        if (f > -0.0008) { break; }
+        t += max(0.004, -0.8 * f);
+    }
+    return t;
+}
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = v_in.color;
+    v.v1 = vec4<f32>(v_in.pos, 1.0);
+    return v;
+}
+
+pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
+    var s = s_in;
+    if (params.kind > 0.5) {
+        // Its eye: pale gold, a dark round pupil ringed, under a lid of itself.
+        let p = normalize(v.v1.xyz);
+        let a = acos(clamp(p.z, -1.0, 1.0));
+        let pupil = 0.5 * params.wide;
+        let far = 0.98;
+        let spoke = 0.75 + 0.5 * grain::noise(vec3<f32>(9.0 * p.x / max(length(p.xy), 0.01), 9.0 * p.y / max(length(p.xy), 0.01), 2.5 * a)).w;
+        var c = mix(vec3<f32>(0.95, 0.62, 0.12) * spoke, vec3<f32>(0.75, 0.2, 0.05), smoothstep(pupil + 0.3, pupil, a));
+        c = mix(c, vec3<f32>(0.9, 0.86, 0.8), smoothstep(far - 0.03, far + 0.03, a));
+        c = mix(c, vec3<f32>(0.12, 0.03, 0.04), 0.8 * smoothstep(0.09, 0.0, abs(a - far)));
+        c = mix(c, vec3<f32>(0.004, 0.003, 0.006), smoothstep(pupil + 0.03, pupil - 0.03, a));
+        let edge = mix(1.25, -0.95, params.lid) - 0.25 * p.x * p.x;
+        let up = p.y + 0.25 * max(0.0, p.z - 0.5);
+        let lid = smoothstep(edge - 0.02, edge + 0.02, up);
+        c = mix(c * (1.0 - 0.5 * smoothstep(edge - 0.3, edge, up)), params.tint.rgb * 1.6, lid);
+        s.emissive = params.sun.w * 0.05 * lid * exp(-params.lose.xyz * 0.12);
+        s.base_color = c;
+        s.roughness = mix(0.06, 0.2, lid);
+        return s;
+    }
+    let lit = v.v0.y;
+    let n = faces(v.v1.xyz);
+    s.normal = n;
+    let see = normalize(v.world_pos);
+    let face = clamp(-dot(n, see), 0.0, 1.0);
+    // What is in it: bubbles, seen where the way into it goes past them.
+    let k = 0.75;
+    let into = normalize(k * see + (k * face - sqrt(max(0.0, 1.0 - k * k * (1.0 - face * face)))) * n);
+    let o = v.v1.xyz;
+    // Through it, and out the far side, bent again; where it comes to that side too flat, it is sent on through it once more.
+    var deep = through(o, into);
+    var away = into;
+    var end = o + into * deep;
+    for (var b = 0; b < 2; b += 1) {
+        let m = -faces(end);
+        let c = max(0.0, -dot(m, away));
+        let q = 1.0 - 1.7778 * (1.0 - c * c);
+        if (q > 0.0) { away = normalize(1.3333 * away + (1.3333 * c - sqrt(q)) * m); break; }
+        away = normalize(away + 2.0 * c * m);
+        if (b == 0) { let on = through(end, away); deep += on; end += away * on; }
+    }
+    var ring = 0.0;
+    var glint = 0.0;
+    for (var i = 0; i < (params.many as i32); i += 1) {
+        let b = bubbles[i];
+        let d = b.xyz - o;
+        let t = dot(d, into);
+        if (t < 0.0 || t > deep + 0.05) { continue; }
+        let off = d - t * into;
+        let r = length(off) / b.w;
+        if (r < 1.0) {
+            let fade = exp(-5.0 * t);
+            ring = max(ring, fade * (0.25 + 0.75 * smoothstep(0.6, 0.97, r)));
+            let up = normalize(off / b.w - into * sqrt(1.0 - r * r));
+            glint = max(glint, fade * smoothstep(0.9, 0.97, dot(up, params.sun.xyz)));
+        }
+    }
+    // Light is lost in it, some colours sooner than others; what is behind is seen through it, bent: the sky and the sun low in it, the ground high.
+    let lose = params.lose.xyz;
+    let gone = exp(-lose * deep);
+    let cover = 1.0 - exp(-22.0 * deep);
+    let edge = pow(1.0 - face, 2.5);
+    let level = smoothstep(-0.12, 0.1, away.y);
+    let low = exp(-5.0 * max(0.0, end.y)) * smoothstep(0.3, -0.6, away.y);   // (the ground under it is in its own shade)
+    let sky = mix(params.sky.rgb * 1.5, params.sky.rgb, smoothstep(0.0, 0.5, away.y));
+    let toward = max(0.0, dot(away, params.sun.xyz));
+    let behind = mix(params.ground.rgb * (1.0 - 0.75 * low), sky, level) + vec3<f32>(1.0, 0.9, 0.75) * (0.5 * pow(toward, 6.0) + 5.0 * pow(toward, 60.0));
+    s.base_color = params.tint.rgb * (0.35 + 0.9 * exp(-4.0 * lit)) * (1.0 + 0.8 * edge);
+    let sunlit = exp(-lose * lit * 1.1) * (0.3 + 0.7 * smoothstep(-0.7, 0.5, -dot(n, params.sun.xyz)));
+    s.emissive = params.sun.w * (cover * (1.0 - 0.6 * edge) * gone * behind + 0.1 * sunlit * cover * (1.0 - exp(-8.0 * deep)) + vec3<f32>(1.0, 0.8, 0.8) * (0.07 * ring) * (0.4 + gone) + vec3<f32>(0.6) * glint);
+    s.alpha = clamp(0.12 + 0.88 * cover + 0.3 * edge, 0.0, 0.995);
+    // Somebody in it is seen as it is, through as much of it as there is before them.
+    let d = params.inside.xyz - o;
+    let t = dot(d, see);
+    let off = (d - t * see) * vec3<f32>(1.0, 0.84, 1.0);
+    let R = max(params.inside.w, 1e-4);
+    let there = smoothstep(1.16 * R, 0.8 * R, length(off)) * smoothstep(-0.5 * R, 0.2 * R, t) * smoothstep(0.0005, 0.02, params.inside.w);
+    let before = max(0.0, t - 0.8 * R);
+    let clear = exp(-2.0 * before) * (1.0 - 0.75 * edge);
+    s.alpha = mix(s.alpha, 1.0 - 0.95 * clear, there);
+    s.emissive = mix(s.emissive, params.sun.w * (0.085 * sunlit * vec3<f32>(1.0, 0.16, 0.3) * (0.5 + 4.0 * before) + vec3<f32>(0.6) * glint + 0.5 * edge * gone * behind), there);
+    s.roughness = 0.06;
+    s.specular = 1.2;
+    return s;
+}

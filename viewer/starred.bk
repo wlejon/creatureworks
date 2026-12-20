@@ -1,0 +1,46 @@
+// Stars (0), lines between them (1) and the dust that is the rest of him (2: carried by his bones): they only shine.
+module hook;
+import mesh;
+import grain;
+struct Params { kind: f32, white: f32, time: f32, dust: f32, flung: f32, size: f32 }
+@binding(4, 0) var params: uniform<Params>;
+@binding(4, 14) var bones: read_buffer<vec4<f32>>;   // four to a bone: its three ways, and where it puts (0, 0, 0)
+@binding(4, 15) var own: read_buffer<vec4<f32>>;     // three to each: where on him it is, a chance of its own; its bones; how much each has of it
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    let c = v_in.instance_color;
+    v.v0 = c;
+    if (params.kind > 1.5 && own.len() > 0 && bones.len() > 0) {
+        let i = v_in.instance_index;
+        let a = own[3 * i];
+        let b = own[3 * i + 1];
+        let w = own[3 * i + 2];
+        var p = vec3<f32>(0.0);
+        for (var k: i32 = 0; k < 4; k += 1) {
+            let g = select(k < 2, select(k == 0, b.x, b.y), select(k == 2, b.z, b.w));
+            let much = select(k < 2, select(k == 0, w.x, w.y), select(k == 2, w.z, w.w));
+            let j = 4 * ((g + 0.5) as i32);
+            p += much * (bones[j].xyz * a.x + bones[j + 1].xyz * a.y + bones[j + 2].xyz * a.z + bones[j + 3].xyz);
+        }
+        // (Never quite still; and thrown off him, each its own way.)
+        let h = vec3<f32>(fract(a.w * 91.7), fract(a.w * 373.3), fract(a.w * 1571.1)) * 2.0 - 1.0;
+        let wide = length(bones[0].xyz);
+        p += 0.006 * wide * vec3<f32>(sin(params.time * 1.3 + 40.0 * a.w), sin(params.time * 1.7 + 70.0 * a.w), sin(params.time * 1.1 + 110.0 * a.w));
+        p += h * params.flung * (0.3 + 1.4 * fract(a.w * 47.0)) + vec3<f32>(h.z, 0.0, -h.x) * params.flung * 0.6;
+        let on = smoothstep(a.w * 0.8, a.w * 0.8 + 0.2, params.dust);
+        let big = params.size * (0.5 + 1.3 * c.w * c.w * c.w) * on;
+        v.pos = p + v_in.rest * big;
+        v.v0 = vec4<f32>(c.xyz, (0.1 + 0.75 * c.w * c.w * c.w) * (0.75 + 0.25 * sin(params.time * (2.0 + 5.0 * a.w) + 60.0 * a.w)) * (0.5 + 0.5 * params.dust));
+    }
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    o.base_color = vec3<f32>(0.0);
+    o.specular = 0.0;
+    o.roughness = 1.0;
+    o.metallic = 0.0;
+    o.emissive = v.v0.xyz * v.v0.w * params.white;
+    return o;
+}

@@ -1,0 +1,108 @@
+// A sea cliff: beds of pale and rusty rock, cracked across, streaked white under the ledges where birds sit, lichen where the wind
+// keeps it dry, black and green where the sea reaches; turf on its top, thin and worn at the edge.
+module hook;
+import mesh;
+import grain;
+import scene;
+
+struct Params { sea: f32 }       // how high the sea stands
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = v_in.color;           // how far down its sheet (m), how turfed
+    return v;
+}
+
+fn many(p: vec3<f32>) -> f32 { return grain::noise(p).w * 0.55 + grain::noise(p * 2.3 + vec3<f32>(5.0, 1.0, 9.0)).w * 0.28 + grain::noise(p * 5.1).w * 0.17; }
+
+fn one(a: f32, b: f32) -> f32 { return fract(sin(a * 12.9898 + b * 78.233) * 43758.547); }
+
+// A course of beds, `tall` m each or so, parted upright into blocks `wide` m long: how far this block stands out of the rest (0 to 1), and how near
+// its edge it is (0 at its edge). Beds are not all as thick, nor their joints one over another, nor straight.
+fn blocks(q: vec3<f32>, tall: f32, wide: f32) -> vec2<f32> {
+    let warp = grain::noise(vec3<f32>(q.x * 0.7 / wide, q.y * 0.9 / tall, q.z)).w;
+    let h = q.y / tall + 0.7 * grain::noise(vec3<f32>(3.0, q.y * 0.45 / tall, q.z)).w + 0.3 * warp;
+    let k = floor(h);
+    let f = h - k;
+    let u = q.x / (wide * (0.6 + 0.9 * one(k, 1.0))) + one(k, 4.0) * 9.0 + 0.34 * warp;
+    let j = floor(u);
+    let g = u - j;
+    let id = one(k, j + 2.0);
+    // (Most joints close up along their way, the upright ones sooner: without that it is a wall someone built.)
+    let shut = smoothstep(0.42, 0.62, grain::noise(vec3<f32>(q.x * 1.1 / wide + 4.0, q.y * 0.8 / tall, q.z + 6.0)).w) * tall * 0.5;
+    let shut_up = smoothstep(0.3, 0.5, grain::noise(vec3<f32>(q.x * 0.8 / wide, q.y * 0.6 / tall, q.z + 12.0)).w) * wide * 0.5;
+    // (Where one is shut its two sides meet: each block comes to the same height at its edge, and an upright joint ends short of the next bed.)
+    let bed = min(f, 1.0 - f) * tall * 0.8;
+    let side = min(g, 1.0 - g) * wide;
+    let inside = smoothstep(0.0, 0.16 * tall, bed) * smoothstep(0.0, 0.16 * tall, side);
+    return vec2<f32>(mix(0.5, id, inside), min(bed + shut, side + shut_up + wide * smoothstep(0.1 * tall, 0.0, bed)));
+}
+// Where it is, as its beds have it: along the face, across the beds, and what side.
+fn bedded(p: vec3<f32>) -> vec3<f32> { return vec3<f32>(p.x + 0.7 * p.z, p.y + 0.13 * p.x + many(p * 0.45) * 0.7, 0.0); }
+
+// How its rock stands out (m), finer than its mesh: beds and joints, splinters, grit.
+// (`far`, m: a joint too narrow to see from there is wider and shallower, or it comes and goes from pixel to pixel.)
+fn stands(p: vec3<f32>, fineness: f32, far: f32) -> f32 {
+    let q = bedded(p);
+    let big = blocks(q, 0.95, 1.7);
+    let small = blocks(q + vec3<f32>(7.0, 3.0, 5.0), 0.21, 0.5);
+    let rough = many(p * vec3<f32>(5.0, 9.0, 5.0));
+    let worn = 0.006 + 0.02 * rough;
+    return 0.11 * big.x * smoothstep(0.0, 0.07 + worn + 0.005 * far, big.y) * smoothstep(110.0, 25.0, far) + (0.026 * small.x * smoothstep(0.0, 0.02 + worn, small.y) + 0.022 * rough) * fineness
+        + (0.007 * many(p * 34.0) + 0.0025 * grain::noise(p * 130.0).w) * smoothstep(0.5, 1.0, fineness);
+}
+
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let p = v.world_pos + scene::camera.eye_world.xyz; // (world_pos is counted from the eye.)
+    let n = normalize(s.normal);
+    let fineness = smoothstep(40.0, 6.0, v.cam_dist);
+    let broad = many(p * 0.35);
+    let mid = many(p * 1.7 + vec3<f32>(3.0, 0.0, 0.0));
+    let small = many(p * 11.0);
+    let y = p.y + 0.13 * p.x + many(p * 0.6) * 0.8;
+    let band = grain::noise(vec3<f32>(3.0, y * 1.15, 7.0)).w;
+    let layer = grain::noise(vec3<f32>(p.x * 0.1, y * 5.5, p.z * 0.1)).w;
+
+    // The rock.
+    var c = mix(vec3<f32>(0.115, 0.098, 0.082), vec3<f32>(0.25, 0.215, 0.17), band * 0.7 + layer * 0.3);
+    c = mix(c, vec3<f32>(0.2, 0.105, 0.055), smoothstep(0.55, 0.8, broad) * 0.6);
+    c = c * (0.62 + 0.55 * mid + 0.3 * (small - 0.5));
+    // (Each block its own shade; dark in the joints.)
+    let q = bedded(p);
+    let block = blocks(q, 0.95, 1.7);
+    let chip = blocks(q + vec3<f32>(7.0, 3.0, 5.0), 0.21, 0.5);
+    c = c * (0.78 + 0.4 * block.x) * mix(1.0, 0.82 + 0.34 * chip.x, fineness);
+    c = c * (0.45 + 0.55 * smoothstep(0.0, 0.045 + 0.004 * v.cam_dist, block.y + 0.03 * small)) * mix(1.0, 0.7 + 0.3 * smoothstep(0.0, 0.018, chip.y), fineness);
+    // Streaks down it, from its ledges.
+    let streak = grain::noise(vec3<f32>(p.x * 3.1 + p.z * 1.3, p.y * 0.16, 2.0)).w * smoothstep(0.45, 0.7, grain::noise(vec3<f32>(p.x * 0.3, p.y * 0.22, p.z * 0.3)).w);
+    let steep = smoothstep(0.75, 0.3, n.y);
+    c = mix(c, vec3<f32>(0.5, 0.49, 0.45), steep * smoothstep(0.34, 0.62, streak + 0.35 * (small - 0.5) + 0.25 * (grain::noise(vec3<f32>(p.x * 14.0 + p.z * 6.0, p.y * 0.9, 5.0)).w - 0.5)) * 0.5 * (0.45 + 0.8 * small));
+    c = mix(c, vec3<f32>(0.03, 0.028, 0.026), steep * smoothstep(0.62, 0.8, grain::noise(vec3<f32>(p.x * 1.1, p.y * 0.09, p.z * 1.1)).w) * 0.5);
+    // Lichen: orange, and grey-green, in round patches.
+    let spot = grain::plates(p * 3.2);
+    let grows = smoothstep(0.42, 0.65, grain::noise(p * 0.8 + vec3<f32>(9.0, 2.0, 4.0)).w) * smoothstep(-34.0, -22.0, p.y);
+    let patch = smoothstep(0.42, 0.3, length(spot.xyz) + 0.22 * (small - 0.5)) * grows;
+    let kind = grain::noise(p * 0.37 + vec3<f32>(1.0, 7.0, 3.0)).w;
+    c = mix(c, mix(vec3<f32>(0.3, 0.125, 0.018), vec3<f32>(0.2, 0.215, 0.15), smoothstep(0.42, 0.55, kind)) * (0.7 + 0.6 * small), patch * 0.8);
+
+    // Where the sea reaches.
+    let high = p.y - params.sea - 3.0 * mid;
+    let wet = smoothstep(4.5, 0.5, high);
+    c = mix(c, mix(vec3<f32>(0.018, 0.02, 0.016), vec3<f32>(0.03, 0.042, 0.016), small), wet * 0.85);
+
+    var rough = mix(0.9, 0.25, wet);
+    // Turf on its top, worn to earth toward the edge and where it walks.
+    let turf = smoothstep(0.25, 0.75, v.v0.y + 0.9 * (mid - 0.5)) * smoothstep(0.5, 0.75, n.y);
+    let grass = mix(vec3<f32>(0.03, 0.036, 0.013), vec3<f32>(0.1, 0.092, 0.036), small * 0.6 + broad * 0.4);
+    let earth = mix(vec3<f32>(0.065, 0.047, 0.031), vec3<f32>(0.13, 0.1, 0.07), small);
+    let level = smoothstep(0.6, 0.85, n.y);
+    c = mix(c, earth * (0.8 + 0.4 * mid), level * 0.6 * (1.0 - turf) * smoothstep(0.35, 0.6, mid) * (1.0 - wet));
+    c = mix(c, grass, turf);
+    o.base_color = c;
+    o.roughness = mix(rough, 0.95, turf);
+    o.specular = mix(0.5, 0.15, turf);
+    o.normal = grain::raised(n, p, mix(stands(p, fineness, v.cam_dist), 0.02 * small * fineness, turf));
+    return o;
+}

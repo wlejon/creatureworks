@@ -1,0 +1,74 @@
+// What the one of fire lives on (flame.js): an old log, dry sticks, a leaf; each black where it has been, with fire still in its cracks.
+module hook;
+import mesh;
+import grain;
+
+// kind: 0 the log, 1 sticks, 2 a leaf. burnt: up to five places it has been: where along it, how far about, how hot still, how black. curl: how far a leaf has burnt up (0..1).
+struct Params { kind: f32, glow: f32, time: f32, curl: f32, b0: vec4<f32>, b1: vec4<f32>, b2: vec4<f32>, b3: vec4<f32>, b4: vec4<f32> }
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = v_in.color;
+    v.v1 = vec4<f32>(v_in.pos, 1.0);
+    if (params.kind > 1.5) {
+        // (A leaf curls up as it burns.)
+        let k = params.curl;
+        v.pos = vec3<f32>(v_in.pos.x * (1.0 - 0.5 * k), v_in.pos.y + k * 4.0 * dot(v_in.pos.xz, v_in.pos.xz), v_in.pos.z * (1.0 - 0.6 * k));
+    }
+    return v;
+}
+fn been(p: vec3<f32>, b: vec4<f32>, wave: f32) -> vec2<f32> {
+    let d = length(vec3<f32>(p.x - b.x, (p.y - 0.3) * 0.8, p.z * 0.9)) / max(0.001, b.y) + wave;
+    return vec2<f32>(smoothstep(1.25, 0.8, d) * b.w, smoothstep(1.0, 0.1, d) * b.z);
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let p = v.v1.xyz;
+    let n = normalize(s.normal);
+    if (params.kind > 1.5) {
+        let vein = smoothstep(0.03, 0.0, abs(v.v0.y)) + 0.6 * smoothstep(0.12, 0.0, abs(fract(v.v0.x * 7.0 + abs(v.v0.y) * 1.6) - 0.5));
+        let soft = grain::noise(p * 60.0).w;
+        let front = v.v0.z + 0.35 * soft;
+        let burnt = smoothstep(front, front + 0.12, params.curl * 1.9);
+        let edge = burnt * (1.0 - smoothstep(front + 0.1, front + 0.42, params.curl * 1.9));
+        o.base_color = mix(mix(vec3<f32>(0.3, 0.13, 0.035), vec3<f32>(0.42, 0.24, 0.07), soft) * (1.0 - 0.45 * vein), vec3<f32>(0.008, 0.007, 0.007), burnt);
+        o.emissive = vec3<f32>(1.0, 0.24, 0.02) * (edge * params.glow * 1.4);
+        o.roughness = 0.75;
+        o.leaf = 1.0 - burnt;
+        return o;
+    }
+    let u = vec3<f32>(p.x * 2.4, p.y * 9.0, p.z * 9.0);
+    let a = grain::noise(u).w;
+    let b = grain::noise(u * 3.1 + 5.0).w;
+    let c = grain::noise(p * 120.0).w;
+    let wave = 0.5 * (a - 0.5) + 0.25 * (b - 0.5);
+    let x0 = been(p, params.b0, wave);
+    let x1 = been(p, params.b1, wave);
+    let x2 = been(p, params.b2, wave);
+    let x3 = been(p, params.b3, wave);
+    let x4 = been(p, params.b4, wave);
+    let black = max(max(max(x0.x, x1.x), max(x2.x, x3.x)), x4.x);
+    let hot = max(max(max(x0.y, x1.y), max(x2.y, x3.y)), x4.y);
+    // Bark, split along it; charred, it is cracked into little squares, and they glow between.
+    let f1 = abs(grain::noise(vec3<f32>(p.x * 2.6, p.y * 17.0, p.z * 17.0) + 0.4 * b).w - 0.5);
+    let f2 = abs(grain::noise(vec3<f32>(p.x * 6.0 + 3.0, p.y * 38.0, p.z * 38.0)).w - 0.5);
+    let ridge = min(1.0, 5.0 * min(f1, 0.04 + 1.3 * f2));
+    let groove = smoothstep(0.42, 0.02, ridge);
+    var k = mix(vec3<f32>(0.075, 0.055, 0.04), vec3<f32>(0.2, 0.16, 0.125), a * 0.7 + 0.5 * c) * (1.0 - 0.72 * groove);
+    k = mix(k, vec3<f32>(0.07, 0.1, 0.02), smoothstep(0.55, 0.72, b + 0.25 * n.y - 0.1) * (1.0 - params.kind) * 0.8);
+    let wood = v.v0.w;
+    k = mix(vec3<f32>(0.34, 0.22, 0.11) * (0.7 + 0.4 * sin(v.v0.x * 90.0 + 8.0 * a)), k, wood);
+    let cell = grain::plates(p * vec3<f32>(34.0, 42.0, 42.0)).w;
+    let crack = smoothstep(0.17, 0.02, cell);
+    let ash = smoothstep(0.52, 0.75, grain::noise(p * 30.0).w) * black;
+    k = mix(k, mix(vec3<f32>(0.006, 0.006, 0.0065), vec3<f32>(0.22, 0.21, 0.2), 0.55 * ash), black);
+    let breath = 0.75 + 0.25 * sin(params.time * 2.1 + 6.0 * a);
+    let fire = hot * (0.16 * smoothstep(0.35, 0.8, b) + crack) * breath;
+    o.base_color = k;
+    o.emissive = mix(vec3<f32>(1.0, 0.1, 0.006), vec3<f32>(1.0, 0.42, 0.05), clamp(fire, 0.0, 1.0)) * (fire * params.glow);
+    o.roughness = 0.92;
+    o.specular = 0.2;
+    o.normal = grain::raised(n, v.world_pos, (0.012 * ridge * (1.0 - black) + 0.006 * a + 0.002 * c + 0.006 * black * smoothstep(0.0, 0.2, cell)) * smoothstep(9.0, 2.0, v.cam_dist));
+    return o;
+}

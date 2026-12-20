@@ -1,0 +1,78 @@
+// A creature of pieces (bugs.js, flies.js, birds.js) drawn by the graphics card: its bones are all that is sent each frame.
+//   pieces(scene, body, sources) -> { pose(at, { fluff, shut, ghosts }), node (moves it all), count, destroy() }
+import { facing } from "../app/skin.js";
+import { KIND } from "../app/bugs.js";
+import { sides as outOf } from "../app/plume.js";
+
+const MOST = 250, SIDES = 64;
+/** The triangles of one kind, as few lots as their bones allow: no lot on more than MOST, no feather parted from its own bones. */
+function lots(I, kind, k, bone, bone2, blend, bones) {
+    const tris = [], used = new Set(); for (let t = 0; t < I.length; t += 3) if (kind[I[t]] === k) { tris.push(t); for (let e = 0; e < 3; e++) { const i = I[t + e]; used.add(bone[i]); if (blend?.[i]) used.add(bone2[i]); } }
+    if (used.size <= MOST) return tris.length ? [tris] : [];
+    const root = Int32Array.from({ length: bones }, (_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
+    for (const t of tris) for (let e = 0; e < 3; e++) { const i = I[t + e]; root[find(bone[i])] = find(bone[I[t]]); if (blend?.[i]) root[find(bone2[i])] = find(bone[I[t]]); }
+    const size = new Map(); for (const b of used) size.set(find(b), (size.get(find(b)) ?? 0) + 1);
+    const of = new Map(); let lot = 0, full = 0; for (const [r, n] of size) { if (full + n > MOST) { lot++; full = 0; } of.set(r, lot); full += n; }
+    const out = Array.from({ length: lot + 1 }, () => []); for (const t of tris) out[of.get(find(bone[I[t]]))].push(t); return out;
+}
+
+export function pieces(scene, body, module) {
+    const { positions: P, indices: I, colors, uvs, bone, bone2, blend, kind, bones, look, puff, drape, plumed, rig, trunk } = body, n = P.length / 3, N = facing(P, I), R = bones.map((b) => b.at), to = new Int32Array(n);
+    if (plumed) for (let k = 3 * plumed.from; k < 3 * n; k++) N[k] = plumed.soft[k];
+    const top = scene.createMesh({ mesh: 'box', halfW: 1e-4, halfH: 1e-4, halfD: 1e-4, castsShadow: false }), state = new Float32Array(32), now = bro.kernel.createBuffer(state);
+    let sides = null;
+    if (drape) {
+        const { y = 0.15, z = -0.95, long = 1.792 } = rig.lay ?? {}, G = new Float32Array(2 * SIDES * SIDES), up = P.map((v, k) => v + (puff ? puff.much * (puff.share[Math.floor(k / 3) - puff.from] ?? 0) : 0) * N[k]), ways = [drape.side, trunk ? outOf({ positions: up }, trunk, rig.lay) : drape.side];
+        for (const [k, side] of ways.entries()) for (let j = 0; j < SIDES; j++) for (let i = 0; i < SIDES; i++) G[(k * SIDES + j) * SIDES + i] = side(y + long * j / (SIDES - 1), z + long * i / (SIDES - 1));
+        sides = bro.kernel.createBuffer(G); state.set([y, z, long, SIDES], 24); state.set([...R[drape.bone], 0.4 * (puff?.much ?? 0)], 16);
+        const w = rig.wing; if (w?.shutAt && w.arm) state.set([w.shutAt[2] + 0.5 * w.arm[1], 2.4 * w.arm[1]], 28); // (A shut wing's front, and how far back from it it hinges.)
+    }
+    const parts = [];
+    for (const [k, name] of KIND.entries()) for (const tris of lots(I, kind, k, bone, bone2, blend, bones.length)) {
+        to.fill(-1); const from = [], tri = [];
+        for (const t of tris) for (let e = 0; e < 3; e++) { const i = I[t + e]; if (to[i] < 0) { to[i] = from.length; from.push(i); } tri.push(to[i]); }
+        const pick = (A, m) => { const o = new Float32Array(m * from.length); for (let i = 0; i < from.length; i++) for (let a = 0; a < m; a++) o[m * i + a] = A[m * from[i] + a]; return o; };
+        // (Its own bones, numbered afresh.)
+        const mine = new Map(), as = (b) => { if (!mine.has(b)) mine.set(b, mine.size); return mine.get(b); }, W = new Float32Array(4 * from.length), B = new Uint32Array(4 * from.length), own = new Float32Array(4 * from.length);
+        for (let j = 0; j < from.length; j++) {
+            const i = from[j], w = blend?.[i] ?? 0; B[4 * j] = as(bone[i]); W[4 * j] = 1 - w; if (w > 0) { B[4 * j + 1] = as(bone2[i]); W[4 * j + 1] = w; }
+            own[4 * j] = drape ? drape.lies[i] : -1; own[4 * j + 1] = plumed && i >= plumed.from ? plumed.over[i] : 0; own[4 * j + 2] = puff && i >= puff.from && i < puff.from + puff.count ? puff.much * puff.share[i - puff.from] : 0;
+        }
+        const list = Int32Array.from(mine.keys()), bind = new Float32Array(16 * list.length); list.forEach((b, j) => { const o = 16 * j; bind[o] = bind[o + 5] = bind[o + 10] = bind[o + 15] = 1; for (let a = 0; a < 3; a++) bind[o + 12 + a] = -R[b][a]; });
+        const feather = name === 'vane' || (name === 'scales' && look.thin), rough = { shell: look.rough, wet: 0.1, bristle: 0.55, clear: look.wing, scales: look.wing, vane: look.vane, plume: 0.9 }[name];
+        const data = new Mesh({ positions: pick(P, 3), normals: pick(N, 3), indices: new Uint32Array(tri), colors: pick(colors, 4), uvs: pick(uvs, 2) }), skin = new bro.rigging.SkinData({ boneWeights: W, boneIndices: B, inverseBindMatrices: bind, boneCount: list.length });
+        const about = bro.kernel.createBuffer(own);
+        /** One of it; `ghost`: one of `many` moments it is seen at together, each as faint as its share of the time. */
+        const make = (many = 1) => {
+            const thin = many > 1, node = scene.createSkinnedMesh({ mesh: data, skin, roughness: thin ? 0.6 : rough, metallic: 0, cullMargin: 4, ...(name === 'shell' && look.coat ? { coat: look.coat } : {}),
+                ...(name === 'clear' || thin ? { color: [1, 1, 1, thin ? Math.min(0.99, 1.5 / many) : 0.99], vertexColorTint: true, castsShadow: !thin && name === 'scales', twoSided: true } : name === 'plume' ? { castsShadow: false } : feather ? { twoSided: true, alphaCutoff: 0.5 } : {}) });
+            node.setShader({ module, file: 'piece.bk', uniforms: { feather: feather ? 1 : 0, thin: look.sheer ?? 0.15, gloss: 0.72, ghost: thin ? 1 : 0, sheen: look.sheen ?? 0, wing: name === 'clear' ? 1 : name === 'scales' ? 2 : 0 } });
+            node.setShaderBuffer('now', now); node.setShaderBuffer('own', about); if (sides) node.setShaderBuffer('sides', sides);
+            return node;
+        };
+        parts.push({ wing: name === 'clear' || name === 'scales', list, mats: new Float32Array(16 * list.length), make, node: make(), ghosts: [] });
+    }
+    const set = (part, node, at) => {
+        const { list, mats } = part; // (Each bone as it is, from where it is in the mesh.)
+        for (let j = 0; j < list.length; j++) { const o = 16 * j, b = 16 * list[j], r = R[list[j]]; for (let a = 0; a < 12; a++) mats[o + a] = at[b + a]; for (let a = 0; a < 3; a++) mats[o + 12 + a] = at[b + 12 + a] - at[b + a] * r[0] - at[b + 4 + a] * r[1] - at[b + 8 + a] * r[2]; mats[o + 15] = 1; }
+        node.setSkinningMatrices(mats);
+    };
+    let at0 = [0, 0, 0];
+    return {
+        count: n, get parts() { return parts; },
+        /** at: 16 numbers a bone. ghosts: the same at moments a wing too fast to see is seen at. */
+        // (young, 0..1: its wings wet and creased, not yet filled.)
+        // (snow: how deep it lies on its back and on its head, 0..1 each, and how high and how far forward its eyes are, as made.)
+        pose(at, { fluff = 0, shut = [0, 0], ghosts = [], young = 0, snow = [0, 0] } = {}) {
+            state[23] = young; state[3] = snow[0]; state[7] = snow[1]; state[11] = snow[2] ?? 0; state[15] = snow[3] ?? 0;
+            if (drape) for (let c = 0; c < 4; c++) for (let a = 0; a < 3; a++) state[4 * c + a] = at[16 * drape.bone + 4 * c + a];
+            state[20] = shut[0]; state[21] = shut[1]; state[22] = fluff; now.write(state);
+            for (const p of parts) {
+                const many = p.wing ? ghosts.length : 0; if (p.many !== many) { for (const g of p.ghosts.splice(0)) g.destroy(); p.many = many; for (let k = 0; k < many; k++) { const g = p.make(many); g.setPosition(...at0); p.ghosts.push(g); } p.node.visible = !many; }
+                if (many) ghosts.forEach((g, k) => set(p, p.ghosts[k], g)); else set(p, p.node, at);
+            }
+        },
+        move(x, y, z) { at0 = [x, y, z]; for (const p of parts) for (const q of [p.node, ...p.ghosts]) q.setPosition(x, y, z); },
+        destroy() { for (const p of parts) for (const q of [p.node, ...p.ghosts]) q.destroy(); top.destroy(); },
+    };
+}

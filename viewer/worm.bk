@@ -1,0 +1,48 @@
+// A worm (forage.js), wet, in rings, its saddle paler; and the hole it lives in, with what it has thrown up round that.
+module hook;
+import mesh;
+import grain;
+
+struct Params { kind: f32 }
+@binding(4, 0) var params: uniform<Params>;
+@binding(4, 14) var places: read_buffer<vec4<f32>>;   // two a vertex: where it is, the way it faces
+@binding(4, 15) var places_then: read_buffer<vec4<f32>>;   // as the last render had it (the engine's own)
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = vec4<f32>(v_in.uv, 0.0, 0.0);              // along it, round it
+    v.v1 = vec4<f32>(v_in.pos, 0.0);
+    let i = v_in.vertex_index as i32;
+    if (params.kind > 0.5 || places.len() as i32 <= 2 * i + 1) { return v; }
+    v.pos = places[2 * i].xyz;
+    v.normal = places[2 * i + 1].xyz;
+    if (v_in.before && places_then.len() as i32 > 2 * i + 1) { v.pos = places_then[2 * i].xyz; }
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    if (params.kind > 0.5) {
+        let p = v.v1.xyz;
+        let crumb = grain::plates(p * 34.0);
+        let a = grain::noise(p * 90.0).w;
+        let mouth = smoothstep(0.062, 0.036, length(p.xz));
+        o.base_color = mix(vec3<f32>(0.026, 0.016, 0.01), vec3<f32>(0.075, 0.048, 0.03), smoothstep(0.0, 0.35, crumb.w) * (0.4 + 0.8 * a)) * (1.0 - 0.97 * mouth);
+        o.roughness = 0.9;
+        o.specular = 0.15 * (1.0 - mouth);
+        o.normal = grain::raised(normalize(s.normal), v.world_pos, 0.012 * smoothstep(0.0, 0.35, crumb.w) * (1.0 - mouth));
+        return o;
+    }
+    let u = v.v0.x;
+    let ring = 0.5 + 0.5 * cos(u * 6.2831853 * 92.0);
+    let saddle = smoothstep(0.22, 0.235, u) * smoothstep(0.34, 0.325, u);
+    let top = 0.5 + 0.5 * sin(v.v0.y * 6.2831853);
+    var c = mix(vec3<f32>(0.36, 0.15, 0.12), vec3<f32>(0.21, 0.07, 0.06), top);
+    c = mix(c, vec3<f32>(0.46, 0.22, 0.14), 0.8 * saddle);
+    c = mix(c, vec3<f32>(0.16, 0.05, 0.055), 0.6 * smoothstep(0.07, 0.0, u));
+    c *= 1.0 - 0.35 * pow(1.0 - ring, 3.0) * (1.0 - saddle);
+    o.base_color = c;
+    o.roughness = 0.24;
+    o.specular = 0.6;
+    o.subsurface = 0.5;
+    return o;
+}

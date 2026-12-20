@@ -1,0 +1,103 @@
+// A small cloud (../cloud.js): lumps run together, heaped at its edges, flat below; the sun comes into it and goes round in it; dark when it is full of rain.
+module hook;
+import scene;
+import volume;
+from scene import camera;
+
+struct Params { count: f32, white: f32, time: f32, dark: f32, sun: vec4<f32>, size: f32, wet: f32 }   // sun: the way to it
+@binding(4, 0) var params: uniform<Params>;
+@binding(4, 14) var lobes: read_buffer<vec4<f32>>;
+
+const STEPS: i32 = 44;
+
+fn lattice(p: vec3<f32>) -> f32 {
+    return scene::hash2((bitcast<u32>(p.x as i32) * 73856093u) ^ (bitcast<u32>(p.y as i32) * 19349663u), bitcast<u32>(p.z as i32));
+}
+fn vn(p: vec3<f32>) -> f32 {
+    let i = floor(p);
+    let f = p - i;
+    let s = f * f * (vec3<f32>(3.0) - 2.0 * f);
+    let a = mix(lattice(i), lattice(i + vec3<f32>(1.0, 0.0, 0.0)), s.x);
+    let b = mix(lattice(i + vec3<f32>(0.0, 1.0, 0.0)), lattice(i + vec3<f32>(1.0, 1.0, 0.0)), s.x);
+    let c = mix(lattice(i + vec3<f32>(0.0, 0.0, 1.0)), lattice(i + vec3<f32>(1.0, 0.0, 1.0)), s.x);
+    let d = mix(lattice(i + vec3<f32>(0.0, 1.0, 1.0)), lattice(i + vec3<f32>(1.0, 1.0, 1.0)), s.x);
+    return mix(mix(a, b, s.y), mix(c, d, s.y), s.z);
+}
+// How deep in its lumps a place is.
+fn lumps(p: vec3<f32>) -> f32 {
+    var m = 0.0;
+    for (var i = 0; i < (params.count as i32); i += 1) {
+        let a = lobes[2 * i];
+        let d = p - a.xyz;
+        let q = 1.0 - dot(d, d) / (a.w * a.w);
+        if (q > 0.0) { m += q * q; }
+    }
+    let floor_at = lobes[1].y - 0.42 * params.size;
+    return min(1.0, m) * smoothstep(-0.35, 0.25, (p.y - floor_at) / max(params.size, 0.2));
+}
+fn thick(p: vec3<f32>, finely: bool) -> f32 {
+    let m = lumps(p);
+    if (m <= 0.005) { return 0.0; }
+    // (It goes with where the whole has got to, so it keeps its shape as it goes.)
+    let q = (p - lobes[1].xyz) / max(params.size, 0.2) + vec3<f32>(0.0, -0.12 * params.time, 0.05 * params.time);
+    var n = abs(2.0 * vn(q * 1.9 + 11.0) - 1.0) * 0.6;
+    if (finely) { n += abs(2.0 * vn(q * 4.3 + 5.0) - 1.0) * 0.42 + abs(2.0 * vn(q * 9.7) - 1.0) * 0.24; } else { n += 0.32; }
+    return smoothstep(0.0, 0.3, m - 0.72 * n * (1.0 - 0.4 * m) - 0.02);
+}
+
+pub fn volume(ray: volume::Ray) -> volume::Light {
+    let eye = camera.eye_world.xyz;
+    let dir = ray.dir;
+    let n = params.count as i32;
+    var t0 = 1e30;
+    var t1 = 0.0;
+    for (var i = 0; i < n; i += 1) {
+        let a = lobes[2 * i];
+        if (a.w < 0.02) { continue; }
+        let oc = eye - a.xyz;
+        let b = dot(oc, dir);
+        let disc = b * b - dot(oc, oc) + a.w * a.w;
+        if (disc <= 0.0) { continue; }
+        let s = sqrt(disc);
+        t0 = min(t0, max(0.0, -b - s));
+        t1 = max(t1, min(ray.scene_dist, s - b));
+    }
+    if (t1 <= t0) { return volume::light(vec3<f32>(0.0), 1.0, 0.0); }
+    let grain = scene::hash2(bitcast<u32>(ray.pixel.x) ^ (bitcast<u32>(ray.pixel.y) * 1973u), volume::march_index() as u32);
+    let dt = (t1 - t0) / (STEPS as f32);
+    let full = 5.2 / max(params.size, 0.3) * (1.0 + 0.6 * params.dark);
+    let sun = params.sun.xyz;
+    let c = dot(dir, sun);
+    let phase = 0.62 + 0.75 * pow(max(0.0, c), 6.0) + 0.16 * c * c;
+    let body = mix(vec3<f32>(1.0), vec3<f32>(0.2, 0.23, 0.3), params.dark);
+    var T = 1.0;
+    var rad = vec3<f32>(0.0);
+    var depth = 0.0;
+    var w = 0.0;
+    var t = t0 + fract(grain) * dt;
+    for (var k = 0; k < STEPS; k += 1) {
+        if (t >= t1 || T < 0.015) { break; }
+        let p = eye + dir * t;
+        let d = thick(p, true);
+        if (d > 0.002) {
+            var through = 0.0;
+            var l = 0.1 * params.size;
+            for (var j = 0; j < 4; j += 1) { through += thick(p + sun * (l * (0.6 + 0.8 * fract(grain * 13.0))), false) * l; l *= 1.75; }
+            let x = through * full * 0.6;
+            // Straight from the sun; and what has gone round in it, which goes further.
+            let lit = exp(-x) * 0.72 + exp(-0.22 * x) * 0.34;
+            let edge = 1.0 - 0.45 * exp(-d * 3.0) * (1.0 - max(0.0, c));
+            let high = clamp((p.y - lobes[1].y) / (1.6 * max(params.size, 0.2)) + 0.45, 0.0, 1.0);
+            let S = (vec3<f32>(1.0, 0.94, 0.85) * (1.35 * lit * phase * edge) + mix(vec3<f32>(0.2, 0.22, 0.21), vec3<f32>(0.36, 0.45, 0.58), high) * 0.8) * body * params.white;
+            let lost = 1.0 - exp(-d * full * dt);
+            let share = T * lost;
+            rad += S * share;
+            depth += share * t;
+            w += share;
+            T *= 1.0 - lost;
+        }
+        t += dt;
+    }
+    if (w <= 0.0) { return volume::light(vec3<f32>(0.0), 1.0, 0.0); }
+    return volume::light(rad, T, depth / w);
+}

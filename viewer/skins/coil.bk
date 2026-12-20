@@ -1,0 +1,137 @@
+// The coil, close: scales laid over one another like tiles, every one a single colour, so that its pattern is made of them: great diamonds of old blood and gold down its back on
+// a green near black; broad pale plates beneath; small plates on its head; its frill crimson, veined, with an eye on each side of it that is not an eye.
+module skin;
+import mesh;
+import grain;
+
+const TAU: f32 = 6.2831853;
+
+fn eyeball(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    var o = s;
+    let side = sign(at.p.x);
+    let d = normalize((at.p - vec3<f32>(at.eye.x * side, at.eye.yz)) * vec3<f32>(1.25, 1.0, 0.91));
+    let look = normalize(vec3<f32>(side, 0.1, 0.45));
+    let up = normalize(vec3<f32>(0.0, 1.0, 0.0) - look * look.y);
+    let x = dot(d, cross(up, look));
+    let y = dot(d, up);
+    let r = length(vec2<f32>(x, y));
+    let streak = grain::noise(vec3<f32>(atan2(y, x) * 13.0, r * 6.0, 2.0)).w;
+    let hole = clamp(0.2 * at.pupil, 0.03, 0.5);
+    let slit = length(vec2<f32>(x / hole, y / 0.86));
+    var c = mix(vec3<f32>(0.5, 0.11, 0.01), vec3<f32>(1.0, 0.62, 0.08), streak * 0.6 + 0.4 * smoothstep(0.9, 0.2, r)) * smoothstep(1.0, 0.75, r);
+    c = mix(vec3<f32>(0.001), c, smoothstep(0.9, 1.12, slit));
+    o.base_color = c;
+    o.roughness = 0.04;
+    return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+}
+// The pattern down its back, at a place along it and round it (0 its spine's line).
+fn pattern(z: f32, round: f32, own: f32) -> vec3<f32> {
+    let deep = vec3<f32>(0.008, 0.021, 0.019);
+    let green = vec3<f32>(0.017, 0.042, 0.034);
+    let gold = vec3<f32>(0.34, 0.19, 0.055);
+    let blood = vec3<f32>(0.15, 0.02, 0.012);
+    let d = abs(fract(z / 0.6) - 0.5) * 2.0 + abs(round) / 1.25;
+    let low = abs(fract(z / 0.6 + 0.5) - 0.5) * 2.0 + abs(abs(round) - 1.95) / 0.5;
+    var c = mix(deep, green, smoothstep(0.5, 1.9, abs(round)) * (0.5 + 0.7 * own));
+    c = mix(c, blood * (0.6 + 0.7 * own), smoothstep(0.83, 0.78, d));
+    c = mix(c, gold * (0.6 + 0.8 * own), smoothstep(0.1, 0.07, abs(d - 0.86)));
+    c = mix(c, deep, smoothstep(0.36, 0.3, d));
+    c = mix(c, gold * (0.4 + 0.6 * own), smoothstep(0.65, 0.55, low));
+    return c;
+}
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    let e = p - vec3<f32>(at.eye.x * sign(p.x), at.eye.yz);
+    let away = length(e * vec3<f32>(1.25, 1.0, 0.91)) / at.eye.w;
+    if (away < 1.08 && s.roughness < 0.2) { return eyeball(at, s); }
+    var o = s;
+    var rise = vec3<f32>(0.0);
+    let near = smoothstep(16.0, 6.0, at.far);
+    let a = grain::noise(p * 40.0);
+    // Its frill: crimson at its root, dark toward its edge, veins running out; a false eye in the middle of each side.
+    if (s.base_color.z > 0.2 && s.base_color.y < 0.1) {
+        let q = vec2<f32>(3.18 - p.z, p.y - 0.17);
+        let r = length(q) * 0.656;
+        let g = atan2(q.y, q.x);
+        let vein = smoothstep(0.75, 0.98, sin(g * 34.0 + 2.5 * a.w + 5.0 * sin(r * 11.0)));
+        let m = length(vec2<f32>(r - 0.34, g * 0.34));
+        var c = mix(vec3<f32>(0.36, 0.035, 0.012), vec3<f32>(0.6, 0.16, 0.02), smoothstep(0.1, 0.42, r));
+        c = mix(c, vec3<f32>(0.05, 0.008, 0.02), smoothstep(0.42, 0.6, r + 0.04 * a.w));
+        c = mix(c, vec3<f32>(0.14, 0.01, 0.006), 0.7 * vein);
+        c = mix(c, vec3<f32>(0.8, 0.5, 0.08), smoothstep(0.145, 0.13, m));
+        c = mix(c, vec3<f32>(0.02, 0.22, 0.2), smoothstep(0.115, 0.1, m));
+        c = mix(c, vec3<f32>(0.004), smoothstep(0.066, 0.055, m));
+        o.base_color = c;
+        o.roughness = 0.5;
+        o.subsurface = 0.75;
+        return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+    }
+    let round = atan2(p.x, p.y - 0.15);
+    let head = smoothstep(3.2, 3.3, p.z);
+    let mouth = smoothstep(0.12, 0.2, s.base_color.x - 2.0 * s.base_color.y);
+    if (head < 0.5) {
+        // Two sets of tiles, each half across the other: the one that stands higher there is seen.
+        let many = 15.0;
+        let u = round / TAU * many;
+        let v = p.z / 0.062;
+        var best = -1.0;
+        var own = 0.0;
+        var mid = vec2<f32>(0.0);
+        var g = vec2<f32>(0.0);
+        for (var k: i32 = 0; k < 2; k += 1) {
+            let o2 = vec2<f32>(0.5, 0.5) * (k as f32);
+            let i = floor(vec2<f32>(u, v) + o2);
+            let f = fract(vec2<f32>(u, v) + o2) - 0.5;
+            // (It lies over the one behind it: high at its hind edge, its end rounded.)
+            let x = abs(f.x) * 2.0;
+            let edge = 1.0 - max(x * x * 0.9 + max(-f.y, 0.0) * 0.8, abs(f.y) * 1.9 * (0.55 + 0.45 * x));
+            let high = edge - 0.35 * f.y;
+            if (high > best) {
+                best = high;
+                let c = i - o2 + 0.5;
+                own = fract(sin(dot(vec2<f32>(c.x - many * floor(c.x / many), c.y), vec2<f32>(12.99, 78.23))) * 4375.5);
+                mid = vec2<f32>(c.y * 0.062, c.x / many * TAU);
+                g = vec2<f32>(f.x, f.y);
+            }
+        }
+        if (mid.y > 3.1416) { mid.y -= TAU; }
+        let belly = smoothstep(2.36, 2.46, abs(round));
+        var c = pattern(mid.x, mid.y, own);
+        // (A keel down the middle of each, its edge worn pale, dark between.)
+        let keel = smoothstep(0.09, 0.02, abs(g.x));
+        let gap = smoothstep(0.3, 0.12, best);
+        c = c * (0.75 + 0.5 * own) * (1.0 - 0.8 * gap * near) + vec3<f32>(0.03, 0.04, 0.035) * keel * near * 0.5;
+        let way = vec3<f32>(cos(round), -sin(round), 0.0);
+        rise = (way * (-2.2 * g.x * abs(g.x) * 4.0 - 0.5 * sign(g.x) * smoothstep(0.1, 0.03, abs(g.x))) + vec3<f32>(0.0, 0.0, -0.55)) * near * (1.0 - belly);
+        // Beneath, broad plates right across.
+        let w = fract(p.z / 0.085);
+        let plate = mix(s.base_color, vec3<f32>(0.5, 0.42, 0.22), 0.4) * (0.75 + 0.35 * grain::noise(vec3<f32>(floor(p.z / 0.085) * 7.0, 0.0, 1.0)).w);
+        c = mix(c, plate * (1.0 - 0.7 * smoothstep(0.1, 0.0, w) * near), belly);
+        rise += vec3<f32>(0.0, 0.0, -0.4) * belly * near;
+        o.base_color = c;
+        o.roughness = mix(0.3, 0.55, gap) + 0.12 * own;
+    } else {
+        // Its head: plates, larger on top, a gold line from its eye back to its jaw, its lips barred.
+        let k = grain::plates(vec3<f32>(p.x * 34.0, p.y * 40.0, p.z * 24.0));
+        let gap = smoothstep(0.16, 0.03, k.w);
+        let top = smoothstep(0.1, 0.6, at.n.y);
+        var c = mix(vec3<f32>(0.022, 0.07, 0.056), vec3<f32>(0.01, 0.024, 0.021), top);
+        let line = smoothstep(0.016, 0.008, abs(p.y - (at.eye.y - 0.004) - 0.16 * (p.z - at.eye.z) * step(p.z, at.eye.z))) * smoothstep(at.eye.z + 0.01, at.eye.z - 0.03, p.z) * smoothstep(3.2, 3.3, p.z);
+        c = mix(c, vec3<f32>(0.5, 0.3, 0.07), line * (1.0 - top * 0.7));
+        let under = smoothstep(-0.25, -0.6, at.n.y);
+        c = mix(c, vec3<f32>(0.42, 0.36, 0.2), under);
+        let crown = smoothstep(0.03, 0.015, abs(abs(p.x) - 0.04 - 0.16 * (3.5 - p.z) * step(p.z, 3.5))) * top * smoothstep(3.24, 3.34, p.z) * smoothstep(3.62, 3.5, p.z);
+        c = mix(c, vec3<f32>(0.2, 0.024, 0.012), crown);
+        c = c * (0.7 + 0.6 * a.w) * (1.0 - 0.65 * gap * near);
+        c = mix(c, vec3<f32>(0.01, 0.006, 0.005), smoothstep(1.5, 1.05, away) * 0.8);
+        rise = k.xyz * 0.5 * smoothstep(0.0, 0.25, k.w) * near * (1.0 - mouth);
+        o.base_color = mix(c, vec3<f32>(0.36, 0.09, 0.1) * (0.7 + 0.5 * a.w), mouth);
+        o.roughness = mix(0.32 + 0.2 * gap, 0.2, mouth);
+        o.subsurface = 0.5 * mouth;
+    }
+    // (Its fangs, its spines and its tongue keep the colour they have.)
+    let bone = step(0.1, s.base_color.y - 0.25 * s.base_color.x) * step(0.14, s.base_color.x) * (1.0 - smoothstep(-0.4, -0.6, at.n.y)) * step(3.22, p.z);
+    o.base_color = mix(o.base_color, s.base_color, bone);
+    rise = rise * (1.0 - bone);
+    return grain::Painted { s: o, rise: rise };
+}

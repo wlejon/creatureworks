@@ -1,0 +1,39 @@
+// A dragon's egg: a black shell grown in overlapping scales, worn smooth where it lies, with a network under it that glows as it is warmed, and beats.
+module hook;
+import mesh;
+import grain;
+
+struct Params { r: f32, warm: f32, time: f32, bright: f32 }
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = vec4<f32>(v_in.pos / params.r, 0.0);
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let p = v.v0.xyz;
+    let a = atan2(p.z, p.y) / 6.2831853;
+    // Scales lapped toward its sharp end.
+    let row = p.x * 7.0;
+    let k = floor(row);
+    let many = 16.0;
+    let b = a * many + 0.5 * (k - 2.0 * floor(k * 0.5));
+    let x = (b - floor(b) - 0.5) * 2.0;
+    let y = row - k;
+    let edge = 1.0 - y - 0.55 * x * x;
+    let seam = smoothstep(0.0, 0.16, abs(edge));
+    let own = grain::noise(vec3<f32>(k * 7.1, floor(b) * 3.3, 1.0)).w;
+    let fine = grain::noise(p * 24.0).w;
+    o.base_color = mix(vec3<f32>(0.012, 0.01, 0.012), vec3<f32>(0.06, 0.028, 0.02), own * 0.7 + 0.3 * fine) * mix(0.3, 1.0, seam);
+    o.roughness = 0.24 + 0.25 * fine + 0.2 * (1.0 - seam);
+    o.specular = 1.0;
+    // The network: where it has been breathed on, from within, and a slow double beat through it.
+    let w = grain::noise(p * 3.1 + vec3<f32>(2.0, 5.0, 1.0)).w;
+    let vein = smoothstep(0.09, 0.0, abs(grain::noise(p * 4.3 + 0.8 * w).w - 0.5)) * 0.8 + smoothstep(0.05, 0.0, abs(grain::noise(p * 9.7 + w).w - 0.5)) * 0.35;
+    let t = fract(params.time * 0.75);
+    let beat = exp(-pow((t - 0.12) / 0.06, 2.0)) + 0.6 * exp(-pow((t - 0.36) / 0.07, 2.0));
+    o.emissive = vec3<f32>(1.0, 0.24, 0.03) * params.bright * params.warm * (vein * (0.5 + 0.7 * beat) + 0.35 * (1.0 - seam) * (0.6 + 0.6 * beat) + 0.05);
+    return o;
+}

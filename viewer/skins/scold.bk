@@ -1,0 +1,67 @@
+// One of the twain's heads, close: great amber eyes with a good deal of white to them; skin loose and wrinkled across its neck, in folds about its eyes and its lips, freckled; nostrils; yellow teeth.
+module skin;
+import mesh;
+import grain;
+
+fn eyeball(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    var o = s;
+    let side = sign(at.p.x);
+    let d = normalize((at.p - vec3<f32>(at.eye.x * side, at.eye.yz)) * vec3<f32>(1.08, 1.0, 1.0));
+    let look = normalize(vec3<f32>(side * 0.72, 0.0, 0.7));
+    let up = normalize(vec3<f32>(0.0, 1.0, 0.0) - look * look.y);
+    let x = dot(d, cross(up, look));
+    let y = dot(d, up);
+    let r = length(vec2<f32>(x, y)) / 0.6;
+    let streak = grain::noise(vec3<f32>(atan2(y, x) * 14.0, r * 5.0, 3.0)).w;
+    let hole = clamp(0.42 * at.pupil, 0.14, 0.75);
+    var c = mix(vec3<f32>(0.16, 0.05, 0.006), vec3<f32>(0.72, 0.33, 0.035), streak * 0.5 + 0.5 * smoothstep(0.5, -0.7, y));
+    c = mix(c, vec3<f32>(0.025, 0.01, 0.003), smoothstep(0.78, 0.95, r));
+    c = mix(vec3<f32>(0.0015), c, smoothstep(hole, hole + 0.06, r));
+    // (Its whites, with a vein or two, red toward their corners.)
+    let vein = smoothstep(0.1, 0.02, abs(grain::noise(at.p * 160.0).w - 0.5)) * smoothstep(1.05, 1.5, r);
+    let white = mix(mix(vec3<f32>(0.62, 0.55, 0.45), vec3<f32>(0.45, 0.16, 0.12), smoothstep(1.2, 1.62, r)), vec3<f32>(0.4, 0.06, 0.04), 0.4 * vein);
+    c = mix(c, white, smoothstep(0.97, 1.03, r));
+    if (dot(d, look) < -0.1) { c = vec3<f32>(0.16, 0.06, 0.05); }
+    o.base_color = c;
+    o.roughness = 0.04;
+    return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+}
+fn crease(w: f32, sharp: f32) -> vec2<f32> { return vec2<f32>(smoothstep(sharp, 1.0, sin(w)), cos(w) * smoothstep(0.0, 0.9, sin(w))); }
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    let e = p - vec3<f32>(at.eye.x * sign(p.x), at.eye.yz);
+    let away = length(e) / at.eye.w;
+    if (away < 1.1 && s.roughness < 0.2) { return eyeball(at, s); }
+    var o = s;    let near = smoothstep(7.0, 2.0, at.far);
+    let bare = 1.0 - smoothstep(0.06, 0.2, at.hair);
+    let a = grain::noise(p * 40.0);
+    let b = grain::noise(p * 210.0);
+    let strand = grain::noise(p * vec3<f32>(260.0, 30.0, 260.0)).w;
+    var c = s.base_color * mix(mix(0.5, 1.6, smoothstep(0.3, 0.72, strand)), 1.0, bare);
+    let mouth = smoothstep(0.12, 0.2, s.base_color.x - 3.0 * s.base_color.y);
+    let k = grain::plates(p * vec3<f32>(90.0, 130.0, 90.0) + a.xyz * 0.5);
+    let gap = smoothstep(0.16, 0.0, k.w);
+    c = c * (0.78 + 0.46 * a.w) * (1.0 - 0.3 * gap * near * bare);
+    // Freckles, on its face.
+    c = mix(c, vec3<f32>(0.12, 0.05, 0.035), 0.5 * bare * smoothstep(0.2, 0.1, length(grain::plates(p * 75.0).xyz)) * smoothstep(0.5, 0.65, grain::noise(p * 16.0).w));
+    var rise = (k.xyz * 0.2 * smoothstep(0.0, 0.2, k.w) + b.xyz * 0.12) * near * bare;
+    // Wrinkles: across its neck, all the way down; round its eyes; down its lips.
+    let neck = smoothstep(0.84, 0.79, p.y);
+    let ring = crease(p.y * 235.0 + 3.0 * a.w + 12.0 * p.z, 0.25);
+    c = c * (1.0 - 0.45 * ring.x * neck * bare);
+    rise += vec3<f32>(0.0, 1.0, 0.0) * ring.y * 0.42 * neck * near * bare;
+    let round = crease(away * 11.0 + 0.9 * a.w, 0.35) * smoothstep(2.6, 1.15, away) * (1.0 - neck);
+    c = c * (1.0 - 0.5 * round.x);
+    rise += normalize(e + vec3<f32>(1e-5, 0.0, 0.0)) * round.y * 0.4 * near;
+    c = mix(c, vec3<f32>(0.09, 0.03, 0.03), 0.7 * smoothstep(1.35, 1.03, away));
+    let lips = crease(p.z * 300.0 + 2.4 * a.w, 0.3) * smoothstep(0.2, 0.26, p.z) * smoothstep(0.92, 0.89, p.y) * (1.0 - mouth);
+    c = c * (1.0 - 0.28 * lips.x);
+    rise += vec3<f32>(0.0, 0.0, 1.0) * lips.y * 0.25 * near;
+    let hole = length((p - vec3<f32>(sign(p.x) * 0.037, 0.957, 0.297)) * vec3<f32>(1.0, 1.4, 0.8)) / 0.017;
+    c = mix(c, vec3<f32>(0.014, 0.005, 0.005), smoothstep(1.2, 0.8, hole) * bare);
+    c = mix(c, vec3<f32>(0.3, 0.05, 0.045) * (0.7 + 0.6 * a.w), mouth);
+    o.base_color = c;
+    o.roughness = mix(s.roughness, mix(0.55 - 0.15 * b.w, 0.28, mouth), bare);
+    return grain::Painted { s: o, rise: rise * (1.0 - 0.8 * mouth) };
+}

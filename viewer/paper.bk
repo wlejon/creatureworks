@@ -1,0 +1,116 @@
+// A sheet of paper (paper.js): a page out of a school book, ruled, with what somebody drew on it in crayon; marked where it has been folded.
+module hook;
+import mesh;
+import grain;
+
+struct Params {
+    tint: vec4<f32>,    // the colour of the paper; w 1: somebody has drawn on it
+    marks: vec4<f32>,   // how much its creases show: corners (left, right), edges, its middle and wings
+    size: vec4<f32>,    // how wide, how long, where its wings are folded, how crumpled its nose has been
+    wet: vec4<f32>,     // how many drops have been put to it, the time, how soaked all of it is, how far its colours have run
+}
+@binding(4, 0) var params: uniform<Params>;
+@binding(4, 15) var drops: read_buffer<vec4<f32>>;    // each: where on it, when, how wide it gets
+@binding(4, 14) var places: read_buffer<vec4<f32>>;   // two a vertex: where it is, the way it faces
+@binding(4, 16) var places_then: read_buffer<vec4<f32>>;   // as the last render had it (the engine's own)
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = vec4<f32>(v_in.uv, 0.0, 0.0);
+    let i = v_in.vertex_index as i32;
+    if (places.len() as i32 <= 2 * i + 1) { return v; }
+    v.pos = places[2 * i].xyz;
+    v.normal = places[2 * i + 1].xyz;
+    if (v_in.before && places_then.len() as i32 > 2 * i + 1) { v.pos = places_then[2 * i].xyz; }
+    v.v1 = vec4<f32>(v.normal, 0.0);
+    return v;
+}
+fn seg(p: vec2<f32>, a: vec2<f32>, b: vec2<f32>) -> f32 { let d = b - a; let t = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0); return length(p - a - d * t); }
+fn line(d: f32, w: f32, px: f32) -> f32 { return 1.0 - smoothstep(w - 0.5 * px, w + 1.0 * px, d); }
+// A dart as a child draws one: its outline, and its fold.
+fn drawn(p: vec2<f32>, at: vec2<f32>, s: f32, a: f32) -> f32 {
+    let d = (p - at) / s;
+    let q = vec2<f32>(d.x * cos(a) + d.y * sin(a), d.y * cos(a) - d.x * sin(a));
+    let n = vec2<f32>(0.5, 0.0);
+    let l = vec2<f32>(-0.42, 0.3);
+    let m = vec2<f32>(-0.3, 0.02);
+    let r = vec2<f32>(-0.45, -0.2);
+    return s * min(min(seg(q, n, l), seg(q, l, m)), min(min(seg(q, n, m), seg(q, n, r)), seg(q, r, m)));
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let p = v.v0.xy;
+    let see = normalize(v.world_pos);
+    let n = normalize(v.v1.xyz);
+    let top = step(0.0, -dot(n, see));
+    let px = max(length(fwidth(p)), 0.0004);
+    let wob = grain::noise(vec3<f32>(p * 9.0, 2.0)).xy * 0.02;
+    let fibre = grain::noise(vec3<f32>(p * 150.0, 1.0)).w;
+    let soft = grain::noise(vec3<f32>(p * 5.0, 7.0)).w;
+    var k = params.tint.xyz * (0.95 + 0.05 * fibre + 0.04 * (soft - 0.5));
+    // Ruled across, with a margin, on both its sides.
+    let at = p.y / 0.05;
+    let rule = line(abs(fract(at) - 0.5) * 0.05, 0.0011, px) * step(0.09, params.size.y - p.y);
+    k = mix(k, vec3<f32>(0.3, 0.46, 0.72), 0.6 * rule);
+    k = mix(k, vec3<f32>(0.75, 0.18, 0.2), 0.65 * line(abs(p.x - 0.5 * params.size.x + 0.13), 0.0014, px));
+    if (params.tint.w > 0.5) {
+        // Crayon, where it caught on the paper: three darts, a sun.
+        let q = p + wob;
+        let tooth = smoothstep(0.28, 0.5, grain::noise(vec3<f32>(p * 210.0, 3.0)).w + 0.12);
+        var a = line(drawn(q, vec2<f32>(0.02, 0.52), 0.34, 1.1), 0.0065, px);
+        var b = line(drawn(q, vec2<f32>(-0.24, 0.34), 0.2, 1.25), 0.0055, px);
+        var c = line(drawn(q, vec2<f32>(0.2, 0.24), 0.2, 0.95), 0.0055, px);
+        // (Wetted, it runs: down the page in strings, each as far as it goes, paler as it goes.)
+        let runs = params.wet.w;
+        if (runs > 0.001) {
+            let far = runs * 0.3 * smoothstep(0.3, 0.75, grain::noise(vec3<f32>(p.x * 42.0, 0.4 * p.y, 4.0)).w);
+            for (var i: i32 = 1; i <= 9; i += 1) {
+                let u = (i as f32) / 9.0;
+                let w = q + vec2<f32>(0.008 * sin(20.0 * p.y + 30.0 * p.x) * u, far * u);
+                let pale = 0.62 * (1.0 - 0.75 * u) * runs;
+                a = max(a, pale * line(drawn(w, vec2<f32>(0.02, 0.52), 0.34, 1.1), 0.02, 0.012));
+                b = max(b, pale * line(drawn(w, vec2<f32>(-0.24, 0.34), 0.2, 1.25), 0.018, 0.012));
+                c = max(c, pale * line(drawn(w, vec2<f32>(0.2, 0.24), 0.2, 0.95), 0.018, 0.012));
+            }
+        }
+        let sc = q - vec2<f32>(-0.23, 0.8);
+        let sr = length(sc);
+        let ang = atan2(sc.y, sc.x) * 11.0 / 6.2832;
+        let ray = line(abs(fract(ang) - 0.5) * 6.2832 * sr / 11.0, 0.006, px) * step(0.095, sr) * step(sr, 0.15);
+        let sun = max(max(line(abs(sr - 0.07), 0.006, px), ray), step(sr, 0.066) * smoothstep(0.3, 0.6, 0.5 + 0.5 * sin((sc.x + sc.y) * 330.0 + 30.0 * wob.x)) * 0.85);
+        let bite = mix(tooth, 1.0, 0.7 * runs) * top;
+        k = mix(k, vec3<f32>(0.85, 0.12, 0.07), a * bite);
+        k = mix(k, vec3<f32>(0.06, 0.25, 0.75), b * bite);
+        k = mix(k, vec3<f32>(0.06, 0.5, 0.16), c * bite);
+        k = mix(k, vec3<f32>(0.95, 0.6, 0.04), sun * tooth * top);
+    }
+    // Where it has been folded it stays marked.
+    let x = abs(p.x);
+    let y = params.size.y - p.y;
+    let corner = select(p.x < 0.0, params.marks.y, params.marks.x);
+    let c1 = abs(x - y) * 0.7071;
+    let c2 = min(abs(x * 0.9239 - y * 0.3827), abs(x * 0.3827 - y * 0.9239));
+    let c3 = x;
+    let w = 0.0012;
+    let mark = max(max(line(c1, w, px) * corner, line(c2, w, px) * params.marks.z), max(line(c3, w, px), line(abs(x - params.size.z), w, px) * step(0.15, y)) * params.marks.w);
+    let crush = params.size.w * smoothstep(0.24, 0.1, y) * smoothstep(0.1, 0.02, abs(grain::noise(vec3<f32>(p * 24.0, 5.0)).w - 0.5));
+    k *= 1.0 - 0.3 * max(mark, crush);
+    // Where a drop has come down on it: a dark spot that spreads into it, its edge a little ragged; and at last all of it.
+    var wet = params.wet.z;
+    var rim: f32 = 0.0;
+    for (var i: i32 = 0; i < (params.wet.x as i32); i += 1) {
+        let d = drops[i];
+        let age = params.wet.y - d.z;
+        if (age <= 0.0) { continue; }
+        let r = d.w * (0.4 + 0.6 * (1.0 - exp(-age * 0.8))) * (0.85 + 0.6 * (soft - 0.5) + 0.35 * (fibre - 0.5));
+        let off = length(p - d.xy);
+        wet = max(wet, smoothstep(r + 0.004, r - 0.004, off));
+        rim = max(rim, smoothstep(0.006, 0.0, abs(off - r)));
+    }
+    k *= mix(vec3<f32>(1.0), vec3<f32>(0.46, 0.45, 0.43), wet) - 0.12 * rim * (1.0 - params.wet.z);
+    o.base_color = k;
+    o.roughness = mix(0.82, 0.34, wet);
+    o.specular = mix(0.25, 0.5, wet);
+    o.leaf = mix(0.75, 0.95, wet);
+    return o;
+}

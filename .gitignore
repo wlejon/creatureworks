@@ -1,0 +1,10 @@
+# What is made: pictures, skins, motion worked out, recordings.
+film/
+draw/
+clips/
+maps/*
+!maps/*_read.json
+viewer/worn/
+viewer/gone/
+bro*.log
+.bro*

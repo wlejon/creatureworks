@@ -1,0 +1,73 @@
+// A wing of bare skin (app/wing.js), thin enough for the sun to come through: veined, crossed by fine fibres, its free edge frayed
+// paler; its arm and fingers darker, closely plated, worn at the joints; its thumb's claw.
+module hook;
+import mesh;
+import grain;
+
+// Its own colours (wings.js, a wing's `look`): its skin where it is darkest and palest, its veins, its free edge (w: how much of it), its arm's two, its claw;
+// glow: w how far its skin goes from hue to hue along it, xyz the hue it goes to; see.x: how thin it is (what light comes through), see.y: how finely it is marked, see.z: how big it is drawn, of how it was made, see.w: how far it is folded.
+struct Look { dark: vec4<f32>, pale: vec4<f32>, vein: vec4<f32>, edge: vec4<f32>, arm: vec4<f32>, limb: vec4<f32>, claw: vec4<f32>, glow: vec4<f32>, see: vec4<f32> }
+@binding(4, 0) var look: uniform<Look>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = v_in.color;              // what it is (0 skin, 1 a limb, 2 its thumb), how far from its arm or along, how far across or round
+    v.v1 = vec4<f32>(v_in.uv, 0.0, 0.0);   // where it is, spread, seen from above (m)
+    return v;
+}
+
+// Its veins: the edges between long cells that stretch away from its arm, so they run out, meet and part, and end nowhere in a ring; finer ones across.
+fn veins(p_in: vec2<f32>) -> f32 {
+    // (Wandering, as vessels do: the edges of cells alone are straight.)
+    let a = vec2<f32>(grain::noise(vec3<f32>(p_in * 5.0, 2.0)).w, grain::noise(vec3<f32>(p_in * 5.0, 22.0)).w) - 0.5;
+    let b = vec2<f32>(grain::noise(vec3<f32>(p_in * 15.0, 6.0)).w, grain::noise(vec3<f32>(p_in * 15.0, 26.0)).w) - 0.5;
+    let p = p_in + a * 0.16 + b * 0.05;
+    let big = grain::plates(vec3<f32>(p.x * 6.0 + p.y * 2.2, p.y * 2.1, 0.5)).w;
+    let small = grain::plates(vec3<f32>(p.x * 19.0, p.y * 12.0, 3.5)).w;
+    let some = grain::noise(vec3<f32>(p_in * 4.0, 11.0)).w;
+    // (Thick in places, gone in others.)
+    let full = grain::noise(vec3<f32>(p_in * 3.0, 31.0)).w;
+    return max(smoothstep(0.02 + 0.045 * full, 0.0, big) * (0.35 + 0.65 * full), smoothstep(0.07, 0.0, small) * 0.4 * smoothstep(0.35, 0.7, some));
+}
+
+// A limb's place: round it and along it, its plates drawn out round it.
+fn limb(p: vec2<f32>, s: f32) -> vec3<f32> { return vec3<f32>(p.x, s * look.see.y, p.y * 1.25); }
+
+fn height(p: vec2<f32>, what: f32, s: f32) -> f32 {
+    if (what > 0.5) { let q = limb(p, s); return 0.0016 * smoothstep(0.0, 0.25, grain::plates(q * 62.0).w) + 0.0005 * grain::noise(q * 330.0).w; }
+    return 0.0012 * veins(p) +0.0007 * grain::noise(vec3<f32>(p * 110.0, 5.0)).w + 0.0009 * grain::noise(vec3<f32>(p.x * 14.0, p.y * 60.0, 2.0)).w;
+}
+
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let p = v.v1.xy * look.see.y;
+    let what = v.v0.x;
+    let u = v.v0.y;
+    let soft = grain::noise(vec3<f32>(p * 6.0, 9.0)).w;
+    let fine = grain::noise(vec3<f32>(p * 48.0, 4.0)).w;
+    if (what < 0.5) {
+        let big = veins(p);
+        var c = mix(look.dark.xyz, look.pale.xyz, soft * 0.6 + fine * 0.4);
+        c = mix(c, look.glow.xyz, look.glow.w * smoothstep(0.15, 0.95, u + 0.35 * (soft - 0.5)));
+        c = mix(c, look.vein.xyz, big * look.vein.w);
+        c = mix(c, look.edge.xyz, smoothstep(0.93, 1.0, u) * look.edge.w);
+        o.base_color = c;
+        // (Thick by its arm, thin as paper toward its edge; blood in its veins keeps the light.)
+        o.subsurface = look.see.x * mix(0.35, 0.8, smoothstep(0.02, 0.5, u)) * (1.0 - 0.5 * big) * (0.8 + 0.3 * soft) * (1.0 - 0.9 * smoothstep(0.3, 0.9, look.see.w));
+        // (Shut, its skins lie one on another: no light comes through, and only their folds' backs are seen.)
+        o.base_color = c * (1.0 - 0.5 * smoothstep(0.4, 1.0, look.see.w));
+        o.roughness = 0.5 + 0.16 * fine;
+    } else {
+        let q = limb(p, v.v0.z - 0.5);
+        let k = grain::plates(q * 62.0);
+        var c = mix(look.arm.xyz, look.limb.xyz, grain::noise(q * 5.0).w) * (1.15 - 0.6 * smoothstep(0.2, 0.03, k.w)) * (0.8 + 0.4 * grain::noise(q * 22.0).w);
+        if (what > 1.5) { c = mix(c, mix(vec3<f32>(0.02, 0.016, 0.014), look.claw.xyz, smoothstep(0.55, 1.0, u)), smoothstep(0.3, 0.4, u)); }
+        o.base_color = c;
+        o.subsurface = 0.1;
+        o.roughness = mix(0.55, 0.3, smoothstep(1.4, 1.6, what) * smoothstep(0.3, 0.4, u));
+    }
+    let near = smoothstep(9.0, 2.5, v.cam_dist);
+    // (Never within an `if`: how it rises is had from the pixels beside it, and where those take another way it is had wrong.)
+    o.normal = grain::raised(s.normal, v.world_pos, height(p, what, v.v0.z - 0.5) * near * look.see.z / look.see.y);
+    return o;
+}

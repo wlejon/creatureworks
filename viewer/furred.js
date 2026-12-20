@@ -1,0 +1,103 @@
+// A furred or hided creature, live: its skin (wear.js) carried on the GPU (carry.bk) to wherever its bones are.
+//   furred(scene, dir, name, { carry, hook }) -> { look, count, pose(at, legs), move(x, y, z), destroy() }
+// at: each of its bones' 4x4 down its columns, end to end (keep it near its own middle: move() carries it about the world).
+// legs: how hard each of its legs' muscles pull, 0..1.
+import { alive, eyes, lungs } from "./life.js";
+import { wings } from "./wings.js";
+import { locks } from "./locks.js";
+import { GLIDER_WING } from "../app/wing.js";
+import { DRAGON_WING, SPRITE_WING } from "../app/wingspecs.js";
+const WINGS = { glider: GLIDER_WING, dragon: DRAGON_WING, sprite: SPRITE_WING };
+const fs = require('fs'), PER = 24, WIDE = 0.6, TIMES = 36;
+const quat = (m, o) => { const a = m[o], b = m[o + 1], c = m[o + 2], d = m[o + 4], e = m[o + 5], f = m[o + 6], g = m[o + 8], h = m[o + 9], i = m[o + 10], t = a + e + i; if (t > 0) { const s = 2 * Math.sqrt(t + 1); return [(f - h) / s, (g - c) / s, (b - d) / s, s / 4]; } if (a > e && a > i) { const s = 2 * Math.sqrt(1 + a - e - i); return [s / 4, (d + b) / s, (g + c) / s, (f - h) / s]; } if (e > i) { const s = 2 * Math.sqrt(1 + e - a - i); return [(d + b) / s, s / 4, (h + f) / s, (g - c) / s]; } const s = 2 * Math.sqrt(1 + i - a - e); return [(g + c) / s, (h + f) / s, s / 4, (b - d) / s]; };
+const rows = (x, y, z, w) => [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
+const turned = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
+/** A chain's samples (app/skin.js's curve), three rows of 4 each, into `out` from `o`. */
+function curve({ rest, parts, bones }, at, out, o) {
+    const Q = bones.map((b) => quat(at, 16 * b)), J = bones.map((b) => [at[16 * b + 12], at[16 * b + 13], at[16 * b + 14]]), count = parts * PER + 1, R = [], C = [J[0]];
+    if (J.length <= parts) { const m = J.length - 1, d = turned(rows(...Q[m]), [0, 1, 2].map((a) => rest[m + 1][a] - rest[m][a])); J.push(J[m].map((v, a) => v + d[a])); }
+    for (let k = 0; k < count; k++) {
+        const s = k / PER, q = [0, 0, 0, 0], near = Q[Math.min(Q.length - 1, Math.floor(s))];
+        for (let b = 0; b < Q.length; b++) { const p = Q[b], g = Math.exp(-((s - b - 0.5) ** 2) / (2 * WIDE * WIDE)) * (p[0] * near[0] + p[1] * near[1] + p[2] * near[2] + p[3] * near[3] < 0 ? -1 : 1); for (let a = 0; a < 4; a++) q[a] += g * p[a]; }
+        const l = Math.hypot(q[0], q[1], q[2], q[3]); R.push(rows(q[0] / l, q[1] / l, q[2] / l, q[3] / l));
+        if (k) { const b = Math.min(parts - 1, Math.floor((k - 0.5) / PER)), d = [0, 1, 2].map((a) => rest[b + 1][a] - rest[b][a]), a = turned(R[k - 1], d), c = turned(R[k], d), was = C[k - 1]; C.push([0, 1, 2].map((v) => was[v] + (a[v] + c[v]) / 2 / PER)); }
+    }
+    const off = J.map((j, b) => j.map((v, a) => v - C[b * PER][a]));
+    for (let k = 0; k < count; k++) {
+        const b = Math.min(parts - 1, Math.floor(k / PER)), t = k / PER - b, c = turned(R[k], [0, 1, 2].map((a) => rest[b][a] + (rest[b + 1][a] - rest[b][a]) * t));
+        for (let a = 0; a < 3; a++) { const e = o + 12 * k + 4 * a; out[e] = R[k][3 * a]; out[e + 1] = R[k][3 * a + 1]; out[e + 2] = R[k][3 * a + 2]; out[e + 3] = C[k][a] + off[b][a] * (1 - t) + off[b + 1][a] * t - c[a]; }
+    }
+}
+const compiled = new Map();
+/** `scale`: how big it is drawn, of its model's size. */
+export function furred(scene, dir, name, { carry, hook, wing, dress, shells, skin: given }, scale = 1) {   // (`skin`: { about, lists }, what broworkshop/lib/nature/skins.js's loadSkin() gives, in place of `dir`'s own files;`dress`: another skin module than its own, that can be seen through; `shells`: how many its coat is drawn in, if not its own number: 0, none)
+    const about = given ? { ...given.about } : JSON.parse(fs.readFileSync(`${dir}/${name}.json`, 'utf8')); if (shells !== undefined && about.hair) about.hair = shells ? { ...about.hair, shells } : null;
+    const { count: n, bones, chains } = about, has = given ? { ...given.lists } : {};
+    if (!given) { const raw = fs.readFileSync(`${dir}/${name}.bin`), all = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength); let from = 0; for (const [k, [kind, count]] of Object.entries(about.lists)) { has[k] = new ({ Float32Array, Uint32Array })[kind](all, from, count); from += 4 * count; } }
+    if (about.hangs) has.uvs = locks(has, bones);
+    if (!compiled.has(carry)) compiled.set(carry, bro.kernel.compile(carry, { file: 'carry.bk' }));
+    const K = (k) => compiled.get(carry).kernel(k), made = [], skins = (k) => fs.readFileSync(`${dir}/../skins/${k}.bk`, 'utf8'), buffer = (a) => { const b = bro.kernel.createBuffer(a); made.push(b); return b; }, G = Object.fromEntries(['place', 'faces', 'weight', 'bone', 'along', 'form', 'low', 'high', 'share', 'start', 'pairs'].map((k) => [k, buffer(has[k])]));
+    const [a, b, c, d, e] = Array.from({ length: 5 }, () => buffer(16 * n)), drawn = buffer(48 * n), sums = []; for (let m = n; ; m = Math.ceil(m / 64)) { sums.push([buffer(8 * m), m]); if (m === 1) break; }
+    // Each bone's rows, then each chain's samples'.
+    const what = new Int32Array(4 * bones.length).fill(-1); let rowsAt = 3 * bones.length; const first = [];
+    for (const [i] of bones.entries()) what.set([-1, 3 * i, 0, 0], 4 * i);
+    for (const [k, ch] of chains.entries()) { const count = ch.parts * PER + 1; first.push(rowsAt); for (const i of ch.bones) if (bones[i][0] !== 'head') what.set([k, rowsAt, count, PER], 4 * i); rowsAt += 3 * count; }
+    const m = new Float32Array(4 * rowsAt), M = buffer(m), What = buffer(what), nodes = [], { start, pairs, form, place, faces, low, high, share } = G;
+    const sees = eyes(has);
+    for (const wet of [0, 1]) {
+        const { triangles: I, eye } = has, to = new Int32Array(n).fill(-1), which = [], tri = [];
+        for (let t = 0; t < I.length; t += 3) if (eye[I[t]] === wet) for (let k = 0; k < 3; k++) { const i = I[t + k]; if (to[i] < 0) { to[i] = which.length; which.push(i); } tri.push(to[i]); }
+        if (!tri.length) continue;
+        const pick = (A, wide, m) => { const o = new Float32Array(m * which.length); for (let i = 0; i < which.length; i++) for (let a = 0; a < m; a++) o[m * i + a] = A[wide * which[i] + a]; return o; }, W = new Float32Array(4 * which.length); for (let i = 0; i < which.length; i++) W[4 * i] = 1;
+        // (A coat is drawn over a skinned mesh: one of a single bone that never turns.)
+        const skin = new bro.rigging.SkinData({ boneWeights: W, boneIndices: new Uint32Array(4 * which.length), inverseBindMatrices: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), boneCount: 1 });
+        const node = scene.createSkinnedMesh({ mesh: new Mesh({ positions: pick(has.place, 4, 3), normals: pick(has.faces, 4, 3), indices: new Uint32Array(tri), colors: pick(has.colors, 4, 4), uvs: pick(has.uvs, 2, 2) }), skin, roughness: wet ? 0.12 : about.rough, metallic: 0, cullMargin: 2, ...(dress && { color: [1, 1, 1, 0.98] }), ...(about.hair && !wet ? { coat: { ...about.hair, length: about.hair.length * scale } } : {}) }); node.setScale(scale, scale, scale);
+        node.setShader({ module: hook, file: 'furred.bk', modules: { grain: skins('common'), skin: skins(dress ? dress : fs.existsSync(`${dir}/../skins/${name}.bk`) ? name : 'plain') }, uniforms: { eye: sees.at, own: [0, 0, 0, 0], lid: sees.lid, life: [0, 0, 0, 1], hang: about.hangs && !wet ? [about.hair.length, about.hair.shells, 0, 0] : [0, 1, 0, 0] } }); node.setShaderBuffer('drawn', drawn); node.setShaderBuffer('which', buffer(Uint32Array.from(which)));
+        nodes.push(node);
+    }
+    const lives = alive(name.split('_')[0]) /* (horse_mid lives as a horse does) */, lung = buffer(lungs(has, bones)); let ahead = -Infinity, behind = Infinity, tip = null;   /* (tip: its muzzle's, as it was made) */ for (let i = 2; i < has.place.length; i += 4) { if (has.place[i] > ahead) { ahead = has.place[i]; tip = [has.place[i - 2], has.place[i - 1], ahead]; } behind = Math.min(behind, has.place[i]); }
+    // (Its last evening must end in `c`: an even number of them.)
+    const times = 2 * Math.max(1, Math.round((about.evens ?? TIMES) / 2));
+    const run = (k, ...args) => K(k).dispatch(n, ...args);
+    const SHUT = [{ fold: 1 }, { fold: 1 }], flies = WINGS[name] ? wings(scene, WINGS[name], bones, { hook: wing, grain: skins('common') }, scale) : null;
+    return {
+        count: n + (flies?.count ?? 0), look: about.look, long: ahead - behind, tip, names: bones.map(([b]) => b), drawn, rest: (name) => bones.find(([b]) => b === name)[1],
+        /** What its own skin module is told: four numbers, as it takes them. */
+        own(v) { for (const q of nodes) q.setShaderUniform('own', v); },
+        /** `spread`: what each of its wings does (app/wing.js's state), of one that has them: shut unless it is said. */
+        /** `t` (s): when it is, for what it does all the time; `life`: what of that it does on purpose (life.js's, any of it). */
+        pose(at, legs, spread = SHUT, t = 0, life = null) {
+            const { breath, throat, lid, gaze, pupil, cross = 0, hue = sees.lid.slice(0, 3) } = { ...lives(t), ...life }; for (const q of nodes) { q.setShaderUniform('life', [lid, gaze[0], gaze[1], pupil]); q.setShaderUniform('lid', [...hue, cross]); }
+            flies?.pose(at, spread);
+            for (const [i, [, r]] of bones.entries()) for (let k = 0; k < 3; k++) { const o = 4 * (3 * i + k), x = at[16 * i + k], y = at[16 * i + 4 + k], z = at[16 * i + 8 + k]; m[o] = x; m[o + 1] = y; m[o + 2] = z; m[o + 3] = at[16 * i + 12 + k] - x * r[0] - y * r[1] - z * r[2]; }
+            for (const [k, ch] of chains.entries()) curve(ch, at, m, 4 * first[k]);
+            M.write(m);
+            const pulls = [0, 1, 2, 3].map((i) => legs?.[i] ?? 0.3);
+            run('k_carry', place, G.weight, G.bone, G.along, What, M, a);
+            run('k_even', a, start, pairs, b);
+            for (let k = 1; k < times; k++) run('k_even', k % 2 ? b : c, start, pairs, k % 2 ? c : b);
+            run('k_face', c, start, pairs, d);                        // c: evened
+            run('k_form', a, c, d, form, start, pairs, b);
+            for (const [p, q] of [[b, c], [c, b]]) {
+                run('k_face', p, start, pairs, d);
+                run('k_holds', p, form, start, pairs, sums[0][0]);
+                for (let k = 1; k < sums.length; k++) K('k_sum').dispatch(sums[k][1], sums[k - 1][0], sums[k][0]);
+                run('k_swell', p, d, form, sums[sums.length - 1][0], about.volume, q);
+            }
+            run('k_face', b, start, pairs, d);                        // d: as it faces before its flesh
+            run('k_flesh', b, d, low, high, share, pulls, lung, breath, throat, a);
+            run('k_face', a, start, pairs, e);
+            run('k_drawn', a, e, d, place, faces, low, high, share, start, pairs, pulls, 0.3, about.hangs ?? 0, drawn);
+        },
+        put([x, y, z], q) { flies?.put([x, y, z], q); for (const n of nodes) { n.setPosition(x, y, z); n.setRotation(...q); } },
+        move(x, y, z, yaw = 0) { flies?.move(x, y, z, yaw); for (const q of nodes) { q.setPosition(x, y, z); q.setRotation(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); } },
+        destroy() { flies?.destroy(); for (const q of nodes) q.destroy(); for (const b of made) b.destroy(); },
+    };
+}
+/** A gait (gait.js) played through it: { long, time, pose(phase), at(phase) (its bones, then) }. */
+export function gaited(body, { steps, bears, long, time }) {
+    const m = bears.length, w = 0.025 * m, R = Math.ceil(3 * w), K = Array.from({ length: 2 * R + 1 }, (_, k) => Math.exp(-((k - R) ** 2) / (2 * w * w))), sum = K.reduce((a, b) => a + b), at = new Float32Array(16 * body.names.length);
+    const legs = bears.map((_, i) => bears[0].map((_, l) => { let v = 0; for (const [k, g] of K.entries()) v += g * bears[(i + k - R + 2 * m) % m][l]; return 0.04 + 0.96 * Math.min(1, v / sum / 2.3); }));
+    const then = (phase) => { const f = (phase - Math.floor(phase)) * m, k = Math.floor(f) % m, t = f - Math.floor(f), a = steps[k].at, b = steps[(k + 1) % m].at; return Float64Array.from(a, (v, i) => v + (b[i] - v) * t); };
+    return { ...body, size: body.long, long, time, at: then, pose(phase) { const f = (phase - Math.floor(phase)) * m, k = Math.floor(f) % m, t = f - Math.floor(f), a = steps[k].at, b = steps[(k + 1) % m].at; for (let i = 0; i < at.length; i++) at[i] = a[i] + (b[i] - a[i]) * t; body.pose(at, legs[k].map((v, l) => v + (legs[(k + 1) % m][l] - v) * t), undefined, phase * time); } };
+}

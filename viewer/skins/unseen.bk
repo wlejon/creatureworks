@@ -1,0 +1,47 @@
+// One that cannot be seen: the edge of it, if you know where to look; and whatever snow has come to lie on it (own.z: how much, 0 to 1).
+module skin;
+import mesh;
+import grain;
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    var o = s;
+    let p = at.p;
+    let a = grain::noise(p * 9.0);
+    let b = grain::noise(p * 34.0);
+    let d = grain::noise(p * 120.0);
+    let see = normalize(at.world);
+    let face = clamp(-dot(at.faces, see), 0.0, 1.0);
+    let e = p - vec3<f32>(at.eye.x * sign(p.x), at.eye.yz);
+    let away = length(e * vec3<f32>(1.2, 1.0, 1.0)) / at.eye.w;
+    // It comes to lie on what faces up, first; then, blown, on the rest.
+    let snow = at.own.z;
+    let up = 0.5 + 0.5 * at.faces.y;
+    let reach = 1.25 - 1.5 * snow;
+    var lies = smoothstep(reach - 0.06, reach + 0.1, 0.72 * up + 0.3 * a.w + 0.14 * b.w) * smoothstep(0.0, 0.04, snow);
+    if (away < 1.06 && s.roughness < 0.2) {
+        // Its eyes, once there is a face for them to be in: pale as ice, a dark slit.
+        let side = sign(p.x);
+        let look = normalize(vec3<f32>(side, 0.06, 0.5));
+        let top = normalize(vec3<f32>(0.0, 1.0, 0.0) - look * look.y);
+        let q = normalize(e * vec3<f32>(1.2, 1.0, 1.0));
+        let x = dot(q, cross(top, look));
+        let y = dot(q, top);
+        let r = length(vec2<f32>(x, y));
+        let hole = clamp(0.2 * at.pupil, 0.05, 0.6);
+        var c = mix(vec3<f32>(0.05, 0.28, 0.5), vec3<f32>(0.3, 0.62, 0.75), grain::noise(vec3<f32>(atan2(y, x) * 14.0, r * 4.0, 1.0)).w) * smoothstep(1.0, 0.55, r);
+        c = mix(vec3<f32>(0.002), c, smoothstep(0.9, 1.15, length(vec2<f32>(x / hole, y / 0.82))));
+        o.base_color = c;
+        o.roughness = 0.04;
+        o.alpha = mix(0.04, 1.0, smoothstep(0.25, 0.55, snow));
+        return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+    }
+    o.base_color = vec3<f32>(0.4, 0.445, 0.52) * (0.72 + 0.3 * b.w + 0.16 * a.w) * mix(1.0, 0.35, smoothstep(1.5, 1.05, away));
+    o.roughness = mix(0.75, 0.3, smoothstep(0.75, 0.85, d.w));
+    o.specular = 0.4;
+    o.subsurface = 0.35;
+    let rim = pow(1.0 - face, 3.5);
+    o.alpha = max(lies, 0.16 * rim * (1.0 - lies) + 0.01);
+    let wet = grain::wet(s.base_color);
+    o.base_color = mix(o.base_color, vec3<f32>(0.12, 0.16, 0.24), wet);
+    return grain::Painted { s: o, rise: (a.xyz * 0.16 + b.xyz * 0.2 + d.xyz * 0.12) * lies };
+}

@@ -1,0 +1,97 @@
+// What a creature's skin module is given, what it gives back, and what it is painted with.
+module grain;
+import mesh;
+import scene;
+
+pub struct Place {
+    p: vec3<f32>,      // where it is on it as it was made (m)
+    n: vec3<f32>,      // the way it faced there
+    hair: f32,         // how hairy it is there
+    eye: vec4<f32>,    // the middle of its left eye, and how wide that is
+    own: vec4<f32>,
+    pupil: f32,        // how wide its pupils are, 1 as it is at rest
+    far: f32,          // m from the camera
+    world: vec3<f32>,  // where that is now
+    faces: vec3<f32>,  // and the way it faces now
+}
+pub struct Painted {
+    s: mesh::Surface,
+    rise: vec3<f32>,   // the slope of what is raised on it
+}
+
+fn hash3(p: vec3<f32>) -> f32 {
+    let q = fract(p * 0.1031);
+    let r = q + dot(q, q.zyx + 31.32);
+    return fract((r.x + r.y) * r.z);
+}
+// Smooth noise, 0 to 1: its slope, then its value.
+pub fn noise(p: vec3<f32>) -> vec4<f32> {
+    let i = floor(p);
+    let f = p - i;
+    let u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let a = hash3(i); let b = hash3(i + vec3<f32>(1.0, 0.0, 0.0));
+    let c = hash3(i + vec3<f32>(0.0, 1.0, 0.0)); let d = hash3(i + vec3<f32>(1.0, 1.0, 0.0));
+    let e = hash3(i + vec3<f32>(0.0, 0.0, 1.0)); let g = hash3(i + vec3<f32>(1.0, 0.0, 1.0));
+    let h = hash3(i + vec3<f32>(0.0, 1.0, 1.0)); let k = hash3(i + vec3<f32>(1.0, 1.0, 1.0));
+    let x0 = mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+    let x1 = mix(mix(e, g, u.x), mix(h, k, u.x), u.y);
+    let dx = mix(mix(b - a, d - c, u.y), mix(g - e, k - h, u.y), u.z);
+    let dy = mix(mix(c - a, d - b, u.x), mix(h - e, k - g, u.x), u.z);
+    return vec4<f32>(du * vec3<f32>(dx, dy, x1 - x0), mix(x0, x1, u.z));
+}
+/// How much of a colour is the inside of a mouth's (app/wondercoats.js's WET).
+pub fn wet(c: vec3<f32>) -> f32 { return smoothstep(0.11, 0.2, c.x - 3.0 * c.y) * smoothstep(0.11, 0.2, c.x - 3.0 * c.z); }
+
+/// That inside: wet, ridged across, darker the further in it is (`deep`, 0..1).
+pub fn mouthed(p: vec3<f32>, s: mesh::Surface, deep: f32) -> mesh::Surface {
+    var o = s;
+    let n = noise(p * 60.0).w;
+    let ridge = 0.5 + 0.5 * sin(p.z * 520.0 + 3.0 * n + 60.0 * abs(p.x));
+    o.base_color = mix(vec3<f32>(0.3, 0.045, 0.045), vec3<f32>(0.045, 0.005, 0.006), deep) * (0.6 + 0.4 * n) * (0.75 + 0.25 * ridge);
+    o.roughness = 0.16 + 0.16 * n;
+    o.specular = 1.0;
+    o.metallic = 0.0;
+    o.subsurface = 0.3 * (1.0 - deep);
+    return o;
+}
+
+// The way a surface faces with `h` (m) raised on it, by how both change from pixel to pixel.
+pub fn raised(n: vec3<f32>, at: vec3<f32>, h: f32) -> vec3<f32> {
+    let px = dpdx(at);
+    let py = dpdy(at);
+    let a = cross(py, n);
+    let b = cross(n, px);
+    let d = dot(px, a);
+    let g = sign(d) * (dpdx(h) * a + dpdy(h) * b);
+    return normalize(abs(d) * n - g);
+}
+/// The sun through the top of a sea, drawn together into a moving net of light on what faces up (about 1 on the whole).
+// (from_eye: a world_pos.)
+pub fn water_light(from_eye: vec3<f32>, n: vec3<f32>, t: f32) -> f32 {
+    let at = from_eye + scene::camera.eye_world.xyz;
+    let q = (at.xz + at.y * vec2<f32>(0.55, 0.3)) * 1.35;
+    let w = noise(vec3<f32>(q.x * 0.9, t * 0.22, q.y * 0.9)).xyz;
+    let a = plates(vec3<f32>(q.x + 0.34 * w.x, t * 0.28, q.y + 0.34 * w.z)).w;
+    let b = plates(vec3<f32>(q.y * 1.4 - 0.24 * w.z, 9.0 + t * 0.35, q.x * 1.4 + 0.24 * w.x)).w;
+    let net = exp(-a * 8.0) * 1.5 + exp(-b * 9.0) * 0.9 + 0.8 * exp(-(a + b) * 3.6);
+    return mix(1.0, 0.5 + 0.85 * net, smoothstep(-0.1, 0.6, n.y));
+}
+// Small domed plates, close together: how far it is from the nearest one's middle and the way to it, and how near the line between two.
+pub fn plates(p: vec3<f32>) -> vec4<f32> {
+    let i = floor(p);
+    var a: f32 = 9.0;
+    var b: f32 = 9.0;
+    var way: vec3<f32> = vec3<f32>(0.0);
+    for (var z: i32 = -1; z <= 1; z += 1) {
+        for (var y: i32 = -1; y <= 1; y += 1) {
+            for (var x: i32 = -1; x <= 1; x += 1) {
+                let c = i + vec3<f32>(x as f32, y as f32, z as f32);
+                let m = c + vec3<f32>(hash3(c), hash3(c + vec3<f32>(57.0, 0.0, 0.0)), hash3(c + vec3<f32>(0.0, 91.0, 0.0)));
+                let d = length(p - m);
+                if (d < a) { b = a; a = d; way = p - m; } else if (d < b) { b = d; }
+            }
+        }
+    }
+    return vec4<f32>(way, b - a);
+}

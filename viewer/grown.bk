@@ -1,0 +1,54 @@
+// What grows in a garden, as something a finger long sees it: blades, leaves and stalks with the sun coming through them, caps of fungus, wet stones.
+module hook;
+import mesh;
+import grain;
+
+struct Params { time: f32, leaf: f32, gloss: f32, spots: f32, shine: f32 }   // shine: how bright a fungus is by itself, in the dark (nits); leaf: 1 a leaf, 2 needles, 0 not; spots: warts on it (a fungus)
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    let u = v_in.color.w;             // how far the wind moves it
+    let own = v_in.instance_index as f32;
+    let at = vec2<f32>(fract(sin(own * 12.99) * 437.5), fract(sin(own * 78.23) * 437.5)) * 9.0;
+    let t = params.time;
+    let lean = sin(t * 0.9 + at.x * 0.8 + at.y * 0.5) * 0.05 + sin(t * 2.3 + at.x * 2.1) * 0.014;
+    v.pos = v_in.pos + vec3<f32>(lean, -0.3 * abs(lean), 0.6 * lean) * u * u;
+    v.v0 = vec4<f32>(v_in.uv, own * 1.37, 0.0);
+    v.v1 = vec4<f32>(v_in.pos, 0.0);
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let n = normalize(s.normal);
+    let own = fract(sin(v.v0.z) * 4375.5);
+    let x = v.v0.x;
+    let y = v.v0.y;
+    let p = v.v1.xyz;
+    let soft = grain::noise(p * 5.0 + own * 31.0).w;
+    let fine = grain::noise(p * 40.0 + own * 11.0).w;
+    if (params.leaf > 0.5) {
+        // Ribs along a blade, veins off a leaf's middle; a browned edge here and there.
+        let rib = mix(0.5 + 0.5 * sin(x * 34.0), 0.5, smoothstep(0.02, 0.07, fwidth(x)));
+        let mid = smoothstep(0.1, 0.0, abs(x));
+        o.base_color = s.base_color * mix(0.7, 1.25, own) * (0.8 + 0.25 * rib) * (0.8 + 0.4 * soft);
+        o.base_color = mix(o.base_color, s.base_color * 1.7, 0.5 * mid);
+        o.base_color = mix(o.base_color, vec3<f32>(0.21, 0.13, 0.04), select(params.leaf > 1.5, 0.0, 0.8) * smoothstep(0.62, 0.8, soft * 0.6 + 0.4 * fine + 0.25 * abs(x) + 0.12 * y - 0.1));
+        o.leaf = 0.9;
+        o.roughness = 0.42;
+        o.specular = 0.5;
+        o.normal = grain::raised(n, v.world_pos, 0.0035 * rib + 0.004 * soft);
+    } else {
+        // A cap with its warts, and gills beneath; or a stone.
+        let q = grain::plates(p * 8.5 + own * 17.0);
+        let wart = params.spots * smoothstep(0.34, 0.26, length(q.xyz)) * smoothstep(0.1, 0.5, n.y + 0.2) * smoothstep(4.0, 8.0, s.base_color.x / max(s.base_color.y, 1e-3));
+        o.base_color = mix(s.base_color * (0.75 + 0.5 * soft) * (0.9 + 0.2 * fine), vec3<f32>(0.72, 0.66, 0.52), wart);
+        o.roughness = mix(mix(0.75, 0.22, params.gloss), 0.8, wart);
+        o.subsurface = 0.4 * params.spots;
+        let swell = 0.6 + 0.4 * sin(params.time * 0.7 + own * 6.28);
+        let under = smoothstep(0.1, -0.5, n.y);
+        o.emissive = params.shine * swell * params.spots * (wart * vec3<f32>(0.25, 1.0, 0.75) + under * vec3<f32>(0.1, 0.5, 0.55) + vec3<f32>(0.02, 0.012, 0.05));
+        o.normal = grain::raised(n, v.world_pos, 0.02 * wart + 0.003 * fine + 0.006 * soft);
+    }
+    return o;
+}

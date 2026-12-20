@@ -1,0 +1,39 @@
+// Tufts of sea grass, instanced: dark at the root, straw at the tip, the light coming through, leaning and shivering in the wind.
+module hook;
+import mesh;
+import grain;
+
+struct Params { time: f32, dry: f32 }   // dry: 1 all straw; 2 moss
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    let u = v_in.color.x;            // up its blade, 0 to 1
+    let p = vec3<f32>(v_in.instance_color.x, 0.0, v_in.instance_color.y);   // where its tuft stands
+    let t = params.time;
+    // Gusts go over it from the sea.
+    let gust = grain::noise(vec3<f32>(p.x * 0.35 + 0.3 * t, p.z * 0.35 + 1.5 * t, 1.0)).w;
+    let shiver = sin(t * 9.0 + p.x * 13.0 + p.z * 17.0 + v_in.color.y * 6.0) * 0.012;
+    let lean = u * u * (0.015 + 0.11 * gust + shiver * (0.4 + gust));
+    v.pos = v_in.pos + vec3<f32>(-0.25 * lean, -0.35 * lean, -lean);
+    v.v0 = vec4<f32>(u, v_in.color.y, p.x, p.z);
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let u = v.v0.x;
+    let kind = v.v0.y;
+    let broad = grain::noise(vec3<f32>(v.v0.z * 0.55, v.v0.w * 0.55, 3.0)).w;
+    let green = mix(vec3<f32>(0.05, 0.075, 0.02), vec3<f32>(0.1, 0.12, 0.035), kind);
+    let straw = vec3<f32>(0.25, 0.195, 0.095);
+    var c = mix(green, straw, clamp(smoothstep(0.35, 1.0, u) * (0.25 + 0.9 * kind) + 0.5 * (broad - 0.45), 0.0, 1.0));
+    c = mix(c, mix(vec3<f32>(0.2, 0.135, 0.06), vec3<f32>(0.46, 0.34, 0.16), kind) * (0.7 + 0.5 * u), select(params.dry < 1.5, params.dry, 0.0));
+    if (params.dry > 1.5) { c = mix(mix(vec3<f32>(0.03, 0.065, 0.008), vec3<f32>(0.075, 0.14, 0.016), kind), vec3<f32>(0.2, 0.25, 0.035), smoothstep(0.4, 1.0, u) * (0.3 + 0.7 * broad)); }
+    c = c * (0.3 + 0.75 * smoothstep(0.0, 0.5, u));
+    o.base_color = c;
+    o.roughness = 0.6;
+    o.specular = 0.3;
+    o.leaf = 0.8;
+    o.normal = normalize(mix(s.normal, vec3<f32>(0.0, 1.0, 0.0), 0.65));
+    return o;
+}

@@ -1,0 +1,105 @@
+// What stands and swims on a sea's floor (corals.js), the light of its top running over it. kind: 0 branching coral, 1 coral in a ball, 2 sponge, 3 a fan, 4 weed, 5 small fish, 6 what hangs in the water.
+module hook;
+import mesh;
+import grain;
+
+struct Params { kind: f32, time: f32, mid: vec2<f32> }
+@binding(4, 0) var params: uniform<Params>;
+
+fn own(i: f32, k: f32) -> f32 { return fract(sin(i * 12.9898 + k * 78.233) * 43758.547); }
+/** Where fish `i` is: all go round the same way, each a little before, beside and above another. */
+fn swims(i: f32, t: f32) -> vec3<f32> {
+    let lag = 0.55 * (own(i, 1.0) + own(i, 2.0) - 1.0);
+    let a = 0.21 * t + lag + 0.05 * sin(t * 0.7 + 6.0 * own(i, 3.0));
+    let r = 1.9 + 0.8 * (own(i, 4.0) - 0.5) + 0.35 * sin(0.17 * t);
+    return vec3<f32>(r * cos(a), 1.5 + 0.6 * (own(i, 5.0) - 0.5) + 0.28 * sin(1.7 * a + 2.0 * own(i, 6.0)), 1.15 * r * sin(a));
+}
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    let i = v_in.instance_index as f32;
+    let t = params.time;
+    let w = v_in.color.w;
+    if (params.kind > 5.5) {
+        v.pos = v_in.pos * (0.5 + 1.2 * own(i, 7.0)) + vec3<f32>(0.25 * sin(0.21 * t + 9.0 * own(i, 1.0)), 0.16 * sin(0.17 * t + 9.0 * own(i, 2.0)), 0.25 * sin(0.19 * t + 9.0 * own(i, 3.0)));
+    } else if (params.kind > 4.5) {
+        let at = swims(i, t);
+        let on = normalize(swims(i, t + 0.12) - at);
+        let side = normalize(cross(vec3<f32>(0.0, 1.0, 0.0), on));
+        let up = cross(on, side);
+        let size = 0.75 + 0.6 * own(i, 8.0);
+        let wag = 0.011 * w * w * sin(t * (9.0 + 3.0 * own(i, 9.0)) - 4.0 * w + 6.28 * own(i, 10.0));
+        let p = v_in.pos * size;
+        v.pos = at + side * (p.x + wag) + up * p.y + on * p.z;
+        v.normal = side * v_in.normal.x + up * v_in.normal.y + on * v_in.normal.z;
+    } else {
+        let much = select(params.kind > 3.5, 0.42, 0.1);
+        let a = t * 0.55 + 6.28 * own(i, 1.0) * 0.4;
+        let y = v_in.pos.y;
+        v.pos = v_in.pos + much * w * vec3<f32>(sin(a - 1.1 * y) + 0.3 * sin(2.3 * a - 2.0 * y), -0.15, 0.5 * sin(0.8 * a - 1.3 * y));
+    }
+    v.v0 = vec4<f32>(v_in.uv, i, w);
+    v.v1 = vec4<f32>(v_in.pos, 0.0);
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let n = normalize(s.normal);
+    let p = v.v1.xyz;
+    let one = own(v.v0.z, 11.0);
+    let near = smoothstep(9.0, 2.5, v.cam_dist);
+    let soft = grain::noise(p * 7.0 + one * 31.0).w;
+    let fine = grain::noise(p * 60.0).w;
+    var c = s.base_color * (0.75 + 0.5 * one) * (0.7 + 0.6 * soft);
+    var h: f32 = 0.0;
+    o.roughness = 0.7;
+    o.subsurface = 0.25;
+    if (params.kind < 0.5) {
+        // Its cups, all over it.
+        let q = grain::plates(p * 85.0);
+        let cup = smoothstep(0.1, 0.45, q.w) ;
+        c = c * (0.65 + 0.5 * cup);
+        h = 0.0025 * cup * near;
+    } else if (params.kind < 1.5) {
+        let b = grain::noise(p * 5.0 + one * 9.0);
+        let g = sin(b.w * 62.0 + 3.0 * soft);
+        c = mix(c * 0.45, c * 1.5, smoothstep(-0.5, 0.6, g));
+        h = 0.012 * g * near;
+    } else if (params.kind < 2.5) {
+        let rib = sin(v.v0.x * 6.2832 * 11.0 + 2.0 * soft);
+        c = c * (0.8 + 0.22 * rib);
+        h = (0.004 * rib + 0.004 * fine + 0.006 * soft) * near;
+    } else if (params.kind < 3.5) {
+        // A net: ribs that fork outward, threads across.
+        let a = v.v0.x;
+        let u = v.v0.y;
+        let fork = select(u > 0.62, 36.0, select(u > 0.3, 18.0, 9.0));
+        let rib = abs(fract(a * fork + 0.25 * sin(9.0 * u + 5.0 * a)) - 0.5) * 2.0;
+        let web = grain::plates(vec3<f32>(a * 34.0, u * 42.0, one * 5.0)).w;
+        let solid = max(smoothstep(0.62, 0.85, rib), smoothstep(0.13, 0.05, web));
+        c = c * mix(0.16, 1.2, solid);
+        o.leaf = 0.5;
+        h = 0.004 * solid * near;
+    } else if (params.kind < 4.5) {
+        let mid = smoothstep(0.16, 0.05, abs(v.v0.x));
+        c = mix(c, c * 1.5, mid) * (0.85 + 0.3 * fine);
+        o.leaf = 0.9;
+        o.roughness = 0.4;
+        h = 0.002 * soft;
+    } else if (params.kind < 5.5) {
+        let back = smoothstep(-0.2, 0.75, n.y);
+        c = mix(vec3<f32>(0.62, 0.66, 0.64), vec3<f32>(0.03, 0.12, 0.2), back);
+        let stripe = smoothstep(0.004, 0.002, abs(p.y - 0.003));
+        c = mix(c, vec3<f32>(0.85, 0.5, 0.05), stripe);
+        let e = length(vec2<f32>(p.y - 0.003, p.z - 0.034));
+        c = mix(c, vec3<f32>(0.01), smoothstep(0.0042, 0.0034, e));
+        o.roughness = 0.22;
+        o.metallic = 0.35 * (1.0 - back);
+        o.subsurface = 0.0;
+    }
+    if (params.kind < 5.6) { c = c * grain::water_light(v.world_pos, n, params.time); }
+    if (params.kind > 5.6) { o.emissive = vec3<f32>(700.0, 2300.0, 2600.0) * (0.4 + one); }
+    o.base_color = c;
+    o.specular = 0.4;
+    o.normal = grain::raised(n, v.world_pos, h);
+    return o;
+}

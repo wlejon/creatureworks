@@ -1,0 +1,121 @@
+// The hide, the shell and the eyes of one as big as a hill (isle.js).
+module hook;
+import mesh;
+import grain;
+
+// kind: 0 its shell, 1 its limbs (placed from `places`), 2 its head, 3 an eye. eye: how shut, the way it looks (left, down), how wide its pupil. time.
+struct Params { eye: vec4<f32>, kind: f32, time: f32, low: f32, side: f32 }
+@binding(4, 0) var params: uniform<Params>;
+@binding(4, 14) var places: read_buffer<vec4<f32>>;
+@binding(4, 15) var places_then: read_buffer<vec4<f32>>;   // as the last render had it (the engine's own)
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = v_in.color;                  // where it is as it was made, and what it is there
+    v.v1 = vec4<f32>(v_in.pos, 0.0);
+    if (params.kind > 0.5 && params.kind < 1.5) {
+        let i = v_in.vertex_index as i32;
+        if (places.len() as i32 > 2 * i + 1) { v.pos = places[2 * i].xyz; v.normal = places[2 * i + 1].xyz; }
+        if (v_in.before && places_then.len() as i32 > 2 * i + 1) { v.pos = places_then[2 * i].xyz; }
+    }
+    return v;
+}
+fn skin(p: vec3<f32>, n: vec3<f32>, up: f32, at: vec3<f32>, o_in: mesh::Surface, far: f32) -> mesh::Surface {
+    var o = o_in;
+    let a = grain::noise(p * 1.1).w;
+    let b = grain::noise(p * 5.0).w;
+    let d = grain::noise(p * 38.0).w;
+    // Plates, smaller ones between them, all of it folded where it bends.
+    let q = grain::plates(p * vec3<f32>(3.4, 3.4, 4.2) + 0.35 * vec3<f32>(b, a, b));
+    let r = grain::plates(p * 13.0 + 0.4 * b);
+    let gap = smoothstep(0.16, 0.02, q.w);
+    let small = smoothstep(0.2, 0.03, r.w);
+    var k = mix(vec3<f32>(0.1, 0.085, 0.06), vec3<f32>(0.27, 0.235, 0.165), 0.5 * a + 0.35 * b + 0.15 * d);
+    k = mix(k, vec3<f32>(0.2, 0.2, 0.15), 0.5 * smoothstep(0.5, 0.75, b));
+    k *= (1.0 - 0.62 * gap) * (1.0 - 0.35 * small);
+    let moss = smoothstep(0.5, 0.95, up * 0.75 + 0.75 * (a - 0.25) + 0.3 * (b - 0.5));
+    k = mix(k, mix(vec3<f32>(0.035, 0.055, 0.012), vec3<f32>(0.1, 0.14, 0.025), d), 0.9 * moss);
+    o.base_color = k;
+    let wet = params.low * smoothstep(-0.5, 0.5, up + 0.5 * (a - 0.5));
+    o.base_color *= 1.0 - 0.4 * wet;
+    o.roughness = mix(mix(0.72, 0.96, moss), 0.3, 0.75 * wet);
+    o.specular = mix(0.3 * (1.0 - moss), 0.5, wet);
+    o.normal = grain::raised(n, at, (0.05 * smoothstep(0.0, 0.3, q.w) + 0.012 * smoothstep(0.0, 0.25, r.w) + 0.012 * b + 0.004 * d + 0.03 * moss * b) * smoothstep(40.0, 8.0, far));
+    return o;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let n = normalize(s.normal);
+    let p = v.v0.xyz;
+    if (params.kind > 2.5) {
+        let e = v.v1.xyz;
+        let lit = normalize(e);
+        // Its lids, each a fold of hide that comes over.
+        let upper = mix(0.78 - 0.75 * params.eye.z, -0.12, params.eye.x) - 0.12 * lit.z + 0.1;   // (They go with what it looks at.)
+        let lower = mix(-0.62 - 0.5 * params.eye.z, -0.16, params.eye.x);
+        let lid = max(smoothstep(upper - 0.03, upper + 0.03, lit.y), smoothstep(lower + 0.03, lower - 0.03, lit.y));
+        let c = vec3<f32>(sin(params.eye.y) * cos(params.eye.z), -sin(params.eye.z), cos(params.eye.y) * cos(params.eye.z));
+        let r = acos(clamp(dot(lit, c), -1.0, 1.0));
+        let ang = atan2(dot(lit, vec3<f32>(0.0, 1.0, 0.0)) - c.y, lit.x - c.x);
+        let spoke = grain::noise(vec3<f32>(cos(ang) * 5.0, sin(ang) * 5.0, r * 3.0)).w;
+        let iris = smoothstep(0.96, 0.9, r);
+        var k = mix(vec3<f32>(0.05, 0.036, 0.022), mix(vec3<f32>(0.72, 0.36, 0.04), vec3<f32>(0.15, 0.17, 0.035), smoothstep(0.35, 0.9, r)) * (0.5 + 0.95 * spoke), iris);
+        k *= 1.0 - 0.8 * smoothstep(0.12, 0.0, abs(r - 0.94));
+        // (A pupil that lies across it, as a goat's does; rounder when it is interested.)
+        let t = lit - c;
+        let hole = length(vec2<f32>(t.x / (0.34 * params.eye.w), t.y / (0.2 * params.eye.w * params.eye.w)));
+        k = mix(k, vec3<f32>(0.003), smoothstep(1.08, 0.94, hole) * iris);
+        let edge = smoothstep(0.1, 0.0, upper - lit.y) * (1.0 - lid);
+        o.base_color = k * (1.0 - 0.6 * edge);
+        o.roughness = 0.06;
+        o.specular = 0.9;
+        if (lid > 0.5) { let q = grain::plates(e * vec3<f32>(4.0, 7.0, 4.0)); let f = grain::noise(e * vec3<f32>(5.0, 16.0, 5.0)).w; o.base_color = vec3<f32>(0.15, 0.126, 0.088) * (0.55 + 0.7 * f) * (1.0 - 0.3 * smoothstep(0.16, 0.02, q.w)) * (1.0 - 0.6 * smoothstep(0.1, 0.0, abs(lit.y - upper))); o.normal = grain::raised(n, v.world_pos, 0.008 * smoothstep(0.0, 0.25, q.w) + 0.008 * f); o.roughness = 0.7; o.specular = 0.3; }
+        return o;
+    }
+    if (params.kind < 0.5) {
+        // Earth and moss over old horn; at its rim the horn shows, in scutes, and roots hang over it.
+        let a = grain::noise(p * 0.9).w;
+        let b = grain::noise(p * 4.0).w;
+        let d = grain::noise(p * 30.0).w;
+        let q = grain::plates(vec3<f32>(p.x * 0.9, p.y * 1.6, p.z * 0.9));
+        let g = smoothstep(0.1, 0.0, q.w);
+        let earth = smoothstep(0.12, 0.5, p.y + 0.5 * (a - 0.5) + 0.25 * (b - 0.5)) * smoothstep(-0.15, 0.3, n.y + 0.3 * (b - 0.5));
+        let ring = 0.5 + 0.5 * sin(q.w * 60.0 + 4.0 * b);
+        var k = mix(vec3<f32>(0.13, 0.105, 0.07), vec3<f32>(0.3, 0.25, 0.16), 0.5 * b + 0.3 * ring) * (1.0 - 0.75 * g);
+        let grass = mix(vec3<f32>(0.022, 0.04, 0.011), vec3<f32>(0.062, 0.088, 0.022), 0.5 * d + 0.5 * a);
+        let soil = vec3<f32>(0.075, 0.052, 0.034) * (0.6 + 0.8 * d);
+        k = mix(k, mix(soil, grass, smoothstep(0.35, 0.55, n.y + 0.4 * (a - 0.5))), earth);
+        o.base_color = k * mix(0.45, 1.0, smoothstep(-0.6, 0.1, p.y));
+        o.roughness = mix(0.6, 0.97, earth);
+        o.specular = 0.3 * (1.0 - earth);
+        // (low: how wet it is: darker, and it shines.)
+        let wet = params.low * smoothstep(-0.4, 0.4, n.y + 0.4 * (a - 0.5));
+        o.base_color *= 1.0 - 0.45 * wet;
+        o.roughness = mix(o.roughness, 0.34, 0.7 * wet);
+        o.specular = mix(o.specular, 0.45, wet);
+        o.normal = grain::raised(n, v.world_pos, (0.1 * smoothstep(0.0, 0.2, q.w) * (1.0 - earth) + 0.004 * ring * (1.0 - earth) + 0.05 * b + 0.014 * d) * smoothstep(60.0, 10.0, v.cam_dist));
+        return o;
+    }
+    o = skin(p, n, n.y, v.world_pos, s, v.cam_dist);
+    if (params.kind < 1.5) {
+        // Nails along the front of a foot: p is round it, down it. v0.w: 1 a leg.
+        let low = 1.0 - smoothstep(0.02, 0.3, v.v0.z);
+        if (v.v0.w > 0.5) {
+            let ang = atan2(v.v0.x, v.v0.y);
+            let f = ang * 2.2;
+            let nail = smoothstep(0.42, 0.3, abs(fract(f + 0.5) - 0.5)) * smoothstep(0.24, 0.2, v.v0.z) * smoothstep(1.25, 1.05, abs(ang));
+            o.base_color = mix(o.base_color * (1.0 - 0.4 * low), vec3<f32>(0.33, 0.29, 0.21), nail);
+            o.roughness = mix(o.roughness, 0.45, nail);
+        }
+        return o;
+    }
+    // Its head: horn along its beak, its nostrils, dark within its mouth. v0.w: 1 inside the mouth.
+    let beak = smoothstep(0.1, 0.0, abs(p.y + 0.1) - 0.035 * smoothstep(0.5, 1.4, p.z)) * smoothstep(0.5, 1.1, p.z);
+    o.base_color = mix(o.base_color, vec3<f32>(0.2, 0.16, 0.1) * (0.7 + 0.6 * grain::noise(p * vec3<f32>(30.0, 6.0, 30.0)).w), 0.8 * beak);
+    let nose = length((vec3<f32>(abs(p.x), p.y, p.z) - vec3<f32>(0.105, 0.085, 1.42)) / vec3<f32>(0.035, 0.028, 0.06));
+    o.base_color *= mix(0.08, 1.0, smoothstep(0.7, 1.25, nose));
+    let socket = length(vec3<f32>(abs(p.x) - 0.42, p.y - 0.15, p.z - 0.6));
+    o.base_color *= mix(0.5, 1.0, smoothstep(0.14, 0.27, socket));
+    o.base_color = mix(o.base_color * mix(1.0, 0.45, smoothstep(0.0, 0.3, v.v0.w)), vec3<f32>(0.034, 0.019, 0.015), smoothstep(0.3, 0.9, v.v0.w));
+    return o;
+}

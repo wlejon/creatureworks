@@ -1,0 +1,150 @@
+// A sea of clouds seen from over it (cloudsea.js), its heaps a few metres across: marched. How high it stands at a place is a map that repeats, read twice, small
+// and turned and large; what is under that is cloud, its skin torn by a finer noise. What swims in it opens it (`wake`).
+module hook;
+import scene;
+import volume;
+import lighting;
+from scene import camera;
+
+struct Params {
+    time: f32,
+    wakes: f32,
+    towers: f32,     // how high the heaps far off stand (m)
+    still: vec4<f32>,  // x0, z0, x1, z1: along this line it lies low
+}
+@binding(4, 0) var params: uniform<Params>;
+@binding(4, 14) var heaps: read_buffer<f32>;   // 512 x 512, 0.25 m apart
+@binding(4, 15) var fine: read_buffer<f32>;    // 64 x 64 x 64
+@binding(4, 16) var wake: read_buffer<vec4<f32>>;   // (x, z, how wide, how deep)
+
+const N: i32 = 512;
+const STEPS: i32 = 84;
+
+fn heap(p: vec2<f32>) -> f32 {
+    let q = p * 4.0;
+    let i = floor(q);
+    let f = q - i;
+    let u = f * f * (vec2<f32>(3.0) - 2.0 * f);
+    let x = (i.x as i32) & 511;
+    let y = (i.y as i32) & 511;
+    let x1 = (x + 1) & 511;
+    let y1 = (y + 1) & 511;
+    return mix(mix(heaps[y * N + x], heaps[y * N + x1], u.x), mix(heaps[y1 * N + x], heaps[y1 * N + x1], u.x), u.y);
+}
+fn torn(p: vec3<f32>) -> f32 {
+    let i = floor(p);
+    let f = p - i;
+    let u = f * f * (vec3<f32>(3.0) - 2.0 * f);
+    let x = (i.x as i32) & 63;
+    let y = (i.y as i32) & 63;
+    let z = (i.z as i32) & 63;
+    let x1 = (x + 1) & 63;
+    let a = (z * 64 + y) * 64;
+    let b = (z * 64 + ((y + 1) & 63)) * 64;
+    let c = (((z + 1) & 63) * 64 + y) * 64;
+    let d = (((z + 1) & 63) * 64 + ((y + 1) & 63)) * 64;
+    let g = mix(mix(fine[a + x], fine[a + x1], u.x), mix(fine[b + x], fine[b + x1], u.x), u.y);
+    let h = mix(mix(fine[c + x], fine[c + x1], u.x), mix(fine[d + x], fine[d + x1], u.x), u.y);
+    return mix(g, h, u.z);
+}
+// How high it stands.
+fn top(p: vec2<f32>) -> f32 {
+    let w = params.still;
+    let way = w.zw - w.xy;
+    let k = clamp(dot(p - w.xy, way) / max(dot(way, way), 0.01), 0.0, 1.0);
+    let off = length(p - w.xy - way * k);
+    let far = smoothstep(7.0, 46.0, off);
+    let r = p * 0.171 + vec2<f32>(0.006 * params.time, 0.0);
+    let big = heap(vec2<f32>(0.8 * r.x - 0.6 * r.y, 0.6 * r.x + 0.8 * r.y) + 31.0);
+    let small = heap(p + vec2<f32>(0.035 * params.time, 0.012 * params.time));
+    var h = -1.75 + 2.1 * small * (1.0 + 0.9 * big * far) +(1.3 + (params.towers - 1.3) * far) * big * big;
+    for (var i = 0; i < (params.wakes as i32); i += 1) {
+        let a = wake[i];
+        let d = length(p - a.xy) / a.z;
+        if (d < 2.6) { h += a.w * (0.55 * exp(-(d - 1.35) * (d - 1.35) * 5.0) - exp(-d * d * 1.6)); }
+    }
+    return h;
+}
+fn phase(c: f32, g: f32) -> f32 { let d = 1.0 + g * g - 2.0 * g * c; return (1.0 - g * g) / (d * sqrt(d)); }
+
+pub fn volume(ray: volume::Ray) -> volume::Light {
+    let eye = camera.eye_world.xyz;
+    let dir = ray.dir;
+    let none = volume::light(vec3<f32>(0.0), 1.0, 0.0);
+    let most = 1.25 * params.towers + 2.5;
+    var t = 0.0;
+    var end = min(ray.scene_dist, 1400.0);
+    if (dir.y < -1e-4) { t = max(0.0, (most - eye.y) / dir.y); end = min(end, (-7.0 - eye.y) / dir.y); } else if (eye.y > most) { return none; } else { end = min(end, (most - eye.y) / max(dir.y, 1e-4)); }
+    if (t >= end) { return none; }
+    let jit = fract(scene::hash2(bitcast<u32>(ray.pixel.x) ^ (bitcast<u32>(ray.pixel.y) * 1973u), volume::march_index() as u32));
+    let sun = lighting::to_sun();
+    let c = dot(dir, sun);
+    let lobe = 0.62 * phase(c, 0.12) + 0.3 * phase(c, 0.62) + 0.08 * phase(c, 0.9);
+    let bright = volume::sun_light(dir * max(t, 4.0));
+    let up = volume::sky_light(dir * max(t, 4.0), vec3<f32>(0.0, 1.0, 0.0));
+    var T = 1.0;
+    var rad = vec3<f32>(0.0);
+    var depth = 0.0;
+    var w = 0.0;
+    var before = t;
+    var was = -1.0;
+    for (var k = 0; k < STEPS; k += 1) {
+        if (t >= end) { break; }
+        var p = eye + dir * t;
+        var over = p.y - top(p.xz);
+        // (Come into it from over it, back to where it begins: else each of a far heap's edge would be found by chance.)
+        if (over < 0.34 && was > 0.34) {
+            for (var j = 0; j < 2; j += 1) {
+                let u = mix(before, t, clamp((was - 0.34) / max(was - over, 1e-4), 0.0, 1.0));
+                p = eye + dir * u;
+                let o = p.y - top(p.xz);
+                if (o > 0.34) { before = u; was = o; } else { t = u; over = o; }
+            }
+            p = eye + dir * t;
+        }
+        before = t;
+        was = over;
+        let least = 0.07 + 0.008 * t + 0.03 * max(t - 14.0, 0.0);
+        // (Over it, on by a share of how far over; its sides are steep, so no more.)
+        if (over > 0.34) { t += max(least, 0.42 * over) * (0.85 + 0.3 * jit); continue; }
+        let g = torn(p * 2.3 + vec3<f32>(0.05 * params.time, 0.0, 0.0)) * 0.62 + torn(p * 6.1) * 0.38 * smoothstep(90.0, 30.0, t) + 0.19 * smoothstep(30.0, 90.0, t);
+        let deep = clamp((0.3 - over) * 1.15 / (1.0 + 0.025 * t) - 0.95 * g / (1.0 + 0.012 * t), 0.0, 1.0);
+        let dt = least * 1.25;
+        if (deep > 0.0) {
+            // How much cloud the sun comes through to here: how far it stands over the way there, at four places along it.
+            var shade = 0.0;
+            for (var j = 0; j < 4; j += 1) {
+                let s = 0.35 * exp2(1.25 * (j as f32)) * (0.8 + 0.4 * jit);
+                let q = p + sun * s;
+                shade += clamp(top(q.xz) - q.y + 0.1, 0.0, 1.2) * s * 0.9;
+            }
+            let lit = exp(-3.0 * shade) * 0.87 + 0.13 * exp(-0.4 * shade);
+            let hollow = smoothstep(-2.6, 0.25, over - 0.15) * (0.45 + 0.55 * smoothstep(-1.9, 1.2, p.y));
+            // (Light goes about in it many times over: it is as white as snow where the sun is on it.)
+            let S = bright * lit * (0.085 + 0.125 * lobe) * (0.6 + 0.4 * smoothstep(0.0, 0.5, deep)) + up * vec3<f32>(0.85, 0.95, 1.15) * (0.1 + 0.9 * hollow) * 0.62;
+            let lost = exp(-deep * 13.0 * dt);
+            let part = T * (1.0 - lost);
+            rad += S * part;
+            depth += part * t;
+            w += part;
+            T *= lost;
+            if (T < 0.01) { T = 0.0; break; }
+        }
+        t += dt;
+    }
+    // Beyond what is gone through it is cloud as far as it goes, seen flat; and the air between takes all of it toward the sky low down.
+    let rim = normalize(vec3<f32>(dir.x, 0.12, dir.z));
+    let low = volume::sky_light(dir * 100.0, rim);
+    let air = dot(low, vec3<f32>(0.3333)) * vec3<f32>(1.04, 1.01, 0.97) * 1.25 + bright * 0.016 * (1.0 + 3.0 * pow(max(c, 0.0), 6.0));
+    if (dir.y < 0.0 && T > 0.0 && end < ray.scene_dist) {
+        let gone = T * smoothstep(0.0, -0.004, dir.y);
+        rad += gone * air;
+        depth += gone * end;
+        w += gone;
+        T -= gone;
+    }
+    if (w <= 0.0) { return none; }
+    let m = depth / w;
+    let thin = 1.0 - exp(-max(m - 12.0, 0.0) / 150.0);
+    return volume::light(mix(rad, air * (1.0 - T), thin), T, m);
+}

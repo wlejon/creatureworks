@@ -1,0 +1,183 @@
+// Bells of the air: no bones and no head, a glassy bell that beats, four frilled arms and a ring of threads. One draw for a whole crowd of them.
+// Each thing that hangs from one is where the bell was a moment ago, longer ago the further down it: so whatever a bell does goes down its arms by itself.
+// (lantern.js says the same of where a bell is, for what looks at it and the light it throws: `carried` there is `at_time` here.)
+module hook;
+import mesh;
+import grain;
+
+// when: they fall into step from x to y (s), take fright at z, dare to shine again from w; glow: how bright they are (nits), and how long a beat is (s)
+struct Params { when: vec4<f32>, time: f32, glow: f32, beat: f32, off: f32 }
+@binding(4, 0) var params: uniform<Params>;
+
+const TAU: f32 = 6.2831853;
+
+// own: what is its own: x which it is (0..1), y how far out of step (beats), z its colour, w how late it does anything
+fn fright(own: vec4<f32>, t: f32) -> f32 { return t - params.when.z - 0.9 * own.w; }
+fn phase(own: vec4<f32>, t: f32) -> f32 { return t / params.beat + own.y * (1.0 - smoothstep(params.when.x, params.when.y, t)); }
+// How far drawn in it is: quickly in, slowly out.
+fn drawn_in(own: vec4<f32>, t: f32, late: f32) -> f32 {
+    let x = fract(phase(own, t) - late);
+    let f = fright(own, t);
+    let c = smoothstep(0.0, 0.26, x) * (1.0 - smoothstep(0.26, 0.92, x));
+    let held = smoothstep(0.0, 0.22, f - late) * (1.0 - smoothstep(0.7, 2.0, f - late));
+    return mix(c, 1.35, held);
+}
+// Where it has got to, from where it was put.
+fn at_time(own: vec4<f32>, t: f32) -> vec3<f32> {
+    let k = own.x * 37.0;
+    let x = phase(own, t);
+    let f = fright(own, t);
+    let away = smoothstep(0.12, 1.7, f) * (1.0 - smoothstep(4.0, 17.0, f));
+    let goes = vec3<f32>(sin(k * 3.1), 0.0, cos(k * 3.1));
+    return vec3<f32>(0.9 * sin(0.11 * t + k) + 0.5 * sin(0.23 * t + 2.3 * k), 0.4 * sin(0.17 * t + 1.7 * k) - 0.16 * sin(TAU * (x - 0.1)) + 2.6 * away, 0.9 * cos(0.13 * t + 1.3 * k) + 0.4 * sin(0.29 * t + k)) + goes * 1.5 * away;
+}
+// The way its top points: into the way it goes.
+fn leaning(own: vec4<f32>, t: f32) -> vec3<f32> {
+    let v = at_time(own, t + 0.15) - at_time(own, t - 0.35);
+    return normalize(vec3<f32>(1.1 * v.x, 1.0, 1.1 * v.z));
+}
+fn stood(p: vec3<f32>, up: vec3<f32>) -> vec3<f32> {
+    let side = normalize(cross(up, vec3<f32>(0.0, 0.0, 1.0)));
+    return side * p.x + up * p.y + cross(side, up) * p.z;
+}
+// Its bell: s from its top to its rim, a round it.
+fn bell(own: vec4<f32>, s: f32, a: f32, t: f32, inner: f32) -> vec3<f32> {
+    let c = drawn_in(own, t, 0.13 * s);
+    let round = 1.55 * min(s, 1.0);
+    var r = sin(round) * (1.0 - 0.3 * c * s * s);
+    var y = cos(round) * (0.92 + 0.16 * c) - 0.16 * c * s;
+    let hem = smoothstep(0.62, 1.0, s);
+    let flick = drawn_in(own, t, 0.34) - 0.35;
+    r += hem * (0.045 * sin(a * 16.0) + 0.02 * sin(a * 37.0 + 1.3 * t) + 0.05 - 0.2 * flick * hem);
+    y += hem * (0.05 * cos(a * 16.0 + 0.8) - 0.1 + 0.03 * sin(a * 5.0 - 1.9 * t));
+    return vec3<f32>(r * cos(a), y, r * sin(a)) * inner;
+}
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    let own = v_in.instance_color;
+    let kind = v_in.color.x;
+    let id = v_in.color.y;
+    let s = v_in.color.z;
+    let t = params.time;
+    let a = v_in.uv.x * TAU;
+    if (kind < 0.35) {
+        // The bell (0), and what lies in the middle of it (0.2).
+        let heart = step(0.1, kind);
+        let up = leaning(own, t);
+        let e = 0.012;
+        var p = bell(own, s, a, t, 1.0);
+        var ps = bell(own, s + e, a, t, 1.0);
+        var pa = bell(own, s, a + e, t, 1.0);
+        if (heart > 0.5) {
+            let c = drawn_in(own, t, 0.1);
+            let w = 1.0 + 0.45 * cos(a * 4.0) * sin(s * 3.1416);
+            let w2 = 1.0 + 0.45 * cos((a + e) * 4.0) * sin(s * 3.1416);
+            let z = s * 3.1416;
+            p = vec3<f32>(0.3 * w * sin(z) * cos(a), 0.36 + 0.2 * cos(z) + 0.08 * c, 0.3 * w * sin(z) * sin(a)) * (1.0 - 0.14 * c);
+            ps = vec3<f32>(0.3 * w * sin(z + e) * cos(a), 0.36 + 0.2 * cos(z + e) + 0.08 * c, 0.3 * w * sin(z + e) * sin(a)) * (1.0 - 0.14 * c);
+            pa = vec3<f32>(0.3 * w2 * sin(z) * cos(a + e), 0.36 + 0.2 * cos(z) + 0.08 * c, 0.3 * w2 * sin(z) * sin(a + e)) * (1.0 - 0.14 * c);
+        }
+        let n = cross(pa - p, ps - p);
+        v.normal = normalize(stood(n + vec3<f32>(0.0, 1e-7, 0.0), up));
+        v.pos = stood(p, up) + at_time(own, t);
+    } else {
+        // What hangs from it: a frilled arm (0.5) or a thread (1).
+        let arm = step(kind, 0.75);
+        let long = mix(3.3 + 1.2 * fract(id * 7.31), 2.5 + 0.5 * fract(id * 5.7), arm);
+        let late = s * mix(1.5, 1.25, arm);
+        let then = t - late;
+        let up = leaning(own, then);
+        let turn = id * TAU;
+        let out = vec3<f32>(cos(turn), 0.0, sin(turn));
+        let c = drawn_in(own, t, 0.2 + 0.25 * s);
+        // (Where it is joined on, then down from there.)
+        let rim = bell(own, 0.985, turn, t, 1.0);
+        let root = mix(rim, out * 0.17 + vec3<f32>(0.0, 0.2, 0.0), arm);
+        let now = at_time(own, t);
+        let was = at_time(own, then);
+        let gone = was - now;
+        let hang = stood(mix(root, vec3<f32>(root.x * 0.75, root.y, root.z * 0.75), s), leaning(own, t - 0.3 * late)) + now + vec3<f32>(gone.x, 0.3 * gone.y, gone.z) * smoothstep(0.0, 0.25, s);
+        let k = own.x * 19.0 + id * 11.0;
+        let sway = vec3<f32>(sin(s * 5.5 - 1.3 * t + k), 0.0, cos(s * 4.7 - 1.1 * t + 1.7 * k)) * (0.16 * s * mix(1.3, 1.0, arm)) + out * (0.14 * c * s);
+        var p = hang + vec3<f32>(0.0, -long * s * (1.0 - 0.07 * c), 0.0) + sway;
+        var n = out;
+        if (arm > 0.5) {
+            let x = v_in.uv.x;
+            let side = vec3<f32>(-out.z, 0.0, out.x);
+            let twist = 1.1 * s + k + 0.3 * sin(0.4 * t + k);
+            let across = side * cos(twist) + out * sin(twist);
+            let face = cross(across, vec3<f32>(0.0, 1.0, 0.0));
+            let wide = 0.2 * (1.0 - 0.72 * s) * smoothstep(0.0, 0.06, s) * (0.8 + 0.2 * sin(s * 17.0 + k));
+            let edge = abs(x) * abs(x);
+            let w = 74.0 * s + 6.0 * sin(s * 9.0 + k) - 2.1 * t + 2.5 * sign(x) + k;
+            p += across * (x * wide) + face * (edge * wide * 0.5 * sin(w)) + vec3<f32>(0.0, edge * wide * 0.25 * cos(w), 0.0);
+            n = normalize(face - vec3<f32>(0.0, 1.0, 0.0) * (edge * cos(w)) + across * (0.6 * x * sin(w)));
+        } else {
+            let thin = 0.011 * (1.0 - 0.8 * s);
+            n = vec3<f32>(cos(a), 0.0, sin(a));
+            p += n * thin;
+        }
+        v.pos = p;
+        v.normal = n;
+    }
+    v.v0 = vec4<f32>(kind, id, s, v_in.uv.x);
+    v.v1 = own;
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
+    var o = s_in;
+    let kind = v.v0.x;
+    let s = v.v0.z;
+    let own = v.v1;
+    let t = params.time;
+    let a = v.v0.w * TAU;
+    let see = normalize(-v.world_pos);
+    var n = normalize(s_in.normal);
+    if (dot(n, see) < 0.0) { n = -n; }
+    let thin = 1.0 - abs(dot(n, see));
+    let blue = vec3<f32>(0.1, 0.62, 1.0);
+    let rose = vec3<f32>(1.0, 0.22, 0.62);
+    let gold = vec3<f32>(1.0, 0.6, 0.18);
+    var hue = mix(blue, rose, smoothstep(0.25, 0.6, own.z));
+    hue = mix(hue, gold, smoothstep(0.75, 0.95, own.z));
+    let warm = mix(hue.zxy, vec3<f32>(1.0, 0.75, 0.5), 0.5);
+    // How much it dares to shine, and the light that goes down it with each beat.
+    let f = fright(own, t);
+    let dark = smoothstep(0.0, 0.18, f) * (1.0 - smoothstep(params.when.w + 4.5 * own.w, params.when.w + 4.5 * own.w + 2.2, t));
+    let lit = 1.0 - 0.97 * dark;
+    let down = select(kind < 0.35, 0.3 * s, 0.42 + 0.5 * s);
+    let x = fract(phase(own, t) - down);
+    let wave = smoothstep(0.0, 0.1, x) * exp(-5.0 * x);
+    var light = vec3<f32>(0.0);
+    var alpha = 0.0;
+    if (kind < 0.1) {
+        let rib = smoothstep(0.9, 1.0, abs(cos(a * 8.0))) * smoothstep(0.12, 0.4, s);
+        let vein = smoothstep(0.62, 0.8, grain::noise(vec3<f32>(cos(a) * s * 9.0, sin(a) * s * 9.0, own.x * 40.0)).w);
+        let bead = smoothstep(0.75, 1.0, cos(a * 16.0)) * smoothstep(0.045, 0.0, abs(s - 0.955));
+        light = hue * (0.035 + 0.5 * thin * thin + 0.28 * rib * (0.35 + 1.6 * wave) + 0.1 * vein * wave + 0.55 * wave * smoothstep(0.2, 1.0, s)) + warm * bead * (1.2 + 3.0 * wave);
+        alpha = clamp(0.1 + 0.62 * thin * thin + 0.2 * rib + 0.35 * smoothstep(0.85, 1.0, s) + bead, 0.0, 0.94);
+        o.base_color = mix(hue, vec3<f32>(0.9, 0.95, 1.0), 0.5) * 0.35;
+    } else if (kind < 0.35) {
+        // (Four folded petals, brightest along their edges.)
+        let fold = 0.5 + 0.5 * cos(a * 4.0);
+        let pleat = grain::noise(vec3<f32>(cos(a) * 7.0, s * 5.0, sin(a) * 7.0) + own.x * 9.0).w;
+        light = mix(hue, warm, 0.6) * (0.12 + 0.55 * thin * thin + 0.3 * pow(fold, 6.0) + 0.9 * wave * (0.4 + fold)) * (0.5 + pleat);
+        alpha = 0.16 + 0.5 * thin + 0.2 * fold;
+        o.base_color = warm * 0.4;
+    } else if (kind < 0.75) {
+        let edge = abs(v.v0.w);
+        light = mix(warm, hue, 0.35 + 0.65 * edge) * (0.1 + 0.35 * edge * edge + 0.9 * wave) * (1.0 - 0.6 * s);
+        alpha = (0.34 + 0.4 * edge + 0.2 * thin) * (1.0 - 0.75 * smoothstep(0.6, 1.0, s));
+        o.base_color = mix(hue, vec3<f32>(1.0, 0.9, 0.9), 0.6) * 0.4;
+    } else {
+        let knot = smoothstep(0.7, 1.0, sin(s * 130.0));
+        light = hue * (0.16 + 0.5 * knot + 2.2 * wave) * (1.0 - 0.6 * s);
+        alpha = 0.6 * (1.0 - 0.7 * s);
+        o.base_color = hue * 0.3;
+    }
+    o.normal = n;
+    o.roughness = 0.14;
+    o.emissive = light * (params.glow * lit);
+    o.alpha = alpha;
+    return o;
+}

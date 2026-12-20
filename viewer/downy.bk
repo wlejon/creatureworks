@@ -1,0 +1,134 @@
+// The small ones that live together (pips.js): kind 0 down, 1 an eye, 2 a bill, 3 legs and feet, 4 a plume, 5 a seed under its parachute.
+module hook;
+import mesh;
+import grain;
+
+// look: which way an eye looks (yaw, pitch, rad, as its own frame has it), how far it is shut, how wide its pupil; bend: how far a plume leans (forward, to its left, rad).
+struct Params { kind: f32, seed: f32, look: vec4<f32>, bend: vec4<f32> }
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = v_in.color;
+    v.v1 = vec4<f32>(v_in.normal, 0.0);
+    if (params.kind > 3.5 && params.kind < 4.5) {
+        // It bends evenly, as a whip does: each part of it turned as far as it is along.
+        let long = 0.2;
+        let a = length(params.bend.xy) + 0.0001;
+        let way = params.bend.xy / a;
+        let s = v_in.color.x;
+        let k = a * s;
+        let up = long * sin(k) / a;
+        let off = long * (1.0 - cos(k)) / a;
+        let q = v_in.pos - vec3<f32>(0.0, long * s, 0.0);
+        // (way.x: forward, +z; way.y: to its left, +x.)
+        let dir = vec3<f32>(way.y, 0.0, way.x);
+        let side = vec3<f32>(way.x, 0.0, -way.y);
+        let d = dot(q, dir);
+        let e = dot(q, side);
+        let turned_up = vec3<f32>(0.0, cos(k), 0.0) + dir * sin(k);
+        let turned_dir = dir * cos(k) - vec3<f32>(0.0, sin(k), 0.0);
+        v.pos = vec3<f32>(0.0, up, 0.0) + dir * off + turned_up * q.y + turned_dir * d + side * e;
+        let n = v_in.normal;
+        v.normal = turned_up * n.y + turned_dir * dot(n, dir) + side * dot(n, side);
+    }
+    return v;
+}
+
+fn shade(seed: f32) -> vec3<f32> {
+    let h = fract(seed * 7.31);
+    return mix(mix(vec3<f32>(0.055, 0.075, 0.1), vec3<f32>(0.1, 0.085, 0.085), smoothstep(0.2, 0.7, h)), vec3<f32>(0.17, 0.115, 0.07), smoothstep(0.72, 0.9, h));
+}
+fn bright(seed: f32) -> vec3<f32> {
+    let h = fract(seed * 3.77);
+    return mix(mix(vec3<f32>(0.85, 0.2, 0.03), vec3<f32>(0.9, 0.48, 0.04), smoothstep(0.1, 0.5, h)), vec3<f32>(0.05, 0.42, 0.5), smoothstep(0.66, 0.72, h));
+}
+
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let q = v.v0.xyz;
+    let back = shade(params.seed);
+    if (params.kind < 0.5) {
+        let soft = grain::noise(q * 28.0 + params.seed * 40.0).w;
+        let fine = grain::noise(q * 130.0 + 3.0).w;
+        // Dark over its back and the top of its head; a pale face and breast; a dark line through its eye.
+        let e = vec3<f32>(abs(q.x), q.y, q.z);
+        let wave = 0.03 * (soft - 0.5);
+        let face = smoothstep(-0.035, 0.045, q.z + wave - 0.35 * max(0.0, q.y - 0.245)) * smoothstep(0.315, 0.275, q.y + wave);
+        var c = mix(back, vec3<f32>(0.62, 0.56, 0.47), face);
+        c = mix(c, vec3<f32>(0.5, 0.3, 0.16), 0.55 * face * smoothstep(0.08, 0.0, abs(q.y - 0.12 + wave)) * smoothstep(0.0, 0.1, q.z));
+        let line = smoothstep(0.016, 0.004, abs(e.y - 0.236 - 0.25 * (0.08 - e.z) + 0.3 * wave)) * smoothstep(0.045, 0.06, e.x);
+        c = mix(c, back * 0.5, 0.85 * line);
+        c = mix(c, back * 0.35, 0.8 * smoothstep(0.052, 0.042, length(e - vec3<f32>(0.054, 0.232, 0.071))));
+        // (Each feather of its back has a paler edge.)
+        let row = grain::plates(q * vec3<f32>(95.0, 62.0, 95.0)).w;
+        c = c * mix(1.0, 0.85 + 0.5 * smoothstep(0.2, 0.0, row), (1.0 - face) * 0.7);
+        // (Its throat, when its bill is open.)
+        let deep = smoothstep(0.034, 0.028, length((q - vec3<f32>(0.0, 0.2, 0.11)) * vec3<f32>(1.0, 1.0, 0.5))) * smoothstep(0.08, 0.2, params.look.x);
+        c = mix(c, vec3<f32>(0.2, 0.015, 0.012), deep);
+        o.base_color = c * (0.72 + 0.4 * soft + 0.25 * fine);
+        o.roughness = 0.85;
+        o.specular = 0.25;
+        return o;
+    }
+    if (params.kind < 1.5) {
+        // Its eye: turned under its lids, which come from above, and a little from below.
+        let a = params.look.x;
+        let b = params.look.y;
+        let y = vec3<f32>(q.x * cos(a) - q.z * sin(a), q.y, q.x * sin(a) + q.z * cos(a));
+        let p = vec3<f32>(y.x, y.y * cos(b) - y.z * sin(b), y.y * sin(b) + y.z * cos(b));
+        let r = acos(clamp(p.z, -1.0, 1.0));
+        let round = atan2(p.y, p.x);
+        let ray = 0.5 + 0.5 * sin(round * 40.0 + 6.0 * grain::noise(vec3<f32>(p.xy * 5.0, params.seed)).w);
+        let iris = 0.86;
+        let pupil = mix(0.44, 0.62, clamp(params.look.w, 0.0, 1.0));
+        var c = vec3<f32>(0.012, 0.01, 0.01);
+        let amber = mix(bright(params.seed + 0.37), vec3<f32>(0.75, 0.42, 0.06), 0.6);
+        c = mix(c, amber * (0.35 + 0.5 * ray) * mix(1.5, 0.45, smoothstep(pupil, iris, r)), smoothstep(iris + 0.03, iris - 0.05, r));
+        c = mix(c, vec3<f32>(0.003, 0.003, 0.004), smoothstep(pupil + 0.03, pupil - 0.03, r));
+        let shut = params.look.z;
+        let over = mix(1.3, -0.45, shut) - q.y - 0.12 * q.z * q.z;
+        let under = q.y - mix(-1.3, -0.45, shut) + 0.1 * q.z * q.z;
+        let gap = min(over, under);
+        let lid = smoothstep(0.03, -0.03, gap);
+        // (What is round it is skin too: no more of the ball is seen than looks out.)
+        let bare = max(lid, smoothstep(1.2, 1.26, acos(clamp(q.z, -1.0, 1.0)) + 0.0 * r));
+        let fold = smoothstep(0.55, 1.0, sin(q.y * 15.0 + 1.2 * q.x * q.x));
+        let skin = mix(back * 1.2, vec3<f32>(0.36, 0.29, 0.23), 0.45) * (1.0 - 0.3 * fold) * (0.85 + 0.3 * grain::noise(q * 9.0 + params.seed).w);
+        o.base_color = mix(c * (1.0 - 0.6 * smoothstep(0.2, 0.0, gap)), skin * (1.0 - 0.7 * smoothstep(-0.12, 0.0, gap) * lid), bare);
+        o.roughness = mix(0.05, 0.65, bare);
+        o.specular = mix(0.6, 0.25, bare);
+        return o;
+    }
+    if (params.kind < 2.5) {
+        // Its bill: horn without, wet and bright within.
+        let horn = mix(vec3<f32>(0.7, 0.36, 0.06), vec3<f32>(0.16, 0.1, 0.06), smoothstep(0.45, 1.0, q.x) * (1.0 - 0.5 * q.y));
+        // (Within: the side of it that is seen from within its mouth.)
+        let inside = step(0.0, dot(v.normal, v.world_pos));
+        o.base_color = mix(horn, vec3<f32>(0.72, 0.16, 0.12), inside);
+        o.roughness = mix(0.4, 0.25, inside);
+        return o;
+    }
+    if (params.kind < 3.5) {
+        let ring = 0.5 + 0.5 * sin(q.y * 60.0);
+        o.base_color = vec3<f32>(0.55, 0.2, 0.09) * (0.65 + 0.4 * ring);
+        o.roughness = 0.55;
+        return o;
+    }
+    if (params.kind < 4.5) {
+        let tint = bright(params.seed);
+        let along = q.x;
+        let out = q.y;
+        var c = mix(back, tint, smoothstep(0.4, 0.55, along + 0.15 * out));
+        c = mix(c, back * 0.4, smoothstep(0.75, 0.95, out) * 0.7);
+        c = mix(c, vec3<f32>(0.85, 0.8, 0.7), smoothstep(0.93, 1.0, along + 0.05 * out) * 0.85);
+        o.base_color = c;
+        o.roughness = 0.5;
+        o.leaf = 1.0;
+        return o;
+    }
+    o.base_color = mix(vec3<f32>(0.13, 0.07, 0.03), vec3<f32>(0.95, 0.95, 0.92), smoothstep(0.2, 0.6, q.x));
+    o.roughness = 0.6;
+    o.leaf = step(0.5, q.x);
+    return o;
+}

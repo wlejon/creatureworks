@@ -1,0 +1,56 @@
+// Young spiders (brood.js). instance_color is not a colour: its steps (rad), how hard it walks, how much it waves its forelegs, how far it is curled up.
+module hook;
+import mesh;
+import grain;
+struct Params { seen: f32 }
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    let c = v_in.color;
+    let m = v_in.instance_color;
+    let chance = fract(sin((v_in.instance_index as f32) * 12.9898) * 43758.547);
+    v.v0 = vec4<f32>(c.xyz, chance);
+    v.v1 = vec4<f32>(v_in.rest, 0.0);
+    if (c.x > 1.5) {
+        // Its legs, by fours: forward in the air, back on the ground.
+        let hip = vec3<f32>(0.0, 0.1, 0.18);
+        let turn = select((c.z as i32) % 2 == 0, 0.0, 3.14159) + select(c.w > 0.0, 0.0, 3.14159);
+        let a = m.x + turn + 0.5 * c.z;
+        let fore = select(c.z < 0.5, 1.0, 0.0);
+        let wave = m.z * fore;
+        let swing = (0.34 * m.y * sin(a) * (1.0 - wave) - 0.35 * wave * (0.7 + 0.6 * sin(m.x * 0.5 + 1.6 * c.w))) * c.w;
+        let q = v_in.pos - hip;
+        let co = cos(swing);
+        let si = sin(swing);
+        var p = vec3<f32>(q.x * co + q.z * si, q.y, q.z * co - q.x * si);
+        p.y += c.y * 0.22 * m.y * max(0.0, cos(a)) * (1.0 - wave) + wave * c.y * c.y * (1.15 + 0.25 * sin(m.x * 0.5));
+        // (Curled: all drawn in under it.)
+        let drawn = m.w * smoothstep(0.1, 0.6, c.y);
+        p = vec3<f32>(p.x * (1.0 - 0.72 * drawn), mix(p.y, -0.14 - 0.1 * c.y, drawn), p.z * (1.0 - 0.72 * drawn));
+        v.pos = p + hip;
+    }
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let p = v.v1.xyz;
+    let n = grain::noise(p * 9.0 + v.v0.w * 20.0).w;
+    let pale = mix(vec3<f32>(0.34, 0.24, 0.13), vec3<f32>(0.22, 0.14, 0.075), v.v0.w);
+    var c = pale * (0.75 + 0.5 * n);
+    if (v.v0.x < 0.5) {
+        // (Its back as hers is: dark, a pale band down it.)
+        let band = smoothstep(0.075, 0.035, abs(p.x)) * smoothstep(0.1, 0.2, p.y);
+        c = mix(pale * 0.42 * (0.7 + 0.6 * n), pale * 1.25, max(band, smoothstep(0.12, 0.02, p.y)));
+        o.roughness = 0.6;
+    } else if (v.v0.x < 1.5) {
+        c = vec3<f32>(0.004, 0.0035, 0.0035);
+        o.roughness = 0.08;
+        o.specular = 0.6;
+    } else {
+        c = mix(c, pale * 0.35, smoothstep(0.35, 0.5, v.v0.y) * smoothstep(0.65, 0.5, v.v0.y) + smoothstep(0.8, 1.0, v.v0.y));
+        o.subsurface = 0.3;
+    }
+    o.base_color = c;
+    return o;
+}

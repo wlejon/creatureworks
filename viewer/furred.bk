@@ -1,0 +1,94 @@
+// A creature whose skin the GPU has carried (carry.bk): each vertex where that put it, and what is too fine for its
+// vertices painted by the place on it as it was made (its own `skin` module: paint(at, surface); skins/plain.bk does nothing).
+
+module hook;
+import mesh;
+import grain;
+import skin;
+
+@binding(4, 14) var drawn: read_buffer<vec4<f32>>;   // three a vertex of its skin: its place, the way it faces, the way its hair lies
+@binding(4, 15) var which: read_buffer<u32>;         // the skin's vertex each of this piece's is
+@binding(4, 16) var drawn_then: read_buffer<vec4<f32>>;   // drawn, as the last render had it (the engine's own: scene-nodes-api.js, v.before): without it the skin goes soft as it moves
+
+// eye: the middle of its left eye and how wide it is; own: whatever its skin module asks for; lid: the colour of the skin about its eyes (w: how far they are turned in, each to the other, rad);
+// life: how far they are shut, which way they look (yaw, pitch, as both do), how wide their pupils are for how they were made.
+struct Params { eye: vec4<f32>, own: vec4<f32>, lid: vec4<f32>, life: vec4<f32>, hang: vec4<f32> }
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = v_in.color;
+    v.v1 = vec4<f32>(v_in.rest, 1.0);
+    v.v2 = vec4<f32>(v_in.normal, 0.0);
+    if (drawn.len() == 0 || which.len() == 0) { return v; }
+    let i = which[v_in.vertex_index];
+    if (v_in.before && drawn_then.len() > 0) {
+        v.pos = drawn_then[3u * i].xyz;
+        v.normal = drawn_then[3u * i + 1u].xyz;
+        v.tangent = vec4<f32>(drawn_then[3u * i + 2u].xyz, v_in.tangent.w);
+    } else {
+        v.pos = drawn[3u * i].xyz;
+        v.normal = drawn[3u * i + 1u].xyz;
+        v.tangent = vec4<f32>(drawn[3u * i + 2u].xyz, v_in.tangent.w);
+    }
+    // Long hair hangs (hang: how long it is (m), how many shells): each shell of its coat lies nearer its skin than it would stand, over its own place, and is combed: the hair
+    // there is one whose root is further up the way it lies, by more the further out the shell is. (The shells moved themselves, as short hair's are, they go in under the skin
+    // wherever a limb bends toward them, and leave it bare below. So the engine is told not to sweep them: its tangent next to nothing.)
+    if (params.hang.x > 0.0) {
+        let h = ((v_in.instance_index as f32) + 1.0) / params.hang.y;
+        let l = params.hang.x * clamp(v_in.color.w, 0.0, 1.0) * h;
+        let combed = l * (0.1 + 0.97 * h);
+        v.pos = v.pos - normalize(v.normal) * (0.36 * l * h);
+        v.uv.x = v_in.uv.x + combed;
+        v.tangent = vec4<f32>(v.tangent.xyz * 1e-3, v.tangent.w);
+    }
+    return v;
+}
+
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    // The frame it was made in and the one it is in now: what is raised on it as made is turned with it.
+    let n0 = normalize(v.v2.xyz);
+    let lay = vec3<f32>(0.33, 0.0, 0.944);
+    let t0 = normalize(lay - n0 * dot(lay, n0) + vec3<f32>(1e-5, 0.0, 0.0));
+    let n = normalize(v.normal);
+    let t = normalize(v.tangent.xyz - n * dot(v.tangent.xyz, n));
+    var at = grain::Place { p: v.v1.xyz, n: n0, hair: v.v0.w, eye: params.eye, own: params.own, pupil: params.life.w, far: v.cam_dist, world: v.world_pos, faces: n };
+    // An eye: what is painted on it goes round with it; its lids come over it from above and, less, from below.
+    let side = sign(at.p.x);
+    let middle = vec3<f32>(params.eye.x * side, params.eye.yz);
+    let off = at.p - middle;
+    let ball = s.roughness < 0.2 && length(off) < params.eye.w * 1.3;
+    if (ball) {
+        let a = params.life.y - side * params.lid.w;
+        let b = params.life.z;
+        let y = vec3<f32>(off.x * cos(a) - off.z * sin(a), off.y, off.x * sin(a) + off.z * cos(a));
+        at.p = middle + vec3<f32>(y.x * cos(b) + side * y.y * sin(b), y.y * cos(b) - side * y.x * sin(b), y.z);
+    }
+    let k = skin::paint(at, s);
+    var rise = k.rise;
+    var out = k.s;
+    if (ball) {
+        let up = off.y / params.eye.w;
+        let over = mix(1.25, -0.4, params.life.x) - up - 0.22 * (off.z * off.z) / (params.eye.w * params.eye.w);
+        let under = up - mix(-1.25, -0.4, params.life.x);
+        let shut = smoothstep(0.03, -0.03, min(over, under));
+        let edge = smoothstep(0.16, 0.0, abs(min(over, under)));
+        // (A lid is skin: it folds as it comes down, closest at its root; it is grained; the two meet in a dark line; it goes in under the brow.)
+        let on = off / params.eye.w;
+        let grained = grain::plates(on * 4.2 + 7.0);
+        let soft = grain::noise(on * 2.6 + 3.0);
+        let w = up * mix(11.0, 19.0, smoothstep(-0.3, 0.9, up)) + 1.6 * soft.w;
+        let deep = smoothstep(0.3, 1.0, sin(w));
+        let seam = smoothstep(0.1, 0.02, abs(up + 0.4 + 0.1 * on.z * on.z)) * smoothstep(0.7, 1.0, params.life.x);
+        let folds = (1.0 - 0.42 * deep) * (1.0 - 0.4 * smoothstep(0.14, 0.0, grained.w)) * (0.72 + 0.5 * soft.w) * (1.0 - 0.5 * smoothstep(0.35, 0.95, up));
+        out.base_color = mix(out.base_color * mix(1.0, 0.35, edge * smoothstep(0.02, 0.2, params.life.x + 0.1)), params.lid.xyz * folds * (1.0 - 0.6 * edge) * (1.0 - 0.9 * seam), shut);
+        rise = mix(rise, vec3<f32>(0.0, 1.0, 0.0) * (0.5 * cos(w) * smoothstep(-0.2, 0.9, sin(w)) + 0.8 * seam * sign(up + 0.4)) + grained.xyz * 0.16 * smoothstep(0.0, 0.2, grained.w), shut);
+        out.roughness = mix(out.roughness, 0.55, shut);
+        out.emissive = out.emissive * (1.0 - shut);
+    }
+    // k.rise: how its height changes over it (a slope), in the frame it was made in.
+    let g = rise - n0 * dot(rise, n0);
+    let turned = t * dot(g, t0) + cross(n, t) * dot(g, cross(n0, t0));
+    out.normal = normalize(s.normal - turned);
+    return out;
+}

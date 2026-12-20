@@ -1,0 +1,78 @@
+// The stones it is of (cairn.js): old granite with veins of quartz, lichen in rings, moss where rain lies; river pebbles, smooth and banded; and two of them agate, each with a dark ring to look out of.
+module hook;
+import mesh;
+import grain;
+
+struct Params { kind: f32, seed: f32, mossy: f32, held: f32, big: f32 }
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = v_in.color;
+    v.v1 = vec4<f32>(v_in.normal, 0.0);
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let q = v.v0.xyz;
+    let p = q + vec3<f32>(params.seed * 1.37, params.seed * 0.71, params.seed * 2.13);
+    let near = smoothstep(16.0, 4.0, v.cam_dist);
+    let n = normalize(s.normal);
+    if (params.kind > 1.5) {
+        // An eye: bands round its middle, as a cut agate has.
+        let r = length(q.xy) / params.big;
+        let wave = 0.03 * grain::noise(p * 60.0).w;
+        let front = step(0.0, q.z);
+        let band = 0.5 + 0.5 * sin((r + wave) * 46.0);
+        var c = mix(vec3<f32>(0.72, 0.66, 0.54), vec3<f32>(0.5, 0.33, 0.17), 0.45 * band);
+        c = mix(c, vec3<f32>(0.85, 0.42, 0.06), front * smoothstep(0.74, 0.66, r + wave));
+        c = mix(c, vec3<f32>(0.16, 0.06, 0.015), front * smoothstep(0.1, 0.0, abs(r + wave - 0.7)));
+        c = mix(c, vec3<f32>(0.006, 0.005, 0.005), front * smoothstep(0.47, 0.42, r + 0.5 * wave));
+        o.base_color = c;
+        o.roughness = 0.12;
+        o.specular = 0.6;
+        // (Awake, it is warm in there.)
+        o.emissive = vec3<f32>(1.0, 0.45, 0.06) * (2200.0 * params.held * front * smoothstep(0.72, 0.6, r) * smoothstep(0.42, 0.5, r));
+        return o;
+    }
+    let a = grain::noise(p * 5.0).w;
+    let b = grain::noise(p * 17.0).w;
+    let c = grain::noise(p * 60.0).w;
+    let d = grain::noise(p * 230.0).w;
+    let e = grain::noise(p * 420.0 + 9.0).w;
+    let tone = fract(params.seed * 0.377);
+    if (params.kind > 0.5) {
+        let band = 0.5 + 0.5 * sin(p.y * 190.0 + 5.0 * a + 2.0 * b);
+        var k = mix(vec3<f32>(0.13, 0.12, 0.115), vec3<f32>(0.27, 0.245, 0.21), tone);
+        k *= 0.75 + 0.35 * band + 0.2 * (c - 0.5);
+        o.base_color = k;
+        o.roughness = 0.55 + 0.2 * c;
+        o.specular = 0.45;
+        o.normal = grain::raised(n, v.world_pos, (0.002 * c + 0.0005 * d) * near);
+        return o;
+    }
+    // Granite: pale and dark grains, rusted a little; a vein through some of them.
+    var k = mix(vec3<f32>(0.105, 0.1, 0.1), vec3<f32>(0.21, 0.195, 0.175), clamp(0.6 * tone + 0.8 * (a - 0.3), 0.0, 1.0));
+    k *= 0.72 + 0.56 * smoothstep(0.35, 0.65, d);
+    k = mix(k, vec3<f32>(0.025, 0.024, 0.026), 0.6 * smoothstep(0.66, 0.74, e));
+    k = mix(k, vec3<f32>(0.17, 0.095, 0.045), 0.45 * smoothstep(0.5, 0.75, grain::noise(p * 3.1 + 4.0).w));
+    let vein = abs(dot(p, normalize(vec3<f32>(0.5, tone - 0.2, 0.7))) * 4.0 + 0.8 * a + 0.25 * b - floor(dot(p, normalize(vec3<f32>(0.5, tone - 0.2, 0.7))) * 4.0 + 0.8 * a + 0.25 * b) - 0.5);
+    let quartz = smoothstep(0.03, 0.012, vein) * step(0.45, tone);
+    k = mix(k, vec3<f32>(0.5, 0.48, 0.44) * (0.8 + 0.4 * c), quartz);
+    let split = grain::plates(p * vec3<f32>(5.5, 4.0, 5.5) + 0.4 * vec3<f32>(b, a, b)).w;
+    let crack = smoothstep(0.035, 0.006, split) * smoothstep(0.45, 0.62, a);
+    k *= 1.0 - 0.75 * crack;
+    // Lichen, in rings, pale green and here and there orange.
+    let ring = grain::noise(p * 11.0 + 20.0).w + 0.12 * (c - 0.5);
+    let lichen = smoothstep(0.6, 0.63, ring) * (1.0 - 0.55 * smoothstep(0.66, 0.74, ring));
+    k = mix(k, mix(vec3<f32>(0.24, 0.27, 0.19), vec3<f32>(0.42, 0.2, 0.03), step(0.72, fract(params.seed * 0.618))) * (0.7 + 0.6 * d), 0.8 * lichen);
+    // Moss, on what was its top as it stands.
+    let up = normalize(v.v1.xyz).y;
+    let grows = smoothstep(0.35, 0.75, up * 0.9 + 0.55 * (b - 0.5) + 0.35 * (a - 0.5)) * params.mossy;
+    k = mix(k, mix(vec3<f32>(0.035, 0.07, 0.008), vec3<f32>(0.13, 0.19, 0.025), c * 0.6 + 0.5 * d), smoothstep(0.3, 0.6, grows));
+    o.base_color = k;
+    o.roughness = mix(0.82 + 0.1 * c, 0.97, grows);
+    o.specular = mix(0.4, 0.15, grows);
+    o.normal = grain::raised(n, v.world_pos, (0.016 * a + 0.008 * b + 0.0035 * c + 0.0007 * d - 0.006 * crack + 0.0015 * lichen + grows * (0.012 + 0.006 * c + 0.003 * d)) * near);
+    return o;
+}

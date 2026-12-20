@@ -1,0 +1,56 @@
+// Short turf with bare earth showing, in metres over the ground, so that what goes over it can be seen to go.
+
+module hook;
+import mesh;
+import scene;
+
+// slide: how far the ground has been moved under its own pattern (m); burnt: how many places on it have been set alight; time: now (s); glow: how bright an ember is
+struct Params { slide: vec2<f32>, burnt: f32, time: f32, glow: f32 }
+@binding(4, 0) var params: uniform<Params>;
+@binding(4, 14) var fires: read_buffer<vec4<f32>>;   // each: where (x, z), when, how wide
+
+fn rand(p: vec2<f32>) -> f32 {
+    let q = fract(p * vec2<f32>(0.1031, 0.1173));
+    let r = q + dot(q, q.yx + vec2<f32>(19.19));
+    return fract((r.x + r.y) * (r.x + 3.1) * 5.3);
+}
+fn soft(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(rand(i), rand(i + vec2<f32>(1.0, 0.0)), u.x), mix(rand(i + vec2<f32>(0.0, 1.0)), rand(i + vec2<f32>(1.0, 1.0)), u.x), u.y);
+}
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = vec4<f32>(v_in.pos.xz + params.slide, 0.0, 0.0);
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var out = s;
+    let p = v.v0.xy;
+    let w = max(fwidth(p.x), fwidth(p.y));
+    let broad = soft(p * 0.7) * 0.6 + soft(p * 2.3 + vec2<f32>(7.0, 3.0)) * 0.4;
+    let tuft = mix(soft(p * 11.0), 0.5, smoothstep(0.03, 0.12, w));
+    let blade = mix(soft(p * vec2<f32>(95.0, 60.0)), 0.5, smoothstep(0.003, 0.014, w));
+    let bare = smoothstep(0.6, 0.74, broad + 0.22 * (tuft - 0.5));
+    let grass = mix(vec3<f32>(0.026, 0.036, 0.014), vec3<f32>(0.07, 0.078, 0.034), 0.45 * tuft + 0.55 * blade) * (0.8 + 0.5 * broad);
+    let earth = mix(vec3<f32>(0.05, 0.038, 0.025), vec3<f32>(0.1, 0.078, 0.053), 0.5 * tuft + 0.5 * blade);
+    out.base_color = mix(grass, earth, 0.8 * bare);
+    var black: f32 = 0.0;
+    var ember: f32 = 0.0;
+    for (var i: i32 = 0; i < (params.burnt as i32); i += 1) {
+        let f = fires[i];
+        let age = params.time - f.z;
+        if (age <= 0.0) { continue; }
+        let d = length(p - f.xy) / f.w + 0.5 * (broad - 0.5) + 0.35 * (tuft - 0.5);
+        let went = 0.45 + 0.55 * smoothstep(0.0, 2.5, age);
+        let k = smoothstep(went, 0.55 * went, d);
+        black = 1.0 - (1.0 - black) * (1.0 - k);
+        ember += smoothstep(0.22, 0.0, abs(d - 0.75 * went)) * smoothstep(0.0, 0.3, age) * exp(-age / 3.0);
+    }
+    out.base_color *= 1.0 - 0.92 * black;
+    out.emissive = vec3<f32>(1.0, 0.2, 0.02) * params.glow * min(ember, 1.2) * pow(clamp(blade * 0.75 + mix(soft(p * 31.0), 0.5, smoothstep(0.01, 0.05, w)) * 0.6 - 0.35, 0.0, 1.0), 2.6) * (0.7 + 0.3 * sin(params.time * 7.0 + 40.0 * tuft));
+    out.roughness = 0.95;
+    out.specular = 0.15;
+    return out;
+}

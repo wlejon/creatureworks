@@ -1,0 +1,66 @@
+// The sea under the cliff: a swell and the wind's waves on it, deep green-blue, pale where it is stirred against the rock.
+module hook;
+import mesh;
+import grain;
+
+struct Params { time: f32 }
+@binding(4, 0) var params: uniform<Params>;
+
+// Its waves, each: the way it goes, how long (m), how high (m). Their height there, and its slope.
+fn train(p: vec2<f32>, way: vec2<f32>, long: f32, high: f32) -> vec3<f32> {
+    let k = 6.2832 / long;
+    let a = k * dot(p, way) - sqrt(9.81 * k) * params.time;
+    // (Crests sharper than troughs.)
+    let s = sin(a);
+    let e = exp(s - 1.0);
+    return vec3<f32>(way * (high * k * cos(a) * e), high * (e - 0.45));
+}
+fn swell(at: vec2<f32>) -> vec3<f32> {
+    // (Its crests wander, and are not one long row.)
+    let p = at + (grain::noise(vec3<f32>(at * 0.011, 5.0)).xy + vec2<f32>(0.0, 22.0 * grain::noise(vec3<f32>(at * 0.017, 8.0)).w));
+    return train(p, vec2<f32>(0.28, -0.96), 47.0, 1.1) + train(p, vec2<f32>(-0.2, -0.98), 31.0, 0.6) + train(p, vec2<f32>(0.62, -0.78), 17.0, 0.34) + train(p, vec2<f32>(-0.55, -0.835), 9.7, 0.17);
+}
+// What is too fine for its mesh: noise carried two ways.
+fn chop(p: vec2<f32>, fineness: f32) -> vec2<f32> {
+    let t = params.time;
+    var g: vec2<f32> = vec2<f32>(0.0);
+    let a = grain::noise(vec3<f32>(p * 0.5 + vec2<f32>(0.5, 1.1) * t * 0.5, t * 0.35));
+    let b = grain::noise(vec3<f32>(p * 1.35 + vec2<f32>(-0.8, 0.9) * t * 0.9, t * 0.6));
+    let c = grain::noise(vec3<f32>(p * 3.7 + vec2<f32>(0.9, 1.3) * t * 1.4, t * 0.9));
+    g += a.xy * 0.075 + b.xy * 0.06 * (0.35 + 0.65 * fineness) + c.xy * 0.05 * fineness;
+    return g;
+}
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    let w = swell(v_in.pos.xz);
+    let near = smoothstep(900.0, 200.0, length(v_in.pos.xz));
+    v.pos.y += w.z * near;
+    v.v0 = vec4<f32>(v_in.pos.xz, v_in.color.x, 0.0);   // where; how far from the rock (m)
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let p = v.v0.xy;
+    let shore = v.v0.z;
+    let far = v.cam_dist;
+    let w = swell(p);
+    let t = params.time;
+    let g = w.xy * smoothstep(900.0, 60.0, far) + chop(p, smoothstep(90.0, 15.0, far)) * smoothstep(900.0, 40.0, far);
+    o.normal = normalize(vec3<f32>(-g.x, 1.0, -g.y));
+    // (Far off its waves are too small to see, and are roughness.)
+    o.roughness = mix(0.07, 0.36, smoothstep(10.0, 500.0, far));
+    let stir = grain::noise(vec3<f32>(p * 0.21, t * 0.12)).w * 0.6 + grain::noise(vec3<f32>(p * 0.9 + vec2<f32>(0.0, t * 0.2), t * 0.3)).w * 0.4;
+    let net = abs(grain::noise(vec3<f32>(p * 1.1 + w.xy * 2.0, t * 0.25)).w - 0.5) * 2.0;
+    let lace = abs(grain::noise(vec3<f32>(p * 3.1, t * 0.4 + 4.0)).w - 0.5) * 2.0;
+    let wash = smoothstep(11.0, 0.5, shore + 5.0 * (stir - 0.5) - 2.2 * w.z);
+    let holes = smoothstep(0.02, 0.42, min(net, lace * 1.5));
+    var foam = wash * mix(1.0 - holes, 1.0, smoothstep(0.65, 1.0, wash));
+    // Whitecaps, few.
+    let gusty = smoothstep(0.45, 0.7, grain::noise(vec3<f32>(p * 0.013, t * 0.02)).w);
+    foam = max(foam, smoothstep(0.5, 0.75, w.z + 0.7 * (stir - 0.5)) * smoothstep(0.62, 0.8, stir) * (1.0 - holes) * 0.8 * gusty * smoothstep(700.0, 120.0, far));
+    let deep = mix(vec3<f32>(0.004, 0.02, 0.027), vec3<f32>(0.012, 0.062, 0.062), clamp(0.35 + 0.5 * w.z + 0.6 * wash, 0.0, 1.0));
+    o.base_color = mix(deep, vec3<f32>(0.72, 0.76, 0.76), foam);
+    o.roughness = mix(o.roughness, 0.8, foam);
+    return o;
+}

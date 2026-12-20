@@ -1,0 +1,51 @@
+// A petal, as big against an ant as a sail: its shape is worked out here, from how far up it (uv.y) and how far out (uv.x, -1..1) a place is.
+module hook;
+import mesh;
+import grain;
+struct Params { belly: f32, flap: f32, time: f32, lies: f32 }
+@binding(4, 0) var params: uniform<Params>;
+
+fn shaped(x: f32, v: f32) -> vec3<f32> {
+    // Narrow at its foot, broad above, a dip in the middle of its top.
+    let wide = 0.045 + 0.66 * pow(smoothstep(-0.12, 0.72, v), 1.25) * sqrt(max(1.0 - pow(max(v - 0.52, 0.0) / 0.5, 2.6), 0.0));
+    let notch = 0.08 * exp(-6.0 * x * x) * smoothstep(0.7, 1.0, v);
+    let y = 1.5 * v - notch;
+    let cup = 0.2 * x * x * wide * (1.0 - 0.6 * params.lies);
+    let fill = params.belly * sin(2.6 * v) * (1.0 - 0.65 * x * x) * 1.1;
+    let crimp = 0.016 * smoothstep(0.55, 1.0, v) * sin(x * 13.0 + 0.8) + 0.03 * smoothstep(0.5, 1.0, abs(x)) * sin(v * 17.0);
+    let wave = params.flap * smoothstep(0.1, 1.0, v) * (0.05 * sin(7.5 * v - 15.0 * params.time + 2.0 * x) + 0.035 * sin(5.0 * x + 22.0 * params.time + 3.0 * v));
+    let curl = 0.12 * params.lies * (v * v + 0.7 * x * x * v);
+    return vec3<f32>(x * wide, y, cup + fill + crimp + wave + curl);
+}
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    let x = v_in.uv.x; let u = v_in.uv.y;
+    v.pos = shaped(x, u);
+    let a = shaped(x + 0.01, u) - shaped(x - 0.01, u);
+    let b = shaped(x, u + 0.008) - shaped(x, u - 0.008);
+    v.normal = normalize(cross(a, b));
+    v.v0 = vec4<f32>(x, u, 0.0, 0.0);
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let x = v.v0.x; let u = v.v0.y;
+    let soft = grain::noise(vec3<f32>(x * 3.0, u * 4.0, 1.0)).w;
+    let fine = grain::noise(vec3<f32>(x * 60.0, u * 9.0, 4.0)).w;
+    // Veins: from its foot, fanning out, and forking.
+    let bend = 0.9 * (soft - 0.5);
+    let one = smoothstep(0.1, 0.0, abs(fract(x * 6.5 + bend) - 0.5));
+    let two = smoothstep(0.12, 0.0, abs(fract(x * 13.0 + 2.0 * bend + 0.5) - 0.5)) * smoothstep(0.3, 0.6, u + 0.3 * (fine - 0.5));
+    let vein = max(one, 0.6 * two) * smoothstep(0.0, 0.1, u) * smoothstep(1.0, 0.6, u);
+    var c = mix(vec3<f32>(0.86, 0.62, 0.22), vec3<f32>(0.78, 0.14, 0.26), smoothstep(0.05, 0.45, u + 0.1 * soft));
+    c = mix(c, vec3<f32>(0.9, 0.42, 0.45), smoothstep(0.6, 1.0, u + 0.2 * (soft - 0.5)) * 0.8);
+    c = mix(c, vec3<f32>(0.5, 0.04, 0.14), 0.36 * vein);
+    c = mix(c, vec3<f32>(0.3, 0.02, 0.09), smoothstep(0.2, 0.06, u) * smoothstep(0.02, 0.1, u) * 0.8);
+    o.base_color = c * (0.86 + 0.25 * fine);
+    o.roughness = 0.5;
+    o.specular = 0.4;
+    o.leaf = 0.95;
+    o.subsurface = 0.5;
+    o.normal = grain::raised(normalize(s.normal), v.world_pos, 0.0025 * fine - 0.004 * vein);
+    return o;
+}

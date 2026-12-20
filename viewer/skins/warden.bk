@@ -1,0 +1,81 @@
+// The warden, close: shell like old glazed clay, crazed and chipped pale at its edges, scored by blades; blades of black glass; sinew in cords, with a light deep in it that shows between its plates;
+// and a band of dark glass for a face, with a line of light in it that is all its looks: wide or a slit, slanted up or down, curved.
+// own: how bright it is (0..1, more as it flares), how far its light is open (0 shut .. 1), how that slants (+ fierce .. - sorry), where it looks along the glass (-1..1 to its left).   pupil: how that line is curved (1 not at all, more: up in an arch).
+module skin;
+import mesh;
+import grain;
+
+fn amber(slant: f32) -> vec3<f32> {
+    let hot = clamp(slant, 0.0, 1.0);
+    let soft = clamp(0.0 - slant, 0.0, 1.0);
+    return mix(mix(vec3<f32>(1.0, 0.46, 0.1), vec3<f32>(1.0, 0.16, 0.03), hot), vec3<f32>(1.0, 0.52, 0.17), soft);
+}
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    var o = s;
+    var rise = vec3<f32>(0.0);
+    let near = smoothstep(9.0, 2.5, at.far);
+    let fine = smoothstep(4.0, 1.2, at.far);
+    let a = grain::noise(p * 260.0);
+    let b = grain::noise(p * 46.0);
+    let c = grain::noise(p * 9.0);
+    let light = s.base_color.r + s.base_color.g + s.base_color.b;
+    let helm = p - vec3<f32>(0.0, 1.8512, 0.832);
+    let u = atan2(helm.x, max(helm.z, 0.0001) * 0.85);
+    let mid = 0.012 + 0.024 * pow(min(1.3, abs(u)), 1.4);
+    let y = helm.y - mid;
+    if (helm.z > 0.0 && length(helm) < 0.16 && abs(u) < 1.4 && abs(y) < 0.028 * (1.0 - 0.85 * smoothstep(0.95, 1.42, abs(u)))) {
+        // Its glass.
+        let side = u - at.own.w * 0.45;
+        let e = abs(side);
+        let open = clamp(at.own.y, 0.0, 1.3);
+        let bow = at.pupil - 1.0;
+        // (One line from side to side, thinnest between its eyes.)
+        let goes = at.own.z * 0.026 * (e - 0.5) + bow * (0.02 - 0.075 * (e - 0.5) * (e - 0.5) * 1.6);
+        let tall = (0.0026 + 0.0165 * open) * smoothstep(1.04, 0.72, e) * mix(0.16, 1.0, smoothstep(0.05, 0.32, e));
+        let d = abs(y - goes) - tall;
+        let on = smoothstep(0.0016, -0.0016, d) * smoothstep(0.02, 0.09, open);
+        let halo = exp(0.0 - max(d, 0.0) * 130.0) * smoothstep(0.0, 0.12, open) * smoothstep(1.35, 0.8, e);
+        // (Fine rows in it, as of something that is many small lights.)
+        let rows = 1.0 - 0.16 * smoothstep(0.5, -0.5, sin(y * 5200.0)) * fine;
+        let hue = amber(at.own.z);
+        o.base_color = vec3<f32>(0.006, 0.006, 0.007);
+        o.roughness = 0.04 + 0.05 * b.w * fine;
+        o.emissive = (hue * on * rows + hue * vec3<f32>(1.0, 0.6, 0.4) * halo * 0.08) * at.own.x * 0.65;
+        return grain::Painted { s: o, rise: rise };
+    }
+    if (s.base_color.b > s.base_color.r && light < 0.2) {
+        // Black glass, struck into an edge: long shallow flakes, a grey bloom, its edge fine and pale.
+        let flake = grain::plates(p * vec3<f32>(30.0, 14.0, 14.0));
+        o.base_color = vec3<f32>(0.012, 0.0125, 0.016) * (0.7 + 0.8 * b.w);
+        o.roughness = 0.14 + 0.22 * smoothstep(0.4, 0.7, b.w) + 0.1 * a.w * fine;
+        o.specular = 1.0;
+        rise = (flake.xyz * 0.3 + b.xyz * 0.08) * near;
+        return grain::Painted { s: o, rise: rise };
+    }
+    let shell = smoothstep(0.2, 0.42, light);
+    // Sinew: cords along it, wet; between them, deep, its light, that goes in slow waves down it.
+    let cord = grain::noise(vec3<f32>(p.x * 70.0, p.y * 34.0 + p.z * 9.0, p.z * 16.0));
+    // (Seams of it, where one cord lies against the next.)
+    let deep = smoothstep(0.075, 0.0, abs(cord.w - 0.47)) * smoothstep(0.35, 0.6, c.w) + 0.06;
+    let wave = 0.65 + 0.35 * sin(p.z * 5.0 + p.y * 2.0 + 6.0 * c.w);
+    let body = smoothstep(1.16, 1.34, p.y) * smoothstep(0.8, 0.66, p.z);
+    let lit = amber(at.own.z * 0.6) * deep * wave * body * at.own.x * 0.14;
+    let flesh = s.base_color * (0.5 + 0.9 * cord.w);
+    // Shell: glaze over clay; crazed fine; worn at edges; a few long scores; stained where it goes in under the next.
+    let craze = grain::plates(p * 62.0 + 0.4 * b.xyz);
+    let lines = smoothstep(0.05, 0.005, craze.w) * smoothstep(0.35, 0.65, c.w) * near;
+    let score = smoothstep(0.80, 0.86, grain::noise(vec3<f32>(p.x * 22.0 + p.y * 30.0, p.y * 4.0, p.z * 30.0 - p.y * 20.0)).w) * near;
+    var g = s.base_color * (0.82 + 0.26 * c.w + 0.08 * (a.w - 0.5) * fine);
+    g = mix(g, g * vec3<f32>(0.5, 0.4, 0.28), 0.65 * lines);
+    g = mix(g, vec3<f32>(0.34, 0.25, 0.15), 0.4 * smoothstep(0.5, 0.75, grain::noise(p * 5.0 + vec3<f32>(3.0, 1.0, 7.0)).w));
+    g = mix(g, vec3<f32>(0.2, 0.13, 0.08), 0.55 * score);
+    // (Dust of its road on what is low.)
+    g = mix(g, vec3<f32>(0.24, 0.16, 0.1), 0.45 * smoothstep(0.75, 0.1, p.y));
+    o.base_color = mix(flesh, g, shell);
+    o.roughness = mix(0.38, 0.3 + 0.16 * b.w + 0.3 * score + 0.25 * smoothstep(0.75, 0.1, p.y), shell);
+    o.emissive = lit * (1.0 - shell);
+    rise = mix(cord.xyz * vec3<f32>(0.5, 0.2, 0.1), b.xyz * 0.035 + craze.xyz * 0.12 * smoothstep(0.06, 0.0, craze.w) + a.xyz * 0.02, shell) * near;
+    return grain::Painted { s: o, rise: rise };
+}

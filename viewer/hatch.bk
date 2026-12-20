@@ -1,0 +1,122 @@
+// A butterfly's case (0; 1 as it is being left, thin as paper), the twig over it (2), leaves (3) and what it hangs by (4). uv: round it from its seam, down it.
+module hook;
+import mesh;
+import grain;
+struct Params { kind: f32, clear: f32, open: f32, empty: f32, time: f32 }
+@binding(4, 0) var params: uniform<Params>;
+
+// Its two flaps, each swung out about a line down its side.
+fn parted(p: vec3<f32>, u: f32, v: f32) -> vec3<f32> {
+    let side = select(u < 0.5, 1.0, -1.0);
+    let near = min(u, 1.0 - u);
+    let on = smoothstep(0.24, 0.1, near) * smoothstep(0.3, 0.62, v);
+    let a = params.open * on * 1.1 * side;
+    // (About a line at its side.)
+    let h = vec2<f32>(side * 0.15, -0.02);
+    let d = p.xz - h;
+    let c = cos(a);
+    let s = sin(a);
+    let q = h + vec2<f32>(c * d.x - s * d.y, s * d.x + c * d.y);
+    var o = vec3<f32>(q.x, p.y, q.y);
+    // (Dry, its edges curl.)
+    o += vec3<f32>(side * 0.02, 0.012, 0.0) * params.empty * on * sin(v * 21.0 + 2.0 * side) * smoothstep(0.1, 0.0, near);
+    return o;
+}
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = vec4<f32>(v_in.uv.x, v_in.uv.y, 0.0, 0.0);
+    v.v1 = vec4<f32>(v_in.rest, 0.0);
+    if (params.kind < 1.5) { let m = parted(v_in.rest, v_in.uv.x, v_in.uv.y) - v_in.rest; v.pos += m; }
+    return v;
+}
+fn line(x: f32, w: f32) -> f32 { return smoothstep(w, 0.3 * w, abs(x)); }
+
+// What is seen of it through its case: wings folded down its sides, orange between black, white dots along their rim.
+fn within(u: f32, v: f32) -> vec3<f32> {
+    let side = abs(u - 0.5) * 2.0;      // 0 at its back, 1 at the seam
+    let reach = 0.16 + 0.75 * smoothstep(1.0, 0.36, v);
+    let x = side / reach;
+    let on = smoothstep(1.03, 0.97, x) * smoothstep(0.34, 0.37, v);
+    let along = (v - 0.36) / 0.64;
+    var vein = line(fract(x * 4.5 + 0.8 * along) - 0.5, 0.13);
+    vein = max(vein, line(fract(along * 3.0 + 1.6 * x) - 0.5, 0.06) * step(0.3, x));
+    let rim = smoothstep(0.8, 0.86, x);
+    let dot = smoothstep(0.34, 0.2, length(vec2<f32>(fract(along * 17.0) - 0.5, (x - 0.92) * 9.0)));
+    var c = mix(vec3<f32>(0.6, 0.13, 0.006), vec3<f32>(0.012, 0.01, 0.01), max(vein, rim));
+    c = mix(c, vec3<f32>(0.7, 0.66, 0.6), dot * step(0.8, x) * step(x, 1.0));
+    // (Above them its tail, ringed.)
+    let tail = mix(vec3<f32>(0.018, 0.014, 0.014), vec3<f32>(0.2, 0.17, 0.12), line(fract(v * 22.0) - 0.5, 0.12) * 0.5);
+    // (Below, between them: its legs and its feelers, laid straight down.)
+    let laid = mix(vec3<f32>(0.016, 0.013, 0.013), vec3<f32>(0.07, 0.055, 0.045), line(fract(u * 21.0 * (1.0 + 0.0 * v)) - 0.5, 0.16));
+    return mix(mix(tail, laid, smoothstep(0.34, 0.37, v)), c, on);
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let u = v.v0.x;
+    let w = v.v0.y;
+    let p = v.v1.xyz;
+    o.metallic = 0.0;
+    if (params.kind < 1.5) {
+        let n = normalize(cross(dpdy(v.world_pos), dpdx(v.world_pos)));
+        let soft = grain::noise(p * 9.0).w;
+        var c = mix(vec3<f32>(0.2, 0.46, 0.2), vec3<f32>(0.34, 0.6, 0.3), soft) * (0.9 + 0.1 * smoothstep(0.0, 0.4, w));
+        // (The wings in it show a little even so.)
+        c *= 1.0 - 0.1 * line(abs(u - 0.5) * 2.0 - (0.16 + 0.75 * smoothstep(1.0, 0.36, w)), 0.02) * step(0.36, w);
+        let late = smoothstep(0.0, 1.0, clamp(params.clear * 1.5 - 0.5 * (soft * 0.6 + 0.4 * (1.0 - w)), 0.0, 1.0));
+        let dark = mix(c, vec3<f32>(0.03, 0.07, 0.05), smoothstep(0.0, 0.5, late));
+        c = mix(dark, within(u, w), smoothstep(0.35, 1.0, late) * (1.0 - params.empty));
+        // Its gold: a band below its shoulders, over black, and a dot here and there.
+        let band = line(w - 0.336, 0.011) * (1.0 - smoothstep(0.1, 0.06, min(u, 1.0 - u)));
+        let under = line(w - 0.35, 0.007) * (1.0 - smoothstep(0.1, 0.06, min(u, 1.0 - u)));
+        var gold = band * smoothstep(0.25, 0.4, abs(fract(u * 26.0) - 0.5) + 0.22);
+        for (var i: i32 = 0; i < 6; i += 1) {
+            let a = vec2<f32>(0.5 + (i as f32 - 2.5) * 0.14, 0.62 + 0.2 * fract((i as f32) * 0.618) * (1.0 - abs(i as f32 - 2.5) * 0.2));
+            gold = max(gold, smoothstep(0.012, 0.008, length((vec2<f32>(u, w) - a) * vec2<f32>(0.95, 0.7))));
+        }
+        c = mix(c, vec3<f32>(0.01, 0.01, 0.01), under * 0.9);
+        c = mix(c, vec3<f32>(0.85, 0.5, 0.1), gold);
+        o.metallic = gold * 0.9;
+        o.roughness = mix(0.16, 0.22, gold);
+        o.specular = 0.7;
+        o.subsurface = 0.4 * (1.0 - late);
+        if (params.kind > 0.5) {
+            // Left: a thin clear skin, creased, its gold still on it.
+            let crease = grain::noise(p * vec3<f32>(34.0, 12.0, 34.0)).w;
+            let grey = vec3<f32>(0.4, 0.39, 0.33) * (0.45 + 0.8 * crease) * (1.0 - 0.45 * line(fract(w * 15.0) - 0.5, 0.12) * step(w, 0.34));
+            c = mix(c, mix(grey, vec3<f32>(0.85, 0.5, 0.1), gold), params.empty);
+            o.roughness = mix(0.16, 0.3, params.empty);
+            // (The light comes through it.)
+            o.leaf = params.empty * (1.0 - gold);
+            o.subsurface = 0.85 * params.empty;
+            o.normal = grain::raised(normalize(s.normal), v.world_pos, 0.012 * crease * params.empty);
+        }
+        o.base_color = c;
+        return o;
+    }
+    if (params.kind < 2.5) {
+        let bark = grain::noise(vec3<f32>(p.x * 5.0, p.y * 40.0, p.z * 40.0)).w;
+        let fine = grain::noise(p * vec3<f32>(60.0, 90.0, 90.0)).w;
+        let spot = smoothstep(0.72, 0.78, grain::noise(p * vec3<f32>(22.0, 50.0, 50.0)).w);
+        o.base_color = mix(mix(vec3<f32>(0.09, 0.055, 0.035), vec3<f32>(0.23, 0.17, 0.12), bark) * (0.7 + 0.5 * fine), vec3<f32>(0.42, 0.36, 0.28), spot);
+        o.roughness = 0.8;
+        o.normal = grain::raised(normalize(s.normal), v.world_pos, 0.012 * bark + 0.004 * fine + 0.004 * spot);
+        return o;
+    }
+    if (params.kind < 3.5) {
+        let x = 2.0 * u - 1.0;
+        let ribs = line(fract(w * 15.0 - 2.2 * abs(x) + 0.5 * x * x) - 0.5, 0.1) * smoothstep(0.02, 0.1, abs(x)) * smoothstep(1.0, 0.6, abs(x));
+        let mid = line(x, 0.045);
+        let net = grain::noise(vec3<f32>(x * 26.0, w * 90.0, 2.0)).w;
+        var c = mix(vec3<f32>(0.05, 0.14, 0.03), vec3<f32>(0.11, 0.24, 0.05), net * 0.6 + 0.4 * grain::noise(p * 3.0).w);
+        c = mix(c, vec3<f32>(0.32, 0.42, 0.2), max(mid, 0.45 * ribs));
+        o.base_color = c;
+        o.roughness = 0.48;
+        o.leaf = 0.9;
+        o.subsurface = 0.45;
+        o.normal = grain::raised(normalize(s.normal), v.world_pos, 0.006 * net - 0.012 * ribs - 0.02 * mid);
+        return o;
+    }
+    o.base_color = mix(vec3<f32>(0.015, 0.012, 0.011), vec3<f32>(0.75, 0.73, 0.68), smoothstep(0.22, 0.05, w));
+    o.roughness = 0.5;
+    return o;
+}

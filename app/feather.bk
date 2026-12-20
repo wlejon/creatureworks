@@ -1,0 +1,97 @@
+// What a feather is made of, finer than its sheet's corners: a shaft, barbs
+// slanting from it to its edges, splits where they have come apart, thin
+// enough that light comes through.
+//
+// uv.x: its length in 5 mm steps (whole part), and how far along it (0 root,
+// 1 tip); uv.y: which feather it is (whole part), and where across (0.5 its
+// shaft). Both fractions are kept to 0.01..0.99, so the whole parts hold.
+
+module hook;
+import mesh;
+
+struct Params {
+    thin: f32,    // how much light comes through its vanes
+    gloss: f32,   // its roughness
+}
+
+@binding(4, 0) var params: uniform<Params>;
+
+fn rand(p: f32, seed: f32) -> f32 {
+    let q = fract(vec2<f32>(p * 0.1031, seed * 0.0973 + 0.31));
+    let r = q + dot(q, q.yx + vec2<f32>(19.19));
+    return fract((r.x + r.y) * (r.x + 7.13) * 3.7);
+}
+
+// Smooth noise along a line, -1..1, gone where it is finer than a pixel (w: how far a pixel goes along it).
+fn line(x: f32, seed: f32, w: f32) -> f32 {
+    let i = floor(x);
+    let f = x - i;
+    let n = mix(rand(i, seed), rand(i + 1.0, seed), f * f * (3.0 - 2.0 * f));
+    return (2.0 * n - 1.0) * (1.0 - smoothstep(0.35, 1.1, w));
+}
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = vec4<f32>(v_in.uv.x, v_in.uv.y, 0.0, 0.0);
+    return v;
+}
+
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var out = s;
+    let seed = floor(v.v0.y);
+    let long = floor(v.v0.x) * 0.005;
+    let u = clamp((fract(v.v0.x) - 0.01) / 0.98, 0.0, 1.0);
+    let x = 2.0 * clamp((fract(v.v0.y) - 0.01) / 0.98, 0.0, 1.0) - 1.0;
+    let ax = abs(x);
+    let side = step(0.0, x);
+
+    // Along the barbs: they leave the shaft slanting to the tip, and bend toward it.
+    let q = u - 0.085 * ax - 0.05 * ax * ax;
+    let w = fwidth(u) + 0.12 * fwidth(ax);
+    let own = seed * 2.0 + side;
+    let coarse = line(q * 26.0, own, w * 26.0);
+    let mid = line(q * 85.0, own + 0.37, w * 85.0);
+    let fine = line(q * 240.0, own + 0.71, w * 240.0);
+
+    // Where barbs have parted: a few thin gaps in from its edge, each its own depth.
+    let cell = floor(q * 15.0);
+    let at = fract(q * 15.0) - 0.2 - 0.6 * rand(cell, own + 3.1);
+    let deep = rand(cell, own + 5.7);
+    let open = max(0.0, ax - mix(1.15, 0.45, deep * deep));
+    let gap = smoothstep(0.0, 0.8, (0.16 * open - abs(at)) / max(w * 15.0, 0.02) + 0.5) * step(0.001, open);
+    let frayed = 1.0 - 0.07 * (0.5 + 0.5 * mid) - 0.05 * (0.5 + 0.5 * coarse);
+    if (gap > 0.5 && u > 0.12) { out.alpha = 0.0; }
+    if (ax > frayed && u > 0.1) { out.alpha = 0.0; }
+
+    // Its shaft: a ridge, stout at its root and fine at its tip.
+    let half = mix(0.075, 0.022, sqrt(u));
+    let pw = fwidth(x);
+    let shaft = (1.0 - smoothstep(half, half + max(pw, 0.02), ax)) * min(1.0, 2.0 * half / max(pw, 0.0001));
+
+    // Height of it all, and the way it faces for that (Mikkelsen's bump, from the screen's steps).
+    let h = long * (0.0035 * coarse + 0.0016 * mid + 0.0006 * fine + 0.006 * shaft);
+    let px = dpdx(v.world_pos);
+    let py = dpdy(v.world_pos);
+    let n = s.normal;
+    let r1 = cross(py, n);
+    let r2 = cross(n, px);
+    let det = dot(px, r1);
+    let grad = (r1 * dpdx(h) + r2 * dpdy(h)) * sign(det);
+    let a = max(abs(det), 1e-12);
+    var tilt = grad / a;
+    let steep = length(tilt);
+    tilt = tilt * min(1.0, 0.7 / max(steep, 0.0001));
+    out.normal = normalize(n - tilt);
+
+    // Darker between its barbs, at its root (its neighbours lie over it) and along its shaft.
+    let grain = 1.0 + 0.2 * coarse + 0.18 * mid + 0.12 * fine;
+    let root = mix(0.62, 1.0, smoothstep(0.0, 0.45, u));
+    let inner = mix(0.8, 1.0, smoothstep(0.0, 0.5, ax));
+    out.base_color = s.base_color * grain * root * inner;
+    out.base_color = mix(out.base_color, s.base_color * 0.3, shaft);
+    out.roughness = params.gloss;
+    out.specular = 0.35;
+    out.leaf = select(params.thin > 0.0, 1.0, 0.0);
+    out.subsurface = params.thin * (1.0 - 0.85 * shaft) * (0.8 + 0.25 * mid);
+    return out;
+}

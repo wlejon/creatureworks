@@ -1,0 +1,9 @@
+// What an act's motion does (marks.js), without a viewer: its body and its motion made afresh, which takes some seconds.
+//   marked({ name, kind, body (which creature) }) -> marks, or undefined for those that need none
+import { BIRD } from "./app/birds.js"; import { BUG } from "./app/bugs.js"; import { FLIER } from "./app/flies.js"; import { STRUTTER } from "./app/strutter.js";
+import { SPEC } from "./forage.js"; import { HATCH } from "./hatch.js"; import { SITS } from "./rime.js"; import { SOAR } from "./birdspecs.js"; import { brooding } from "./brood.js"; import { FLY } from "./flyspecs.js"; import { flight } from "./flight.js"; import { HUNT } from "./hunt.js"; import { hundred } from "./hundred.js"; import { marksOf } from "./marks.js"; import { mirrored } from "./mirror.js"; import { sailing } from "./sails.js"; import { soar } from "./soar.js"; import { trip } from "./trip.js"; import { TRIP } from "./tripspecs.js";
+const made = new Map(), bodyOf = (n) => made.get(n) ?? made.set(n, (BUG[n] ?? STRUTTER[n] ?? FLIER[n] ?? BIRD[n])()).get(n);
+const MOTION = { trip: (n) => trip(bodyOf(n.split('_')[0]), TRIP[n]), hunt: (n) => trip(bodyOf(HUNT[n].bird), TRIP[HUNT[n].flight]), prey: (n) => MOTION.hunt(n), fly: (n) => flight(bodyOf(n), FLY[n]), soar: (n) => soar(bodyOf(n), SOAR[n]), alone: (n) => hundred(bodyOf(n.split('_')[0]), n), brood: (n) => brooding(bodyOf(n.split('_')[0]), n), sail: (n) => sailing(bodyOf(n.split('_')[0]), n), mirror: (n) => mirrored(bodyOf(n.split('_')[0]), n) };
+/** How long those last that are neither judged nor made here (s). */
+export const lasts = ({ name, kind }) => (kind === 'forage' ? SPEC.time : kind === 'crowd' ? 48 : ({ snowed: SITS, hatch: HATCH }[kind]?.[name] ?? {}).time);
+export function marked({ name, kind }) { const F = MOTION[kind]?.(name); return F && { ...marksOf(F), time: F.time, round: kind === 'fly' || kind === 'soar' ? F.time : 0 }; }

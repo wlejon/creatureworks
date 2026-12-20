@@ -1,0 +1,23 @@
+// The twain, close: coarse marsh hair, each strand one shade all the way down, with old straw in it; feet of cracked grey horn.
+module skin;
+import mesh;
+import grain;
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    var o = s;
+    let near = smoothstep(12.0, 3.0, at.far);
+    let bare = 1.0 - smoothstep(0.02, 0.2, at.hair);
+    let a = grain::noise(p * 22.0);
+    let strand = grain::noise(p * vec3<f32>(80.0, 4.5, 80.0)).w;
+    let lock = grain::noise(p * vec3<f32>(24.0, 2.2, 24.0) + 5.0).w;
+    var c = s.base_color * mix(mix(0.38, 1.75, smoothstep(0.28, 0.74, 0.55 * strand + 0.45 * lock)), 1.0, bare);
+    c = mix(c, vec3<f32>(0.36, 0.22, 0.08), 0.4 * (1.0 - bare) * smoothstep(0.66, 0.82, strand));
+    let k = grain::plates(p * vec3<f32>(34.0, 52.0, 34.0) + a.xyz * 0.4);
+    let f = grain::plates(p * 120.0);
+    let gap = smoothstep(0.16, 0.0, k.w);
+    c = c * mix(1.0, (0.7 + 0.6 * a.w) * (1.0 - 0.6 * gap * near), bare);
+    o.base_color = c;
+    o.roughness = mix(s.roughness, 0.62, bare);
+    return grain::Painted { s: o, rise: (k.xyz * 0.4 * smoothstep(0.0, 0.2, k.w) + f.xyz * 0.15) * near * bare };
+}

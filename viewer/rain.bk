@@ -1,0 +1,25 @@
+// A bow in the sky (rain.js): its colours across it, the brighter sky inside it, fainter where it comes to the ground.
+module hook;
+import mesh;
+
+struct Params { bright: f32, on: f32 }
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = vec4<f32>(v_in.uv, v_in.pos.y, 0.0);     // across it (0 its inside), along it
+    return v;
+}
+fn hump(x: f32, at: f32, w: f32) -> f32 { let d = (x - at) / w; return exp(-d * d); }
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let u = v.v0.x;
+    let band = vec3<f32>(hump(u, 0.8, 0.1) + 0.35 * hump(u, 0.5, 0.05), hump(u, 0.66, 0.1), hump(u, 0.52, 0.085));
+    let inside = 0.1 * smoothstep(0.02, 0.45, u) * smoothstep(0.62, 0.5, u);
+    let shows = params.on * smoothstep(-2.0, 14.0, v.v0.z) * (0.75 + 0.25 * sin(v.v0.y * 9.0));
+    o.base_color = vec3<f32>(0.0);
+    o.specular = 0.0;
+    o.emissive = params.bright * (band + inside);
+    o.alpha = clamp(shows * 0.46 * max(max(band.x, band.y), max(band.z, 0.5 * inside)), 0.0, 1.0);
+    return o;
+}

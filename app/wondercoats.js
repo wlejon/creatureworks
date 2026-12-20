@@ -1,0 +1,198 @@
+// What the three made from words alone are covered in (coat.js's COATS): scales, hide and bone, no hair. Colours linear; what is finer is each one's skin module (viewer/skins/).
+import { COIL_MOUTH } from "./coil.js";
+import { DRAGON_MOUTH } from "./dragon.js";
+import { DRIFTER_MOUTH } from "./drifter.js";
+import { GIANT_MOUTH } from "./giant.js";
+import { HORSE_MOUTH, HORSE_NOSTRIL } from "./horse.js";
+import { LUME_MOUTH } from "./lume.js";
+import { noise } from "./noise.js";
+import { SCOLD_MOUTH } from "./scold.js";
+import { SPRITE_MOUTH } from "./sprite.js";
+import { BLADE, SHELL, SINEW } from "./warden.js";
+const mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, over = (a, b, t) => a.map((v, i) => mix(v, b[i], Math.max(0, Math.min(1, t))));
+/** The inside of a mouth: the skins know it by its red. */
+const WET = [0.26, 0.028, 0.03];
+export const WONDERCOATS = {
+    // The giant: hung all over with hair like moss, green as a wet stone on its shoulders, dry as straw on its belly; its face, its ears, its hands and its feet bare, and like bark.
+    giant: {
+        hair: { length: 0.17, shells: 63, density: 300, maxDist: 40, clump: 0.04 }, hangs: 1, rough: 0.85, sunk: 0.12, parts: true,
+        at([x, y, z], [nx, ny, nz], on) {
+            // (Its hair is the brown of the earth under it; only what is turned to the sky is green, as on a stone. Its skin is a beast's, grey and brown, a little warmer where the blood is near.)
+            const MOSS = [0.036, 0.048, 0.015], DEEP = [0.017, 0.014, 0.009], OLIVE = [0.048, 0.038, 0.024], STRAW = [0.115, 0.093, 0.058], BARK = [0.125, 0.1, 0.08], WARM = [0.185, 0.125, 0.1], DARK = [0.048, 0.038, 0.032];
+            const n1 = noise(3 * x, 3 * y, 3 * z), n2 = noise(11 * x, 11 * y, 11 * z), head = on(/^head|^jaw|^nose/), nose = on(/^nose/), ear = on(/^ear/), hand = on(/^hand/), finger = on(/^[abc]1?[+-]|^thumb/), toe = on(/^leg\d\.3$/), foot = on(/^leg\d\.2$/), fore = on(/^fore|^leg\d\.1$/), a = Math.abs(x);
+            let c = over(OLIVE, DEEP, smooth(-0.1, 0.5, n1 + 0.5 * n2) * 0.75); c = over(c, MOSS, 0.85 * smooth(0.05, 0.75, ny + 0.45 * n1 + 0.25 * n2 - 0.25 * nz) * smooth(0.9, 1.5, y)); c = over(c, STRAW, 0.45 * smooth(0.1, 0.4, z) * smooth(1.75, 1.2, y) * smooth(0.35, 0.95, nz + 0.3 * n2) * (1 - head)); c = over(c, STRAW, 0.35 * fore);
+            // Bare: its face inside a ring of hair, its ears, the palms and fingers, the toes and the front of its feet.
+            const face = head * smooth(0.265, 0.325, z + 0.25 * Math.max(0, a - 0.09)) * smooth(1.865, 1.9, y - 0.1 * a) * smooth(2.27, 2.235, y + 0.25 * a) * smooth(0.2, 0.165, a), palm = hand * smooth(0.765, 0.7, y + 0.05 * n2), sole = foot * Math.max(smooth(0.13, 0.22, z) * smooth(0.16, 0.12, y), smooth(0.05, 0.03, y));
+            const bare = Math.max(face, nose, smooth(0.3, 0.7, ear), smooth(0.2, 0.6, finger), palm, smooth(0.15, 0.5, toe), sole); let b = over(BARK, WARM, 0.55 * Math.max(nose, finger) + 0.3 * smooth(-0.2, 0.5, n1)); b = over(b, DARK, 0.45 * smooth(0.1, 0.6, n2)); c = over(c, b, bare);
+            c = over(c, [0.26, 0.05, 0.045], smooth(0.5, 0.95, Math.abs(ny)) * (head ? 1 : 0) * GIANT_MOUTH.inside([x, y, z], ny));
+            // (Longest under its jaw, on its forearms and its shins; short on its crown and its shoulders, as moss is.)
+            const beard = head * smooth(1.95, 1.84, y), crown = head * smooth(2.16, 2.24, y); return [...c, Math.max(0, Math.min(1, (1 - bare) * (1 - 0.6 * crown) * (0.62 + 0.38 * Math.max(beard, fore) + 0.1 * n1) * (1 - 0.45 * foot) * (1 - 0.5 * hand)))];
+        },
+    },
+    // The twain: umber hair to its shins, ochre where the sun has it, black and matted at its hem; a ruff about its shoulders, longest of all, that its necks stand up out of. Its feet bare horn.
+    twain: {
+        hair: { length: 0.3, shells: 63, density: 260, maxDist: 40, clump: 0.06 }, hangs: 1, rough: 0.85, sunk: 0.1, parts: true,
+        at([x, y, z], [nx, ny, nz], on) {
+            const UMBER = [0.085, 0.045, 0.02], DEEP = [0.026, 0.014, 0.008], OCHRE = [0.26, 0.135, 0.04], HORN = [0.13, 0.1, 0.085], n1 = noise(3 * x, 3 * y, 3 * z), n2 = noise(11 * x, 11 * y, 11 * z), foot = on(/^leg\d\.3$/), shin = on(/^leg\d\.2$/), limb = on(/^leg/);
+            let c = over(UMBER, DEEP, smooth(-0.05, 0.55, n1 + 0.4 * n2)); c = over(c, OCHRE, 0.8 * smooth(0.1, 0.75, ny + 0.5 * n1) * smooth(0.5, 0.75, y)); c = over(c, OCHRE, 0.35 * smooth(0.2, 0.5, n2)); c = over(c, DEEP, 0.7 * smooth(0.45, 0.25, y));
+            const bare = Math.max(foot, 0.9 * shin * smooth(0.22, 0.12, y)); c = over(c, HORN, bare); const ruff = smooth(0.12, 0.3, z) * smooth(0.55, 0.75, y) * (1 - Math.min(1, limb));
+            return [...c, Math.max(0, Math.min(1, (1 - bare) * (0.62 + 0.38 * ruff + 0.12 * n1) * (1 - 0.35 * Math.min(1, limb))))];
+        },
+    },
+    // One of its heads: bare skin, dusky rose going to slate behind, wrinkled; a cream muzzle; red hair standing on its crown, down its nape, in a beard under its jaw and on its brows.
+    scold: {
+        hair: { length: 0.13, shells: 48, density: 420, maxDist: 20, clump: 0.018 }, rough: 0.6, sunk: 0.1, parts: true,
+        at([x, y, z], [nx, ny, nz], on) {
+            const ROSE = [0.29, 0.135, 0.115], SLATE = [0.11, 0.085, 0.09], CREAM = [0.56, 0.4, 0.27], RUST = [0.42, 0.115, 0.022], PINK = [0.42, 0.18, 0.16], n1 = noise(7 * x, 7 * y, 7 * z), n2 = noise(26 * x, 26 * y, 26 * z), head = on(/^head|^jaw|^brow/), neck = on(/^neck|^pelvis/), a = Math.abs(x);
+            let c = over(ROSE, SLATE, smooth(-0.35, 0.55, n1 * 0.8 - nz * 0.6)); c = over(c, CREAM, head * smooth(0.1, 0.24, z + 0.04 * n1 + 0.25 * (0.93 - y))); c = over(c, PINK, 0.6 * smooth(0.3, 0.37, z)); c = over(c, [0.2, 0.09, 0.09], 0.6 * smooth(0.055, 0.04, Math.abs(Math.hypot(a - 0.065, y - 0.973, z - 0.09) - 0.02)));
+            const mouth = (head ? 1 : 0) * smooth(0.5, 0.9, Math.abs(ny)) * SCOLD_MOUTH.inside([x, y, z], ny); c = over(c, [0.26, 0.035, 0.035], mouth);
+            // (Hair: its crown, its nape all the way down, its beard, its brows.)
+            const crown = head * smooth(1.015, 1.045, y + 0.1 * n2) * smooth(0.055, 0.03, a) * smooth(0.06, 0.02, z), nape = smooth(0.045, 0.02, a) * smooth(-0.35, -0.75, nz) * smooth(0.0, -0.03, z) * smooth(1.04, 0.98, y), beard = smooth(0.86, 0.83, y) * smooth(0.7, 0.78, y) * smooth(0.0, 0.5, nz) * smooth(0.055, 0.025, a) * smooth(0.16, 0.1, z), brow = on(/^brow/) * smooth(0.45, 0.8, on(/^brow/)) * smooth(0.0, 0.5, ny), long = Math.max(crown, 0.5 * nape, 0.75 * beard * (1 - mouth), 0.17 * brow);
+            c = over(c, over(RUST, [0.2, 0.04, 0.012], smooth(0, 0.5, n2)), smooth(0.04, 0.12, long)); return [...c, Math.max(0, Math.min(1, Math.max(0.028 * (1 - mouth), long * (0.85 + 0.3 * n2))))];
+        },
+    },
+    // The warden: sinew under its plates; its legs and arms shell too, dark at their joints, black where it stands on them. (Its plates have their own: warden.js.)
+    warden: {
+        rough: 0.4, parts: true,
+        at([x, y, z], n, on) {
+            const near = (Y, w) => smooth(w, 0.4 * w, Math.abs(y - Y)), low = on(/^leg\d\.[123]/), high = on(/^leg\d\.0/), arm = on(/^arm/), joint = Math.max(near(0.702, 0.03), near(0.224, 0.016), near(1.155, 0.045)), foot = smooth(0.19, 0.15, y);
+            let c = over(SINEW, SHELL, Math.max(smooth(0.4, 0.8, low), smooth(0.5, 0.9, high) * smooth(1.42, 1.34, y), smooth(0.5, 0.9, arm) * smooth(1.2, 1.25, y) * (1 - near(1.56, 0.03))) * (1 - 0.95 * joint * Math.min(1, low + high))); return [...over(c, BLADE, foot * Math.min(1, low * 1.5)), 0];
+        },
+    },
+    // The bloom: a bulb the colour of an onion, twigs of roots, a green stalk; its thin parts have their own (bloom.js).
+    bloom: {
+        rough: 0.6, parts: true,
+        at([x, y, z], [nx, ny, nz], on) {
+            const ONION = [0.34, 0.19, 0.085], BARK = [0.16, 0.105, 0.06], GREEN = [0.12, 0.2, 0.045], CUP = [0.2, 0.26, 0.07], n1 = noise(6 * x, 6 * y, 6 * z), root = on(/^arm/);
+            let c = over(ONION, [0.24, 0.08, 0.05], smooth(-0.2, 0.5, n1)); c = over(c, GREEN, smooth(0.38, 0.5, y) * (1 - root)); c = over(c, BARK, smooth(0.2, 0.7, root)); c = over(c, CUP, smooth(1.1, 1.15, y)); c = over(c, [0.012, 0.002, 0.004], smooth(1.185, 1.2, y + 0.02 * ny)); return [...c, 0];
+        },
+    },
+    // The old one of the reef: wine red; all the rest is its skin module's, for it changes as it feels.
+    reef: {
+        rough: 0.4, parts: true, sunk: -0.1,
+        at([x, y, z], [nx, ny, nz], on) {
+            const WINE = [0.2, 0.018, 0.026], CORAL = [0.46, 0.055, 0.028], n1 = noise(4 * x, 4 * y, 4 * z), muzzle = smooth(0.1, 0.24, z) * smooth(0.74, 0.62, y) * smooth(0.2, 0.08, Math.abs(x)) * smooth(0.42, 0.5, y);
+            let c = over(WINE, CORAL, 0.35 + 0.45 * n1 + 0.5 * muzzle); c = over(c, [0.5, 0.11, 0.08], 0.5 * on(/^ear/)); return [...c, 0];
+        },
+    },
+    // The coil: its scales' colours are its skin module's (each scale one colour); here only how dark it is above and how pale beneath, and its mouth.
+    coil: {
+        rough: 0.34, parts: true, sunk: 0.25,
+        at([x, y, z], [nx, ny, nz], on) {
+            const BACK = [0.012, 0.03, 0.03], SIDE = [0.02, 0.062, 0.055], BELLY = [0.42, 0.4, 0.26], n1 = noise(3 * x, 3 * y, 3 * z), head = on(/^head|^jaw/);
+            let c = over(BACK, SIDE, smooth(0.8, -0.1, ny + 0.2 * n1)); c = over(c, BELLY, smooth(-0.5, -0.72, ny));
+            c = over(c, [0.36, 0.09, 0.1], (head ? 1 : 0) * smooth(0.6, 0.9, Math.abs(ny)) * COIL_MOUTH.inside([x, y, z], ny));
+            return [...c, 0];
+        },
+    },
+    // The great dragon: black as iron down its back, the dark red of a banked fire along its flanks; broad plates of old gold down its throat and belly; its face worn, its feet near black.
+    dragon: {
+        rough: 0.5, parts: true, sunk: 0.35,
+        at([x, y, z], [nx, ny, nz], on) {
+            const IRON = [0.012, 0.011, 0.013], EMBER = [0.085, 0.016, 0.009], RUST = [0.15, 0.045, 0.016], GOLD = [0.3, 0.185, 0.075], PALE = [0.42, 0.3, 0.15], SHANK = [0.02, 0.015, 0.015];
+            const n1 = noise(4 * x, 4 * y, 4 * z), n2 = noise(15 * x, 15 * y, 15 * z), n3 = noise(45 * x, 45 * y, 45 * z), neck = on(/^neck/), head = on(/^head|^ear|^jaw/), limb = on(/^leg/), low = on(/^leg\d\.[23]$/), tail = on(/^tail/);
+            const down = mix(-ny, 0.75 * nz - 0.66 * ny, neck), out = nx * Math.sign(x);
+            let c = over(IRON, EMBER, smooth(0.75, -0.2, ny + 0.2 * n1) * (0.75 + 0.25 * n2) * (1 - 0.5 * tail)); c = over(c, RUST, 0.5 * smooth(0.25, -0.45, ny + 0.25 * n2) * (1 - limb) * (1 - neck * 0.4));
+            c = over(c, RUST, 0.55 * limb * smooth(-0.1, -0.8, out + 0.2 * n1));
+            const plates = (1 - limb) * (1 - head) * smooth(0.6, 0.74, down + 0.02 * n2) * smooth(-2.6, -1.4, z); c = over(c, over(GOLD, PALE, 0.5 + 0.5 * n1), plates);
+            c = over(c, SHANK, 0.9 * low); c = over(c, IRON, 0.35 * smooth(0.2, 0.75, n2) * (1 - plates));
+            // (Its face: scarred and paler along its brow and its nose, its lips dark; its jaw gold beneath.)
+            const face = head * smooth(1.36, 1.46, z), lip = smooth(0.028, 0.01, Math.abs(y - (1.806 + 0.02 * smooth(1.7, 1.5, z)))) * smooth(1.49, 1.54, z);
+            c = over(c, over(IRON, [0.1, 0.05, 0.03], 0.45 + 0.4 * n3), 0.8 * face); c = over(c, over(GOLD, RUST, 0.5), 0.75 * head * smooth(0.45, 0.8, -ny) * smooth(1.82, 1.78, y)); c = over(c, [0.03, 0.01, 0.008], 0.85 * lip * face);
+            c = over(c, WET, (head || on(/^jaw/) ? 1 : 0) * DRAGON_MOUTH.inside([x, y, z], ny));
+            return [...c, 0];
+        },
+    },
+    // The small one: a jewel, green as a beetle down its back and blue along its sides, freckled gold, its belly cream, its toes copper.
+    sprite: {
+        rough: 0.34, parts: true, sunk: 0.1,
+        at([x, y, z], [nx, ny, nz], on) {
+            const GREEN = [0.012, 0.15, 0.07], TEAL = [0.008, 0.1, 0.13], BLUE = [0.02, 0.04, 0.2], CREAM = [0.6, 0.43, 0.2], COPPER = [0.3, 0.11, 0.035], GOLD = [0.75, 0.48, 0.09];
+            const n1 = noise(6 * x, 6 * y, 6 * z), n2 = noise(24 * x, 24 * y, 24 * z), n3 = noise(60 * x, 60 * y, 60 * z), head = on(/^head|^ear|^jaw/), limb = on(/^leg/), low = on(/^leg\d\.[23]$/), tail = on(/^tail/), far = smooth(-0.7, -2.4, z);
+            let c = over(GREEN, TEAL, smooth(0.75, 0.15, ny + 0.25 * n1)); c = over(c, BLUE, 0.85 * smooth(0.3, -0.25, ny + 0.2 * n1) * (1 - 0.5 * limb));
+            c = over(c, CREAM, (1 - limb) * (1 - 0.8 * far) * smooth(0.35, 0.75, -ny + 0.12 * n2)); c = over(c, CREAM, 0.5 * limb * smooth(0.3, 0.9, -nx * Math.sign(x)));
+            // (A line of gold along each side from its eye to its tail, broken into drops; freckles over its back.)
+            const line = smooth(0.2, 0.05, Math.abs(ny - 0.22 + 0.1 * n1)) * smooth(0.0, 0.5, Math.sin(2 * Math.PI * (z + 0.02 * n2) / 0.115)) * (1 - limb) * (1 - head); c = over(c, GOLD, 0.9 * line); c = over(c, GOLD, 0.8 * smooth(0.5, 0.62, n2) * smooth(0.1, 0.5, ny) * (1 - tail));
+            c = over(c, COPPER, 0.85 * low); c = over(c, over(COPPER, [0.1, 0.03, 0.12], 0.5 + 0.5 * n1), far);
+            // (Its face: a dark mask through its eyes, its lips and throat cream.)
+            const mask = head * smooth(0.16, 0.09, Math.hypot((y - 0.852) * 1.5, (z - 1.32) * 0.75)) ; c = over(c, [0.012, 0.03, 0.05], 0.75 * mask); c = over(c, CREAM, 0.9 * head * smooth(0.762, 0.742, y + 0.004 * n3)); c = over(c, GOLD, 0.7 * head * smooth(1.46, 1.58, z) * smooth(0.75, 0.78, y)); c = over(c, WET, (head || on(/^jaw/) ? 1 : 0) * SPRITE_MOUTH.inside([x, y, z], ny));
+            return [...c, 0];
+        },
+    },
+    // (Of the two that glow, what a coat keeps of hair is how much light there is in the skin.)
+    // The drifter: the blue of deep evening down its back, pearl beneath; pale rings and scars; lights down its sides like a map of stars.
+    drifter: {
+        rough: 0.42, parts: true, sunk: 0.3,
+        at([x, y, z], [nx, ny, nz], on) {
+            const NIGHT = [0.012, 0.03, 0.085], SLATE = [0.045, 0.095, 0.19], PEARL = [0.5, 0.55, 0.58], ROSE = [0.4, 0.27, 0.28], n1 = noise(2.6 * x, 2.6 * y, 2.6 * z), n2 = noise(9 * x, 9 * y, 9 * z), n3 = noise(30 * x, 30 * y, 30 * z), fin = on(/^leg|^fluke/), head = on(/^head|^jaw/);
+            let c = over(NIGHT, SLATE, smooth(0.95, 0.15, ny + 0.25 * n1 + 0.1 * n2)); const low = smooth(0.12, -0.5, ny + 0.16 * n1 + 0.12 * n2); c = over(c, PEARL, low * (1 - 0.45 * fin)); c = over(c, ROSE, 0.3 * low * smooth(0.1, 0.6, n1));
+            c = over(c, SLATE, 0.5 * smooth(0.3, 0.7, n2) * (1 - low)); c = over(c, PEARL, 0.4 * fin * smooth(0.4, 0.9, Math.abs(x) / 1.5)); c = over(c, [0.25, 0.35, 0.45], 0.35 * smooth(0.55, 0.7, n3) * (1 - low));
+            c = over(c, WET, (head ? 1 : 0) * smooth(0.82, 0.97, Math.abs(ny)) * DRIFTER_MOUTH.inside([x, y, z], ny));
+            // (Lit: a band along each side from behind its eyes to its tail, spreading over its shoulders; its fins' front edges; its throat's pleats, less.)
+            const band = Math.exp(-(((ny - 0.35 - 0.2 * n1) / 0.42) ** 2)) * (1 - fin) * smooth(1.12, 0.8, z), edge = fin * 0.7;
+            return [...c, Math.max(0, Math.min(1, Math.max(band, edge, 0.25 * low) * smooth(-0.6, 0.2, n1 + 0.4)))];
+        },
+    },
+    // The lume: black, with the violet a starling has; light in rows from its face to its tail's tip, down its legs, along its crest.
+    lume: {
+        rough: 0.4, parts: true, sunk: 0.2,
+        at([x, y, z], [nx, ny, nz], on) {
+            const BLACK = [0.008, 0.008, 0.014], VIOLET = [0.03, 0.016, 0.06], ASH = [0.05, 0.05, 0.07], n1 = noise(4 * x, 4 * y, 4 * z), n2 = noise(16 * x, 16 * y, 16 * z), head = on(/^head|^jaw|^neck2/), limb = on(/^leg/), low = on(/^leg\d\.[23]$/), tail = on(/^tail/);
+            let c = over(BLACK, VIOLET, smooth(0.8, -0.1, ny + 0.3 * n1)); c = over(c, ASH, 0.6 * smooth(-0.1, -0.8, ny + 0.2 * n2) * (1 - limb)); c = over(c, VIOLET, 0.6 * low);
+            c = over(c, WET, (head ? 1 : 0) * smooth(0.7, 0.92, Math.abs(ny)) * LUME_MOUTH.inside([x, y, z], ny));
+            const line = Math.exp(-(((ny - 0.2) / 0.5) ** 2)) * (1 - limb), leg = limb * smooth(0.1, 0.8, nx * Math.sign(x)) * 0.9, face = on(/^head/) * smooth(-0.3, 0.3, ny);
+            return [...c, Math.max(0, Math.min(1, Math.max(line, leg, 0.8 * face, tail)))];
+        },
+    },
+    // The horse: a bay. Red brown, darker along its back, golden at its flanks and inside its legs; black from its knees and hocks down, round its muzzle and at its ears' rims; a star on its brow, and one white sock.
+    horse: {
+        hair: { length: 0.009, shells: 16, density: 1300, maxDist: 25 }, rough: 0.5, parts: true, sunk: 0.15,
+        at([x, y, z], [nx, ny, nz], on) {
+            const BAY = [0.072, 0.025, 0.0105], DEEP = [0.028, 0.0105, 0.006], GOLD = [0.14, 0.06, 0.025], BLACK = [0.013, 0.01, 0.009], GREY = [0.045, 0.037, 0.034], WHITE = [0.68, 0.63, 0.56], n1 = noise(3.5 * x, 3.5 * y, 3.5 * z), n2 = noise(16 * x, 16 * y, 16 * z), n3 = noise(60 * x, 60 * y, 60 * z);
+            const head = on(/^(head|jaw)$/), limb = on(/^leg\d\.[123]$/), hind = on(/^leg[02]/), tail = on(/^tail\d?$/);
+            let c = over(BAY, DEEP, 0.75 * smooth(0.25, 0.95, ny + 0.25 * n1)); c = over(c, GOLD, 0.6 * smooth(0.1, -0.75, ny + 0.25 * n1) * (1 - limb)); c = over(c, GOLD, 0.35 * smooth(0.2, 0.8, -nx * Math.sign(x)) * on(/^leg/) * smooth(0.6, 0.8, y));
+            // (Dapples, hardly to be seen, over its haunches and its barrel.)
+            c = over(c, GOLD, 0.16 * smooth(0.15, 0.5, noise(19 * x, 19 * y, 19 * z)) * (1 - head) * (1 - limb) * smooth(0.95, 1.05, y));
+            const knee = hind > 0.5 ? 0.64 : 0.6, points = smooth(knee + 0.16, knee - 0.06, y + 0.05 * n1 + 0.03 * n2) * on(/^leg/); c = over(c, BLACK, 0.96 * points);
+            c = over(c, BLACK, 0.85 * tail); c = over(c, BLACK, 0.5 * smooth(0.035, 0.012, Math.abs(x) + 0.01 * n2) * smooth(0.6, 0.95, ny) * (1 - head));   // a dark line down its back
+            const sock = on(/^leg0/) * smooth(0.25, 0.2, y + 0.025 * n2 + 0.02 * n1); c = over(c, WHITE, sock);
+            if (head > 0.3) {
+                // (Places on its head, in metres from the tip of its nose, up along its face.)
+                const dy = y - 1.65, dz = z - 1.49, up = 0.77 * dy - 0.64 * dz, e = Math.hypot((Math.abs(x) - 0.1) * 0.7, y - 1.896, z - 1.22);
+                const muzzle = smooth(0.2, 0.06, up + 0.02 * n1 + 0.015 * n2); c = over(c, GREY, 0.9 * muzzle * head); c = over(c, BLACK, 0.7 * smooth(0.06, 0.03, e)); c = over(c, GOLD, 0.35 * smooth(0.1, 0.06, e) * smooth(0.04, 0.06, e) * (1 - muzzle));
+                // (A star that runs out downward in a narrow snip, its edge ragged.)
+                const star = Math.min(Math.abs(x - 0.004) / Math.max(0.004, 0.026 * smooth(0.2, 0.4, up) * smooth(0.455, 0.405, up)), 9) + 0.5 * n2 + 0.3 * n3; c = over(c, WHITE, smooth(1.1, 0.8, star) * smooth(0.22, 0.26, up) * smooth(0.46, 0.44, up) * smooth(0.1, 0.4, nz));
+                // (Its nostril: dark, and darker in it.)
+                const [A, B] = HORSE_NOSTRIL, ab = B.map((v, i) => v - A[i]), p = [0.4 * (Math.abs(x) - A[0] + 0.015), y - A[1] - 0.008, z - A[2] + 0.012], k = Math.max(0, Math.min(1, (p[0] * ab[0] + p[1] * ab[1] + p[2] * ab[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2))), hole = Math.hypot(...p.map((v, i) => v - k * ab[i])); c = over(c, [0.006, 0.004, 0.004], 0.95 * smooth(0.024, 0.014, hole));
+                const wet = HORSE_MOUTH.inside([x, y, z], ny) * head; c = over(c, [0.09, 0.03, 0.028], wet);
+                return [...c, Math.max(0, (1 - wet) * mix(0.75, 0.15, muzzle) * (1 - 0.8 * smooth(0.045, 0.025, e)) * smooth(0.02, 0.035, hole))];
+            }
+            return [...c.map((v) => v * (1 + 0.12 * n2)), mix(1, 0.75, limb)];
+        },
+    },
+    // The shag: russet locks going cream at its breast, its feet and its ears' tips; its snout and lips bare, the pink of a tongue gone grey.
+    shag: {
+        hair: { length: 0.34, shells: 63, density: 240, maxDist: 40, clump: 0.055 }, hangs: 1, rough: 0.8, sunk: 0.1,
+        at([x, y, z], [nx, ny, nz], on) {
+            const RUST = [0.27, 0.095, 0.026], DEEP = [0.12, 0.038, 0.012], CREAM = [0.62, 0.43, 0.24], PINK = [0.34, 0.2, 0.185], n1 = noise(3 * x, 3 * y, 3 * z), n2 = noise(11 * x, 11 * y, 11 * z), head = on(/^head/), nose = on(/^trunk/) + on(/^jaw/), ear = on(/^ear|^lobe|^flap/), tip = on(/^flap/), limb = on(/^leg\d\.[123]$/), foot = on(/^leg\d\.3$/);
+            let c = over(RUST, DEEP, 0.75 * smooth(0.0, 0.6, n1 + 0.4 * n2)); c = over(c, CREAM, smooth(0.2, -0.65, ny + 0.3 * n1) * 0.8); c = over(c, CREAM, 0.85 * limb * smooth(0.5, 0.15, y)); c = over(c, CREAM, 0.75 * tip + 0.2 * ear); c = over(c, CREAM, 0.55 * smooth(0.75, 0.98, z) * head * (1 - nose));
+            // (About its eyes and down its snout it is bare.)
+            const e = Math.hypot((Math.abs(x) - 0.21) * 0.9, y - 0.68, z - 0.94), bare = Math.max(smooth(0.35, 0.8, nose), smooth(0.125, 0.085, e), smooth(0.93, 1.0, z) * smooth(0.75, 0.66, y) * smooth(0.19, 0.12, Math.abs(x)) * head); c = over(c, PINK, bare); c = over(c, [0.2, 0.11, 0.1], 0.5 * bare * smooth(0, 0.5, n2));
+            const long = (1 - bare) * (head ? mix(0.42, 1, smooth(0.95, 0.7, z)) : 1) * (1 - 0.55 * limb) * (1 - 0.6 * foot) * (1 - 0.5 * Math.min(1, ear)); return [...c, Math.max(0, Math.min(1, long * (0.85 + 0.15 * n1)))];   // (its ears are thin: hair as long as its body's would come through them)
+        },
+    },
+    // The breaker: hide like wet slate, folded, dusted with the ground it goes over; its shield old bone, stained in its seams, chipped pale.
+    breaker: {
+        rough: 0.82, parts: true, sunk: 0.45,
+        at([x, y, z], [nx, ny, nz], on) {
+            const SLATE = [0.05, 0.046, 0.045], DARK = [0.02, 0.018, 0.018], DUST = [0.19, 0.14, 0.09], CLAY = [0.11, 0.07, 0.048], BONE = [0.43, 0.34, 0.22], STAIN = [0.14, 0.085, 0.045], CHALK = [0.62, 0.54, 0.4];
+            const n1 = noise(4 * x, 4 * y, 4 * z), n2 = noise(13 * x, 13 * y, 13 * z), n3 = noise(45 * x, 45 * y, 45 * z), head = on(/^head|^neck/), limb = on(/^leg/), foot = on(/^leg\d\.3$/), tail = on(/^tail/);
+            let c = over(SLATE, DARK, smooth(-0.1, 0.6, n1 + 0.4 * n2)); c = over(c, DUST, 0.55 * smooth(0.1, 0.9, ny + 0.35 * n2)); c = over(c, CLAY, 0.6 * smooth(0.1, -0.7, ny + 0.2 * n1) * (1 - limb)); c = over(c, DUST, 0.7 * smooth(0.5, 0.05, y + 0.12 * n2) * limb); c = over(c, over(DARK, DUST, 0.5), 0.5 * foot);
+            // (Its shield: what faces forward and up, high on its face. Its muzzle below it is bare and dark.)
+            const way = 0.5 * ny + 0.87 * nz, shield = head * smooth(0.3, 0.5, way + 0.06 * n2) * smooth(1.0, 1.06, y) * smooth(0.42, 0.5, z + 0.35 * Math.max(0, y - 1.5)), edge = shield * smooth(0.75, 0.4, way);
+            let b = over(BONE, STAIN, 0.35 + 0.5 * n1); b = over(b, CHALK, 0.75 * smooth(0.15, 0.6, n2 + 0.35 * smooth(0.05, 0.0, Math.abs(x)))); b = over(b, STAIN, 0.7 * edge);
+            c = over(c, over(DARK, CLAY, 0.4), 0.6 * head * (1 - shield)); c = over(c, b, shield);
+            return [...c, 0];
+        },
+    },
+};

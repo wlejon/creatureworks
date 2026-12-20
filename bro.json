@@ -1,0 +1,8 @@
+{
+    "app": ".",
+    "title": "Creatures",
+    "width": 1600,
+    "height": 900,
+    "mounts": { "kit": "../broworkshop/lib/kit" },
+    "permissions": ["files"]
+}

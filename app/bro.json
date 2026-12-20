@@ -1,0 +1,8 @@
+{
+    "app": ".",
+    "title": "Creature form",
+    "width": 1216,
+    "height": 864,
+    "lib": "../../broworkshop/lib",
+    "permissions": ["files"]
+}

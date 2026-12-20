@@ -1,0 +1,190 @@
+// The one of fire (../flame.js), as a glowing medium about its nodes: blue where it starts, white-yellow within, orange, red where it is torn; what tears it goes up through it as it burns.
+// Its eyes and mouth are where it does not burn: deep dark places in its front, a bright pupil in each eye.
+module hook;
+import scene;
+import volume;
+from scene import camera;
+
+struct Params {
+    count: f32, bright: f32, time: f32, thick: f32,
+    face: vec4<f32>,     // where its face is; how wide it is there
+    turn: vec4<f32>,     // the way it faces (yaw), how far it nods, how hot it is, how tall
+    eyes: vec4<f32>,     // how far shut, how wide, which way they look (to its left, down)
+    says: vec4<f32>,     // its mouth, how its eyes slant, smoke, -
+    coal: vec4<f32>,     // where its ember is; how bright
+}
+@binding(4, 0) var params: uniform<Params>;
+@binding(4, 14) var nodes: read_buffer<vec4<f32>>;   // two a node: its place, how wide; the way it goes there, how far along
+
+const STEPS: i32 = 64;
+
+fn lattice(p: vec3<f32>) -> f32 {
+    let x = bitcast<u32>(p.x as i32);
+    let y = bitcast<u32>(p.y as i32);
+    let z = bitcast<u32>(p.z as i32);
+    return scene::hash2((x * 73856093u) ^ (y * 19349663u), z);
+}
+fn vn(p: vec3<f32>) -> f32 {
+    let i = floor(p);
+    let f = p - i;
+    let s = f * f * (vec3<f32>(3.0) - 2.0 * f);
+    let a = mix(lattice(i), lattice(i + vec3<f32>(1.0, 0.0, 0.0)), s.x);
+    let b = mix(lattice(i + vec3<f32>(0.0, 1.0, 0.0)), lattice(i + vec3<f32>(1.0, 1.0, 0.0)), s.x);
+    let c = mix(lattice(i + vec3<f32>(0.0, 0.0, 1.0)), lattice(i + vec3<f32>(1.0, 0.0, 1.0)), s.x);
+    let d = mix(lattice(i + vec3<f32>(0.0, 1.0, 1.0)), lattice(i + vec3<f32>(1.0, 1.0, 1.0)), s.x);
+    return mix(mix(a, b, s.y), mix(c, d, s.y), s.z);
+}
+fn soft(a: f32, b: f32, v: f32) -> f32 { return smoothstep(a, b, v); }
+
+// x how thick it is there, y how hot, z how near its foot (its blue).
+fn gas(p0: vec3<f32>, n: i32) -> vec3<f32> {
+    // (It licks: what is higher in it is pushed further to one side and the other, and that goes up through it.)
+    let tall = max(0.05, params.turn.w);
+    let h0 = clamp((p0.y - params.coal.y) / tall, 0.0, 1.2);
+    let z = p0 / (0.05 + 0.16 * tall);
+    let lick = vec2<f32>(vn(vec3<f32>(z.x * 0.9, z.y * 0.75 - params.time * 5.0, z.z * 0.9)) - 0.5, vn(vec3<f32>(z.x * 0.9 + 17.0, z.y * 0.75 - params.time * 5.0, z.z * 0.9 + 5.0)) - 0.5);
+    let p = p0 + vec3<f32>(lick.x, 0.0, lick.y) * (0.17 * tall * smoothstep(0.3, 1.0, h0));
+    var sum = 0.0;
+    var along = 0.0;
+    var wide = 0.0;
+    var far = 0.0;
+    var mid = vec3<f32>(0.0);
+    for (var i = 0; i < n; i += 1) {
+        let a = nodes[2 * i];
+        if (a.w <= 0.0005) { continue; }
+        let d = p - a.xyz;
+        let k = 1.0 - dot(d, d) / (a.w * a.w * 1.7);
+        if (k <= 0.0) { continue; }
+        let b = nodes[2 * i + 1];
+        let g = k * k;
+        sum += g;
+        along += g * b.w;
+        wide += g * a.w;
+        let h = dot(d, b.xyz);
+        far += g * h;
+        mid += g * (d - b.xyz * h);
+    }
+    if (sum < 0.004) { return vec3<f32>(0.0); }
+    let r = wide / sum;
+    let s = along / sum;
+    let size = 0.055 + 0.3 * r;
+    let c = mid / sum / size;
+    let up = (s * params.turn.w + far / sum) / (size * 1.5);
+    // (It is calm low down and within, and torn toward its ends.)
+    let q = vec3<f32>(c.x * 0.8, up - params.time * 4.2, c.z * 0.8);
+    let big = vn(q * 0.75);
+    let small = vn(vec3<f32>(q.x * 1.8 + big, q.y * 1.4 - params.time * 1.5, q.z * 1.8));
+    let torn = 0.62 * big + 0.38 * small;
+    let deep = min(1.0, 0.62 * sum);
+    let wild = soft(0.12, 0.85, s);
+    // (The bigger it is, the more it is torn at its edges, in tongues that run up it.)
+    let grown = soft(0.35, 0.75, params.turn.w);
+    let big_one = grown * soft(0.42, 0.62, s);
+    let tongue = vn(vec3<f32>(q.x * 3.1, q.y * 0.9 - params.time * 2.0, q.z * 3.1));
+    let body = soft(0.03, mix(0.17, 0.08, grown), deep - mix(0.06, 0.72, wild) * (torn - 0.18) - 0.42 * big_one * tongue * tongue);
+    let heat = clamp(0.3 + 0.72 * deep - mix(0.1, 0.62, wild) * torn - 0.2 * s, 0.05, 1.0);
+    return vec3<f32>(body, heat, soft(0.16, 0.0, s));
+}
+fn glow(h: f32) -> vec3<f32> {
+    return vec3<f32>(1.0, 0.2, 0.012) * pow(h, 1.7) + vec3<f32>(1.1, 0.62, 0.06) * pow(h, 3.6) + vec3<f32>(0.6, 0.75, 0.5) * pow(h, 9.0);
+}
+// Its face, seen from before it: x how much is dark there, y how much is pupil.
+fn face(p: vec3<f32>) -> vec2<f32> {
+    let r = params.face.w;
+    let d = (p - params.face.xyz) / r;
+    let s = sin(params.turn.x);
+    let c = cos(params.turn.x);
+    let e = vec3<f32>(d.x * c - d.z * s, d.y, d.x * s + d.z * c);
+    let sn = sin(params.turn.y);
+    let cn = cos(params.turn.y);
+    let q = vec3<f32>(e.x, e.y * cn + e.z * -sn, e.z * cn + e.y * sn);
+    if (q.z < -0.05) { return vec2<f32>(0.0); }
+    let side = sign(q.x);
+    let w = vec2<f32>(abs(q.x) - 0.36, q.y - 0.16);
+    // (A lid slants: sorry, its outer end is down; cross, its inner.)
+    let open = (1.0 - params.eyes.x) * (0.3 + 0.08 * params.eyes.y);
+    let lidded = w.y + params.says.y * 0.5 * w.x;
+    let wide = 0.185 + 0.03 * params.eyes.y;
+    let eye = length(vec2<f32>(w.x / wide, w.y / 0.3));
+    let shut = soft(0.0, 0.06, open - 0.14 - lidded) * soft(-0.36, -0.28, lidded);
+    let hollow = soft(1.12, 0.85, eye) * max(shut, soft(0.06, 0.03, abs(lidded + 0.06)) * 0.7);
+    let look = vec2<f32>(side * params.eyes.z * 0.09, -params.eyes.w * 0.13);
+    let pupil = soft(0.1, 0.065, length((w - look) * vec2<f32>(1.0, 0.75))) * shut;
+    let m = params.says.x;
+    let mouth = length(vec2<f32>(q.x / (0.14 + 0.1 * m), (q.y + 0.42 + 0.1 * m - 0.5 * q.x * q.x) / (0.018 + 0.2 * m)));
+    return vec2<f32>(max(hollow, soft(1.15, 0.85, mouth)), pupil);
+}
+
+pub fn volume(ray: volume::Ray) -> volume::Light {
+    let n = params.count as i32;
+    let none = volume::light(vec3<f32>(0.0), 1.0, 0.0);
+    let eye = camera.eye_world.xyz;
+    let dir = ray.dir;
+    var t0 = 1e30;
+    var t1 = 0.0;
+    for (var i = 0; i < n; i += 1) {
+        let a = nodes[2 * i];
+        if (a.w <= 0.0005) { continue; }
+        let oc = eye - a.xyz;
+        let b = dot(oc, dir);
+        let disc = b * b - dot(oc, oc) + a.w * a.w * 1.7;
+        if (disc <= 0.0) { continue; }
+        let s = sqrt(disc);
+        t0 = min(t0, max(0.0, -b - s));
+        t1 = max(t1, min(ray.scene_dist, s - b));
+    }
+    // (Smoke: a thread of it from the ember, waving more the higher it is.)
+    var smoke = 0.0;
+    if (params.says.z > 0.01) {
+        let oc = eye - params.coal.xyz;
+        let flat_len = length(dir.xz);
+        let k = -dot(oc.xz, dir.xz) / max(1e-6, flat_len * flat_len);
+        let at = oc + dir * k;
+        if (k > 0.0 && k < ray.scene_dist && at.y > 0.0 && at.y < 1.5) {
+            let y = at.y;
+            let side = normalize(vec3<f32>(-dir.z, 0.0, dir.x));
+            let wave = (0.02 + 0.1 * y) * (sin(y * 9.0 - params.time * 3.1) * 0.6 + sin(y * 17.0 - params.time * 4.7 + 1.0) * 0.4 * y);
+            let x = dot(at, side) - wave * smoothstep(0.0, 0.5, y);
+            let wide = 0.006 + 0.05 * y;
+            let grain = vn(vec3<f32>(x / wide * 1.4, y * 9.0 - params.time * 3.5, 3.0));
+            smoke = params.says.z * exp(-x * x / (wide * wide)) * (0.45 + 0.8 * grain) * smoothstep(0.0, 0.04, y) * smoothstep(1.5, 0.35, y) * 0.55;
+        }
+    }
+    let haze = vec3<f32>(0.05, 0.065, 0.1) * params.bright * 0.35;
+    if (t1 <= t0) {
+        if (smoke > 0.002) { return volume::light(haze * smoke, 1.0 - 0.6 * smoke, length(eye - params.coal.xyz)); }
+        return none;
+    }
+    let dt = max((t1 - t0) / (STEPS as f32), 0.0015);
+    let jit = fract(scene::hash2(bitcast<u32>(ray.pixel.x) ^ (bitcast<u32>(ray.pixel.y) * 1973u), volume::march_index() as u32));
+    var t = t0 + jit * dt;
+    var T = 1.0;
+    var rad = vec3<f32>(0.0);
+    var depth = 0.0;
+    var w = 0.0;
+    let dense = params.thick / max(0.03, params.face.w) * (1.0 + 0.8 * soft(0.35, 0.75, params.turn.w));
+    for (var k = 0; k < STEPS; k += 1) {
+        if (t >= t1) { break; }
+        let p = eye + dir * t;
+        let g = gas(p, n);
+        if (g.x > 0.003) {
+            let f = face(p);
+            let blue = g.z;
+            let lost = 1.0 - exp(-g.x * dense * mix(1.0, 0.25, blue) * mix(1.0, 5.0, f.x) * dt);
+            var S = glow(g.y * params.turn.z) * mix(1.0, 0.16, blue) + vec3<f32>(0.012, 0.05, 0.26) * blue;
+            S = mix(S, vec3<f32>(0.05, 0.006, 0.001), f.x);
+            S = mix(S, vec3<f32>(1.5, 1.15, 0.5), f.y);
+            let share = T * lost;
+            rad += S * params.bright * share;
+            depth += share * t;
+            w += share;
+            T *= 1.0 - lost;
+            if (T < 0.015) { break; }
+        }
+        t += dt;
+    }
+    rad += T * haze * smoke;
+    T *= 1.0 - 0.6 * smoke;
+    if (w <= 0.0) { return volume::light(rad, T, t0); }
+    return volume::light(rad, T, depth / w);
+}

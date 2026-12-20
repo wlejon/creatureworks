@@ -1,0 +1,6 @@
+// A skin with nothing finer on it than its vertices have.
+module skin;
+import mesh;
+import grain;
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted { return grain::Painted { s: s, rise: vec3<f32>(0.0) }; }

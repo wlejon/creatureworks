@@ -1,0 +1,218 @@
+// A creature of pieces (bugs.js, flies.js, plume.js), after its bones have placed it: its coat fluffed up,
+// what lies on its sides laid there while its wings are shut, and its feathers' barbs.
+
+module hook;
+import mesh;
+
+struct Params {
+    feather: f32,  // 1: a vane, with a shaft and barbs (its uv as plume.js's feather gives it)
+    thin: f32,     // how much light comes through its vanes
+    gloss: f32,
+    ghost: f32,    // 1: one of several moments a fast wing is seen at together
+    sheen: f32,    // how much what is bright in colour on it turns to other colours as it turns from us, and shines as metal does
+    wing: f32,     // 1: a thin wing, which is creased while it is young (now[5].w)
+}
+
+@binding(4, 0) var params: uniform<Params>;
+// How it is now: its body's three ways and place, where that bone stands in its mesh (w: how far over its coat a shut wing lies, as that stands up),
+// then (left wing shut, right wing shut, fluff, 0), (the sides' least y, least z, how long, how many across) and (how far forward a shut wing goes, how far back from there it bends as it lifts).
+@binding(4, 14) var now: read_buffer<vec4<f32>>;
+// Each vertex: how far out it lies on a shut wing (-1: not of a wing), how far out it goes over one, how much it fluffs.
+@binding(4, 15) var own: read_buffer<vec4<f32>>;
+// How far out its side is, by height and length; then the same with its coat fluffed all the way up.
+@binding(4, 16) var sides: read_buffer<f32>;
+
+// (A shut wing rides on the coat under it, as far out as that stands just there.)
+fn row(k: i32, u: f32, all: i32) -> f32 {
+    let fluff = now[5].z;
+    return mix(mix(sides[k], sides[all + k], fluff), mix(sides[k + 1], sides[all + k + 1], fluff), u);
+}
+
+fn side(y: f32, z: f32) -> f32 {
+    let g = now[6];
+    let n = g.w as i32;
+    let i = clamp((z - g.y) / g.z * (g.w - 1.0), 0.0, g.w - 1.001);
+    let j = clamp((y - g.x) / g.z * (g.w - 1.0), 0.0, g.w - 1.001);
+    let a = floor(i) as i32;
+    let b = floor(j) as i32;
+    let u = fract(i);
+    let v = fract(j);
+    return mix(row(b * n + a, u, n * n), row((b + 1) * n + a, u, n * n), v);
+}
+
+// Lumps, -1..1: cheap, and the same on it wherever it goes.
+fn lumps(p: vec3<f32>) -> f32 {
+    let a = sin(p.x * 1.7 + 2.1 * sin(p.z * 0.9 + 1.3)) * sin(p.z * 1.3 + 1.7 * sin(p.y * 1.1)) ;
+    let b = sin(p.x * 3.9 - p.z * 2.7 + 1.9 * sin(p.y * 2.9)) * sin(p.y * 4.3 + p.z * 3.1);
+    return 0.65 * a + 0.35 * b;
+}
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = vec4<f32>(v_in.uv.x, v_in.uv.y, 0.0, 0.0);
+    if (now.len() == 0 || own.len() == 0) { return v; }
+    let mine = own[v_in.vertex_index];
+    let state = now[5];
+    let left = v_in.rest.x > 0.0;
+    let shut = select(left, state.x, state.y);
+    v.pos += normalize(v_in.normal) * (mine.z * state.z + mine.y * shut);
+    if (params.wing > 0.5 && state.w > 0.0) {
+        // (Creased as cloth is that was packed wet: across it most, the same on both its faces.)
+        let r = vec3<f32>(abs(v_in.rest.x), 0.0, v_in.rest.z);
+        let h = sin(r.x * 13.0 + 3.0 * sin(r.z * 9.0)) * 0.5 + sin(r.z * 24.0 + 4.0 * sin(r.x * 7.0)) * 0.6 + 0.35 * sin(r.x * 41.0 - r.z * 33.0);
+        let out = smoothstep(0.05, 0.3, r.x);
+        // (It is shut while it is so: its faces look to its left and its right.)
+        v.pos.x += 0.022 * h * out * state.w * select(v_in.rest.x > 0.0, 1.0, -1.0);
+        v.v0.z = state.w * out;
+    }
+    // (Snow on it, as deep as it has fallen: now[0].w on its back, now[1].w on its head.)
+    // (None on its bill, nor about its eyes: now[2].w and now[3].w are how high and how far forward those are.)
+    let eye = length(vec3<f32>(abs(v_in.rest.x) - 0.043, v_in.rest.y - now[2].w, v_in.rest.z - now[3].w));
+    let lies = mix(now[0].w, now[1].w, smoothstep(0.245, 0.3, v_in.rest.z)) * (1.0 - smoothstep(0.35, 0.388, v_in.rest.z)) * smoothstep(0.018, 0.04, eye);
+    v.v0.w = lies;
+    v.v1 = vec4<f32>(v_in.rest, 0.0);
+    if (mine.x > -0.5 && shut > 0.0 && sides.len() > 0) {
+        let c0 = now[0].xyz;
+        let c1 = now[1].xyz;
+        let c2 = now[2].xyz;
+        let rest = now[4];
+        let d = v.pos - now[3].xyz;
+        let at = vec3<f32>(dot(d, c0), dot(d, c1), dot(d, c2));
+        let s = select(left, 1.0, -1.0);
+        let y = at.y + rest.y;
+        let z = at.z + rest.z;
+        let out = side(y, z);
+        let x = s * (out + mine.x + rest.w * state.z) - rest.x;
+        // (Not quite shut, it stays by its body in front, at its wrist, and it is its tip that stands off.)
+        let held = select(now[7].y > 0.0, mix(shut, smoothstep(0.1, 0.55, shut), smoothstep(now[7].x - now[7].y, now[7].x, z)), shut);
+        v.pos += c0 * ((x - at.x) * held);
+        if (mine.x >= 0.0) {
+            let e = 0.02;
+            let lain = normalize(c0 * s - c1 * ((side(y + e, z) - side(y - e, z)) / (2.0 * e)) - c2 * ((side(y, z + e) - side(y, z - e)) / (2.0 * e)));
+            let way = select(dot(lain, v_in.normal) >= 0.0, 1.0, -1.0);
+            v.normal = normalize(mix(normalize(v_in.normal), lain * way, held));
+        }
+    }
+    if (lies > 0.0) { v.pos.y += 0.032 * lies * smoothstep(0.25, 0.8, normalize(v.normal).y) * (0.8 + 0.4 * lumps(v_in.rest * 22.0)); }
+    return v;
+}
+
+fn rand(p: f32, seed: f32) -> f32 {
+    let q = fract(vec2<f32>(p * 0.1031, seed * 0.0973 + 0.31));
+    let r = q + dot(q, q.yx + vec2<f32>(19.19));
+    return fract((r.x + r.y) * (r.x + 7.13) * 3.7);
+}
+
+// Smooth noise along a line, -1..1, gone where it is finer than a pixel (w: how far a pixel goes along it).
+fn line(x: f32, seed: f32, w: f32) -> f32 {
+    let i = floor(x);
+    let f = x - i;
+    let n = mix(rand(i, seed), rand(i + 1.0, seed), f * f * (3.0 - 2.0 * f));
+    return (2.0 * n - 1.0) * (1.0 - smoothstep(0.35, 1.1, w));
+}
+
+// The colours of thin layers, not of dye: green to blue to violet as it is seen more from the side.
+fn sheened(c: vec3<f32>, n: vec3<f32>, see: vec3<f32>) -> vec4<f32> {
+    let top = max(c.x, max(c.y, c.z));
+    let sat = smoothstep(0.35, 0.85, (top - min(c.x, min(c.y, c.z))) / max(top, 1e-4)) * smoothstep(0.02, 0.09, top) * step(c.x, max(c.y, c.z));
+    let f = 1.0 - abs(dot(n, see));
+    let turned = vec3<f32>(c.x + 0.55 * c.z * f, c.y * (1.0 - 0.75 * f), c.z * (1.0 + 0.5 * f) + 0.5 * c.y * f);
+    return vec4<f32>(mix(c, turned * 1.7, sat), sat);
+}
+
+// What has snowed on it: white where it faces up, first in specks, then whole.
+fn snowed(v: mesh::Vertex, s: mesh::Surface, up: f32) -> mesh::Surface {
+    var o = s;
+    if (v.v0.w <= 0.001) { return o; }
+    let q = v.v1.xyz;
+    // (In grains, whose edge is ragged: turned about from one size to the next, so that none of it lines up.)
+    let r = vec3<f32>(q.x * 0.8 - q.z * 0.6, q.y, q.x * 0.6 + q.z * 0.8);
+    let fine = (0.6 * lumps(r * 310.0) + 0.6 * lumps(q.zxy * 620.0)) * smoothstep(5.0, 1.0, v.cam_dist);
+    let k = up + 0.1 * lumps(q * 24.0) + 0.1 * lumps(r.yzx * 90.0) + 0.1 * lumps(r * 170.0) + 0.16 * fine;
+    let least = mix(1.15, 0.16, smoothstep(0.0, 1.0, v.v0.w));
+    let on = smoothstep(least - 0.07, least + 0.07, k);
+    o.base_color = mix(s.base_color, vec3<f32>(0.82, 0.86, 0.92) * (0.95 + 0.05 * fine), on);
+    o.roughness = mix(s.roughness, 0.75, on);
+    o.metallic = s.metallic * (1.0 - on);
+    o.subsurface = s.subsurface * (1.0 - on);
+    if (on > 0.4) { o.alpha = 1.0; }
+    return o;
+}
+
+pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface { return snowed(v, coated(v, s_in), normalize(s_in.normal).y); }
+
+fn coated(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
+    var s = s_in;
+    let flat = cross(dpdy(v.world_pos), dpdx(v.world_pos));
+    if (params.wing > 0.5 && v.v0.z > 0.001) {
+        let f = flat / max(length(flat), 1e-12);
+        s.normal = normalize(mix(normalize(s.normal), f * select(dot(f, s.normal) >= 0.0, 1.0, -1.0), min(1.0, 1.6 * v.v0.z)));
+        s.roughness = mix(s.roughness, 0.28, v.v0.z);
+        s.base_color *= 1.0 - 0.35 * v.v0.z;
+    }
+    // (A scaled one lets some of the light through it.)
+    if (params.wing > 1.5 && params.ghost < 0.5 && params.feather < 0.5) { s.leaf = 1.0; s.subsurface = 0.45; }
+    if (params.sheen > 0.0) {
+        let k = sheened(s.base_color, normalize(s.normal), normalize(v.world_pos));
+        s.base_color = mix(s.base_color, k.xyz, params.sheen);
+        s.metallic = 0.7 * k.w * params.sheen;
+        s.roughness = mix(s.roughness, 0.38, k.w * params.sheen);
+    }
+    var out = s;
+    if (params.feather < 0.5) { return out; }
+    let seed = floor(v.v0.y);
+    let long = floor(v.v0.x) * 0.005;
+    let u = clamp((fract(v.v0.x) - 0.01) / 0.98, 0.0, 1.0);
+    let x = 2.0 * clamp((fract(v.v0.y) - 0.01) / 0.98, 0.0, 1.0) - 1.0;
+    let ax = abs(x);
+    let side = step(0.0, x);
+
+    // Along the barbs: they leave the shaft slanting to the tip, and bend toward it.
+    let q = u - 0.085 * ax - 0.05 * ax * ax;
+    let w = fwidth(u) + 0.12 * fwidth(ax);
+    let mine = seed * 2.0 + side;
+    let coarse = line(q * 26.0, mine, w * 26.0);
+    let mid = line(q * 85.0, mine + 0.37, w * 85.0);
+    let fine = line(q * 240.0, mine + 0.71, w * 240.0);
+
+    // Where barbs have parted: a few thin gaps in from its edge, each its own depth.
+    let cell = floor(q * 15.0);
+    let at = fract(q * 15.0) - 0.2 - 0.6 * rand(cell, mine + 3.1);
+    let deep = rand(cell, mine + 5.7);
+    let open = max(0.0, ax - mix(1.15, 0.45, deep * deep));
+    let gap = smoothstep(0.0, 0.8, (0.16 * open - abs(at)) / max(w * 15.0, 0.02) + 0.5) * step(0.001, open);
+    let frayed = 1.0 - 0.07 * (0.5 + 0.5 * mid) - 0.05 * (0.5 + 0.5 * coarse);
+    if (gap > 0.5 && u > 0.12) { out.alpha = 0.0; }
+    if (ax > frayed && u > 0.1) { out.alpha = 0.0; }
+
+    // Its shaft: a ridge, stout at its root and fine at its tip.
+    let half = mix(0.075, 0.022, sqrt(u));
+    let pw = fwidth(x);
+    let shaft = (1.0 - smoothstep(half, half + max(pw, 0.02), ax)) * min(1.0, 2.0 * half / max(pw, 0.0001));
+
+    // Height of it all, and the way it faces for that (Mikkelsen's bump, from the screen's steps).
+    let h = long * (0.0035 * coarse + 0.0016 * mid + 0.0006 * fine + 0.006 * shaft);
+    let px = dpdx(v.world_pos);
+    let py = dpdy(v.world_pos);
+    let n = s.normal;
+    let r1 = cross(py, n);
+    let r2 = cross(n, px);
+    let det = dot(px, r1);
+    let grad = (r1 * dpdx(h) + r2 * dpdy(h)) * sign(det);
+    var tilt = grad / max(abs(det), 1e-12);
+    tilt = tilt * min(1.0, 0.7 / max(length(tilt), 0.0001));
+    out.normal = normalize(n - tilt);
+
+    // Darker between its barbs, at its root (its neighbours lie over it) and along its shaft.
+    let grain = 1.0 + 0.2 * coarse + 0.18 * mid + 0.12 * fine;
+    let root = mix(0.62, 1.0, smoothstep(0.0, 0.45, u));
+    let inner = mix(0.8, 1.0, smoothstep(0.0, 0.5, ax));
+    out.base_color = mix(s.base_color * grain * root * inner, s.base_color * 0.3, shaft);
+    out.roughness = mix(params.gloss, 0.42, s.metallic);
+    out.specular = 0.35;
+    if (params.ghost < 0.5) {
+        out.leaf = select(params.thin > 0.0, 1.0, 0.0);
+        out.subsurface = params.thin * (1.0 - 0.85 * shaft) * (0.8 + 0.25 * mid);
+    }
+    return out;
+}

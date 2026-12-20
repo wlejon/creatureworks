@@ -1,0 +1,79 @@
+// The breaker's hide and shield, close: hide as thick as a hand, cracked into plates like dry clay, deep folds across its arms and legs, dust in all that
+// faces up; its shield bone: pitted, scratched down by what it has gone through, stained in its seams; a small wet eye.
+// (As built it is a third of its size.)
+module skin;
+import mesh;
+import grain;
+
+fn eyeball(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    var o = s;
+    let side = sign(at.p.x);
+    let d = normalize(at.p - vec3<f32>(at.eye.x * side, at.eye.yz));
+    let look = normalize(vec3<f32>(side, 0.0, 0.7));
+    let up = normalize(vec3<f32>(0.0, 1.0, 0.0) - look * look.y);
+    let x = dot(d, cross(up, look));
+    let y = dot(d, up);
+    let r = length(vec2<f32>(x, y));
+    let a = atan2(y, x);
+    let streak = grain::noise(vec3<f32>(a * 11.0, r * 5.0, 1.0)).w;
+    var c = mix(vec3<f32>(0.16, 0.03, 0.004), vec3<f32>(0.5, 0.16, 0.02), streak);
+    c = mix(c, vec3<f32>(0.01, 0.004, 0.003), smoothstep(0.55, 0.85, r));
+    c = mix(vec3<f32>(0.002, 0.002, 0.002), c, smoothstep(0.2, 0.28, length(vec2<f32>(x * 0.6, y * 1.4)) / at.pupil));
+    o.base_color = c * mix(1.0, 0.35, smoothstep(0.05, 0.5, d.y));
+    o.roughness = 0.05;
+    return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+}
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    let e = p - vec3<f32>(at.eye.x * sign(p.x), at.eye.yz);
+    if (length(e) < at.eye.w * 1.05 && s.roughness < 0.2) { return eyeball(at, s); }
+    var o = s;
+    let near = smoothstep(14.0, 4.5, at.far);
+    let fine = smoothstep(4.5, 1.6, at.far);
+    let a = grain::noise(p * 240.0);
+    let c = grain::noise(p * 34.0);
+    let broad = grain::noise(p * 8.0).w;
+    // (Bone: much paler than hide.)
+    let bone = smoothstep(0.16, 0.26, s.base_color.r + 0.1 * (c.w - 0.5));
+    var rise = vec3<f32>(0.0);
+    var shade: f32 = 1.0;
+    if (bone < 1.0) {
+        // Plates of two sizes, drawn out round its limbs; the cracks between them dark, their faces grained.
+        let limb = smoothstep(1.35, 1.1, p.y) * smoothstep(0.1, 0.2, abs(p.x));
+        let big = grain::plates(p * mix(vec3<f32>(19.0, 17.0, 15.0), vec3<f32>(14.0, 26.0, 14.0), limb) + 0.35 * c.xyz * 0.2);
+        let small = grain::plates(p * mix(vec3<f32>(56.0, 50.0, 46.0), vec3<f32>(44.0, 72.0, 44.0), limb));
+        // (Cracked deep where it is thickest, over its shoulders and rump; hardly at all where it bends and wears smooth.)
+        let hard = 0.25 + 0.75 * smoothstep(0.36, 0.62, grain::noise(p * 3.1 + vec3<f32>(9.0, 2.0, 4.0)).w + 0.16 * smoothstep(0.1, 0.8, at.n.y) - 0.1 * limb);
+        let deep = smoothstep(0.16, 0.015, big.w) * hard;
+        let thin = smoothstep(0.2, 0.02, small.w) * (0.45 + 0.55 * hard);
+        // Folds across, loose and uneven, where it bends.
+        let w = p.y * mix(34.0, 62.0, limb) + 2.6 * grain::noise(p * 6.0).w + 0.8 * c.w;
+        let some = smoothstep(0.42, 0.68, grain::noise(p * 4.5 + vec3<f32>(5.0, 0.0, 0.0)).w);
+        rise += (big.xyz * hard * smoothstep(0.0, 0.2, big.w) + small.xyz * 0.55 * (0.5 + 0.5 * hard) * smoothstep(0.0, 0.16, small.w)) * 0.7 * near;
+        rise += vec3<f32>(0.0, 1.0, 0.18) * cos(w) * 0.42 * some * near;
+        rise += (a.xyz * 0.16 + c.xyz * 0.12) * fine;
+        shade = mix(1.0, (1.12 - 0.72 * deep - 0.34 * thin) * (0.72 + 0.56 * broad) * (1.0 - 0.3 * some * smoothstep(0.3, -0.9, sin(w))), near);
+        // (Dust lies on what faces up, and in no crack.)
+        let dust = smoothstep(0.25, 0.85, at.n.y + 0.5 * (c.w - 0.5)) * (1.0 - deep) * 0.5;
+        o.base_color = mix(s.base_color * shade, vec3<f32>(0.2, 0.15, 0.1), dust * near);
+        o.roughness = 0.72 + 0.2 * a.w;
+        o.specular = 0.7;
+    }
+    if (bone > 0.0) {
+        // Scratched down its length, pitted, its stains in what is low.
+        let scratch = grain::noise(vec3<f32>(p.x * 130.0 + 6.0 * c.w, p.y * 5.0 + p.z * 5.0, 2.0));
+        let pit = grain::noise(p * 95.0);
+        let hole = smoothstep(0.68, 0.8, pit.w);
+        let gouge = smoothstep(0.74, 0.82, scratch.w);
+        let crack = smoothstep(0.03, 0.004, grain::plates(p * vec3<f32>(6.0, 3.6, 3.6) + c.xyz * 0.12).w);
+        var b = s.base_color * (0.78 + 0.44 * broad) * mix(1.0, 0.72, smoothstep(0.35, 0.65, c.w) * 0.6);
+        b = mix(b, vec3<f32>(0.6, 0.52, 0.38), 0.45 * gouge * near);
+        b = mix(b, vec3<f32>(0.055, 0.034, 0.018), max(0.7 * hole * fine, 0.8 * crack * near));
+        o.base_color = mix(o.base_color, b, bone);
+        o.roughness = mix(o.roughness, 0.46 + 0.22 * pit.w - 0.08 * gouge, bone);
+        o.specular = mix(o.specular, 1.0, bone);
+        rise += (vec3<f32>(scratch.x * 0.2, 0.0, 0.0) * near + pit.xyz * 0.3 * hole * fine + c.xyz * 0.16 * near + a.xyz * 0.05 * fine) * bone;
+    }
+    return grain::Painted { s: o, rise: rise };
+}

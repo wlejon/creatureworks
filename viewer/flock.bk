@@ -1,0 +1,77 @@
+// A murmuration's birds (flock.js), each a body, a head, a tail and two wings of two parts, put where it is between the steps it was worked out in.
+module hook;
+import mesh;
+
+// four steps of each bird's, one after another: where it is, and how frightened (below 0: it is down)
+@binding(4, 14) var birds: read_buffer<vec4<f32>>;
+// time; share: how far it is from the second step to the third; step: s from one to the next; big: how big the birds are drawn. hawk: where she is, and how big; her: where she was a moment ago, and how far her wings are shut.
+struct Params { hawk: vec4<f32>, her: vec4<f32>, time: f32, share: f32, step: f32, big: f32 }
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    if (birds.len() == 0) { return v; }
+    let i = v_in.instance_index;
+    let a = birds[4 * i];
+    let b = birds[4 * i + 1];
+    let c = birds[4 * i + 2];
+    let d = birds[4 * i + 3];
+    let u = params.share;
+    let u2 = u * u;
+    let u3 = u2 * u;
+    let hers = v_in.instance_color.x > 0.5;
+    // Where it is, how it goes and how it turns (a smooth way through all four).
+    var p = 0.5 * ((2.0 * b.xyz) + (c.xyz - a.xyz) * u + (2.0 * a.xyz - 5.0 * b.xyz + 4.0 * c.xyz - d.xyz) * u2 + (3.0 * b.xyz - a.xyz - 3.0 * c.xyz + d.xyz) * u3);
+    var goes = 0.5 * ((c.xyz - a.xyz) + (2.0 * (2.0 * a.xyz - 5.0 * b.xyz + 4.0 * c.xyz - d.xyz)) * u + (3.0 * (3.0 * b.xyz - a.xyz - 3.0 * c.xyz + d.xyz)) * u2) / params.step;
+    var turns = mix(c.xyz - 2.0 * b.xyz + a.xyz, d.xyz - 2.0 * c.xyz + b.xyz, u) / (params.step * params.step);
+    let own = fract((i as f32) * 0.61803);
+    var fright = mix(b.w, c.w, u);
+    var big = params.big * (0.85 + 0.3 * own);
+    if (hers) {
+        p = params.hawk.xyz;
+        goes = params.hawk.xyz - params.her.xyz;
+        turns = vec3<f32>(0.0, 0.0, 0.0);
+        fright = 0.0;
+        big = params.hawk.w;
+    }
+    if (min(b.w, c.w) < -0.5 && !hers) { big = 0.0; }
+    let f = normalize(goes + vec3<f32>(1e-4, 0.0, 0.0));
+    let lift = turns * 0.8 + vec3<f32>(0.0, 9.81, 0.0);
+    let side = normalize(cross(lift - f * dot(lift, f), f));
+    let up = cross(f, side);
+    // It beats, and rests between: the more frightened the less it rests.
+    let hz = select(hers, 5.0, 11.0 + 3.0 * own);
+    let at = params.time * hz + own * 17.0;
+    let rest = smoothstep(0.1, 0.5, sin(params.time * (1.7 + own) + own * 40.0) - 1.2 * fright);
+    let much = select(hers, 0.75 * (1.0 - params.her.w), 1.0 - 0.9 * rest);
+    let beat = sin(6.2831853 * at);
+    let late = sin(6.2831853 * at - 1.1);
+    let shut = select(hers, params.her.w, 0.45 * rest * (1.0 - fright));
+    let s = v_in.pos.x;
+    let w = abs(s);
+    let hand = max(w - 0.42, 0.0);
+    // (How far along its wing: raised from the shoulder, and its hand after it; shut, the hand goes back along it.)
+    let arm = 0.62 * beat * much + 0.1;
+    let far = 0.85 * late * much;
+    var q = vec3<f32>(v_in.pos.x, v_in.pos.y, v_in.pos.z);
+    if (w > 0.07) {
+        let out = min(w, 0.42);
+        let x = 0.07 + (out - 0.07) * cos(arm) * (1.0 - 0.35 * shut) + hand * cos(arm + far) * (1.0 - 0.75 * shut);
+        let y = (out - 0.07) * sin(arm) + hand * sin(arm + far);
+        q = vec3<f32>(sign(s) * x, v_in.pos.y + y, v_in.pos.z - shut * (0.5 * hand + 0.12 * (out - 0.07)));
+    }
+    v.pos = p + (side * q.x + up * q.y + f * q.z) * big;
+    v.normal = normalize(side * v_in.normal.x + up * v_in.normal.y + f * v_in.normal.z);
+    v.v0 = vec4<f32>(fright, own, select(hers, 1.0, 0.0), w);
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let starling = mix(vec3<f32>(0.004, 0.004, 0.005), vec3<f32>(0.012, 0.01, 0.009), v.v0.y);
+    o.base_color = mix(starling, vec3<f32>(0.04, 0.036, 0.036), v.v0.z);
+    // (Seen against the sun: the side of it that is seen is the one in the dark. Faced as its wings are, it shone like brass.)
+    o.normal = vec3<f32>(0.0, -1.0, 0.0);
+    o.roughness = 1.0;
+    o.specular = 0.0;
+    return o;
+}

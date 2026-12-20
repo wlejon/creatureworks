@@ -1,0 +1,85 @@
+// The drifter's skin, close: smooth and fine-pored as a whale's, scarred in long pale lines, its throat pleated; and down each side lights like stars on a map,
+// points of every size with thin arcs drawn between them, that fill and fade from its head back (own: how bright (nits), when (s), how much they run).
+// (As built it is a thirtieth of its size.)
+module skin;
+import mesh;
+import grain;
+
+fn eyeball(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    var o = s;
+    let side = sign(at.p.x);
+    let d = normalize((at.p - vec3<f32>(at.eye.x * side, at.eye.yz)) * vec3<f32>(1.18, 1.0, 1.0));
+    let look = normalize(vec3<f32>(side, 0.02, 0.5));
+    let up = normalize(vec3<f32>(0.0, 1.0, 0.0) - look * look.y);
+    let x = dot(d, cross(up, look));
+    let y = dot(d, up);
+    let r = length(vec2<f32>(x, y));
+    let streak = grain::noise(vec3<f32>(atan2(y, x) * 13.0, r * 5.0, 1.0)).w;
+    let hole = clamp(0.4 * at.pupil, 0.1, 0.7);
+    var c = mix(vec3<f32>(0.02, 0.09, 0.16), vec3<f32>(0.22, 0.42, 0.5), streak * smoothstep(0.85, 0.4, r));
+    c = mix(c, vec3<f32>(0.01, 0.02, 0.035), smoothstep(0.72, 0.9, r));
+    // (Its pupil lies on its side, as a goat's does.)
+    c = mix(vec3<f32>(0.002, 0.002, 0.003), c, smoothstep(hole, hole + 0.08, length(vec2<f32>(x * 0.62, y * 1.3))));
+    o.base_color = c;
+    o.roughness = 0.04;
+    return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+}
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    let e = p - vec3<f32>(at.eye.x * sign(p.x), at.eye.yz);
+    let away = length(e * vec3<f32>(1.18, 1.0, 1.0)) / at.eye.w;
+    if (away < 1.06 && s.roughness < 0.2) { return eyeball(at, s); }
+    var o = s;
+    let near = smoothstep(16.0, 5.0, at.far);
+    let fine = smoothstep(5.0, 2.0, at.far);
+    let pale = smoothstep(0.12, 0.32, s.base_color.r);
+    let a = grain::noise(p * 42.0);
+    let b = grain::noise(p * 150.0);
+    let broad = grain::noise(p * vec3<f32>(6.0, 6.0, 2.4)).w;
+    var rise = a.xyz * 0.05 * near + b.xyz * 0.05 * fine;
+    // Pleats along its throat and belly, from its chin back to behind its long fins.
+    let under = smoothstep(0.1, -0.45, at.n.y) * smoothstep(0.95, 0.86, p.y) * smoothstep(-0.15, 0.2, p.z) * smoothstep(1.2, 1.02, p.z) * smoothstep(0.27, 0.21, abs(p.x));
+    let w = (p.x * 1.0 + 0.012 * grain::noise(p * 5.0).w) * 175.0;
+    let groove = smoothstep(0.35, 0.95, cos(w));
+    rise += vec3<f32>(1.0, 0.0, 0.0) * sin(w) * 0.5 * under * near * groove;
+    // Scars: long pale scratches, some crossing.
+    let sc = grain::noise(vec3<f32>(p.x * 9.0 + 2.0 * a.w, p.y * 34.0 + p.z * 11.0, 3.0)).w;
+    let scar = smoothstep(0.025, 0.005, abs(sc - 0.5)) * smoothstep(0.6, 0.78, grain::noise(p * 4.1 + 7.0).w);
+    var c = s.base_color * mix(1.0, 0.72 + 0.56 * broad, 0.8) * (1.0 - 0.55 * groove * under * near);
+    c = mix(c, vec3<f32>(0.4, 0.47, 0.52), 0.5 * scar * near * (1.0 - pale));
+    // Pale flecks as of barnacle and salt, about its brow and its fins' edges.
+    let k = grain::plates(p * 46.0);
+    c = mix(c, vec3<f32>(0.5, 0.52, 0.5), 0.5 * near * smoothstep(0.16, 0.08, length(k.xyz)) * smoothstep(0.56, 0.75, grain::noise(p * 7.0 + 3.0).w));
+    // Its lights: in two sizes, and arcs.
+    let g = at.hair;
+    if (g > 0.02) {
+        let q = p + 0.012 * a.xyz * 0.1;
+        let big = grain::plates(q * vec3<f32>(10.0, 13.0, 9.0) + 4.0);
+        let small = grain::plates(q * vec3<f32>(31.0, 34.0, 30.0));
+        let far = smoothstep(3.0, 14.0, at.far);
+        let star = smoothstep(mix(0.15, 0.2, far), 0.03, length(big.xyz)) * 1.4 + 0.55 * smoothstep(mix(0.2, 0.28, far), 0.05, length(small.xyz)) * smoothstep(0.42, 0.62, grain::noise(p * 8.0 + 11.0).w);
+        let ring = length(vec2<f32>(p.y - 0.95, p.z - 0.35) * vec2<f32>(1.5, 1.0));
+        let arc = smoothstep(0.035, 0.0, abs(fract(ring * 5.5 + 0.35 * grain::noise(p * 3.0).w) - 0.5)) * 0.3 * smoothstep(0.45, 0.62, grain::noise(p * 5.0 + 20.0).w);
+        let run = 0.35 + 0.65 * pow(0.5 + 0.5 * cos(3.4 * p.z + 2.1 * at.own.y), 3.0);
+        let lit = g * (star + arc) * run * at.own.x;
+        o.emissive = mix(vec3<f32>(0.12, 0.55, 1.0), vec3<f32>(0.65, 0.95, 1.0), clamp(star * 0.6, 0.0, 1.0)) * lit;
+        c = mix(c, vec3<f32>(0.45, 0.58, 0.66), 0.45 * g * clamp(star + arc, 0.0, 1.0));
+    }
+    // Its lids: soft folds round its eye.
+    let lid = smoothstep(2.1, 1.1, away);
+    c = mix(c, vec3<f32>(0.02, 0.03, 0.05), 0.55 * smoothstep(1.5, 1.05, away));
+    rise += normalize(e + vec3<f32>(1e-5, 0.0, 0.0)) * cos(away * 13.0) * 0.35 * lid * near;
+    o.base_color = c;
+    o.roughness = mix(0.5, 0.36 + 0.22 * a.w, near);
+    o.specular = 1.0;
+    o.subsurface = 0.18 * pale;
+    let wet = grain::wet(s.base_color) * smoothstep(0.98, 1.04, p.z);
+    if (wet > 0.0) {
+        let m = grain::mouthed(p * 1.4, s, smoothstep(1.2, 1.06, p.z));
+        o.base_color = mix(o.base_color, dot(m.base_color, vec3<f32>(0.4)) * vec3<f32>(1.1, 0.5, 0.62), wet);
+        o.roughness = mix(o.roughness, m.roughness, wet);
+        rise = rise * (1.0 - wet);
+    }
+    return grain::Painted { s: o, rise: rise };
+}

@@ -1,0 +1,128 @@
+// The old one of the reef, close: eyes of gold with a bar for a pupil; soft wet skin, netted and freckled, ringed in cream, rough with small soft bumps; two rows of suckers under each arm.
+// What it feels goes over its skin (own: how pale (below 0) or dark (above) it goes, time (s), how much dark bands pass over it (past 1: how much it dreams), how much it passes for a stone).
+module skin;
+import mesh;
+import grain;
+
+fn eyeball(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    var o = s;
+    let side = sign(at.p.x);
+    let d = normalize(at.p - vec3<f32>(at.eye.x * side, at.eye.yz));
+    let look = normalize(vec3<f32>(side * 0.42, 0.0, 1.0));
+    let up = normalize(vec3<f32>(0.0, 1.0, 0.0) - look * look.y);
+    let x = dot(d, cross(up, look));
+    let y = dot(d, up);
+    let r = length(vec2<f32>(x, y)) / 0.82;
+    let a = atan2(y, x);
+    let streak = grain::noise(vec3<f32>(cos(a) * 9.0, sin(a) * 9.0, r * 3.0)).w;
+    let fleck = grain::noise(vec3<f32>(x * 26.0, y * 26.0, 2.0)).w;
+    var c = mix(vec3<f32>(0.72, 0.36, 0.03), vec3<f32>(0.95, 0.62, 0.1), streak);
+    c = mix(c, vec3<f32>(0.35, 0.1, 0.01), 0.6 * smoothstep(0.55, 0.8, fleck) + 0.7 * smoothstep(0.7, 1.0, r));
+    // (Its pupil: a bar that lies level, its ends a little down; nearly round when it is wide.)
+    let wide = clamp(at.pupil, 0.3, 2.2);
+    let bend = y + 0.22 * x * x;
+    let bar = length(vec2<f32>(max(abs(x) - 0.26, 0.0), bend)) / (0.13 * wide);
+    c = mix(c, vec3<f32>(0.9, 0.75, 0.3), 0.6 * smoothstep(1.5, 1.15, bar));
+    c = mix(vec3<f32>(0.0015), c, smoothstep(0.9, 1.1, bar));
+    c = mix(c, vec3<f32>(0.05, 0.015, 0.012), smoothstep(0.98, 1.08, r));
+    if (dot(d, look) < 0.0) { c = vec3<f32>(0.08, 0.02, 0.02); }
+    o.base_color = c;
+    o.roughness = 0.05;
+    return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+}
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    let e = p - vec3<f32>(at.eye.x * sign(p.x), at.eye.yz);
+    let away = length(e) / at.eye.w;
+    if (away < 1.06 && s.roughness < 0.2) { return eyeball(at, s); }
+    var o = s;
+    let near = smoothstep(9.0, 2.0, at.far);
+    let pale = clamp(-at.own.x, 0.0, 1.0);
+    let dark = clamp(at.own.x, 0.0, 1.0);
+    let t = at.own.y;
+    let stone = clamp(at.own.w, 0.0, 1.0);
+    let n1 = grain::noise(p * 6.0);
+    let n2 = grain::noise(p * 24.0);
+    let n3 = grain::noise(p * 80.0);
+    // Where on an arm: how far out, how far round from its middle line.
+    let out = length(p.xz);
+    let eighth = 0.78539816;
+    let turn = atan2(p.x, p.z) / eighth;
+    let off = (fract(turn) - 0.5) * eighth * out;
+    let thick = mix(0.062, 0.011, clamp((out - 0.42) / 0.98, 0.0, 1.0));
+    let arm = smoothstep(0.3, 0.46, out) * smoothstep(0.5, 0.36, p.y);
+    let under = smoothstep(-0.1, -0.45, at.n.y);
+    // The colour it is: wine, coral and near black in a net; cream in rings round its arms, in spots over its brow and its muzzle.
+    var c = s.base_color;
+    let net = grain::plates(p * 30.0 + n1.xyz * 0.5);
+    let vein = smoothstep(0.2, 0.02, net.w);
+    c = mix(c, vec3<f32>(0.09, 0.006, 0.014), 0.55 * smoothstep(0.35, 0.72, n1.w) + 0.35 * vein);
+    c = mix(c, vec3<f32>(0.62, 0.07, 0.02), 0.45 * smoothstep(0.5, 0.75, n2.w));
+    let along = log(max(thick, 0.004)) * 10.5 + 0.5 * n1.w;
+    let ring = smoothstep(0.62, 0.95, sin(along * 2.1) * 0.5 + 0.5) * arm * (1.0 - under) * (0.5 + 0.5 * smoothstep(0.3, 0.6, n2.w));
+    let cell = grain::plates(p * 44.0 + 3.0);
+    let spot = smoothstep(0.42, 0.5, cell.w) * smoothstep(0.48, 0.62, n1.w + 0.25 * smoothstep(0.1, 0.25, p.z) * smoothstep(0.75, 0.6, p.y) * (1.0 - arm));
+    let cream = vec3<f32>(0.78, 0.46, 0.27);
+    c = mix(c, cream, 0.6 * ring + 0.7 * spot * (1.0 - ring));
+    // Beneath: pale; its suckers in two rows, each a ring with a dark cup, smaller and smaller to its tip.
+    let belly = under * smoothstep(0.2, 0.32, out);
+    c = mix(c, vec3<f32>(0.62, 0.3, 0.23), mix(0.98, 0.85, smoothstep(0.4, 0.6, out)) * belly);
+    // (The web between its arms stretches as it opens them: nothing fine is on it.)
+    let web = smoothstep(0.55, 0.4, out) * smoothstep(0.55, 0.4, p.y) * smoothstep(0.85, 1.05, abs(off) / 0.066);
+    var rise = (n2.xyz * 0.1 + n3.xyz * 0.12 + net.xyz * 0.12 * smoothstep(0.0, 0.2, net.w)) * near * (1.0 - 0.85 * max(web, belly * smoothstep(0.6, 0.4, out)));
+    let rows = belly * smoothstep(0.34, 0.5, out) * smoothstep(1.02, 0.9, abs(off) / thick);
+    if (rows > 0.01) {
+        let row = log(max(thick, 0.004)) * 13.0 + select(off > 0.0, 0.5, 0.0);
+        let q = vec2<f32>((fract(row) - 0.5) * 1.35 , (abs(off) / thick - 0.4) / 0.36);
+        let d = length(q);
+        let rim = smoothstep(0.75, 0.6, d) * smoothstep(0.28, 0.42, d);
+        c = mix(c, vec3<f32>(0.85, 0.62, 0.5), rows * rim);
+        c = mix(c, vec3<f32>(0.12, 0.02, 0.025), rows * 0.85 * smoothstep(0.36, 0.2, d));
+        let side = sign(off + 1e-6);
+        let across = normalize(vec3<f32>(p.z, 0.0, -p.x) + vec3<f32>(1e-5, 0.0, 0.0)) * side;
+        let way = normalize(vec3<f32>(p.x, 0.0, p.z) + vec3<f32>(1e-5, 0.0, 0.0));
+        rise += (across * q.y + way * q.x) * rows * (smoothstep(0.85, 0.65, d) * smoothstep(0.5, 0.65, d) * -1.2 + smoothstep(0.5, 0.3, d) * 0.9);
+    }
+    // Where its arms meet beneath it: folds that run in to its mouth, and in that its beak, black as horn.
+    let inner = under * smoothstep(0.27, 0.12, out) * smoothstep(0.5, 0.36, p.y);
+    if (inner > 0.01) {
+        let fold = 0.5 + 0.5 * cos(atan2(p.x, p.z) * 16.0 + 2.5 * n1.w);
+        c = mix(c, mix(vec3<f32>(0.2, 0.03, 0.035), vec3<f32>(0.6, 0.24, 0.19), fold), inner);
+        c = mix(c, vec3<f32>(0.1, 0.01, 0.014), inner * smoothstep(0.062, 0.05, out));
+        c = mix(c, vec3<f32>(0.008, 0.006, 0.005), inner * smoothstep(0.042, 0.034, out * (1.0 + 0.5 * abs(sin(atan2(p.x, p.z))))));
+    }
+    // Small soft bumps, more of them on its brow; they stand up as it goes to stone.
+    let bump = grain::plates(p * 17.0 + 9.0);
+    let bumps = smoothstep(0.25, 0.6, bump.w) * (1.0 - belly);
+    rise += bump.xyz * bumps * (0.2 + 1.1 * stone) * near;
+    c = mix(c, c * 1.35, bumps * 0.4);
+    // What it feels. Fear: white as bone, its eyes ringed dark. Anger: near black red. Bands that pass over it from its head to the tips of its arms.
+    c = mix(c, vec3<f32>(0.66, 0.5, 0.42) * (0.75 + 0.4 * n2.w) * (1.0 - 0.3 * vein), 0.88 * pale);
+    c = mix(c, vec3<f32>(0.2, 0.03, 0.03), 0.8 * pale * smoothstep(2.2, 1.3, away));
+    c = mix(c, vec3<f32>(0.07, 0.002, 0.006) + 0.32 * c * vec3<f32>(1.0, 0.25, 0.3), 0.85 * dark);
+    let far = select(out > 0.3 && p.y < 0.4, 0.62 + out, 1.1 - p.y);
+    let band = smoothstep(0.35, 0.75, sin(far * 13.0 - t * 5.2 + 1.2 * n1.w) * 0.5 + 0.5);
+    let dream = clamp(at.own.z - 1.0, 0.0, 1.0);
+    c = mix(c, mix(vec3<f32>(0.05, 0.004, 0.01), c * 1.5, band), 0.85 * select(dream > 0.0, 0.0, clamp(at.own.z, 0.0, 1.0)));
+    // Asleep: colours that go over it in pools and run together, slowly, out along its arms; none of them its own.
+    let pool = grain::noise(p * 3.2 + vec3<f32>(0.0, 0.16 * t, 0.07 * t)).w;
+    let hue = far * 4.2 - 0.75 * t + 5.0 * pool;
+    let wave = 0.5 + 0.5 * vec3<f32>(sin(hue), sin(hue + 2.1), sin(hue + 4.2));
+    let lit = vec3<f32>(0.05, 0.03, 0.06) + wave * wave * vec3<f32>(0.62, 0.33, 0.52);
+    let comes = smoothstep(0.0, 0.06, dream) * smoothstep(0.0, 0.3, dream * 1.4 - 0.3 * far - 0.5 * (n1.w - 0.4));
+    c = mix(c, lit * (0.75 + 0.5 * n2.w) * (1.0 - 0.5 * vein) + 0.25 * cream * (ring + spot), 0.86 * comes * (1.0 - 0.7 * belly));
+    // For a stone: the sand's colours in blotches, weed and crust on it, nothing of it wet.
+    let crust = grain::noise(p * 11.0 + 20.0).w;
+    var rock = mix(vec3<f32>(0.16, 0.12, 0.075), vec3<f32>(0.42, 0.33, 0.21), smoothstep(0.3, 0.7, n1.w * 0.5 + crust * 0.5));
+    rock = mix(rock, vec3<f32>(0.1, 0.12, 0.045), 0.8 * smoothstep(0.55, 0.72, crust));
+    rock = mix(rock, vec3<f32>(0.32, 0.15, 0.17), 0.7 * smoothstep(0.6, 0.72, grain::noise(p * 9.0 + 40.0).w));
+    rock = rock * (0.6 + 0.8 * n2.w) * (0.8 + 0.4 * n3.w);
+    // (It comes over it in patches, not all at once.)
+    c = mix(c, rock, smoothstep(0.0, 0.35, stone * 1.35 - n1.w * 0.6 - 0.2 * n2.w));
+    c = c * (1.0 - 0.5 * smoothstep(1.5, 1.05, away)) * mix(1.0, grain::water_light(at.world, at.faces, t), 0.8);
+    o.base_color = c;
+    o.roughness = mix(mix(0.38, 0.5, n3.w), 0.85, stone);
+    o.subsurface = 0.35 * (1.0 - stone);
+    return grain::Painted { s: o, rise: rise };
+}

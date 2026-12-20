@@ -1,0 +1,36 @@
+// What is over the floor of a sea, on the inside of a great ball: the dim of the water all round, and the moving bright of its top.
+module hook;
+import mesh;
+import grain;
+
+struct Params { low: vec4<f32>, high: vec4<f32>, sun: vec4<f32>, time: f32 }   // the water's colour (nits) level with the eye, and looking up; sun: the way to it
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v1 = vec4<f32>(v_in.pos, 0.0);
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let d = normalize(v.v1.xyz);
+    let up = clamp(d.y, 0.0, 1.0);
+    let t = params.time;
+    let q = d.xz / max(up, 0.12) * 2.2;
+    let a = grain::noise(vec3<f32>(q.x * 2.0 + 0.3 * t, t * 0.35, q.y * 2.0)).w;
+    let b = grain::noise(vec3<f32>(q.x * 5.0, t * 0.6 + 5.0, q.y * 5.0 - 0.4 * t)).w;
+    let wave = smoothstep(0.35, 0.8, 0.6 * a + 0.4 * b);
+    let near = pow(max(dot(d, params.sun.xyz), 0.0), 5.0);
+    // (Shafts that come down from where the sun is.)
+    let side = normalize(cross(params.sun.xyz, vec3<f32>(0.0, 0.0, 1.0)));
+    let other = cross(side, params.sun.xyz);
+    let round = atan2(dot(d, side), dot(d, other));
+    let shaft = grain::noise(vec3<f32>(cos(round) * 7.0, sin(round) * 7.0, t * 0.12)).w * 0.6 + grain::noise(vec3<f32>(cos(round) * 19.0, sin(round) * 19.0, t * 0.17)).w * 0.4;
+    var c = mix(params.low.xyz, params.high.xyz, smoothstep(0.0, 0.75, up));
+    c = c * (1.0 + 0.55 * smoothstep(0.45, 0.75, shaft) * smoothstep(0.02, 0.3, up));
+    c += params.high.xyz * (1.4 * near + 1.3 * wave * smoothstep(0.25, 0.75, up));
+    o.base_color = vec3<f32>(0.0);
+    o.specular = 0.0;
+    o.emissive = c;
+    return o;
+}
