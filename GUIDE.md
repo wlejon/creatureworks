@@ -120,7 +120,7 @@ Do not pose a body through a motion by hand. If the judge says a foot cannot pus
 **Nothing may go through anything, or slide over it.** A still does not show this; look at it in frames a sixtieth of a second apart:
 
     bash judgeskin.sh <act> <act>...            where its skin goes through itself, and its shut wings through its body (three at once)
-    cpu 60 reach.js $H <who reaches> <the other, or -> <s,s,...> [of which bones] [with which bone]     where its muzzle is then, and how far ahead, to its left and up the other still is: read it, change `bow`, `lean`, `sink` and `look` by it, and a lick lands in three tries
+    cpu 60 muzzle.js $H <who reaches> <the other, or -> <s,s,...> [of which bones] [with which bone]     where its muzzle is then, and how far ahead, to its left and up the other still is: read it, change `bow`, `lean`, `sink` and `look` by it, and a lick lands in three tries
     bash judgetouch.sh <act> <act of the other> [moments a second] [from] [to] [y: every moment]     two of one act, skin to skin: when they touch and with what, how wide a gap is, when one is in the other (all: every two that are seen together)
     viewer/frames.js -- <creature> <out dir> <act's first word> <from s> <how many> [turn] [nearer] [aim]
     bash trail.sh <creature> <act's first word> <at s> [turn] [nearer] [aim]     what trails behind what moves (a shadow, a smear): the moment as it is played beside the same moment stood still, and their difference, in film/trail_<creature>.jpg
@@ -145,6 +145,7 @@ What makes motion look alive, as the user has judged it: muscles work hardest wh
     gpu 110 640 360 viewer/torn.js <ids,> [act's first words] [times]               its skin as it is drawn, any act, walks too: how much has turned over or is pulled long, when, on which bones
     bash viewer/flicks.sh <ids,|-> [act's first words|-] [moments]                  what blinks: a shadow that comes and goes, two skins in one place, a speck. Under 5 of 10000 is nothing; above it look at film/flicks.jpg, the worst place of each act over three pictures
     bash viewer/framing.sh [ids,|-]     how every act is framed as the viewer opens it, all the way through it: a head out of the picture, a creature too small in it, a face never seen, a stone or another creature before its face (`hidden`: rays to its brow, its face and its nose). A list to look at, not a verdict: a close look at its partner is meant to leave it out
+    bash viewer/tones.sh [ids,|-]       how it comes out in its picture against what is behind it: a creature lost in its ground, a face in the dark, colour burnt out to white. What is meant to be so is in `MEANT.tones` of worst.js
     bash judgestretch.sh <act>...|all   where its skin is pulled long, squeezed flat or wrung, worst first. It ranks the creatures; twice as long over a joint looks natural, and only looking tells
     bash viewer/faces.sh <ids,|-> [turn] [nearer] [when, 0..1] [act's first word]   every creature close in the face on one sheet: a head is what is looked at, and what is weakest longest
     viewer/wornat.js <home> <name> <from x,y,z> <to x,y,z> [many]                   what a wrong patch of a finished skin is: which way it faces, whose it is, its colour
@@ -209,6 +210,7 @@ Write the thought before the keys: what it wants, what happens, what it makes of
 
 - Both scores are on one clock. Judge each alone; they do not know of each other, so look for yourself that they do not go through one another.
 - `stands: { at, turn, scale }` sets the second down somewhere; a list sets down one for each after the first. `rides: { bone, at, up, turn, scale, sits }` puts it on the first one's skin. Which way one must look to see the other: the angle from it to the other, less its own `turn`.
+- A young one is its parent made again, not its parent small: from the same numbers its head larger, its face shorter, its eyes larger, its joints knobblier, its down longer, its spots more (`made(calf)` in `app/stilt.js`). It is built, judged and scored as large as the other and set down by `scale`; its `HOW` is quicker, and its `gravity` the greater for it, or it goes like a large thing seen from afar (`stiltling` in `act.js`). Places beside the other are divided by that scale (`by` in `stilts.js`), and a score written for the wrong side of a picture is turned round whole (`turned`).
 - `pips` puts the small ones about it, `held` gives them into its hands.
 - A crowd is not many scores. It is one rule that each goes by (`pips.js`, `flock.js`, `hive.js`), or one mesh drawn many times with a different time for each.
 
@@ -216,6 +218,7 @@ Write the thought before the keys: what it wants, what happens, what it makes of
 
 - `where` gives the ground and what stands on it at a scale: 'wood' is a giant's, 'garden' a mouse's, 'fen' life size, 'plain', 'ash', 'snow', 'sea', 'clouds'. A life-sized animal in 'wood' is a toy.
 - Choose the light for the moment that matters. A low light from the side shows shape; from behind, outline, breath and thin wings; 'day' throws a shadow about one and a half times as far as the creature is high, along `[-0.55, -0.45]`, which an act can use as somebody else.
+- 'flats' is shallow water to the horizon: it gives back whatever stands in it, and rings go out from every foot and from a bill, by the act's own footfalls (`stir` in `viewer/flats.js`). A creature that is nearly all outline, seen from low down (`from`'s second number about 0.03), belongs there.
 - Where there is an atmosphere, fog does nothing: thicken its haze (`mist`).
 - Read the camera line that `look.sh` prints before aiming. `aside` and the second number of `eye` are in metres of what is looked at, not of the picture; a negative height puts the creature higher in the picture.
 

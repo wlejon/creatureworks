@@ -198,7 +198,8 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
             for (let s = 0; s < S; s++) {
                 const t = time(s); let k = list.findIndex((f) => f.off >= t); if (k < 0) k = list.length;
                 const f = list[k], b = list[k - 1];
-                if (f && f.on <= t) { const u = (t - f.on) / (f.off - f.on), e = f.toe ?? toe; phi[s] = (u < 0.45 ? mix(e[0], e[1], smooth(u / 0.45)) : mix(e[1], e[2], smooth((u - 0.45) / 0.55))) + (f.lies ?? 0) - tilt[s]; rows.push({ p: local(f.go(t), s), air: 0, down: f, u }); continue; }
+                // (A foot that stays down a long while comes down, lies flat, and is rolled off at the last, as quickly as in a stride: it does not go up on its toes all the while it is stood on.)
+                if (f && f.on <= t) { const long = Math.min(f.off - f.on, (plan.short ?? 1.5) * QUICK), u = Math.max(Math.min(0.45, (t - f.on) / long), 1 - (f.off - t) / long), e = f.toe ?? toe, flat = f.toe ? 1 : 1 - smooth(clamp(2 * Math.min((t - f.on) / long - 0.45, (f.off - t) / long - 0.55), 0, 1)); phi[s] = flat * (u < 0.45 ? mix(e[0], e[1], smooth(u / 0.45)) : mix(e[1], e[2], smooth((u - 0.45) / 0.55))) + (f.lies ?? 0) - tilt[s]; rows.push({ p: local(f.go(t), s), air: 0, down: f, u }); continue; }
                 if (!f && !b && plan.air) { const fly = plan.air(t); rows.push({ p: carried(l, s), hung: fly.hangs ? [fly.hangs, fly.nose] : null, air: 1, down: null, q: 0.5 }); phi[s] = fly.toe[l.fore ? 1 : 0]; continue; }   // (Never down at all.)
                 if ((!f || !b) && (!plan.air || !(f || b))) { rows.push(null); continue; }
                 if (!f || !b) {
@@ -280,6 +281,8 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
                 if (i === head) { const k = aim?.share ?? 0, level = mix(headAt.x[s] + (plan.nose?.(t) ?? 0), aim?.nose ?? 0, k), y = mix(curl(s, LAG + (plan.look ?? 0.2)) + (also.gaze?.[1] ?? 0), (aim?.yaw ?? 0) - yaw[s], k); M[i] = part2(mul(M[q], mine), mul(mul(ry(y), rz(k * (aim?.wring ?? 0))), mul(rx(level), rz(mix(0.4 * lean[s], aim?.roll ?? 0, k)))), mix(plan.level, 1, k)); } else M[i] = k >= 0 ? mul(rx(x[k]), mul(M[q], mine)) : mul(M[q], mine);
             }
             if (aim) spreadOut();
+            // (Drawn in, as a tortoise's: each of its neck's bones back toward the first one's root, the head by all of it.)
+            const drawn = plan.draws?.(t); if (drawn) { const root = M[bones[neck[0]].parent]; for (const i of necks) { const k = neck.indexOf(i), g = k >= 0 ? (k + 1) / (n + 1) : 1; P[i] = add(P[i], app(root, drawn.map((v) => g * v))); } }
         }
         let short = 0, leg = -1; const solved = [], tips = [];
         for (const [i, l] of L.entries()) {

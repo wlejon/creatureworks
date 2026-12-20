@@ -1,0 +1,13 @@
+// How far one creature's muzzle is from what it is to reach on another, at given moments, as the one who reaches has it: what to add to `bow`, `look` and `lean` for a lick, a nudge, a nose to a nose.
+//   . ./env.sh; cpu 60 muzzle.js $H <act of who reaches> <act of the other, or - for none> <s,s,s...> [of which of its bones: any, or the start of their names, as neck] [with which bone's end: head]
+// (The two in one place, as a pair of scores with no `stands` or `rides` is. Told: where the muzzle is in the world; how far off the nearest place of the other's skin is; and which way: ahead, to its left, up (cm).)
+const [home, one, two, when, part = '', hand = 'head'] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`), { skinned } = await import('./skinned.js'), A = skinned(home, one), B = two !== '-' && skinned(home, two);
+const pose = (K, t) => { const k = Math.max(0, Math.min(K.G.steps - 1, Math.round(t * K.G.rate))), m = K.all.subarray(K.G.wide * k, K.G.wide * (k + 1)), o = 16 * K.nb + K.G.legs, by = [m[o], K.G.wings ? m[o + 1] - 0.9 : 0, m[o + 2]]; K.carry(m.subarray(0, 16 * K.nb)); for (let i = 0; i < K.p.length; i += 3) { K.p[i] += by[0]; if (!K.G.wings) K.p[i + 1] += by[1]; K.p[i + 2] += by[2]; } return (n) => { const b = K.G.names.indexOf(n); return [0, 1, 2].map((e) => m[16 * b + 12 + e] + by[e]); }; };
+// (The end of it: the place of its skin farthest from its joint along the way it lies at rest.)
+const h = A.G.names.indexOf(hand), P = A.L.place, root = A.W.bones[h][1]; if (h < 0) throw new Error(`${one} has no ${hand}`); let tip = -1; { let far = -1; for (let i = 0; i < A.n; i++) if (A.L.bone[4 * i] === h && P[4 * i + 3] >= 0) { const d = hand === 'head' ? P[4 * i + 2] - root[2] : Math.hypot(P[4 * i] - root[0], P[4 * i + 1] - root[1], P[4 * i + 2] - root[2]); if (d > far) { far = d; tip = i; } } }
+for (const t of when.split(',').map(Number)) {
+    const bone = pose(A, t), a = [...A.p.subarray(3 * tip, 3 * tip + 3)], at = a.map((v) => v.toFixed(2)).join(' '); if (!B) { say(`${t}: at ${at}`); continue; }
+    pose(B, t); let d = Infinity, to = null, whose = ''; for (let i = 0; i < B.n; i++) { if (part && !B.part(i).startsWith(part)) continue; const q = B.p, e = Math.hypot(q[3 * i] - a[0], q[3 * i + 1] - a[1], q[3 * i + 2] - a[2]); if (e < d) { d = e; to = [q[3 * i] - a[0], q[3 * i + 1] - a[1], q[3 * i + 2] - a[2]]; whose = B.part(i); } }
+    const c = bone('chest'), p = bone('pelvis'), l = Math.hypot(c[0] - p[0], c[2] - p[2]) || 1, z = [(c[0] - p[0]) / l, (c[2] - p[2]) / l], cm = (v) => `${v < 0 ? '' : '+'}${(100 * v).toFixed(1)}`;
+    say(`${t}: at ${at}; ${(100 * d).toFixed(1)} cm from its ${whose}: ahead ${cm(to[0] * z[0] + to[2] * z[1])}, left ${cm(to[0] * z[1] - to[2] * z[0])}, up ${cm(to[1])}`);
+}

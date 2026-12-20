@@ -55,7 +55,7 @@ export function furred(scene, dir, name, { carry, hook, wing, dress, shells, ski
     if (about.hangs) has.uvs = locks(has, bones);
     if (!compiled.has(carry)) compiled.set(carry, bro.kernel.compile(carry, { file: 'carry.bk' }));
     // (What it is seen as from near by: its own, or its kind's: horse_mid is a horse, a stag a deer.)
-    const kin = name === 'stag' ? 'hind' : name.split('_')[0];
+    const kin = { stag: 'hind', stiltling: 'stilt' }[name] ?? name.split('_')[0];
     const K = (k) => compiled.get(carry).kernel(k), made = [], skins = (k) => fs.readFileSync(`${dir}/../skins/${k}.bk`, 'utf8'), buffer = (a) => { const b = bro.kernel.createBuffer(a); made.push(b); return b; }, G = Object.fromEntries(['place', 'faces', 'weight', 'bone', 'along', 'form', 'low', 'high', 'share', 'start', 'pairs'].map((k) => [k, buffer(has[k])]));
     const [a, b, c, d, e] = Array.from({ length: 5 }, () => buffer(16 * n)), drawn = buffer(48 * n), sums = []; for (let m = n; ; m = Math.ceil(m / 64)) { sums.push([buffer(8 * m), m]); if (m === 1) break; }
     // Each bone's rows, then each chain's samples'.

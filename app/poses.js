@@ -4,7 +4,7 @@
 // stifle or elbow, .2 hock or knee, .3 the foot.
 const r = (x) => [x, 0, 0];
 export const POSES = {
-    elephant: { stand: {} }, horse: { stand: {} }, fawn: { stand: {} }, mouse: { stand: {} }, glider: { stand: {} }, grazer: { stand: {} }, breaker: { stand: {} }, dragon: { stand: {} }, sprite: { stand: {} }, drifter: { stand: {} }, lume: { stand: {} }, shag: { stand: {} }, pendle: { stand: {} }, giant: { stand: {} }, reef: { stand: {} }, twain: { stand: {} }, bloom: { stand: {} }, warden: { stand: {} },scold: { stand: {} },hunter: { stand: {} }, shoal: { stand: {} }, croon: { stand: {} }, stilt: { stand: {} }, shear: { stand: {} },
+    elephant: { stand: {} }, horse: { stand: {} }, fawn: { stand: {} }, mouse: { stand: {} }, glider: { stand: {} }, grazer: { stand: {} }, breaker: { stand: {} }, dragon: { stand: {} }, sprite: { stand: {} }, drifter: { stand: {} }, lume: { stand: {} }, shag: { stand: {} }, pendle: { stand: {} }, giant: { stand: {} }, reef: { stand: {} }, twain: { stand: {} }, bloom: { stand: {} }, warden: { stand: {} },scold: { stand: {} },hunter: { stand: {} }, shoal: { stand: {} }, croon: { stand: {} }, stilt: { stand: {} }, cairn: { stand: {} }, stiltling: { stand: {} }, shear: { stand: {} },
     hind: {
         stand: {},
         // All four feet under it, its back round, its neck low and out.
