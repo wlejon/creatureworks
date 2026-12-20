@@ -81,7 +81,7 @@ function cloudDeck(deckY = -15.5) {
         for (let d = least, v = out[0]; v > -far;) { d *= 1.13; v -= d; out.unshift(v); }
         return out;
     };
-    const X = steps(-30, 30, 4.0, 1250), Z = steps(-30, 30, 4.0, 1250);
+    const X = steps(-30, 30, 4.0, 24000), Z = steps(-30, 30, 4.0, 24000);   // (so far that no ground shows between its edge and the sky)
     const w = X.length, h = Z.length, P = [], C = [], I = [];
     for (const z of Z) for (const x of X) {
         const d = Math.hypot(x, z);

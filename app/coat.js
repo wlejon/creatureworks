@@ -105,8 +105,12 @@ const COATS = {
             const flank = (1 - limb) * (1 - head) * smooth(0.12, -0.48, ny + 0.16 * n1) * smooth(1.22, 0.90, y);
             c = over(c, OYSTER, Math.min(1, 0.82 * under + 0.36 * flank));
             c = over(c, OYSTER, 0.48 * limb * smooth(-0.1, -0.75, nx * Math.sign(x) + 0.12 * n1) * smooth(0.38, 0.68, y));
+            // (It is the colour of what it sieves out of the mud: rose up its neck to its cheeks, flushed along its flanks and its thighs' fronts, deep coral at its knees.)
+            const ROSE = [0.36, 0.094, 0.07], DEEPER = [0.22, 0.045, 0.04], blot = smooth(-0.35, 0.5, n1 + 0.45 * n2);
+            c = over(c, over(ROSE, DEEPER, 0.3 + 0.5 * n2 + 0.3 * smooth(0, 0.7, ny)), (0.92 * neck + 0.7 * head * smooth(1.42, 1.28, z) * (1 - smooth(1.33, 1.38, y))) * smooth(0.7, 1.06, z + 0.09 * n1 + 0.05 * n2));
+            c = over(c, over(ROSE, DEEPER, smooth(0.6, 0.35, y)), limb * smooth(0.8, 0.6, y + 0.06 * n1 + 0.03 * n2) * (0.8 + 0.2 * blot));
             // Mud-stained dark charcoal shins and broad webbed mud-shoes, splashed organically up the wading legs.
-            const mud = Math.min(1, foot + 0.9 * low + limb * smooth(0.56, 0.20, y + 0.08 * n1 + 0.03 * n2));
+            const mud = Math.min(1, foot + low * smooth(0.36, 0.16, y + 0.08 * n1 + 0.04 * n2) + 0.4 * limb * smooth(0.4, 0.20, y + 0.08 * n1 + 0.03 * n2));
             c = over(c, over(SILT, [0.055, 0.054, 0.050], 0.28 + 0.48 * n2 + 0.22 * foot), mud * 0.92);
             // Tail: dark slate dorsal ridge & rudder tip, pale oyster lower edge.
             c = over(c, DEEP, 0.65 * tail * smooth(-0.1, 0.55, ny));
@@ -116,7 +120,7 @@ const COATS = {
             const hood = head * smooth(1.35, 1.43, y) * smooth(1.18, 1.28, z) * smooth(1.42, 1.32, z);
             c = over(c, DEEP, 0.62 * hood);
             const rim = head * smooth(1.48, 1.62, z + 0.015 * n2) * smooth(1.29, 1.235, y);
-            c = over(c, over(RIM, SILVER, 0.32 + 0.35 * n3), 0.88 * rim);
+            c = over(c, over(RIM, SILVER, 0.32 + 0.35 * n3), 0.88 * rim); c = over(c, [0.02, 0.019, 0.022], 0.94 * head * smooth(1.6, 1.66, z + 0.012 * n2));   // (its tip black)
             // Pleated dusty-coral throat / gular pouch tucked beneath the rear jaw & throat, blending softly into slate at its edge.
             const pouch = smooth(1.42, 1.32, z) * smooth(1.04, 1.15, z) * smooth(1.225, 1.155, y) * smooth(0.068, 0.022, mid + 0.008 * n2);
             c = over(c, over(BLUSH, CORAL, 0.35 + 0.55 * smooth(1.20, 1.12, y) + 0.18 * n2), 0.86 * pouch);
