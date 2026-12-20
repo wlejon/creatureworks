@@ -55,7 +55,7 @@ Every creature and act, to look at and listen to. From this folder:
 
 ## Needs
 
-[bro](https://github.com/wlejon/bro), built, and [broworkshop](https://github.com/wlejon/broworkshop), checked out beside this folder; Git Bash; and `ffmpeg`. Making a new creature's pictures also needs the weights of Qwen-Image 2.1 (`../brodiffusion/weights/qwen-image-2.1`) and DSINE (`../brovisionml/weights/dsine`), and a 24 GB GPU.
+[bro](https://github.com/wlejon/bro), built, and [broworkshop](https://github.com/wlejon/broworkshop), checked out beside this folder; Git Bash; and `ffmpeg`. Making a new creature's pictures needs an image model of some kind: by default the `agy` agent, or any other that can be given a written brief and its reference pictures (`PICTURES` in `tools/env.sh`; Qwen-Image 2.1 on a 24 GB GPU is one choice). Fitting a skin to pictures reads their surfaces with DSINE (`../brovisionml/weights/dsine`).
 
 What is made here (skins, motion worked out, pictures) is not kept in git. The finished skins are in the dataset [wlejon/bro-assets](https://huggingface.co/datasets/wlejon/bro-assets), from which `lib/` fetches them.
 

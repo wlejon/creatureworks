@@ -2,8 +2,8 @@
 #   tools/studies.sh <creature> [states: only the slack and clenched, its finished studies kept]     -> film/<creature>_studies.jpg
 #   (TAUT=1: its finished studies are its slack, and its `taut` pictures, pictures/zoo.js, its clenched.)
 . "$(dirname "$0")/env.sh"; a=$1
-# (One picture a run: a run that is stopped for time leaves the last time's pictures where they were, so each must be newer than its run.)
-each() { local n t; for n in "$@"; do free0 || { echo "FAIL $n: GPU 0 is in use, try later"; exit 1; }; t=$(date +%s); draw 300 $n | grep rror | cut -c1-200; [ "$(stat -c %Y draw/$n.png 2>/dev/null || echo 0)" -ge $t ] || { echo "FAIL $n: not drawn (stopped, or out of time)"; exit 1; }; done; }
+# (Those given are drawn in one go. A run that is stopped for time leaves the last time's pictures where they were, so each must be newer than its run.)
+each() { local n t=$(date +%s); draw 300 "$@" | grep -E "rror|FAIL" | cut -c1-200; for n in "$@"; do [ "$(stat -c %Y draw/$n.png 2>/dev/null || echo 0)" -ge $t ] || { echo "FAIL $n: not drawn (stopped, out of time, or PICTURES=brief: draw it, then go on)"; exit 1; }; done; }
 if [ "$2" != states ]; then
   bash tools/study.sh maps $a
   each ${a}_n_side ${a}_n_front ${a}_n_rear

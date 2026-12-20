@@ -11,15 +11,21 @@ Every command is run from this folder in Git Bash. The `.sh` files pick the GPU 
     bash tools/run.sh cpu 100 judge/pushed.js . giant_frights 7.4
     bash tools/run.sh gpu 100 1280 800 viewer/frames.js giant film/frames Laugh 3 6
 
-What is made goes to `film/` (pictures to look at), `draw/` (the image model's), `maps/` (bodies, flesh, gaits), `viewer/worn/` (skins) and `viewer/gone/` (acts worked out).
+What is made goes to `film/` (pictures to look at), `draw/` (the image model's, and the briefs it was given), `maps/` (bodies, flesh, gaits), `viewer/worn/` (skins) and `viewer/gone/` (acts worked out).
 
 ## 1. Decide what it is
 
 Write down how heavy it is, where it lives, how it gets about and what it does there. The shape follows from that. Then ask the image model for a few different ones in words (`pictures/zoo.js`, see `gliders` and `hunters`; or `pictures/wonders.js`) and choose one:
 
-    bash tools/pictures.sh <sheet> <job> <job>...      (the jobs are names in those files; film/<sheet>.jpg)
+    bash tools/pictures.sh <sheet> <job> <job>...      (the jobs are names in those files, gathered in pictures/all.js; film/<sheet>.jpg)
 
-Two jobs on GPU 0 at once starve each other: see that `nvidia-smi` shows it free first. Prompts are short and ask for one thing. A mid-grey background keeps a dark or pale coat's true tone; a white one bleaches it. A picture given as a reference keeps its pose, so ask for a new view in words alone. An exact side view of a long-legged animal comes with two legs: ask for all four, each a little apart from the next.
+Any image model will do, and none is required. `pictures/ask.js` writes the jobs as a brief (`draw/ask/<time>.md`): each picture's prompt, its reference pictures by path, and where it is saved. `PICTURES` in `tools/env.sh` says who draws it:
+
+- `agy` (the default) is an agent with a strong image model that reads the brief and the pictures it names, and draws each job. It may draw 18 pictures in five hours; `ask.js` keeps the count and will not ask for more. It also makes textures that tile (`tile: true` in a job) and cut-outs on a transparent ground (`cutout: true`).
+- `brief` only writes the brief and says where it is. Draw it with whatever image model you have, into `draw/<job>.png`, and go on.
+- `qwen` draws on this machine with Qwen-Image 2.1 (`pictures/qwen.js`): its weights, and a free GPU with 24 GB.
+
+One job is one picture of one thing. Never put several views or several things into one picture to save pictures: what is packed in comes out like a toy. Prompts are short and ask for one thing. A mid-grey background keeps a dark or pale coat's true tone; a white one bleaches it. A picture given as a reference keeps its pose, so ask for a new view in words alone. An exact side view of a long-legged animal comes with two legs: ask for all four, each a little apart from the next.
 
 **From words alone**, with no body first (the dragons, the giant, the reef): write the jobs in `pictures/wonders.js`, `pictures/blooms.js` or `pictures/blades.js`, one sentence for what it is and one for the view, and draw its side, its front and its back or head (`bash tools/pictures.sh <sheet> <job>...`). Read the proportions off the side view: joints, lengths, how thick it is at each. By eye is enough for most (`creatures/giant/body.js`); `pictures/readout.js` measures how thick each limb is along the whole of it, from places you give in pixels (`maps/great_side_read.json`, which `creatures/dragon/body.js` is built from). The body in `bodies/<name>.js` is built to those numbers, and the pictures are put away. Judge it by its outline against them, and by whether you can tell at a glance what it is.
 
@@ -76,7 +82,7 @@ These pictures are something to aim at, never put on the body. They also show wh
 
 Look at the body's depth maps before you spend the time: `bash tools/study.sh maps <name>`, then `maps/<name>_stand_*_softer.png`. A leg that is lost in them is lost in every picture made from them.
 
-`bones` may print an unhandled `setCamera` error even when all is well; what counts is its `DUMP` line. `studies` takes some minutes, a picture at a time, and stops if GPU 0 is in use. Whenever the body changes, do both again: pictures of the old one do not fit it.
+`bones` may print an unhandled `setCamera` error even when all is well; what counts is its `DUMP` line. `studies` takes some minutes and nine pictures (twelve with `TAUT=1`): see that there are that many left to ask for. Whenever the body changes, do both again: pictures of the old one do not fit it.
 
 Look at `film/<name>_studies.jpg`. Top row: the finished body. Below: the same slack, and the same with its muscles clenched. All nine must be in one pose and one outline. If not, change the body or its words and do it again. On a thick-skinned creature "clenched" comes out as wrinkles: add `...taut('<name>')` to `ZOO` in `pictures/zoo.js` and put `TAUT=1` before both `studies` and `flesh`. Those pictures are then its muscles clenched, the finished studies its muscles slack, and the sheet has six.
 
