@@ -141,6 +141,8 @@ An act is one creature meaning something for half a minute. It is a score: what 
 | is many-armed | `reefs.js` | `reach.js` |
 | is a plant | `plants.js` | `limp.js` |
 
+For the postures of a great moment (a leap, a landing, a strike), ask the image model for that moment in five or six pictures, one posture each, with a picture of the finished creature given for its looks (`leaps.js`; from words alone it draws another animal). Read from them where the feet, back, neck and toes are, and key those by the time from the event (`GOES` in `cliffcourse.js`). Path, timing, weight and footfalls are still worked out. Its wings are not drawn well: keep your own.
+
 Then:
 
     bash judge_all.sh <score> <score>...                                (four at most; it keeps what it worked out for the viewer)
@@ -228,6 +230,9 @@ Smoke, flame, paper, cloth, stones, wire, a drop, a hill, a constellation: each 
 - One that is also seen from far off: `further.sh <creature> <name> <cell> <evens>` makes it again with a coarser skin, from the same pictures. `viewer/costskins.js` tells what each costs the GPU, pass by pass, and pictures them. The shells of a coat are the most of it: `furred(..., { shells })` draws fewer.
 - Before a new file is written: is there one of that name? `solid.js` was once written over, and the robin's worm was broken by it. After a file that many share is changed, `viewer/checkall.js` opens every act of every creature.
 - In `viewer/main.js` an act is written `Name: ['kind', ...` with its space: the tools read that list by pattern, and pass over one without.
+- Lips that gape at the corner of a shut mouth, or a line as straight as a cut: give `mouth()` (`app/jaw.js`) a curved `line`, and `meets: true`, which draws each lip's measured edge onto that line. Without it a jaw is swung shut about its hinge.
+- A new creature with wings of skin: its wing's numbers go in `app/wingspecs.js`, and its name in `WING` (`app/clay.js`), `WINGS` (`viewer/furred.js`) and the list in `judgeskin.js`. Left out of one, it has no wings there, and nothing says so.
+- A leg folded into the body in the air: `cpu 60 judgeskin.js $H <act> 1 <at> <at> '' '{"fore":[[upper,lower,out,foot], ...]}'` tries poses of that leg at one moment and prints the cm² each puts through it (`[[]]` is the pose it has now, with its angles).
 - Teeth through a shut mouth: there is no room in it. Hang them on `gums` (`app/jaw.js`), which draw them back as it shuts.
 - A still picture from `screenshot()` is drawn anew and shows no lag. What is seen in play is `scene.toImageData()` after the frames before it have been drawn.
 - A mirrored mesh lit inside out: build it with its corners the other way round; do not scale by -1.
