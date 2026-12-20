@@ -2,14 +2,14 @@
 const clay = (what, view) => ({ images: [], width: 1216, height: 864, prompt: `A finished sculpture of ${what} in smooth matt grey clay, ${view}. True anatomy, every muscle and fold modelled. The whole animal in the frame with room round it, evenly and softly lit from the camera's side, on a pure black background. No base, no ground.` });
 const photo = (what) => ({ images: [], width: 1216, height: 832, prompt: `Photograph, exact side view of ${what}. Sharp, the whole animal in the frame, all its legs and feet in clear view, cut out on a plain flat white background, no ground, no shadow.` });
 const side = 'standing still, seen exactly from its left side, facing left, its legs straight under it', front = 'standing still, seen exactly from the front, facing the camera', top = 'seen from straight above, its head at the top of the picture';
-import { having } from "../lib/creatures.js";
+import { by } from "../lib/creatures.js";
 /** The animals: what each is called, and what of it its blocked-in body has wrong (each creature's `who`). */
-const WHO = having('who');
+const WHO = by('who');
 const VIEWS = { side: 'from its left side', front: 'from its front left', rear: 'from behind and its left' };
 /** Our body standing (a blurred depth map of it) made a finished study, its pose kept; then that study with its flesh slack, and clenched. */
 /** Those that were measured from a picture of their own: it is shown beside the depth map, for how its surface looks. */
 // (Padded to our own frame, 1216 x 864: what is drawn takes the shape of the last picture shown, and must lie over our own.)
-const LIKE = having('like');   // (each creature's `like`: one for all its views, or one for each: seen as it is there)
+const LIKE = by('like');   // (each creature's `like`: one for all its views, or one for each: seen as it is there)
 const studies = (a) => Object.fromEntries(Object.entries(VIEWS).flatMap(([v, seen]) => {
     const [who, has] = WHO[a], like = LIKE[a] ? [LIKE[a][v] ?? LIKE[a]] : [], as = LIKE[a] ? ' The second picture is the very same animal, seen from its side: give it that head, that skin, those muscles and that fine workmanship, but not its pose or camera, and no wings.' : '', keep = (change) => `Keep this picture exactly as it is: the same clay sculpture of ${who}, the same pose, outline, size, place in the frame, camera, light and pure black background, its head, ears, eyes and feet untouched. Change only the state of its flesh: ${change} It is still smooth matt grey clay.`;
     return [

@@ -32,7 +32,7 @@ import { lying } from "./lying.js";
 import { rolling } from "./rolling.js";
 import { WARDS } from "../acts/wardens.js";
 import { BEASTS } from "../acts/beasts.js";
-import { having } from "../lib/creatures.js";
+import { by } from "../lib/creatures.js";
 const TAU = 2 * Math.PI, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (a, b, t) => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); }, mix = (a, b, t) => a + (b - a) * t;
 const STEP = 1 / 240;
 /** A part moved from value to value as a thing with weight is: -> f(t). */
@@ -58,7 +58,7 @@ export function moved(keys, { from, to, quick = 1, loose = 0.6 }) {
 /** Never quite still: a slow drift that does not repeat. */
 const drift = (t, k) => (Math.sin(0.83 * t + 2.1 * k) + 0.6 * Math.sin(1.31 * t + 4.7 * k + 1) + 0.4 * Math.sin(2.17 * t + 1.3 * k + 2)) / 2;
 /** How each creature carries itself: what its feet, weight and parts are like. `pace`: how quick it lives, against a deer. */
-export const HOW = { ...having('how'), warden: WARDS, ...BEASTS };   // (each creature's `how`)
+export const HOW = by('how', { warden: WARDS, ...BEASTS });   // (each creature's `how`)
 export function act(body, score) {
     const how = { ...HOW[score.creature], ...score.how }, { time, parts = {}, rears = [], stamps = [] } = score, from = -0.8, to = time + 0.8, way = { from: from - 0.5, to: to + 0.5, quick: 1, loose: how.loose }, names = body.bones.map((b) => b.name), at = (n) => body.bones[names.indexOf(n)].at;
     const ch = {}, known = 'tilt nod bow crook wring jaw throat breath holds lid pupil ears ears2 arch bend roll sink tip lean lift curl swing lash lashes shake tremble open raise reach twist fill beat beats cross snout snouts hook sniff glow run draw'.split(' ').concat(how.parts ?? []);   // (`how.parts`: parts its kind alone has; `how.puts(t, put, ch, ...)`: what they do to its bones)

@@ -24,7 +24,7 @@ import { breaking, dusty } from "./breaks.js";
 import { riding, standing } from "./ride.js";
 import { egg } from "./egg.js";
 import { fire } from "./fire.js";
-import { having, manifests } from "../lib/creatures.js";
+import { by, manifests } from "../lib/creatures.js";
 import { place } from "./places.js"; import { canopy } from "./canopy.js"; import { meadow } from "./meadow.js"; import { starred } from "./starred.js"; import { hundred } from "../motion/hundred.js"; import { ROCK, sitting } from "../motion/rime.js"; import { snowfall } from "./snowfall.js"; import { smoke } from "./smoke.js"; import { heard } from "./heard.js"; import { marksOf } from "../sound/marks.js"; import { mirrored, REED } from "../motion/mirror.js"; import { pond } from "./pond.js"; import { brooding } from "../motion/brood.js"; import { young } from "./brood.js"; import { hatching } from "../motion/hatch.js"; import { shell } from "./hatch.js"; import { hive } from "./comb.js"; import { HIVE } from "../motion/hive.js";
 import { cloudsea } from "./cloudsea.js";
 import { lanterns } from "./lantern.js";
@@ -70,11 +70,11 @@ const LAND = { groundAlbedo: [0.1, 0.13, 0.05], mieScattering: [0.0011, 0.00122,
 const LIGHTS = { fair: { way: [-0.74, -0.34, -0.42], ev: 13.15, fill: 7500, bright: 0.75, shine: 1.5, color: [1, 0.96, 0.86] }, early: { way: [-0.72, -0.34, 0.5], ev: 13.2, fill: 6000, bright: 0.5, shine: 2, color: [1, 0.9, 0.76] }, tops: { way: [-0.74, -0.36, -0.42], ev: 12.6, fill: 9500, bright: 0.6, shine: 2, color: [1, 0.97, 0.86] }, alpine: { way: [-0.72, -0.34, -0.58], ev: 13.7, fill: 8500, bright: 0.95, shine: 1.5, color: [1, 0.99, 0.96] }, tide: { way: [-0.72, -0.18, -0.45], ev: 13.3, fill: 9500, bright: 0.65, shine: 2, color: [1, 0.96, 0.9] }, moon: { night: true, way: [0.45, -0.5, -0.55], ev: 16.1, fill: 75000, bright: 13, shine: 5, color: [0.5, 0.68, 1] }, room: { way: [0.36, -0.5, 0.79], ev: 14.6, fill: 1800, bright: 0.5, color: [0.62, 0.78, 1] }, pond: { way: [0.86, -0.17, 0.12], ev: 12.6, fill: 4200, bright: 0.5, color: [1, 0.8, 0.58] }, new: { way: [-0.72, -0.26, 0.34], ev: 13.2, fill: 5000, bright: 0.5, shine: 2 }, hive: { way: [0.8, -0.42, -0.36], ev: 13.1, fill: 5000, bright: 0.5, color: [1, 0.8, 0.56] }, dawn: { way: [-0.8, -0.14, 0.42], ev: 12.6, fill: 3500, bright: 0.4 }, wall: { way: [0.4, -0.2, -0.88], ev: 13.7, fill: 5000, bright: 0.8 }, sea: { way: [-0.4, -0.85, -0.42], ev: 12.6, fill: 2500, bright: 0.4, color: [0.3, 0.33, 0.27] }, left: { way: [0.8, -0.22, -0.42], ev: 13, fill: 5000, bright: 0.5, shine: 2 },night: { night: true, way: [0.72, -0.33, 0.5], ev: 16.4, fill: 12000, bright: 4, shine: 6, color: [0.5, 0.68, 1] }, day: { way: [-0.55, -0.5, -0.45], ev: 14, fill: 12000, bright: 1 }, low: { way: [-0.78, -0.2, -0.45], ev: 13, fill: 5000, bright: 0.5, shine: 2 }, back: { way: [-0.5, -0.3, 0.72], ev: 13.2, fill: 9000, bright: 0.6 }, snow: { way: [-0.78, -0.2, -0.45], ev: 13.9, fill: 5000, bright: 0.8 }, dusk: { way: [-0.8, -0.075, 0.5], ev: 12.4, fill: 1200, bright: 0.33, shine: 4 } };
 let lit = LIGHTS.day, glassy = false; const lights = (name = 'fair') => { lit = LIGHTS[name]; sun.direction = lit.way; sun.color = lit.color ?? [1, 0.97, 0.92]; fill.intensity = lit.fill; scene.setExposure({ mode: 'fixed', ev: lit.ev }); }; lights(); scene.setBloom({ threshold: 1.1, intensity: 0.35 });
 /** What breathes fire: the bone its mouth goes with, where in it and which way it comes out (as it was made), and what it is like. */
-const BREATH = having('breath');
+const BREATH = by('breath');
 const ground = scene.createMesh({ name: 'ground', mesh: 'plane', halfW: 500, halfD: 500, color: '#ffffff', roughness: 0.95 });
 ground.setShader({ module: read('viewer/ground.bk'), file: 'ground.bk', modules: { sward: read('viewer/sward.bk') }, uniforms: { slide: [0, 0], burnt: 0, time: 0, glow: 0 } });
 /** The open ground's grass; and who is so big that it is short beside them. */
-const grass = meadow(scene, read, ground), HEAVY = having('heavy');
+const grass = meadow(scene, read, ground), HEAVY = by('heavy');
 
 /** The one shown: { draw(t), time, gone(t), middle(t), wide, destroy() }. */
 let shown = null, t = 0, pace = 1, playing = true, followed = [0, 0, 0], wanted = null;
@@ -356,7 +356,8 @@ const $ = (id) => document.getElementById(id), button = (text, parent, on) => { 
 const picks = [], centre = () => { const c = shown.middle ? shown.middle(t) : shown.centre; return shown.over ? [c[0], Math.max(c[1], 1.1), c[2]] : c; };
 /** Shows creature `c` doing `act`; the camera set afresh when it is another creature or another kind of going. */
 function show(c, act = Object.keys(c.acts)[0]) {
-    wanted = { c, act }; for (const p of picks) { p.button.className = p.c === c ? 'on' : ''; if (p.c === c) { turned(p.tab); p.button.scrollIntoView?.({ block: 'nearest' }); } }
+    wanted = { c, act }; const it = picks.find((p) => p.c === c); if (it && !it.button) { sought = ''; $('seek').value = ''; tab = null; turned(it.tab); }
+    for (const p of picks) if (p.button) p.button.className = p.c === c ? 'on' : ''; it?.button?.scrollIntoView?.({ block: 'nearest' });
     $('name').textContent = c.name; const acts = $('acts'); acts.replaceChildren(); for (const a of Object.keys(c.acts)) button(a, acts, () => show(c, a)).className = a === act ? 'on' : '';
     $('wait').style.display = 'block';
 }
@@ -385,8 +386,24 @@ function making() {
 }
 // (By tabs: what there is in each is seen at once. A heading where there is more than one under it.)
 const TABS = { Animals: ['Four legs', 'Birds', 'Insects', 'Crawlers'], Invented: ['Invented', 'From words', 'Of the night, of the woods', 'Of the ground', 'Of the marsh', 'Of the tide', 'Of the moor', 'Of the garden', 'Of the sea', 'Of the sky', 'Of armour and blades', 'Of feathers'], Together: ['Together', 'Many of them', 'Of one mind'] }; TABS.Strange = ALL.map(([g]) => g).filter((g) => !Object.values(TABS).flat().includes(g));
-let tab = null; const heads = [], tabs = Object.keys(TABS).map((k) => [k, button(k, $('tabs'), () => turned(k))]), turned = (k) => { if (tab === k) return; tab = k; for (const [q, b] of tabs) b.className = q === k ? 'on' : ''; for (const [h, q] of heads) h.style.display = q === k ? '' : 'none'; for (const p of picks) p.button.style.display = p.tab === k ? '' : 'none'; };
-for (const [k, groups] of Object.entries(TABS)) for (const group of groups) { const of = ALL.find(([g]) => g === group)[1]; if (of.length > 1 && groups.length > 1) { const h = document.createElement('h2'); h.textContent = group; $('list').append(h); heads.push([h, k]); } for (const [name, id, acts] of of) { const c = { name, id, acts }; picks.push({ c, tab: k, button: button(name, $('list'), () => show(c)) }); } }
+// (What is typed in `seek` is looked for in every tab, in names, folders and groups. Only what is listed has buttons, and no more than SHOWN of it.)
+for (const [k, groups] of Object.entries(TABS)) for (const group of groups) for (const [name, id, acts] of ALL.find(([g]) => g === group)[1]) picks.push({ c: { name, id, acts }, tab: k, group, button: null });
+const SHOWN = 150; let tab = null, sought = '';
+const tabs = Object.keys(TABS).map((k) => [k, button(k, $('tabs'), () => turned(k))]);
+function listed() {
+    const list = $('list'), q = sought.trim().toLowerCase(), those = picks.filter((p) => (q ? `${p.c.name} ${p.c.id} ${p.group}`.toLowerCase().includes(q) : p.tab === tab)), many = (g) => those.filter((p) => p.group === g).length > 1;
+    for (const [k, b] of tabs) b.className = !q && k === tab ? 'on' : '';
+    list.replaceChildren(); for (const p of picks) p.button = null;
+    let group = null; const headed = q || TABS[tab].length > 1;
+    for (const p of those.slice(0, SHOWN)) {
+        if (headed && p.group !== group && many(p.group)) { const h = document.createElement('h2'); h.textContent = p.group; list.append(h); } group = p.group;
+        p.button = button(p.c.name, list, () => show(p.c)); if (p.c === wanted?.c || p.c === shown?.of) p.button.className = 'on';
+    }
+    if (those.length > SHOWN) { const h = document.createElement('h2'); h.textContent = `and ${those.length - SHOWN} more: type to narrow`; list.append(h); }
+    if (!those.length) { const h = document.createElement('h2'); h.textContent = 'none'; list.append(h); }
+}
+const turned = (k) => { if (tab === k && !sought) return; tab = k; sought = ''; $('seek').value = ''; listed(); };
+$('seek').oninput = () => { sought = $('seek').value; listed(); };
 /** Everything there is, one act after another, from the one that is shown. */
 let tour = false; $('tour').onclick = () => { tour = !tour; $('tour').className = tour ? 'on' : ''; if (tour) play(true); };
 const onward = () => { const i = picks.findIndex((p) => p.c === shown.of), acts = Object.keys(shown.of.acts), j = acts.indexOf(shown.act) + 1; if (j < acts.length) show(shown.of, acts[j]); else show(picks[(i + 1) % picks.length].c); };

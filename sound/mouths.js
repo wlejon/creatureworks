@@ -2,10 +2,10 @@
 // air is heard as it goes in and out; with the mouth open and the breath going out, or the throat held, its folds sound. So a laugh is heard as a laugh without being told of again.
 //   spoken(score, time) -> sounds (sounds.js's)
 import { moved } from "../motion/act.js";
-import { having } from "../lib/creatures.js";
+import { by } from "../lib/creatures.js";
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = (a, b, v) => { const u = clamp((v - a) / (b - a)); return u * u * (3 - 2 * u); };
 /** (feet, steps: what its feet weigh and how loud they are, if that is not to be told by its weight.) Each one's throat.f: its pitch as it rests (Hz); up: how much that rises as it cries out; tract: how small its head is (a deer's 0.8); loud; air: how much its breath is heard; none: it has no voice. */
-export const THROATS = having('throat');   // (each creature's `throat`)
+export const THROATS = by('throat');   // (each creature's `throat`)
 /**
  * Its feet as they come down on the ground that is there (matter.js's GROUNDS), from the act as it was judged: where each leg's last bone stops falling, harder the faster it fell, for as long as it stands.
  * kept: { about (the .json), all (the .bin) }. -> sounds

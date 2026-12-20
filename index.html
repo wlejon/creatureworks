@@ -6,9 +6,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:5px 11px;bord
 button:hover{background:rgba(255,255,255,.12)}
 button.on{background:#e8c468;color:#1a1608}
 #side{position:absolute;left:14px;top:14px;width:176px;padding:8px;border-radius:12px;background:rgba(16,18,14,.6)}
+#seek{box-sizing:border-box;width:100%;margin-bottom:6px;padding:5px 10px;border:0;border-radius:8px;font:inherit;color:inherit;background:rgba(255,255,255,.1);outline:none}
+#seek:focus{background:rgba(255,255,255,.18)}
 #tabs{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-bottom:6px}
 #tabs button{padding:4px 8px;font-size:12px}
-#list{display:flex;flex-direction:column;max-height:calc(100vh - 190px);overflow-y:auto}
+#list{display:flex;flex-direction:column;max-height:calc(100vh - 222px);overflow-y:auto}
 #list button{flex:none}
 #list h2{flex:none;font-size:11px;font-weight:600;opacity:.6;margin:8px 0 2px 11px}
 #bar{position:absolute;left:206px;right:14px;bottom:14px;display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:14px;background:rgba(16,18,14,.6);white-space:nowrap;flex-wrap:wrap;justify-content:center}
@@ -25,7 +27,7 @@ button.on{background:#e8c468;color:#1a1608}
 #wait{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);padding:8px 16px;border-radius:10px;background:rgba(16,18,14,.7)}
 </style></head>
 <body><canvas id="stage"></canvas>
-<div id="side"><div id="tabs"></div><div id="list"></div></div>
+<div id="side"><input id="seek" placeholder="Find" spellcheck="false"><div id="tabs"></div><div id="list"></div></div>
 <div id="bar"><div id="name"></div><div class="row" id="acts"></div><button id="play">Pause</button><input id="time" type="range" min="0" max="1" step="0.001" value="0"><div id="clock"></div><div class="row" id="paces"></div><button id="sound" class="on">Sound</button><button id="tour">Play all</button><button id="record"><i></i><span>Record</span></button></div>
 <div id="saved"><span></span><button>Show file</button></div>
 <div id="wait">Making it...</div>
