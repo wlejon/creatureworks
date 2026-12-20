@@ -6,7 +6,7 @@ export const GAMES = {
     // There! No. There! No. It is gone for good, then. (It is right behind it.) It knows that before it turns round.
     // It has a word to say about that; and then it is the other's turn. The big one counts by its light. It looks everywhere else first.
     lume_hides: {
-        creature: 'lume', time: 43, marks: {}, how: { steps: { limit: [0.15, 0.15], swing: 0.32, lift: 0.1, ahead: [0.02, 0.03], aside: [0.01, 0] } },
+        creature: 'lume', time: 43, marks: {}, how: { supple: 1, steps: { limit: [0.15, 0.15], swing: 0.32, lift: 0.1, ahead: [0.02, 0.03], aside: [0.01, 0] } },
         place: [[0, 0, 0, 0], [2.6, 0, 0, 0], [5.2, 0.85, -0.1, -0.15], [7.6, 0.85, -0.1, -0.15], [10.0, -0.85, -0.05, 0.15], [12.0, -0.85, -0.05, 0.15], [14.8, 0, 0.1, 0], [43, 0, 0.1, 0]],
         parts: {
             look: [[0, 0.05, 0.4, 0.1], [2.2, 0.5, 0.1, 0.5], [5.4, -0.35, 0.35, 0.5], [7.4, -0.5, 0.2, 0.4], [10.2, 0.35, 0.35, 0.5], [12.2, 0.3, 0.2, 0.5], [14.4, 0, 0.4, 0.8], [18.8, 0, -0.05, 0.14], [20.4, 0, 0.25, 0.5], [25.2, 0, 0.5, 0.6], [31.4, 0.75, 0, 0.5], [33.4, -0.8, -0.1, 0.8], [35.2, 0.2, -0.5, 0.8], [37.2, 0, 0.75, 0.8], [38.9, 0.25, -0.3, 0.5], [40.6, 0.3, 0.02, 0.6]],

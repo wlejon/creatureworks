@@ -23,7 +23,7 @@ export const PAIRS = {
     // The small one's side of it. (Its ahead is toward the great one's eyes, where it stands; its metres are of its own size.)
     // It comes down by a warm rock, has a sniff of it, turns its back on it and yawns. Then the hair on its neck tells it. It ought to fly. It sways. (With swims.js: coil_charms.)
     sprite_charmed: {
-        creature: 'sprite', time: 34, alive: 0.8,
+        creature: 'sprite', time: 34, alive: 0.8, how: { supple: 1 },
         fly: {
             air: [[-5, 4.4], [25.5, 60]], apart: [0.2, 0.3],
             way: [[0, 13, -17, -0.9], [0.9, 8, -12, -0.75], [1.6, 2, -10, -0.5], [2.1, -2, -8.5, 0.1], [2.7, -2.4, -6, 0.35], [3.3, -0.6, -3.2, 0.2], [4.0, 0, -0.55, 0], [4.4, 0, 0, 0], [6.6, 0, 0, 0], [7.9, 0, 0, -2.0], [12.1, 0, 0, -2.0], [13.2, 0, 0, 0], [25.53, 0, 0, 0],
@@ -78,7 +78,7 @@ export const PAIRS = {
         },
     },
     sprite_visits: {
-        creature: 'sprite', time: 27, alive: 0.8, over: { hangs: true /* (there is no ground beyond a nose) */ },
+        creature: 'sprite', time: 27, alive: 0.8, how: { supple: 1 }, over: { hangs: true /* (there is no ground beyond a nose) */ },
         fly: {
             air: [[-5, 4.4], [10.97, 17.5]], apart: [0.2, 0.3],
             way: [[0, 13, -17, -0.9], [0.9, 8, -12, -0.75], [1.6, 2, -10, -0.5], [2.1, -2, -8.5, 0.1], [2.7, -2.4, -6, 0.35], [3.3, -0.6, -3.2, 0.2], [4.0, 0, -0.55, 0], [4.4, 0, 0, 0], [6, 0, 0, 0], [11.0, 0, 0, 0],

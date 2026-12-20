@@ -36,7 +36,7 @@ export const QUIET = {
     },
     // Nobody came. It turns its back on everyone, lets itself down with a sigh and looks at nothing; it makes sure, over its shoulder, that they have seen; they have; it looks away again, higher.
     shag_sulks: {
-        creature: 'shag', time: 17, marks: {},
+        creature: 'shag', time: 17, marks: {}, how: { supple: 1 },
         place: [[0, 0, 0, 0.5], [1.2, 0, 0, 0.5], [2.5, -0.03, 0.03, 1.5], [3.6, -0.05, 0.02, 2.35], [17, -0.05, 0.02, 2.35]],
         parts: {
             look: [[0, 0.45, -0.1, 0.2], [1, -0.4, 0.1, 0.3], [2, 0.5, 0.2, 0.4], [4, 0, 0.12, 0.6], [8.4, -1.0, 0.05, 0.6], [10.3, 0, 0.1, 0.18], [11.6, 0.1, -0.35, 0.4], [14.2, -0.9, -0.1, 0.3], [15.1, 0, -0.4, 0.2]],

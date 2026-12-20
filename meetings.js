@@ -26,7 +26,7 @@ export const MEETINGS = {
     // It is washing. Something breathes on it. It stays as it is, with its paws behind its ears, till that stops; it has a look, up, and further up. Well. There is still the left side to do.
     // Then it would like to go by. It is told, it thinks, that it may not; it sits up and waits for an answer. There is none. It goes another way.
     mouse_minds: {
-        creature: 'mouse', time: 45, squat: -0.07, marks: {},
+        creature: 'mouse', time: 45, squat: -0.07, marks: {}, how: { supple: 1 },
         place: [[0, 0, 0, 0], [20.9, 0, 0, 0], [21.6, 0, 0, 1.74], [21.8, 0, 0, 1.74], [22.6, 1.0, -0.17, 1.74], [23.4, 1.0, -0.17, 1.74], [24.1, 1.8, -0.31, 1.74], [28.65, 1.8, -0.31, 1.74], [29.75, 1.85, -0.2, 0.3], [29.95, 1.85, -0.2, 0.3], [32.2, 3.1, 3.4, 0.35], [32.8, 3.1, 3.4, 0.35], [39.6, 7.2, 13, 0.4], [45, 7.2, 13, 0.4]],
         rears: [{ from: 0.4, to: 20.3, up: 1.02, rise: 0.5, falls: 0.42, gathers: 0.3 }, { from: 24.5, to: 28.2, up: 1.0, rise: 0.45, falls: 0.4, gathers: 0.25 }],
         over: washing([[0, 0], [1.6, 1, 0.3], [3.0, 2, 0.3], [9.05, 1.7, 0.05], [13.2, 1, 0.5], [14.2, 0, 0.5], [16.4, 1, 0.3], [17.0, 2, 0.25], [19.2, 1, 0.2], [19.6, 0, 0.4]], [[0, 0], [0.4, 1, 0.35], [20.0, 0, 0.4], [24.5, 1, 0.35], [27.9, 0, 0.35]]),

@@ -102,7 +102,7 @@ export const SHEARS = {
     // The neighbor on the far pillar across the gap: watches our shear's signal, answers with its own high wing-flare,
     // throat-flash, tail semaphore, and carrying call (8.8..12.2 s), watches the second claim, and folds back to rest.
     shear_answers: {
-        creature: 'shear', time: 22.0, marks: { call: 9.2 },
+        creature: 'shear', time: 22.0, marks: { call: 9.2 }, how: { supple: 2.2 },
         place: [[0, 0, 0, 0], [7.8, 0, 0, 0], [8.8, 0, 0.18, 0.08], [16.5, 0, 0.18, 0.08], [18.5, 0, 0.02, 0.02], [22.0, 0, 0.02, 0.02]],
         rears: [{ from: 8.8, to: 11.4, up: 0.38, rise: 0.8, falls: 0.7, gathers: 0.5 }],
         parts: {
