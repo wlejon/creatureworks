@@ -1,7 +1,7 @@
 // A fir, one unit high: a trunk, whorls of boughs that droop and turn up at their ends, each bough a comb of twigs that hang from it; or, for far off, skirts with torn hems.
 //   fir(seed, { whorls, boughs, twigs, bare }) -> Mesh       (colour: its own, and how far the wind moves it; uv: out from the middle of a bough, along it)
 //   distant(seed, { skirts, points }) -> Mesh
-import { facing } from "../app/skin.js";
+import { facing } from "../bodies/skin.js";
 const mix = (a, b, t) => a + (b - a) * t, TAU = 2 * Math.PI, seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const DARK = [0.009, 0.024, 0.011], GREEN = [0.024, 0.058, 0.02], NEW = [0.06, 0.1, 0.03], BARK = [0.028, 0.019, 0.013], reach = (v) => 0.2 * (1 - v) ** 0.85 + 0.012;
 const starts = (seed, round) => {

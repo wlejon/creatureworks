@@ -1,6 +1,6 @@
 // Snow coming down about a place, what is thrown off one that shakes itself, a few great flakes of their own, and the rock it sits on.
 //   snowfall(scene, read, { top (m: the rock's), thrown, puffs, falls(t), flakes(t) }) -> { draw(t), destroy() }
-import { dusty } from "./breaks.js"; import { facing } from "../app/skin.js"; import { fine } from "../app/plume.js";
+import { dusty } from "./breaks.js"; import { facing } from "../bodies/skin.js"; import { fine } from "../bodies/plume.js";
 const TAU = 2 * Math.PI, seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, clamp = (v) => Math.max(0, Math.min(1, v)), ease = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
 const made = (P, I) => { const p = new Float32Array(P), i = new Uint32Array(I); return new Mesh({ positions: p, normals: facing(p, i), indices: i }); };
 /** A crystal of six arms, each with its own small arms, one across. */

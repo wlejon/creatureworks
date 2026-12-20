@@ -1,6 +1,6 @@
 // A murmuration, live: what workflock.js kept of it, drawn a bird at a time on the GPU (flock.bk).
 //   flock(scene, name, { read, home, big, hawk }) -> { time, draw(t), middle(t), way, count, destroy() }
-import { falconOf, FLOCKS } from "../flock.js";
+import { falconOf, FLOCKS } from "../motion/flock.js";
 const fs = require('fs');
 /** A bird of one metre's span, nose to +z: a spindle, a tail, and a wing each side in strips from its root to its tip. */
 function bird() {

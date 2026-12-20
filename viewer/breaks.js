@@ -1,6 +1,6 @@
 // A standing stone that something goes through:  breaking(scene, read, { at: [x, z], tall, wide, seed, when (s) }, { time, scale (its world's, m to a metre here), hits: [{ r, half, at(t) -> [x, y, z] }...] }, look) -> { draw(t), way: [[x, z]...], destroy() }
 // It is whole until `when`; then each piece of it goes where a simulation of it, struck by what `hits`, has put it. All of that is worked out once, so it can be gone through either way and stopped.
-import { facing } from "../app/skin.js";
+import { facing } from "../bodies/skin.js";
 const RATE = 60, TAU = 2 * Math.PI, mix = (a, b, t) => a + (b - a) * t;
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 /** Dust thrown up: puffs: [{ t, at, go (m/s), size (m, at last), lasts }...], each slowing in the air, spreading, thinning, and let down again. -> { draw(t), destroy() } */

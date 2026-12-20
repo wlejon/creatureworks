@@ -1,8 +1,8 @@
 // A shell that is picked up, worn, and lived in (marks.shell of an act: reefs.js, reef_shell).
 //   shell(scene, read, g (gone.js), plan) -> { draw(t), at(t) -> [x, y, z], destroy() }
 // It goes with whoever has it: an arm (the middle of the arm's coil), the head, the ground; from one to the next it goes evenly, from where it is.
-import { facing } from "../app/skin.js";
-import { fine } from "../app/plume.js";
+import { facing } from "../bodies/skin.js";
+import { fine } from "../bodies/plume.js";
 const TAU = 2 * Math.PI, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (u) => { u = clamp(u); return u * u * (3 - 2 * u); }, mix = (a, b, u) => a + (b - a) * u;
 const add = (a, b, k = 1) => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = (a) => Math.hypot(a[0], a[1], a[2]), unit = (a) => { const l = len(a) || 1; return a.map((v) => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 // (Turns as rows.)

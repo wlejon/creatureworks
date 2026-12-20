@@ -1,6 +1,6 @@
 // A stag of stars (../stars.js): the bright ones at his joints, lines between them, and over the shape of him a dust of small ones (starred.bk). He is as big as the sky, or as he is; and where he treads he leaves a little of it.
 //   starred(scene, home, name, read, { eye: [x, y, z] (where he is seen from), white (nits) }) -> { time, where(t) (what to look at), draw(t), destroy(), count }
-import { antlers } from "../app/antlers.js";
+import { antlers } from "../bodies/antlers.js";
 const fs = require('fs'), TAU = 2 * Math.PI, mix = (a, b, t) => a + (b - a) * t, ease = (u) => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); }, seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, mid = (a, b, k) => a.map((v, i) => mix(v, b[i], k));
 const keyed = (keys, first = 0) => (t) => { let v = first; for (const [a, to, over = 0.5] of keys) { if (t <= a) break; v = mix(v, to, ease((t - a) / over)); } return v; };
 /** His stars: a bone each, where on him it is, how bright; and which are joined. */

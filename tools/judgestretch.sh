@@ -1,0 +1,5 @@
+# Where skins are drawn long, squeezed flat or wrung (judge/judgestretch.js), four acts at once:  tools/judgestretch.sh <act>... | all     (OFTEN=<moments a second>)     -> film/stretch.txt, the worst of each act; prints all that was said of those named, or the thirty worst of all
+. "$(dirname "$0")/env.sh"; mkdir -p film/stretch
+if [ "$1" = all ]; then set -- $(ls -S viewer/gone/*.json | xargs -n1 basename | sed 's/\.json$//'); ALL=1; fi
+for c in "$@"; do { O=$(cpu 280 judge/judgestretch.js $H $c ${OFTEN:-${ALL:+0.7}} | grep -E "COURSE|rror" | sed "s/.*COURSE //"); echo "${O:-$c: FAIL, out of time: give it fewer moments (OFTEN=0.3)}" > film/stretch/$c.txt; } & while [ $(jobs -r | wc -l) -ge 4 ]; do wait -n; done; done; wait
+if [ -n "$ALL" ]; then cat film/stretch/*.txt | grep -E "skin worst|lies well|FAIL|rror" | sed 's/: skin worst \([0-9.]*\)/: worst \1/' | sort -t' ' -k3,3 -rg > film/stretch.txt; head -30 film/stretch.txt; echo "$(grep -c 'lies well' film/stretch.txt) lie well, of $(wc -l < film/stretch.txt)"; else for c in "$@"; do cat film/stretch/$c.txt; done; fi

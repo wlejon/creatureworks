@@ -1,7 +1,7 @@
 // The case a butterfly comes out of, the twig it hangs from and its leaves (hatch.bk; ../hatch.js).   shell(scene, read) -> { put({ clear, open, empty, swing }, t), destroy() }
-import { CASE } from "../hatch.js";
-import { facing } from "../app/skin.js";
-import { noise } from "../app/noise.js";
+import { CASE } from "../motion/hatch.js";
+import { facing } from "../bodies/skin.js";
+import { noise } from "../bodies/noise.js";
 const TAU = 2 * Math.PI;
 function grid(n, m, f, closed = true) { const P = [], U = [], I = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) { const { p, u } = f(j / n, i / m); P.push(...p); U.push(...u); if (j < n && i < m) { const a = j * (m + 1) + i; I.push(a, a + 1, a + m + 1, a + 1, a + m + 2, a + m + 1); } } const p = new Float32Array(P), i = new Uint32Array(I); return new Mesh({ positions: p, normals: facing(p, i), uvs: new Float32Array(U), indices: i }); }
 export function shell(scene, read) {

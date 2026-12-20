@@ -1,8 +1,8 @@
 // Somewhere for a creature to be: place(scene, read, kind, way, glow) -> { draw(t), land, destroy() }
 //   kind: 'ash' (black sand over something still hot, spires of old lava), 'plain' (split mud, straw, boulders, far hills), 'snow' (under mountains), 'garden' (moss, blades, clover and fungus, for a thing a finger long), 'moor' (moss, old grass, grey stones as big as a cow)
 //   way: [[x, z]...] where it goes: flat there (y = 0), and kept clear
-import { fine } from "../app/plume.js";
-import { facing } from "../app/skin.js";
+import { fine } from "../bodies/plume.js";
+import { facing } from "../bodies/skin.js";
 import { reef } from "./corals.js";
 import { fen } from "./fen.js";
 import { flats } from "./flats.js";

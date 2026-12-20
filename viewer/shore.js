@@ -1,8 +1,8 @@
-// The sea cliff the glider lives on, drawn: its rock and turf (app/cliff.js's own surface, so what stands on it stands on it), the sea below.
+// The sea cliff the glider lives on, drawn: its rock and turf (bodies/cliff.js's own surface, so what stands on it stands on it), the sea below.
 //   shore(scene, read) -> { draw(t), destroy() }
-import { on, SEA, BEND } from "../app/cliff.js";
-import { fine } from "../app/plume.js";
-import { facing } from "../app/skin.js";
+import { on, SEA, BEND } from "../bodies/cliff.js";
+import { fine } from "../bodies/plume.js";
+import { facing } from "../bodies/skin.js";
 import { tufts } from "./tufts.js";
 const mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** From one end to the other, close together (`least`) inside [a, b] and `more` times farther apart with each step out of it, `most` at most. */

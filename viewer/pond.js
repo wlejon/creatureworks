@@ -1,6 +1,6 @@
 // Still water, early: what stands in it stands in it twice, over and under; a sky all round that is the same both ways; between them the water itself, which is only a sheen and its rings (pond.bk).
 //   pond(scene, read, { white (nits), way (of the light), rings: [[x, z, t, how hard]...], reed: (u, bend) -> place }) -> { draw(t, [bend over, bend under]), destroy() }
-import { facing } from "../app/skin.js";
+import { facing } from "../bodies/skin.js";
 const TAU = 2 * Math.PI, mix = (a, b, t) => a + (b - a) * t, seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 export function pond(scene, read, { white, way, rings, reed }) {
     const modules = { grain: read('viewer/skins/common.bk') }, module = read('viewer/pond.bk'), nodes = [], sun = (() => { const l = Math.hypot(...way); return way.map((v) => -v / l); })(), ring = [0, 1, 2].map((i) => rings[i] ?? [0, 0, 1e6, 0]);

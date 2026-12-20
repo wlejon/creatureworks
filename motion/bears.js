@@ -1,0 +1,11 @@
+// How high the middle of a creature's trunk is as it lies on the ground turned any way about its long axis: on its belly, on its side, on its back. Read off its finished skin, for HOW[creature].turns (rolling.js) and HOW[creature].lies.
+//   . tools/env.sh; cpu 60 motion/bears.js $H <creature>      (its skin made first: tools/make.sh <creature> skin)
+// For its haunches and for its shoulders, every 15 degrees from its belly, its left side going up (a half turn: the other half is the same the other way about); then how far down each is as it lies on its belly, of how high it stands.
+const fs = require('fs'), [home, who] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`), W = JSON.parse(fs.readFileSync(`${home}/viewer/worn/${who}.json`, 'utf8')), raw = fs.readFileSync(`${home}/viewer/worn/${who}.bin`), all = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength), L = {};
+{ let at = 0; for (const [k, [kind, n]] of Object.entries(W.lists)) { L[k] = new ({ Float32Array, Uint32Array })[kind](all, at, n); at += 4 * n; } }
+const body = JSON.parse(fs.readFileSync(`${home}/maps/${who}_body.json`, 'utf8')), trunk = [...new Set([0, ...body.legs.map((l) => body.bones[l.bone].parent)])], mid = [0, 1, 2].map((e) => trunk.reduce((s, b) => s + body.bones[b].at[e], 0) / trunk.length);
+// (A place in a hundred may be lower: what is pressed flat against the ground.)
+const ours = new Set(['pelvis', 'loin', 'chest', 'ribs', 'neck0'].map((n) => W.bones.findIndex((b) => b[0] === n)).filter((b) => b >= 0)), low = (a, hind) => { const c = Math.cos(a), q = Math.sin(a), down = []; for (let i = 0; i < W.count; i++) { if (!ours.has(L.bone[4 * i])) continue; const z = L.place[4 * i + 2] - mid[2]; if (hind ? z > 0 : z < 0) continue; down.push(-(q * (L.place[4 * i] - mid[0]) + c * (L.place[4 * i + 1] - mid[1]))); } down.sort((p, r) => r - p); return down[Math.floor(0.01 * down.length)]; };
+const [hips, shoulders] = [true, false].map((h) => Array.from({ length: 13 }, (_, i) => low(i * Math.PI / 12, h)));
+say(`turns: { hips: [${hips.map((v) => v.toFixed(3)).join(', ')}], shoulders: [${shoulders.map((v) => v.toFixed(3)).join(', ')}] }`);
+say(`lies: { down: [${(mid[1] - hips[0]).toFixed(3)}, ${(mid[1] - shoulders[0]).toFixed(3)}] }      its middle stands ${mid[1].toFixed(3)} m high`);

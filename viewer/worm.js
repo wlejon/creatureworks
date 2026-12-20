@@ -1,6 +1,6 @@
 // The worm of forage.js, and its hole.   worm(scene, read, F (foraging(body))) -> { draw(t), destroy() }
-import { facing } from "../app/skin.js";
-import { fine } from "../app/plume.js";
+import { facing } from "../bodies/skin.js";
+import { fine } from "../bodies/plume.js";
 export function worm(scene, read, F) {
     const R = 0.0235, n = 120, m = 14, count = (n + 1) * (m + 1), A = new Float32Array(4 * (F.N + 1)), data = new Float32Array(8 * count), U = new Float32Array(2 * count), rest = new Float32Array(3 * count), up = new Float32Array(3 * count), I = [], modules = { grain: read('viewer/skins/common.bk') };
     for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) { const k = j * (m + 1) + i; U.set([j / n, i / m], 2 * k); rest[3 * k + 1] = 0.3 * j / n; up[3 * k + 1] = 1; if (j < n && i < m) I.push(k, k + 1, k + m + 1, k + 1, k + m + 2, k + m + 1); }

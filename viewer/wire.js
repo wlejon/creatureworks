@@ -1,6 +1,6 @@
 // The length of wire (../wire.js), round and drawn afresh each frame.
 //   wire(scene, name, { read }) -> { time, count, draw(t), middle(t), zoom(t), way, destroy() }
-import { wired, WIRES, THICK, LONG, N } from "../wire.js";
+import { wired, WIRES, THICK, LONG, N } from "../motion/wire.js";
 const SIDES = 10, mix = (a, b, t) => a + (b - a) * t;
 export function wire(scene, name, { read }) {
     const score = WIRES[name], W = wired(score), n = N * (SIDES + 1) + 2 * (SIDES + 1), P = new Float32Array(3 * N), data = new Float32Array(8 * n), C = new Float32Array(4 * n), I = [];

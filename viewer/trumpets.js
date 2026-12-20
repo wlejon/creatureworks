@@ -1,8 +1,8 @@
 // A trumpet vine up a cane, live (trumpets.bk): its flowers where ../sips.js has them, opened and nodding as it says.
 //   trumpets(scene, read, F (sips.js's)) -> { draw(t), destroy() }
-import { facing } from "../app/skin.js";
-import { noise } from "../app/noise.js";
-import { CANE, TUBE, blossom } from "../sips.js";
+import { facing } from "../bodies/skin.js";
+import { noise } from "../bodies/noise.js";
+import { CANE, TUBE, blossom } from "../motion/sips.js";
 const TAU = 2 * Math.PI, RAD = Math.PI / 180, mix = (a, b, u) => a + (b - a) * u, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (a, b, x) => { const u = clamp((x - a) / (b - a)); return u * u * (3 - 2 * u); };
 const add = (a, b, k = 1) => a.map((v, i) => v + k * b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const seeded = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };

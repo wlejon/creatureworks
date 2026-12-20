@@ -2,7 +2,7 @@
 //   held against the kept one at a steady gallop; then ridden round at a changing speed; then set down far off. What a step costs.
 import { furred, gaited } from "./furred.js";
 import { mane, swinging } from "./mane.js";
-import { HOME as BASE } from "../home.js";
+import { HOME as BASE } from "../tools/home.js";
 const fs = require('fs'), [skin = 'horse', out] = bro.app.argv, read = (f) => fs.readFileSync(`${BASE}/${f}`, 'utf8'), say = (s) => console.log(`RIDDEN ${s}`);
 if (!waitUntil(() => globalThis.viewer?.failed || globalThis.viewer?.shown, 12000)) throw new Error('RIDDEN FAIL: no viewer');
 const { scene, cam } = viewer; viewer.play(false); viewer.show(viewer.picks.find((p) => p.c.id === 'horse').c, 'Walk'); if (!waitUntil(() => !viewer.waiting && viewer.shown.act === 'Walk', 12000)) throw new Error('RIDDEN FAIL: not shown');

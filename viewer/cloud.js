@@ -1,6 +1,6 @@
 // The small cloud (../cloud.js) as it looks, its rain, what comes up where it has rained, and the bow.
 //   cloudy(scene, read, score.cloud, { time, z(t), top(x, z, t) how high what is under a place is, back(x, z), white, sun (the way its light goes) }) -> { C, draw(t, body, turned), destroy() }
-import { clouded, N } from "../cloud.js";
+import { clouded, N } from "../motion/cloud.js";
 const TAU = 2 * Math.PI, seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
 const needle = () => { const P = [], I = []; for (const y of [-0.5, 0.5]) for (const [x, z] of [[1, 0], [-0.5, 0.87], [-0.5, -0.87]]) P.push(x, y, z); for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; I.push(i, i + 3, j, j, i + 3, j + 3); } return new Mesh({ positions: new Float32Array(P), normals: new Float32Array(P.map((v, i) => (i % 3 === 1 ? 0 : v))), indices: new Uint32Array(I) }); };
 /** A flower: five petals round a heart, on a stalk. uv.x: 0 a petal, 1 its heart, 2 its stalk. */

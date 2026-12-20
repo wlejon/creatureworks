@@ -5,7 +5,7 @@
 //   swinging(scene, read, kept) -> { count, step(dt, at, by, facing, wind), reset(at, by, facing), move(by, facing), destroy() }
 //       worked out as it goes, for one that is ridden or driven: nobody knows where it will be next
 // kept: maps/<creature>_solid.json's: bones, parts and `hair`: { sets: [{ name, hairs, locks, spread, guides: [{ bones: [a, b, how much b], at, way, long, out, off }] }], meets: { set: bones' names }, colour, tip }
-import { deep, solid } from "../solid.js";
+import { deep, solid } from "../motion/solid.js";
 /** Who has such hair. */
 export const HAIRED = ['horse', 'giant'];
 const N = 10, RATE = 60, SUB = 2, TAU = 2 * Math.PI, STILL = [0, 0, 0];

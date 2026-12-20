@@ -1,6 +1,6 @@
 // The one of stones (cairn.js), as workcairn.js kept it: each stone where it is now (pebbled.bk), the dust they throw up as they fall.
 //   stones(scene, home, name, { read, dust }) -> { time, count, draw(t), middle(t), destroy() }
-import { facing } from "../app/skin.js"; import { STONES, shaped } from "../cairn.js"; import { dusty } from "./breaks.js";
+import { facing } from "../bodies/skin.js"; import { STONES, shaped } from "../motion/cairn.js"; import { dusty } from "./breaks.js";
 const fs = require('fs'), TAU = 2 * Math.PI; let meshes = null;
 function made(s) {
     const f = shaped(s), big = Math.max(...s.half), n = big > 0.12 ? 72 : 44, m = Math.round(n * 1.4), P = [], C = [], I = [];

@@ -1,8 +1,8 @@
 // The tops of a wood, for what goes by its arms through them: canopy(scene, read, boughs, { time }) -> places.js's { land: null, air, haze, draw(t), destroy() }
 //   boughs: hung.js's [{ at: [x, y, z], along: yaw, dips: [x, y, z, ...] (24 a second) }...]: each a limb of a tree of its own that stands beside the way, and gives as it is hung on.
 // (Trees stand on one side of the way, the far one from where it is looked at from: +x.)
-import { fine } from "../app/plume.js";
-import { facing } from "../app/skin.js";
+import { fine } from "../bodies/plume.js";
+import { facing } from "../bodies/skin.js";
 const mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, TAU = 2 * Math.PI;
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, k = 1) => a.map((v, i) => v + k * b[i]), unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((e) => e / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

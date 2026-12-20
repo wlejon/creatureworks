@@ -1,6 +1,6 @@
-// A creature's two wings of skin (app/wing.js), live.
+// A creature's two wings of skin (bodies/wing.js), live.
 //   wings(scene, spec, bones [[name, at]...], { hook, grain }) -> { count, pose(at, states [left, right]), move(x, y, z, yaw), destroy() }
-import { winged } from "../app/wing.js";
+import { winged } from "../bodies/wing.js";
 /** How a wing looks if its spec's `look` says nothing else (wing.bk's Look): the glider's. */
 const PLAIN = { dark: [0.05, 0.034, 0.034, 0], pale: [0.1, 0.068, 0.06, 0], vein: [0.05, 0.015, 0.016, 0.55], edge: [0.17, 0.125, 0.1, 0.6], arm: [0.02, 0.018, 0.02, 0], limb: [0.055, 0.045, 0.044, 0], claw: [0.3, 0.25, 0.18, 0], glow: [0, 0, 0, 0], see: [1, 1, 0, 0] };
 export function wings(scene, spec, bones, { hook, grain }, scale = 1) {

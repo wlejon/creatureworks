@@ -1,8 +1,8 @@
 // A comb of wax, its cells open, shut over, or with honey, bread or a grub in them (comb.bk), and the bees on it (../hive.js).
 //   hive(scene, name, { read, body, draw }) -> { time, draw(t), zoom, middle, count, destroy() }      draw(body): pieces.js's
-import { HIVES, BUSY, ROUND } from "../hive.js";
-import { strutting } from "../strut.js";
-import { noise } from "../app/noise.js";
+import { HIVES, BUSY, ROUND } from "../motion/hive.js";
+import { strutting } from "../motion/strut.js";
+import { noise } from "../bodies/noise.js";
 export const CELL = 0.265;   // from a cell's middle to its side (m)
 /** One cell, flat: rings about its middle out to its sides; comb.bk shapes it. */
 function cell() {

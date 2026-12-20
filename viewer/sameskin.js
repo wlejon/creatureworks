@@ -1,6 +1,6 @@
 // Does a skin made small (pack.js) look as the one it was made from? Each is drawn standing, bent a little at every joint, from its own files, from the small ones, and from its own again (how far two pictures of one thing differ).
 //   bro-headless . viewer/sameskin.js -- <names, comma between> [out dir: the two, and how they differ (x8), as .rgba]
-import { furred } from "./furred.js"; import { readSkin, skinFolder } from "../../broworkshop/lib/nature/skins.js"; import { HOME } from "../home.js";
+import { furred } from "./furred.js"; import { readSkin, skinFolder } from "../../broworkshop/lib/nature/skins.js"; import { HOME } from "../tools/home.js";
 const fs = require('fs'), [names, out] = bro.app.argv, M = HOME, read = (f) => fs.readFileSync(`${M}/${f}`, 'utf8'), say = (s) => console.log(`SAME ${s}`);
 if (!waitUntil(() => globalThis.viewer?.failed || globalThis.viewer?.shown, 12000)) throw new Error('SAME FAIL: no viewer');
 const { scene, cam } = viewer; viewer.play(false); viewer.show(viewer.picks.find((p) => p.c.id === 'horse').c, 'Walk'); waitUntil(() => !viewer.waiting && viewer.shown.act === 'Walk', 12000);

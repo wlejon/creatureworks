@@ -1,5 +1,5 @@
 // Young spiders, drawn all at once (../brood.js): each a head, a round pale tail, eight legs that walk, wave or curl in its shading (young.bk).
-import { facing } from "../app/skin.js";
+import { facing } from "../bodies/skin.js";
 const TAU = 2 * Math.PI;
 /** One, its length about 1: colour: kind (0 body, 1 eye, 2 leg), how far along, its leg's pair (0 foremost .. 3), its side. */
 function shape() {

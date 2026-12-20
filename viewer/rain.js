@@ -1,6 +1,6 @@
 // Rain, the pool it makes, and the bow after it (a score's `rain`; papers.js paper_rains).
 //   rain(scene, read, land (places.js's), { falls, wet, level, wide, bow: keys [[t, to, over]...], drops: [{ t, on: [across, along] (of the sheet) | at: [x, z], size }...] }, { time, middle(t), place(drop, t) -> [x, y, z], sun: [the way its light goes], white (nits), eye() -> where it is seen from }) -> { draw(t), destroy() }
-import { held } from "../paper.js";
+import { held } from "../motion/paper.js";
 const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, G = 9.81, TAU = 2 * Math.PI;
 export function rain(scene, read, land, R, { middle, place, sun, white, eye }) {
     const falls = held(R.falls), wet = held(R.wet), level = held(R.level), wide = held(R.wide), bow = held(R.bow), random = seeded(33), N = 1500, K = 5, M = N / 3, V = 7.5, TOP = 4.2, LEAN = [0.09, -0.05];

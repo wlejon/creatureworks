@@ -1,6 +1,6 @@
 // The crowd of small ones (../pips.js), as they look: a ball of down with two eyes, a bill, two thin legs and a plume; and the seed they are after.
 //   pips(scene, name, { read }) -> { time, count, draw(t), middle(t), way, destroy() }
-import { facing } from "../app/skin.js"; import { crowded, WIDE, LEG, TALL, ROUND } from "../pips.js"; import { PIPS } from "../pipacts.js";
+import { facing } from "../bodies/skin.js"; import { crowded, WIDE, LEG, TALL, ROUND } from "../motion/pips.js"; import { PIPS } from "../acts/pipacts.js";
 const TAU = 2 * Math.PI, smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 const qm = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]], qx = (a) => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)], qy = (a) => [0, Math.sin(a / 2), 0, Math.cos(a / 2)], qz = (a) => [0, 0, Math.sin(a / 2), Math.cos(a / 2)];
 const turned = (q, v) => { const [x, y, z, w] = q, a = 2 * (y * v[2] - z * v[1]), b = 2 * (z * v[0] - x * v[2]), c = 2 * (x * v[1] - y * v[0]); return [v[0] + w * a + y * c - z * b, v[1] + w * b + z * a - x * c, v[2] + w * c + x * b - y * a]; };

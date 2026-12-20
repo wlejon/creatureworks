@@ -1,5 +1,5 @@
 // What a horse costs a frame, by which of its skins is worn and what is left out, and pictures of each from the same places:  bro-headless . viewer/costskins.js -- [out dir]
-import { furred, gaited } from "./furred.js"; import { HOME } from "../home.js";
+import { furred, gaited } from "./furred.js"; import { HOME } from "../tools/home.js";
 const fs = require('fs'), [out] = bro.app.argv, M = HOME, read = (f) => fs.readFileSync(`${M}/${f}`, 'utf8'), say = (s) => console.log(`COST ${s}`);
 if (!waitUntil(() => globalThis.viewer?.failed || globalThis.viewer?.shown, 12000)) throw new Error('COST FAIL: no viewer');
 const { scene, cam } = viewer; viewer.play(false); viewer.show(viewer.picks.find((p) => p.c.id === 'horse').c, 'Walk'); waitUntil(() => !viewer.waiting && viewer.shown.act === 'Walk', 12000);

@@ -1,7 +1,7 @@
 // What is left of one that died there long ago, half in the ground: its ribs, its brow, a tusk (marks.bones; beasts.js elephant_mourns touches them where they are here).
 //   bones(scene, read, { when: [from, to] (dust is let down on them) }) -> { draw(t), destroy() }
-import { facing } from "../app/skin.js";
-import { fine } from "../app/plume.js";
+import { facing } from "../bodies/skin.js";
+import { fine } from "../bodies/plume.js";
 const mix = (a, b, t) => a + (b - a) * t, ease = (t) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
 export function bones(scene, read, { when = [49, 57] }) {
     const P = [], C = [], I = [], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); };

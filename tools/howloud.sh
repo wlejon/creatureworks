@@ -1,0 +1,3 @@
+# How loud each is against its place (judge/howloud.js), four at once:  tools/howloud.sh <acts, comma between>...
+. "$(dirname "$0")/env.sh"
+for n in "$@"; do cpu 110 judge/howloud.js $H $n | grep -E "COURSE|rror" | cut -c8-330 & done; wait

@@ -1,6 +1,6 @@
 // The sheet of paper (../paper.js), and others of its kind (its score's `with`).
 //   paper(scene, name, { read }) -> { time, count, draw(t), middle(t), way, destroy() }
-import { sheeted, held, WIDE, LONG, KEEL } from "../paper.js"; import { PAPERS } from "../papers.js";
+import { sheeted, held, WIDE, LONG, KEEL } from "../motion/paper.js"; import { PAPERS } from "../acts/papers.js";
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), TINT = [[0.36, 0.36, 0.335], [0.42, 0.09, 0.06], [0.07, 0.18, 0.36], [0.42, 0.27, 0.04]];
 export function paper(scene, name, { read }) {
     const score = PAPERS[name], modules = { grain: read('viewer/skins/common.bk') };

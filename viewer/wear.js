@@ -1,8 +1,8 @@
 // Works out, once, what a furred or hided creature's skin is, and keeps it for carry.js, which carries it by its bones on the GPU.
 //   bro-headless --no-gpu --grant files demos/dom-lab viewer/wear.js -- <creature> <flesh.bin> <out: .json and .bin>
-import { BODY } from "../app/body.js";
-import { dress } from "../app/coat.js";
-import { skinner } from "../app/skin.js";
+import { BODY } from "../bodies/body.js";
+import { dress } from "../bodies/coat.js";
+import { skinner } from "../bodies/skin.js";
 const fs = require('fs');
 // (evens: how many times over its skin is evened as it is carried, 36 unless said. One made coarser wants fewer: as the square of its cell.)
 const [creature, path, out, evens] = bro.app.argv, t0 = Date.now();

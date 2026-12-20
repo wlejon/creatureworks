@@ -1,8 +1,8 @@
 // A creature of pieces (bugs.js, flies.js, birds.js) drawn by the graphics card: its bones are all that is sent each frame.
 //   pieces(scene, body, sources) -> { pose(at, { fluff, shut, ghosts }), node (moves it all), count, destroy() }
-import { facing } from "../app/skin.js";
-import { KIND } from "../app/bugs.js";
-import { sides as outOf } from "../app/plume.js";
+import { facing } from "../bodies/skin.js";
+import { KIND } from "../bodies/bugs.js";
+import { sides as outOf } from "../bodies/plume.js";
 
 const MOST = 250, SIDES = 64;
 /** The triangles of one kind, as few lots as their bones allow: no lot on more than MOST, no feather parted from its own bones. */

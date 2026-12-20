@@ -5,14 +5,14 @@
 import { alive, eyes, lungs } from "./life.js";
 import { wings } from "./wings.js";
 import { locks } from "./locks.js";
-import { GLIDER_WING } from "../app/wing.js";
-import { DRAGON_WING, SPRITE_WING, SHEAR_WING } from "../app/wingspecs.js";
+import { GLIDER_WING } from "../bodies/wing.js";
+import { DRAGON_WING, SPRITE_WING, SHEAR_WING } from "../bodies/wingspecs.js";
 const WINGS = { glider: GLIDER_WING, dragon: DRAGON_WING, sprite: SPRITE_WING, shear: SHEAR_WING };
 const fs = require('fs'), PER = 24, WIDE = 0.6, TIMES = 36;
 const quat = (m, o) => { const a = m[o], b = m[o + 1], c = m[o + 2], d = m[o + 4], e = m[o + 5], f = m[o + 6], g = m[o + 8], h = m[o + 9], i = m[o + 10], t = a + e + i; if (t > 0) { const s = 2 * Math.sqrt(t + 1); return [(f - h) / s, (g - c) / s, (b - d) / s, s / 4]; } if (a > e && a > i) { const s = 2 * Math.sqrt(1 + a - e - i); return [s / 4, (d + b) / s, (g + c) / s, (f - h) / s]; } if (e > i) { const s = 2 * Math.sqrt(1 + e - a - i); return [(d + b) / s, s / 4, (h + f) / s, (g - c) / s]; } const s = 2 * Math.sqrt(1 + i - a - e); return [(g + c) / s, (h + f) / s, s / 4, (b - d) / s]; };
 const rows = (x, y, z, w) => [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
 const turned = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
-/** A chain's samples (app/skin.js's curve), three rows of 4 each, into `out` from `o`. (Bones that have been made thin, all alike across themselves, make it thin there: course.js's `draws`.) */
+/** A chain's samples (bodies/skin.js's curve), three rows of 4 each, into `out` from `o`. (Bones that have been made thin, all alike across themselves, make it thin there: course.js's `draws`.) */
 function curve({ rest, parts, bones }, at, out, o) {
     const H = bones.map((b) => Math.hypot(at[16 * b], at[16 * b + 1], at[16 * b + 2])), thin = H.some((h) => h < 0.999); if (thin) { at = at.slice(); bones.forEach((b, i) => { for (let e = 0; e < 8; e++) if (e % 4 < 3) at[16 * b + e] /= H[i]; }); }
     const wide = (k) => { let s = 0, w = 0; H.forEach((h, b) => { const g = Math.exp(-((k / PER - b - 0.5) ** 2) / (2 * WIDE * WIDE)); s += g * h; w += g; }); return s / w; };
@@ -88,7 +88,7 @@ export function furred(scene, dir, name, { carry, hook, wing, dress, shells, ski
         count: n + (flies?.count ?? 0), look: about.look, long: ahead - behind, tip, names: bones.map(([b]) => b), drawn, rest: (name) => bones.find(([b]) => b === name)[1],
         /** What its own skin module is told: four numbers, as it takes them. */
         own(v) { for (const q of nodes) q.setShaderUniform('own', v); },
-        /** `spread`: what each of its wings does (app/wing.js's state), of one that has them: shut unless it is said. */
+        /** `spread`: what each of its wings does (bodies/wing.js's state), of one that has them: shut unless it is said. */
         /** `t` (s): when it is, for what it does all the time; `life`: what of that it does on purpose (life.js's, any of it). */
         pose(at, legs, spread = SHUT, t = 0, life = null) {
             const { breath, throat, lid, gaze, pupil, cross = 0, hue = sees.lid.slice(0, 3) } = { ...lives(t), ...life }; for (const q of nodes) { q.setShaderUniform('life', [lid, gaze[0], gaze[1], pupil]); q.setShaderUniform('lid', [...hue, cross]); }

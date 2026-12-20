@@ -1,6 +1,6 @@
 // The one of fire (../flame.js), on its log: itself (flame.bk), what it burns (logs.bk), the light it gives, its sparks, what the wind carries by.
 //   flame(scene, name, { read, bright (nits: white) }) -> { time, count, draw(t), middle(t), way, destroy() }
-import { facing } from "../app/skin.js"; import { fine } from "../app/plume.js"; import { BODY, ARM, LOOSE, N, HELD, flamed } from "../flame.js"; import { FLAMES } from "../flames.js";
+import { facing } from "../bodies/skin.js"; import { fine } from "../bodies/plume.js"; import { BODY, ARM, LOOSE, N, HELD, flamed } from "../motion/flame.js"; import { FLAMES } from "../acts/flames.js";
 const TAU = 2 * Math.PI, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); }, chance = (k) => { const v = Math.sin(12.9898 * k + 4.1) * 43758.5453; return v - Math.floor(v); };
 /** A round of wood from a to b, its ends broken. */
 function round(a, b, r0, r1, { n = 60, m = 28, rough = 0.08, seed = 0 } = {}) {

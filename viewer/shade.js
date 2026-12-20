@@ -1,6 +1,6 @@
 // A wall, the flags before it, one of the small ones, and its shadow (../shades.js).
 //   shade(scene, name, { read, way: the light's }) -> { time, draw(t), middle(t), way, sun(t), destroy() }
-import { pips } from "./pips.js"; import { SHADES, shaded } from "../shades.js";
+import { pips } from "./pips.js"; import { SHADES, shaded } from "../motion/shades.js";
 const BACK = -0.62, HIGH = 1.78, LONG = 5.2, OUT = 1.15;
 /** A box with no bottom and no back, its faces each cut up enough to be lit evenly. */
 function box([x0, y0, z0], [x1, y1, z1]) {

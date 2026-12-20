@@ -1,6 +1,6 @@
 // What there is of one that cannot be seen: its prints in the snow, its breath, the snow that comes down about it, and what flies when it shakes itself.
 //   unseen(scene, read, g (gone.js's), land, { falls: keys, breaths: [[t, hard]...], shook: [[t, over]...], print (m) }) -> { draw(t), destroy() }
-import { keyed } from "../ooze.js";
+import { keyed } from "../motion/ooze.js";
 import { dusty } from "./breaks.js";
 const seeded = (s) => () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }, G = 9.81;
 /** Where each of its feet comes down, and when: [x, z, when, its heading]. */

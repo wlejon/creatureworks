@@ -1,6 +1,6 @@
 // The fen the hunter hunts on, drawn: flat peat and moss, black pools lying off the way it goes, sedge thick at their edges.
 //   fen(scene, read, way: [[x, z]...]) -> { draw(t), destroy() }       way: where it goes, kept dry and nearly bare
-import { fine } from "../app/plume.js";
+import { fine } from "../bodies/plume.js";
 import { tufts } from "./tufts.js";
 const mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** From `a` to `b` every `least` m, and out beyond them to `far` in longer and longer steps. */

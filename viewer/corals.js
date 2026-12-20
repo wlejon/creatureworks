@@ -1,6 +1,6 @@
 // What stands and swims on the floor of a sea (places.js's `sea`): coral that branches, coral in a ball, sponges, fans, weed, a school of small fish, and what hangs in the water.
-import { fine } from "../app/plume.js";
-import { facing } from "../app/skin.js";
+import { fine } from "../bodies/plume.js";
+import { facing } from "../bodies/skin.js";
 const TAU = 2 * Math.PI, mix = (a, b, t) => a + (b - a) * t, over = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 const seeded = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 const sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); };

@@ -3,8 +3,8 @@
 // Automatically clusters every ground path in `way` into narrow bare-rock pillar ledges (hardly wider than the creature!),
 // or builds a narrow high-altitude rock ridge when `way` is a single walk point, surrounded by dramatic neighboring rock spires
 // piercing up out of the rolling cloud deck 15 metres below.
-import { fine } from "../app/plume.js";
-import { facing } from "../app/skin.js";
+import { fine } from "../bodies/plume.js";
+import { facing } from "../bodies/skin.js";
 
 const TAU = 2 * Math.PI;
 const mix = (a, b, t) => a + (b - a) * t;

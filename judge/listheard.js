@@ -1,0 +1,6 @@
+// What is heard of an act between two times, loudest first:  . tools/env.sh; cpu 60 judge/listheard.js $H <act> <kind> <where> <from> <to>
+import { heardOf, RATE, soundtrack } from "../sound/sounds.js"; import { lasts, marked } from "../sound/marked.js";
+const [home, name, kind = 'course', where = 'plain', from = '0', to = '1e9'] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`), marks = marked({ name, kind }), time = Math.min(80, marks?.round ? marks.round : marks?.time ?? lasts({ name, kind }) ?? 24), how = { home, where, time, kind, marks };
+const S = soundtrack(name, how), loud = (a, b) => { let s = 0, n = 0; for (let i = Math.max(0, Math.round(a * RATE)); i < Math.min(S.left.length, Math.round(b * RATE)); i++, n++) s += S.left[i] ** 2 + S.right[i] ** 2; return 10 * Math.log10(s / (2 * Math.max(1, n)) + 1e-12); };
+say(`${name}: ${time.toFixed(2)} s; every half second (dB):`); let row = ''; for (let t = Math.max(0, +from); t < Math.min(+to, time); t += 0.5) row += ` ${t.toFixed(1)}:${loud(t, t + 0.5).toFixed(0)}`; say(row);
+for (const e of heardOf(name, how).filter((e) => e.at >= +from && e.at <= +to).sort((a, b) => a.at - b.at)) say(`${e.at.toFixed(2)} gain ${e.gain} ${JSON.stringify(e.graph).slice(0, 170)}`);

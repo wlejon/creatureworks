@@ -6,37 +6,37 @@ You cannot see motion in a still. Every motion is therefore measured by a judge,
 
 Space: metres, y up, the creature faces +z, +x is its left. Legs: 0 left hind, 1 left fore, 2 right hind, 3 right fore. Turning about x, positive is nose down.
 
-Every command is run from this folder in Git Bash. The `.sh` files pick the GPU and the time allowed; one GPU job at a time, and four without a GPU at most. A tool below that is a `.js` is run by `bash run.sh`, with `.` for its `<home>`:
+Every command is run from this folder in Git Bash. The `.sh` files pick the GPU and the time allowed; one GPU job at a time, and four without a GPU at most. A tool below that is a `.js` is run by `bash tools/run.sh`, with `.` for its `<home>`:
 
-    bash run.sh cpu 100 pushed.js . giant_frights 7.4
-    bash run.sh gpu 100 1280 800 viewer/frames.js giant film/frames Laugh 3 6
+    bash tools/run.sh cpu 100 judge/pushed.js . giant_frights 7.4
+    bash tools/run.sh gpu 100 1280 800 viewer/frames.js giant film/frames Laugh 3 6
 
 What is made goes to `film/` (pictures to look at), `draw/` (the image model's), `maps/` (bodies, flesh, gaits), `viewer/worn/` (skins) and `viewer/gone/` (acts worked out).
 
 ## 1. Decide what it is
 
-Write down how heavy it is, where it lives, how it gets about and what it does there. The shape follows from that. Then ask the image model for a few different ones in words (`zoo.js`, see `gliders` and `hunters`; or `wonders.js`) and choose one:
+Write down how heavy it is, where it lives, how it gets about and what it does there. The shape follows from that. Then ask the image model for a few different ones in words (`pictures/zoo.js`, see `gliders` and `hunters`; or `pictures/wonders.js`) and choose one:
 
-    bash pictures.sh <sheet> <job> <job>...      (the jobs are names in those files; film/<sheet>.jpg)
+    bash tools/pictures.sh <sheet> <job> <job>...      (the jobs are names in those files; film/<sheet>.jpg)
 
 Two jobs on GPU 0 at once starve each other: see that `nvidia-smi` shows it free first. Prompts are short and ask for one thing. A mid-grey background keeps a dark or pale coat's true tone; a white one bleaches it. A picture given as a reference keeps its pose, so ask for a new view in words alone. An exact side view of a long-legged animal comes with two legs: ask for all four, each a little apart from the next.
 
-**From words alone**, with no body first (the dragons, the giant, the reef): write the jobs in `wonders.js`, `blooms.js` or `blades.js`, one sentence for what it is and one for the view, and draw its side, its front and its back or head (`bash pictures.sh <sheet> <job>...`). Read the proportions off the side view: joints, lengths, how thick it is at each. By eye is enough for most (`app/giant.js`); `readout.js` measures how thick each limb is along the whole of it, from places you give in pixels (`maps/great_side_read.json`, which `app/dragon.js` is built from). The body in `app/<name>.js` is built to those numbers, and the pictures are put away. Judge it by its outline against them, and by whether you can tell at a glance what it is.
+**From words alone**, with no body first (the dragons, the giant, the reef): write the jobs in `pictures/wonders.js`, `pictures/blooms.js` or `pictures/blades.js`, one sentence for what it is and one for the view, and draw its side, its front and its back or head (`bash tools/pictures.sh <sheet> <job>...`). Read the proportions off the side view: joints, lengths, how thick it is at each. By eye is enough for most (`bodies/giant.js`); `pictures/readout.js` measures how thick each limb is along the whole of it, from places you give in pixels (`maps/great_side_read.json`, which `bodies/dragon.js` is built from). The body in `bodies/<name>.js` is built to those numbers, and the pictures are put away. Judge it by its outline against them, and by whether you can tell at a glance what it is.
 
-**The young of one that is made** is not a small one: its head, its shanks and its trunk are each at another size. `app/young.js` draws a measured body over into that, a warp for each of those, from a dozen numbers (how much its skull, its muzzle, its trunk, its legs and its joints are grown; the fawn, `SMALL` in `app/deer.js`). Its bones, its muscles, its mouth and its hooves come through the warp, and so do the marks of the grown one's coat (`grown(place)`: where on the grown one that is). Read the numbers off a picture of it beside hers. `make.sh` needs a finer cell for it: `FINE=0.0046`.
+**The young of one that is made** is not a small one: its head, its shanks and its trunk are each at another size. `bodies/young.js` draws a measured body over into that, a warp for each of those, from a dozen numbers (how much its skull, its muzzle, its trunk, its legs and its joints are grown; the fawn, `SMALL` in `bodies/deer.js`). Its bones, its muscles, its mouth and its hooves come through the warp, and so do the marks of the grown one's coat (`grown(place)`: where on the grown one that is). Read the numbers off a picture of it beside hers. `tools/make.sh` needs a finer cell for it: `FINE=0.0046`.
 
 A body may also go with no pictures fitted to it at all: the giant's moss, the shag's coat and the warden's plates are our own shape and shading.
 
 ## 2. Block it in
 
-Copy `app/glider.js` to `app/<name>.js`: a frame (spine, fore, hind joints), parts (round-ended limbs, each on a bone) and what is put on it (eyes, claws). Then add it to:
+Copy `bodies/glider.js` to `bodies/<name>.js`: a frame (spine, fore, hind joints), parts (round-ended limbs, each on a bone) and what is put on it (eyes, claws). Then add it to:
 
-- `BODY` in `app/body.js`
-- `POSES` in `app/poses.js` (`{ stand: {} }`)
+- `BODY` in `bodies/body.js`
+- `POSES` in `bodies/poses.js` (`{ stand: {} }`)
 - `RATE` in `viewer/life.js`: how it breathes, blinks and looks about
-- `HOW` in `act.js`: its pace, its weight and its steps when it acts
-- `WHO` in `zoo.js`: what it is, and what the picture must show (for the studies)
-- `COATS` in `app/coat.js`: its colour and hairiness at every place (from 0 to 1 of `hair.length`), its hair. What is put on its head counts as eye, and is painted black and wet, unless the coat says `parts`: then only what was made black is, and teeth and lids keep their own colours
+- `HOW` in `motion/act.js`: its pace, its weight and its steps when it acts
+- `WHO` in `pictures/zoo.js`: what it is, and what the picture must show (for the studies)
+- `COATS` in `bodies/coat.js`: its colour and hairiness at every place (from 0 to 1 of `hair.length`), its hair. What is put on its head counts as eye, and is painted black and wet, unless the coat says `parts`: then only what was made black is, and teeth and lids keep their own colours
 
 Draw a long body's sections out into many through a smooth curve, as the glider's trunk is. The image model reads the seams between a few straight ones as folds of skin.
 
@@ -48,39 +48,39 @@ There are two ways. **Sculpted** gives the better looks, and the glider is made 
 
 Work in plain clay until the shape is right with no colour to help it. It takes about twenty seconds a look:
 
-    bash clay.sh <name> 0.0085 0 side,quarter,head,mouth       (views: side quarter front rear top head mouth, face and cheek for one that is tall; the 0 leaves its wings off)
+    bash tools/clay.sh <name> 0.0085 0 side,quarter,head,mouth       (views: side quarter front rear top head mouth, face and cheek for one that is tall; the 0 leaves its wings off)
 
 - Build what lies under the skin: the muscle that shuts the jaw, the brow, the cheek's bone, the shoulder blade, the knee's cap. `melt` is how softly a part runs into the rest, `flat` and `square` its section, `cut` takes away. The head is what is looked at most: give it half of the work.
-- What is finer than the cell (8.5 mm) cannot be built of parts. Lids and ears are thin sheets laid on (`app/lids.js`, `app/pinna.js`). Lids belong in the face's own fur: sunk a little, as dark and as dull as what is about them. Shiny or standing out, they are a ball stuck on.
+- What is finer than the cell (8.5 mm) cannot be built of parts. Lids and ears are thin sheets laid on (`bodies/lids.js`, `bodies/pinna.js`). Lids belong in the face's own fur: sunk a little, as dark and as dull as what is about them. Shiny or standing out, they are a ball stuck on.
 - One animal, one covering. A bare reptile's head on a furred body does not hold together, however good each is. Carry the coat over the face and down to the toes, thinning; let an edge between two colours be uneven, and pass through a third.
 
-Then let the image model say what it might look like, from the clay alone. Put what it is in `HOW` in `paints.js`:
+Then let the image model say what it might look like, from the clay alone. Put what it is in `HOW` in `pictures/paints.js`:
 
-    bash clay.sh <name> 0.0085 1 side,quarter,head,mouth
-    bash pictures.sh paints <name>_paint_side <name>_paint_quarter <name>_paint_head <name>_paint_mouth
+    bash tools/clay.sh <name> 0.0085 1 side,quarter,head,mouth
+    bash tools/pictures.sh paints <name>_paint_side <name>_paint_quarter <name>_paint_head <name>_paint_mouth
 
 These pictures are something to aim at, never put on the body. They also show what the shape lacks: where the model has drawn a thing that is not in the clay, build it. Show it the clay and nothing else: beside an older picture it draws the older picture again.
 
-    bash make.sh <name> bones own skin
+    bash tools/make.sh <name> bones own skin
 
-`own` works out how its muscles swell from the parts that have a belly (`mid`). Its colours and its hair are a coat (`app/glidercoat.js`), and what is seen from near by is its skin, `viewer/skins/<name>.bk`: the eye, the nose, the lids, the soles, how the fur lies.
+`own` works out how its muscles swell from the parts that have a belly (`mid`). Its colours and its hair are a coat (`bodies/glidercoat.js`), and what is seen from near by is its skin, `viewer/skins/<name>.bk`: the eye, the nose, the lids, the soles, how the fur lies.
 
-    bash run.sh cpu 60 viewer/blinks.js <name>                          when it blinks and looks aside: look at its eye then
-    bash run.sh gpu 60 1280 800 viewer/eyes.js <name> film/eyes.png <act's first word> <at s>      how it is lit, its colours, light and dark, as numbers
-    bash run.sh cpu 60 viewer/eyesat.js . <name>                        where its eyes, lids, teeth and ears lie, against the skin there: an eye that is not seen
-    bash run.sh gpu 60 2560 1440 viewer/actcost.js <name> <act's first word>                        what a frame of it costs
+    bash tools/run.sh cpu 60 viewer/blinks.js <name>                          when it blinks and looks aside: look at its eye then
+    bash tools/run.sh gpu 60 1280 800 viewer/eyes.js <name> film/eyes.png <act's first word> <at s>      how it is lit, its colours, light and dark, as numbers
+    bash tools/run.sh cpu 60 viewer/eyesat.js . <name>                        where its eyes, lids, teeth and ears lie, against the skin there: an eye that is not seen
+    bash tools/run.sh gpu 60 2560 1440 viewer/actcost.js <name> <act's first word>                        what a frame of it costs
 
 ### From studies
 
-    bash make.sh <name> bones studies
+    bash tools/make.sh <name> bones studies
 
-Look at the body's depth maps before you spend the time: `bash study.sh maps <name>`, then `maps/<name>_stand_*_softer.png`. A leg that is lost in them is lost in every picture made from them.
+Look at the body's depth maps before you spend the time: `bash tools/study.sh maps <name>`, then `maps/<name>_stand_*_softer.png`. A leg that is lost in them is lost in every picture made from them.
 
 `bones` may print an unhandled `setCamera` error even when all is well; what counts is its `DUMP` line. `studies` takes some minutes, a picture at a time, and stops if GPU 0 is in use. Whenever the body changes, do both again: pictures of the old one do not fit it.
 
-Look at `film/<name>_studies.jpg`. Top row: the finished body. Below: the same slack, and the same with its muscles clenched. All nine must be in one pose and one outline. If not, change the body or its words and do it again. On a thick-skinned creature "clenched" comes out as wrinkles: add `...taut('<name>')` to `ZOO` in `zoo.js` and put `TAUT=1` before both `studies` and `flesh`. Those pictures are then its muscles clenched, the finished studies its muscles slack, and the sheet has six.
+Look at `film/<name>_studies.jpg`. Top row: the finished body. Below: the same slack, and the same with its muscles clenched. All nine must be in one pose and one outline. If not, change the body or its words and do it again. On a thick-skinned creature "clenched" comes out as wrinkles: add `...taut('<name>')` to `ZOO` in `pictures/zoo.js` and put `TAUT=1` before both `studies` and `flesh`. Those pictures are then its muscles clenched, the finished studies its muscles slack, and the sheet has six.
 
-    bash make.sh <name> flesh skin
+    bash tools/make.sh <name> flesh skin
 
 `flesh` says how far the outlines agree; 98% is good. `FINE=0.006` before it makes the skin finer than its usual 8 mm, for a small creature. Then put the creature in `ALL` in `viewer/main.js` and look at it:
 
@@ -88,45 +88,45 @@ Look at `film/<name>_studies.jpg`. Top row: the finished body. Below: the same s
 
 Turn 0 looks it in the face, 1.57 at its left side, 3.14 from behind.
 
-Ears, lids or hooves made otherwise after that do not need new pictures: `bash run.sh body 100 app/refit.js maps/<name>_flesh.bin <name>` keeps the fitted skin and lays the new ones on it. "Flesh ... is of another mesh" is what is said until then.
+Ears, lids or hooves made otherwise after that do not need new pictures: `bash tools/run.sh body 100 bodies/refit.js maps/<name>_flesh.bin <name>` keeps the fitted skin and lays the new ones on it. "Flesh ... is of another mesh" is what is said until then.
 
-Its skin's fine detail (pores, scales, lips, eyes) is `viewer/skins/<name>.bk`; `plain.bk` is used without one. Long hair is shaded by `grain::strands(p, at.n, close, long)`, one sheet for each way the skin faces: noise drawn through the body instead cuts every strand on a slope into bricks. Colours in a coat use `mottle` (`app/noise.js`), never `noise`, whose upright boxes show.
+Its skin's fine detail (pores, scales, lips, eyes) is `viewer/skins/<name>.bk`; `plain.bk` is used without one. Long hair is shaded by `grain::strands(p, at.n, close, long)`, one sheet for each way the skin faces: noise drawn through the body instead cuts every strand on a slope into bricks. Colours in a coat use `mottle` (`bodies/noise.js`), never `noise`, whose upright boxes show.
 
 ## 4. Make it go
 
-**A gait that repeats** is an entry `<name>_<gait>` in `specs.js`: how long a step is, when each foot is down, how high it lifts, how the back and neck follow.
+**A gait that repeats** is an entry `<name>_<gait>` in `acts/specs.js`: how long a step is, when each foot is down, how high it lifts, how the back and neck follow.
 
-    bash make.sh <name> gait
+    bash tools/make.sh <name> gait
 
-The head of `gait.js` says what each setting is. If hinds and fores meet under a galloping body, put the hinds wider (`out`) and the fores narrower.
+The head of `motion/gait.js` says what each setting is. If hinds and fores meet under a galloping body, put the hinds wider (`out`) and the fores narrower.
 
-**Anything else** (a leap, a turn, a fall, a climb, a fight) is a course in `courses.js`: say when and where each foot is put, and how it wants to head and how fast. `course.js` works out the body from what those feet can push. In the air it only falls.
+**Anything else** (a leap, a turn, a fall, a climb, a fight) is a course in `acts/courses.js`: say when and where each foot is put, and how it wants to head and how fast. `motion/course.js` works out the body from what those feet can push. In the air it only falls.
 
-    bash judge_all.sh <course>
-    bash tries.sh <course> '{"knob":1}' '{"knob":2}'      (several changes at once)
+    bash tools/judge_all.sh <course>
+    bash tools/tries.sh <course> '{"knob":1}' '{"knob":2}'      (several changes at once)
 
-A course is called `<name>_<what it does>`, and can only be judged once the creature has its skin (`make.sh <name> skin`). The head of `course.js` says what a plan holds. `hind_flight` is a gallop, leap, skid and turn; `hunter_hunt` (`huntcourse.js`) has a stalk before them, its footfalls made by `stepping`. A stance's `after` says how the foot goes when it leaves: `lift`, `peak`, `follow`, and `swing`, how far out to its side it is carried on the way. `log` puts a fallen trunk under a leap. (In `also`, a tail's positive turn lifts it.)
+A course is called `<name>_<what it does>`, and can only be judged once the creature has its skin (`tools/make.sh <name> skin`). The head of `motion/course.js` says what a plan holds. `hind_flight` is a gallop, leap, skid and turn; `hunter_hunt` (`acts/huntcourse.js`) has a stalk before them, its footfalls made by `stepping`. A stance's `after` says how the foot goes when it leaves: `lift`, `peak`, `follow`, and `swing`, how far out to its side it is carried on the way. `log` puts a fallen trunk under a leap. (In `also`, a tail's positive turn lifts it.)
 
 Do not pose a body through a motion by hand. If the judge says a foot cannot push that hard, give it more time, another step or a nearer foothold. Do not loosen the judge.
 
-- **Walls and slopes:** give `tilt(t)`, and stances with `up`, `lies` and `cling` (`cliffcourse.js`). The feet and the drawn ground must ask the same function where the surface is (`app/cliff.js`).
-- **Gliding:** `glide.js` finds the whole path at once, held at both ends. Shooting it forward from the start does not arrive.
-- **Wings of skin:** `app/wing.js`. **Feathers:** `app/plume.js`, with `perch.js` (on the ground), `soar.js` (flying) and `trip.js` (from place to place).
-- **Hand over hand:** `hung.js`, its scores in `swings.js` (`pendle_swings`). Say only which boughs (`ways`); when it lets go and where it flies come out of its weight on its arm. What it costs to reach each is printed: over 5, move the bough. What hangs straight down by itself is `slack` in its chain, or it stands out sideways.
-- **Many legs:** `crawl.js`. **Insects that fly:** `flight.js`.
-- **Two creatures:** judge each alone, then together: `judge_pair.sh`, `judgeduo.js`, `judgehunt.js`.
-- **Several stretches as one that goes on for ever:** `join.js` (`cliff.sh` shows how).
+- **Walls and slopes:** give `tilt(t)`, and stances with `up`, `lies` and `cling` (`acts/cliffcourse.js`). The feet and the drawn ground must ask the same function where the surface is (`bodies/cliff.js`).
+- **Gliding:** `motion/glide.js` finds the whole path at once, held at both ends. Shooting it forward from the start does not arrive.
+- **Wings of skin:** `bodies/wing.js`. **Feathers:** `bodies/plume.js`, with `motion/perch.js` (on the ground), `motion/soar.js` (flying) and `motion/trip.js` (from place to place).
+- **Hand over hand:** `motion/hung.js`, its scores in `acts/swings.js` (`pendle_swings`). Say only which boughs (`ways`); when it lets go and where it flies come out of its weight on its arm. What it costs to reach each is printed: over 5, move the bough. What hangs straight down by itself is `slack` in its chain, or it stands out sideways.
+- **Many legs:** `motion/crawl.js`. **Insects that fly:** `motion/flight.js`.
+- **Two creatures:** judge each alone, then together: `tools/judge_pair.sh`, `judge/judgeduo.js`, `judge/judgehunt.js`.
+- **Several stretches as one that goes on for ever:** `motion/join.js` (`tools/cliff.sh` shows how).
 
 **Nothing may go through anything, or slide over it.** A still does not show this; look at it in frames a sixtieth of a second apart:
 
-    bash judgeskin.sh <act> <act>...            where its skin goes through itself, and its shut wings through its body (three at once)
-    cpu 60 muzzle.js $H <who reaches> <the other, or -> <s,s,...> [of which bones] [with which bone]     where its muzzle is then, and how far ahead, to its left and up the other still is: read it, change `bow`, `lean`, `sink` and `look` by it, and a lick lands in three tries
-    bash judgetouch.sh <act> <act of the other> [moments a second] [from] [to] [y: every moment]     two of one act, skin to skin: when they touch and with what, how wide a gap is, when one is in the other (all: every two that are seen together)
+    bash tools/judgeskin.sh <act> <act>...            where its skin goes through itself, and its shut wings through its body (three at once)
+    cpu 60 judge/muzzle.js $H <who reaches> <the other, or -> <s,s,...> [of which bones] [with which bone]     where its muzzle is then, and how far ahead, to its left and up the other still is: read it, change `bow`, `lean`, `sink` and `look` by it, and a lick lands in three tries
+    bash tools/judgetouch.sh <act> <act of the other> [moments a second] [from] [to] [y: every moment]     two of one act, skin to skin: when they touch and with what, how wide a gap is, when one is in the other (all: every two that are seen together)
     viewer/frames.js -- <creature> <out dir> <act's first word> <from s> <how many> [turn] [nearer] [aim]
-    bash trail.sh <creature> <act's first word> <at s> [turn] [nearer] [aim]     what trails behind what moves (a shadow, a smear): the moment as it is played beside the same moment stood still, and their difference, in film/trail_<creature>.jpg
-    judgeupright.js (by judge_all.sh)           how deep each hand and arm is in its trunk, its head or its other arm, and when ("deepest in it")
-    pushed.js -- <home> <act> <at s>            where a hand was told to go, where it was put, and what it was pushed out of
-    bash heldby.sh <log> <program> <args>       what memory a run holds; it is stopped past its limit. Run a new script so, alone, before several at once.
+    bash tools/trail.sh <creature> <act's first word> <at s> [turn] [nearer] [aim]     what trails behind what moves (a shadow, a smear): the moment as it is played beside the same moment stood still, and their difference, in film/trail_<creature>.jpg
+    judge/judgeupright.js (by tools/judge_all.sh)           how deep each hand and arm is in its trunk, its head or its other arm, and when ("deepest in it")
+    judge/pushed.js -- <home> <act> <at s>            where a hand was told to go, where it was put, and what it was pushed out of
+    bash tools/heldby.sh <log> <program> <args>       what memory a run holds; it is stopped past its limit. Run a new script so, alone, before several at once.
 
 - A pattern in a shader that is to stay on a place: `v.world_pos + scene::camera.eye_world.xyz`. `v.world_pos` alone is counted from the camera, and slides as it moves.
 - A pattern that goes over from one scale to another along a body (plates, rings): make it whole at both and mix the two. Mix the scale itself and it is drawn out into streaks between them.
@@ -140,38 +140,38 @@ What makes motion look alive, as the user has judged it: muscles work hardest wh
 **Ways to see motion when you cannot see motion.** Each turns it into a still or a number; use them before you believe a still:
 
     bash viewer/onion.sh <creature> "<act's first word>" <from s> <to s> [how many] [turn] [nearer] [apart]     a stretch as many bodies in one picture: the arc a leap makes, feet that slide, a spin that stops half way
-    bash lively.sh                      every kept act in a line of numbers: how much its back, neck, head, tail and legs do, how much of the time it stands still, which parts are dead, what lags, what folds too far. Read down a column: the worst is the next thing to mend
+    bash tools/lively.sh                      every kept act in a line of numbers: how much its back, neck, head, tail and legs do, how much of the time it stands still, which parts are dead, what lags, what folds too far. Read down a column: the worst is the next thing to mend
     bash viewer/survey.sh <ids,|-> [turn] [nearer] [across] [act's first word]       many creatures from one side on one sheet: which is the weakest
     gpu 110 640 360 viewer/torn.js <ids,> [act's first words] [times]               its skin as it is drawn, any act, walks too: how much has turned over or is pulled long, when, on which bones
     bash viewer/flicks.sh <ids,|-> [act's first words|-] [moments]                  what blinks: a shadow that comes and goes, two skins in one place, a speck. Under 5 of 10000 is nothing; above it look at film/flicks.jpg, the worst place of each act over three pictures
     bash viewer/framing.sh [ids,|-]     how every act is framed as the viewer opens it, all the way through it: a head out of the picture, a creature too small in it, a face never seen, a stone or another creature before its face (`hidden`: rays to its brow, its face and its nose). A list to look at, not a verdict: a close look at its partner is meant to leave it out
-    bash viewer/tones.sh [ids,|-]       how it comes out in its picture against what is behind it: a creature lost in its ground, a face in the dark, colour burnt out to white. What is meant to be so is in `MEANT.tones` of worst.js
-    bash judgestretch.sh <act>...|all   where its skin is pulled long, squeezed flat or wrung, worst first. It ranks the creatures; twice as long over a joint looks natural, and only looking tells
+    bash viewer/tones.sh [ids,|-]       how it comes out in its picture against what is behind it: a creature lost in its ground, a face in the dark, colour burnt out to white. What is meant to be so is in `MEANT.tones` of judge/worst.js
+    bash tools/judgestretch.sh <act>...|all   where its skin is pulled long, squeezed flat or wrung, worst first. It ranks the creatures; twice as long over a joint looks natural, and only looking tells
     bash viewer/faces.sh <ids,|-> [turn] [nearer] [when, 0..1] [act's first word]   every creature close in the face on one sheet: a head is what is looked at, and what is weakest longest
     viewer/wornat.js <home> <name> <from x,y,z> <to x,y,z> [many]                   what a wrong patch of a finished skin is: which way it faces, whose it is, its colour
     bash viewer/looks.sh "<what look.sh takes>" "..."                               several looks on one sheet, for what you are comparing
-    bash judge_many.sh <act>...         any number of acts, four at a time, and only what went wrong: after a change to what they share
-    cpu 60 worst.js $H [how many]       what to mend next: everything the tools above last said of every act, put together and ranked. What turns out to be meant goes into its `MEANT`
-    cpu 60 limbs.js $H <act> <leg> <from s> <to s> [moments a second]      one leg's knee, hock, swing and foot, moment by moment: for when a judge says that it flops, folds or snaps. Numbers that turn back on themselves are a shake
+    bash tools/judge_many.sh <act>...         any number of acts, four at a time, and only what went wrong: after a change to what they share
+    cpu 60 judge/worst.js $H [how many]       what to mend next: everything the tools above last said of every act, put together and ranked. What turns out to be meant goes into its `MEANT`
+    cpu 60 judge/limbs.js $H <act> <leg> <from s> <to s> [moments a second]      one leg's knee, hock, swing and foot, moment by moment: for when a judge says that it flops, folds or snaps. Numbers that turn back on themselves are a shake
 
 ## 5. Make it act
 
-An act is one creature meaning something for half a minute. It is a score: what each part does, and when. The body, its weight and its feet are worked out from that (`act.js`; the head of the file names every channel). Where to write one:
+An act is one creature meaning something for half a minute. It is a score: what each part does, and when. The body, its weight and its feet are worked out from that (`motion/act.js`; the head of the file names every channel). Where to write one:
 
 | The creature | Score | Worked out by |
 |---|---|---|
-| stands on four legs, hops, flies | `scores.js` and the files it gathers (`moods.js`, `whims.js`, `lessons.js`, `dances.js`...) | `act.js`, `fly.js` |
-| stands on two and has hands | `uprights.js`, `tempers.js`, `rests.js` | `upright.js` |
-| has two heads | `duets.js` | `necks.js` |
-| swims or slides | `swims.js` | `swim.js`, `slither.js` |
-| is many-armed | `reefs.js` | `reach.js` |
-| is a plant | `plants.js` | `limp.js` |
+| stands on four legs, hops, flies | `acts/scores.js` and the files it gathers (`acts/moods.js`, `acts/whims.js`, `acts/lessons.js`, `acts/dances.js`...) | `motion/act.js`, `motion/fly.js` |
+| stands on two and has hands | `acts/uprights.js`, `acts/tempers.js`, `acts/rests.js` | `motion/upright.js` |
+| has two heads | `acts/duets.js` | `judge/necks.js` |
+| swims or slides | `acts/swims.js` | `motion/swim.js`, `motion/slither.js` |
+| is many-armed | `acts/reefs.js` | `motion/reach.js` |
+| is a plant | `acts/plants.js` | `motion/limp.js` |
 
-For the postures of a great moment (a leap, a landing, a strike), ask the image model for that moment in five or six pictures, one posture each, with a picture of the finished creature given for its looks (`leaps.js`; from words alone it draws another animal). Read from them where the feet, back, neck and toes are, and key those by the time from the event (`GOES` in `cliffcourse.js`). Path, timing, weight and footfalls are still worked out. Its wings are not drawn well: keep your own.
+For the postures of a great moment (a leap, a landing, a strike), ask the image model for that moment in five or six pictures, one posture each, with a picture of the finished creature given for its looks (`pictures/leaps.js`; from words alone it draws another animal). Read from them where the feet, back, neck and toes are, and key those by the time from the event (`GOES` in `acts/cliffcourse.js`). Path, timing, weight and footfalls are still worked out. Its wings are not drawn well: keep your own.
 
 Then:
 
-    bash judge_all.sh <score> <score>...                                (four at most; it keeps what it worked out for the viewer)
+    bash tools/judge_all.sh <score> <score>...                                (four at most; it keeps what it worked out for the viewer)
     (an entry in ALL in viewer/main.js: 'What it does': ['course', 'score', { where, light, from, wider }])
     TO=<x> bash viewer/look.sh <creature> "<first words>" <times>       (film/<x>.jpg; it prints where the camera is and what it looks at)
     bash viewer/check.sh <creature>                                     (twice after an edit: the first run compiles)
@@ -185,11 +185,11 @@ Write the thought before the keys: what it wants, what happens, what it makes of
 - Breath carries the feeling: in and held before an effort, out long after it. The sound is made from it too.
 - Every key winds up the other way first, by itself. Where that is wrong (a key that follows hard on another), its fourth number 0 turns it off: `[t, value, over, 0]`.
 - Effort has to move something. A hard push that barely lifts it reads as a fault: give a leap its height and its way, or make the push smaller.
-- It lies down and gets up by `lies: [[down, up]...]` (`lying.js`): knees first, then haunches; haunches first, then off its knees. Its `HOW` says how far down its hips and its shoulders are then, `lies: { down: [hips, shoulders], slow }`: `cpu 60 bears.js $H <creature>` reads them off its skin; a centimetre or three less, for the judge to have its belly a centimetre or two over the ground. Its neck and its chin are laid down by `bow` and `nod`. `first: 'fore'` is for a horse's kind, which gets up the other way about: fore feet out, sitting like a dog, then its haunches. A span's last, `{ quick, tries: [[when, until, how far up]...] }`, has it fail: its haunches come up, sway and drop, or its legs give way all at once (`fawn_rises`). One that is weak on its legs also wants `steps.aside` wide, `how.shifts` at 2 or more, `roll` and `lean` from one side to the other with each swing too far, and `tremble`. Where its legs lie is `feet` (how far ahead of its hips and its shoulders), `toe` and `clear` (how far off the ground): stretched along under a shell, where a hoofed one's are folded (`tor`). One asleep the whole act is `lies: [[-9, 80]]`: then sleep is told by its breath (`holds` 1, and `breath` slow and deep), its lids and ears that go as it dreams, and the place its chin rests, which the judge prints as how near its muzzle comes to the ground (`fawn_dreams`, `tor_suns`; the croon, which sits, dozes by the same keys without `lies`: `croon_dozes`).
-- A head that is drawn in, as a tortoise's is, is `draw` (0..1) by its `HOW`'s `draws: [left, up, ahead, thinner]` (m; the last 0..1): each bone of its neck goes its share of the way, and gets that much thinner, or the skin that goes in under itself lies in itself and shows in strips. What it goes in under should be a thing of its own laid over the body (`hood` in `app/tor.js`), on one bone, with that bone as its body's `stiff` (`app/body.js`) so that it does not bend, with hips and shoulders set well in under it; `laid` in its coat says that it is coloured and grown over as skin is.
+- It lies down and gets up by `lies: [[down, up]...]` (`motion/lying.js`): knees first, then haunches; haunches first, then off its knees. Its `HOW` says how far down its hips and its shoulders are then, `lies: { down: [hips, shoulders], slow }`: `cpu 60 motion/bears.js $H <creature>` reads them off its skin; a centimetre or three less, for the judge to have its belly a centimetre or two over the ground. Its neck and its chin are laid down by `bow` and `nod`. `first: 'fore'` is for a horse's kind, which gets up the other way about: fore feet out, sitting like a dog, then its haunches. A span's last, `{ quick, tries: [[when, until, how far up]...] }`, has it fail: its haunches come up, sway and drop, or its legs give way all at once (`fawn_rises`). One that is weak on its legs also wants `steps.aside` wide, `how.shifts` at 2 or more, `roll` and `lean` from one side to the other with each swing too far, and `tremble`. Where its legs lie is `feet` (how far ahead of its hips and its shoulders), `toe` and `clear` (how far off the ground): stretched along under a shell, where a hoofed one's are folded (`tor`). One asleep the whole act is `lies: [[-9, 80]]`: then sleep is told by its breath (`holds` 1, and `breath` slow and deep), its lids and ears that go as it dreams, and the place its chin rests, which the judge prints as how near its muzzle comes to the ground (`fawn_dreams`, `tor_suns`; the croon, which sits, dozes by the same keys without `lies`: `croon_dozes`).
+- A head that is drawn in, as a tortoise's is, is `draw` (0..1) by its `HOW`'s `draws: [left, up, ahead, thinner]` (m; the last 0..1): each bone of its neck goes its share of the way, and gets that much thinner, or the skin that goes in under itself lies in itself and shows in strips. What it goes in under should be a thing of its own laid over the body (`hood` in `bodies/tor.js`), on one bone, with that bone as its body's `stiff` (`bodies/body.js`) so that it does not bend, with hips and shoulders set well in under it; `laid` in its coat says that it is coloured and grown over as skin is.
 - One that sits, its weight on its rump behind its feet, has `sits` in its `HOW` (0..1: how much of it the ground bears; 0.92 for the croon), or it falls over backwards. About a leap it is let go of. Tipped nose up (`tip` −), its rump goes down: raise it by `sink` −, 0.5 m a radian or so.
-- A bag under its chin that fills is a ball on a bone named `sac`: `throat` blows it up from its middle (`viewer/life.js`). Breath goes from its ribs to the bag and back: `sings` in `croons.js` makes all of that, and the sound, from one list of notes.
-- It turns over on the ground by `turns: [[t, angle, over]...]` and `kicks` (`rolling.js`; `horse_rolls`): on its side is 1.5, on its back 3.14, right over 6.28. `HOW`'s `turns: { hips, shoulders, neck }` is how high it lies at each angle, the numbers `bears.js` prints. It goes sideways by what it has rolled, its legs fold and pedal in the air, its neck goes to the ground. Let it come back to its breast with its fore legs already out (the third number of `lies`), look about before it plants them, and not while: a look turns its chest over its feet. Its thuds and its rubbing are heard by themselves (`laid`); the dust is `marks.casts`, its colour and thickness `marks.dust`.
+- A bag under its chin that fills is a ball on a bone named `sac`: `throat` blows it up from its middle (`viewer/life.js`). Breath goes from its ribs to the bag and back: `sings` in `acts/croons.js` makes all of that, and the sound, from one list of notes.
+- It turns over on the ground by `turns: [[t, angle, over]...]` and `kicks` (`motion/rolling.js`; `horse_rolls`): on its side is 1.5, on its back 3.14, right over 6.28. `HOW`'s `turns: { hips, shoulders, neck }` is how high it lies at each angle, the numbers `motion/bears.js` prints. It goes sideways by what it has rolled, its legs fold and pedal in the air, its neck goes to the ground. Let it come back to its breast with its fore legs already out (the third number of `lies`), look about before it plants them, and not while: a look turns its chest over its feet. Its thuds and its rubbing are heard by themselves (`laid`); the dust is `marks.casts`, its colour and thickness `marks.dust`.
 - Small hops are stances shorter than a walk's: `quick` and `short` in the act's `how` say how short one may be and still be one swell, `give` how far its joints ease (3 mm for one a hand high, 12 for most), `lower` how far it sinks to reach its feet. A leap's `late` puts its feet down after the rest of it.
 - A joke wants its own close picture: `eye` in the entry moves the camera within an act. Its last number takes the eye round them (rad): two who turn about each other are seen from their side all the way if the eye goes round as fast as the line between them does (stag_a, stag_b).
 - Dignity is funny, and so is something large being careful of something small. A small second thing (a moth, a hat, its own shadow) gives one creature somebody to play to.
@@ -201,20 +201,20 @@ Write the thought before the keys: what it wants, what happens, what it makes of
 - **A hop or a pounce:** `leaps`. How high follows from how long it is in the air, by its own gravity, so a small one's hop is short: a sprite goes up 0.4 m in 0.11 s and 1.4 m in 0.2 s. Keep the push under about 4.5 g. Very short take-offs need `how: { rate: 240, quick: 0.5 }`.
 - **Flying:** `fly`, with the way as places in time (`way`) and the height (`up`). A ring flown round something is a small function that returns keys.
 - **Make it large first.** A great moment needs a way that climbs and drops by several of its own heights, a pitch that goes well past half a right angle between up and down, and wings that draw in and are flung open. Good postures on a small way still look stiff, and the judge cannot say so: look at it whole, from afar, beside the one before.
-- **A bird that goes where it likes:** `soar.js` takes `way(t)`, where it is and how it leans there. Take the lean from the way itself (its second difference): driven forward it tips nose down, sideways it banks. Keys that overlap are added up, so that it goes round a corner and does not stop in it.
-- **Nothing hangs, and nothing flops:** in `fly` its legs and tail swing by their own weight while it is in the air, and each wingbeat goes through its back. In a course of your own, give `dangles` (`dangle.js`) with `loose(t)`: 0 held as posed, 1 free. A tail is free at every bone. A leg swings from its hip and its joints hardly give (`gives: [1, 0.2, 0.1, 0]`): free at every bone it is a noodle. Let both be held again before it lands. `swing` steers with its tail.
-- **Effort must carry it.** A great stroke throws it along and up there and then: in `fly`, a step in `speed` and in `up` with each beat; in `glide.js`, `thrust`. From a spring to the end of its second stroke it should at least double its pace. A leap its legs cannot make is helped by a first stroke that begins before its feet let go.
-- In the air carry its joints half open and its wrists nearly straight. After its way is changed, `pastspires.js` says how near it comes to the rocks.
+- **A bird that goes where it likes:** `motion/soar.js` takes `way(t)`, where it is and how it leans there. Take the lean from the way itself (its second difference): driven forward it tips nose down, sideways it banks. Keys that overlap are added up, so that it goes round a corner and does not stop in it.
+- **Nothing hangs, and nothing flops:** in `fly` its legs and tail swing by their own weight while it is in the air, and each wingbeat goes through its back. In a course of your own, give `dangles` (`motion/dangle.js`) with `loose(t)`: 0 held as posed, 1 free. A tail is free at every bone. A leg swings from its hip and its joints hardly give (`gives: [1, 0.2, 0.1, 0]`): free at every bone it is a noodle. Let both be held again before it lands. `swing` steers with its tail.
+- **Effort must carry it.** A great stroke throws it along and up there and then: in `fly`, a step in `speed` and in `up` with each beat; in `motion/glide.js`, `thrust`. From a spring to the end of its second stroke it should at least double its pace. A leap its legs cannot make is helped by a first stroke that begins before its feet let go.
+- In the air carry its joints half open and its wrists nearly straight. After its way is changed, `judge/pastspires.js` says how near it comes to the rocks.
 - Yaw keys are followed as numbers: after a full turn to the right go on from -6.28, and do not go back to 0.
 
 ### Two, or many
 
 - Both scores are on one clock. Judge each alone; they do not know of each other, so look for yourself that they do not go through one another.
 - `stands: { at, turn, scale }` sets the second down somewhere; a list sets down one for each after the first. `rides: { bone, at, up, turn, scale, sits }` puts it on the first one's skin. Which way one must look to see the other: the angle from it to the other, less its own `turn`.
-- A young one is its parent made again, not its parent small: from the same numbers its head larger, its face shorter, its eyes larger, its joints knobblier, its down longer, its spots more (`made(calf)` in `app/stilt.js`). It is built, judged and scored as large as the other and set down by `scale`; its `HOW` is quicker, and its `gravity` the greater for it, or it goes like a large thing seen from afar (`stiltling` in `act.js`). Places beside the other are divided by that scale (`by` in `stilts.js`), and a score written for the wrong side of a picture is turned round whole (`turned`).
+- A young one is its parent made again, not its parent small: from the same numbers its head larger, its face shorter, its eyes larger, its joints knobblier, its down longer, its spots more (`made(calf)` in `bodies/stilt.js`). It is built, judged and scored as large as the other and set down by `scale`; its `HOW` is quicker, and its `gravity` the greater for it, or it goes like a large thing seen from afar (`stiltling` in `motion/act.js`). Places beside the other are divided by that scale (`by` in `acts/stilts.js`), and a score written for the wrong side of a picture is turned round whole (`turned`).
 - `pips` puts the small ones about it, `held` gives them into its hands.
-- A small light that is somebody is `marks.wisp: { way: [[t, x, y, z]...], within, sits, lit }` (`viewer/wisp.js`; `croon_wisp`): it goes its way, is inside a part of another for a time and lights that up, and sits down on it. Who watches it has its gaze made from the same way (`follows` in `croons.js`), a little late.
-- A crowd is not many scores. It is one rule that each goes by (`pips.js`, `flock.js`, `hive.js`), or one mesh drawn many times with a different time for each.
+- A small light that is somebody is `marks.wisp: { way: [[t, x, y, z]...], within, sits, lit }` (`viewer/wisp.js`; `croon_wisp`): it goes its way, is inside a part of another for a time and lights that up, and sits down on it. Who watches it has its gaze made from the same way (`follows` in `acts/croons.js`), a little late.
+- A crowd is not many scores. It is one rule that each goes by (`motion/pips.js`, `motion/flock.js`, `motion/hive.js`), or one mesh drawn many times with a different time for each.
 
 ### Where and in what light
 
@@ -231,27 +231,27 @@ Sound is part of the motion. An act is not done until what is seen in it is hear
 
 Most of it comes from the act by itself:
 
-- **Voice and breath:** `throat`, `jaw` and `breath` in the score. A mouth opened without `throat` is a yawn, and with it a cry. `THROATS` in `mouths.js` has each creature's voice.
-- **Feet, wings, landings:** read off the motion. Judged acts keep their steps (`mouths.js` trodden); the rest tell theirs as they are made (`marks.js`), and `goings.js` and `perched.js` turn that into sound. A creature with a new way of going needs its touches there, or it is silent.
-- **A sound you cannot place:** `listheard.js` says what is heard of an act between two times, and what made each. A judged act keeps its real footfalls (`falls`); without them they are guessed from a foot's height, and a creature pulling out of a dive is heard to land.
-- **What is touched:** `matter.js`. A footfall takes a weight, a ground and how hard; the place decides the ground (`UNDERFOOT`). There are also a bill in soil, feathers shaken, wings beaten or humming, something pulled free, something soft that falls.
-- **Its own:** what else happens in it, by its times in the score: `tellings.js`, or `voiced.js` for one written by hand.
+- **Voice and breath:** `throat`, `jaw` and `breath` in the score. A mouth opened without `throat` is a yawn, and with it a cry. `THROATS` in `sound/mouths.js` has each creature's voice.
+- **Feet, wings, landings:** read off the motion. Judged acts keep their steps (`sound/mouths.js` trodden); the rest tell theirs as they are made (`sound/marks.js`), and `sound/goings.js` and `sound/perched.js` turn that into sound. A creature with a new way of going needs its touches there, or it is silent.
+- **A sound you cannot place:** `judge/listheard.js` says what is heard of an act between two times, and what made each. A judged act keeps its real footfalls (`falls`); without them they are guessed from a foot's height, and a creature pulling out of a dive is heard to land.
+- **What is touched:** `sound/matter.js`. A footfall takes a weight, a ground and how hard; the place decides the ground (`UNDERFOOT`). There are also a bill in soil, feathers shaken, wings beaten or humming, something pulled free, something soft that falls.
+- **Its own:** what else happens in it, by its times in the score: `sound/tellings.js`, or `sound/voiced.js` for one written by hand.
 
 How to make a sound that is not there yet:
 
 1. Say what touches what, how heavy, how fast, for how long. A step in grass is many blades bent and let go, with a little weight under them. It is not a thump.
-2. Get a recording of the real thing and measure it: where its middle frequency is, how long it lasts, whether it has a pitch. It is only a guide and is never played. `trace.js` reads a bird's notes off one; `songs.js` has the robin's, made from what was read.
+2. Get a recording of the real thing and measure it: where its middle frequency is, how long it lasts, whether it has a pitch. It is only a guide and is never played. `sound/trace.js` reads a bird's notes off one; `sound/songs.js` has the robin's, made from what was read.
 3. Make it out of what happens in it: many small bits, each at its own moment, few of them loud. Whatever has a pitch that dies away is heard as a drum or a bubble.
 4. Let no two be alike: seed, weight, hardness.
-5. Open the mouth on the notes. The robin's bill is keyed from its song (`SAID` in `forage.js`), not beside it.
+5. Open the mouth on the notes. The robin's bill is keyed from its song (`SAID` in `motion/forage.js`), not beside it.
 
 Then check, in this order:
 
-    judgematter.js -- <home> <recordings>       every ground, four weights: no pitch, near the recordings, not ringing on
-    howloud.sh <acts, comma between>            how far each stands over its place, as an ear has it, and how much of the time it is heard
-    judgeheard.sh [acts]                        is it heard: steps over the place, on the right ground, none struck twice, nothing far too loud or lost; and what is small under its place (with no acts: all of them)
+    judge/judgematter.js -- <home> <recordings>       every ground, four weights: no pitch, near the recordings, not ringing on
+    tools/howloud.sh <acts, comma between>            how far each stands over its place, as an ear has it, and how much of the time it is heard
+    tools/judgeheard.sh [acts]                        is it heard: steps over the place, on the right ground, none struck twice, nothing far too loud or lost; and what is small under its place (with no acts: all of them)
                                                 an insect's wings are judged alone: very quiet, high and dry, with no beat to be heard in them
-    worksound.js -- <home> <act>                levels, quality, film/<act>.wav and its spectrogram, to be laid beside a recording's
+    judge/worksound.js -- <home> <act>                levels, quality, film/<act>.wav and its spectrogram, to be laid beside a recording's
 
 How loud a thing is is how far it stands over its place, and nothing else: what is played lifts whatever is quiet, so a faint sound alone in a quiet place is played as a loud one. A butterfly 14 dB under its place was heard as right; a bee 2 over it as a mower, a hummingbird 7 over as an aeroplane, a spider level with it as far too much. And what never stops is a motor, however quiet: small wings are heard as they do something. Feet are the other way about: the greater the foot, the more of it is the weight (under 250 Hz) and the less of it crumbs and leaves, or it is a man walking. A sound with nothing to be seen that makes it is heard as somebody else, near by: leave it out.
 
@@ -266,38 +266,38 @@ Smoke, flame, paper, cloth, stones, wire, a drop, a hill, a constellation: each 
 - The judge says not a number: a pair given as one number (`apart`), or a key with nothing in it. It spreads to everything.
 - A foot out of reach as it lands: the body is still turning or tipping. Have it done turning 0.3 s before.
 - Fores that cross in a turn: more time for the turn.
-- A hand through the chest: `upright.js` pushes each arm out of its body, its head and its other arm (`solid.js`: the body as its round-ended parts, kept by `make.sh <name> bones`). It can only push as far as there is room: big hands sent to one place are to be sent to two, one above the other or side by side.
-- A hand that is pushed far from where it was told to go was told to go inside something. Ask `pushed.js` what, and move the place outside it. `HIDES` (`tempers.js`) is a face in two hands; `facedepth.js` says how far forward a face is, across and up it, which is where to lay them.
-- A forefoot used as a hand (the mouse at its wash) has to be told which way its palm is, or it stays turned as if to be put down, palm out: `palm: { f, n, share }` in what `air(t)` gives (`course.js`); its forearm turns over with it.
-- A skin that goes soft as it moves and sharp as it stops, with temporal antialiasing on (whoever looks may have it on; it is off in a headless run): `bash trail.sh <creature> <act> <at> 0 1 0,0,0 30 taa` shows it. A hook that places its vertices from a buffer a kernel writes (`drawn`, `places`, `thread`) has to place them from the buffer's `_then` as well, where `v.before` is set.
-- Long hair that swings (a mane, a tail) is `viewer/mane.js`: guides set on its bones in its body's own file (`HORSE_HAIR` in `app/horse.js`), kept in `maps/<name>_solid.json` by the `bones` stage, worked out for a whole act as it opens. `off` is how far a guide is held off the body's parts: the finished skin lies 1 to 3 cm outside them, so hair that goes in under it wants more. For one that is ridden or driven, so that nobody knows where it will be next, `swinging()` in the same file works it out as it goes (`step(dt, at, by, facing)`, `reset()`); `viewer/ridden.js` judges it.
-- One that is also seen from far off: `further.sh <creature> <name> <cell> <evens>` makes it again with a coarser skin, from the same pictures. `viewer/costskins.js` tells what each costs the GPU, pass by pass, and pictures them. The shells of a coat are the most of it: `furred(..., { shells })` draws fewer.
-- Before a new file is written: is there one of that name? `solid.js` was once written over, and the robin's worm was broken by it; `reach.js`, and the reef and the bloom could not be judged. `cpu 60 whole.js $H` finds it in two seconds: every name that a file takes out of another is there, and every script this guide calls. After a file that many share is changed, `viewer/checkall.js` opens every act of every creature.
+- A hand through the chest: `motion/upright.js` pushes each arm out of its body, its head and its other arm (`motion/solid.js`: the body as its round-ended parts, kept by `tools/make.sh <name> bones`). It can only push as far as there is room: big hands sent to one place are to be sent to two, one above the other or side by side.
+- A hand that is pushed far from where it was told to go was told to go inside something. Ask `judge/pushed.js` what, and move the place outside it. `HIDES` (`acts/tempers.js`) is a face in two hands; `motion/facedepth.js` says how far forward a face is, across and up it, which is where to lay them.
+- A forefoot used as a hand (the mouse at its wash) has to be told which way its palm is, or it stays turned as if to be put down, palm out: `palm: { f, n, share }` in what `air(t)` gives (`motion/course.js`); its forearm turns over with it.
+- A skin that goes soft as it moves and sharp as it stops, with temporal antialiasing on (whoever looks may have it on; it is off in a headless run): `bash tools/trail.sh <creature> <act> <at> 0 1 0,0,0 30 taa` shows it. A hook that places its vertices from a buffer a kernel writes (`drawn`, `places`, `thread`) has to place them from the buffer's `_then` as well, where `v.before` is set.
+- Long hair that swings (a mane, a tail) is `viewer/mane.js`: guides set on its bones in its body's own file (`HORSE_HAIR` in `bodies/horse.js`), kept in `maps/<name>_solid.json` by the `bones` stage, worked out for a whole act as it opens. `off` is how far a guide is held off the body's parts: the finished skin lies 1 to 3 cm outside them, so hair that goes in under it wants more. For one that is ridden or driven, so that nobody knows where it will be next, `swinging()` in the same file works it out as it goes (`step(dt, at, by, facing)`, `reset()`); `viewer/ridden.js` judges it.
+- One that is also seen from far off: `tools/further.sh <creature> <name> <cell> <evens>` makes it again with a coarser skin, from the same pictures. `viewer/costskins.js` tells what each costs the GPU, pass by pass, and pictures them. The shells of a coat are the most of it: `furred(..., { shells })` draws fewer.
+- Before a new file is written: is there one of that name? `motion/solid.js` was once written over, and the robin's worm was broken by it; `motion/reach.js`, and the reef and the bloom could not be judged. `cpu 60 judge/whole.js $H` finds it in two seconds: every name that a file takes out of another is there, and every script this guide calls. After a file that many share is changed, `viewer/checkall.js` opens every act of every creature.
 - In `viewer/main.js` an act is written `Name: ['kind', ...` with its space: the tools read that list by pattern, and pass over one without.
-- Lips that gape at the corner of a shut mouth, or a line as straight as a cut: give `mouth()` (`app/jaw.js`) a curved `line`, and `meets: true`, which draws each lip's measured edge onto that line. Fat round lips have their edges far apart: lay a slim roll along each, widest close by the line, and give `groove: 7` (the croon). Without `meets` a jaw is swung shut about its hinge.
+- Lips that gape at the corner of a shut mouth, or a line as straight as a cut: give `mouth()` (`bodies/jaw.js`) a curved `line`, and `meets: true`, which draws each lip's measured edge onto that line. Fat round lips have their edges far apart: lay a slim roll along each, widest close by the line, and give `groove: 7` (the croon). Without `meets` a jaw is swung shut about its hinge.
 - A folded leg gets the corners of its bones by itself (`k_joints` in `viewer/carry.bk`): knees, elbows, hocks and wrists of bones named `leg<n>.1` and `.2`. A limb named otherwise bends like a hose.
 - Strands from lip to lip in an open mouth: the cut is thinner than a cell of the clay somewhere, mostly at the cheeks. Make `wide` or `gap` larger, and the jaw deeper if the cut then eats it. Look at the mouth open, from the side and from the front.
-- A new creature with wings of skin: its wing's numbers go in `app/wingspecs.js`, and its name in `WING` (`app/clay.js`), `WINGS` (`viewer/furred.js`) and the list in `judgeskin.js`. Left out of one, it has no wings there, and nothing says so.
-- A leg folded into the body in the air: `cpu 60 judgeskin.js $H <act> 1 <at> <at> '' '{"fore":[[upper,lower,out,foot], ...]}'` tries poses of that leg at one moment and prints the cm² each puts through it (`[[]]` is the pose it has now, with its angles).
+- A new creature with wings of skin: its wing's numbers go in `bodies/wingspecs.js`, and its name in `WING` (`bodies/clay.js`), `WINGS` (`viewer/furred.js`) and the list in `judge/judgeskin.js`. Left out of one, it has no wings there, and nothing says so.
+- A leg folded into the body in the air: `cpu 60 judge/judgeskin.js $H <act> 1 <at> <at> '' '{"fore":[[upper,lower,out,foot], ...]}'` tries poses of that leg at one moment and prints the cm² each puts through it (`[[]]` is the pose it has now, with its angles).
 - A curtain at the back of an opened mouth: the little there is of its back wall is drawn out. `deep: [x, half wide]` (`mouth()`) goes on in behind its lips' corner to a throat, whose floor is its jaw's.
-- A face that says nothing: give it brows and the corners of its mouth as bones of their own (`brow±`, `smile±`, in `app/gianthead.js`), and score them by themselves (`countenances.js`): a breath before the rest of it moves, and the last of it to go.
+- A face that says nothing: give it brows and the corners of its mouth as bones of their own (`brow±`, `smile±`, in `bodies/gianthead.js`), and score them by themselves (`acts/countenances.js`): a breath before the rest of it moves, and the last of it to go.
 - An eye buried in its head, though by its pixels it lies on it: every big piece melts outward. Keep the skull's and the cheeks' fronts behind the eye, put what is round it there last with little `melt`, and cut a hollow for it.
 - Lines drawn on a face with a pen: no wrinkle is as deep at its ends as at its middle, nor two alike. Give each its strength from noise stretched along it.
-- Teeth through a shut mouth: there is no room in it. Hang them on `gums` (`app/jaw.js`), which draw them back as it shuts.
+- Teeth through a shut mouth: there is no room in it. Hang them on `gums` (`bodies/jaw.js`), which draw them back as it shuts.
 - A still picture from `screenshot()` is drawn anew and shows no lag. What is seen in play is `scene.toImageData()` after the frames before it have been drawn.
 - A mirrored mesh lit inside out: build it with its corners the other way round; do not scale by -1.
-- The inside of a mouth painted on the outside of a thin jaw: `inside` (`app/jaw.js`) goes by how far a place is from the lips and whether it faces up or down, and both faces of a thin jaw are near. Give `mouth()` its `lips: [[x, how far out]...]`, in pixels of its side drawing: nothing further out than that is painted as inside. `own.js` prints it, measured from the skin, when it is asked for `lips`.
-- What hangs in a mouth (a baleen fringe, long fangs) and stands out through it shut: give it a bone of its own that is slid or folded away by how far the jaw is open, eased, as the drifter's `gum` is in `swim.js` and the coil's `fang` in `slither.js`. Tied to the jaw's angle straight, it snaps.
+- The inside of a mouth painted on the outside of a thin jaw: `inside` (`bodies/jaw.js`) goes by how far a place is from the lips and whether it faces up or down, and both faces of a thin jaw are near. Give `mouth()` its `lips: [[x, how far out]...]`, in pixels of its side drawing: nothing further out than that is painted as inside. `own.js` prints it, measured from the skin, when it is asked for `lips`.
+- What hangs in a mouth (a baleen fringe, long fangs) and stands out through it shut: give it a bone of its own that is slid or folded away by how far the jaw is open, eased, as the drifter's `gum` is in `motion/swim.js` and the coil's `fang` in `motion/slither.js`. Tied to the jaw's angle straight, it snaps.
 - Barbels, tassels, lappets that lift out of the skin by their roots: one bone for several turns them all about one place. A bone each, at its own root.
-- Two things that must fit (a bill in a flower, a hand on a handle): work out where the one has to stand from where the other is, and key only how far apart they are. `sips.js` keys its bird by which side of the cane it is on and how far its bill is from the flower's throat, and it cannot miss.
+- Two things that must fit (a bill in a flower, a hand on a handle): work out where the one has to stand from where the other is, and key only how far apart they are. `motion/sips.js` keys its bird by which side of the cane it is on and how far its bill is from the flower's throat, and it cannot miss.
 - It feeds, and its mouth never comes to the food: the judge prints how near its muzzle comes to the ground. That is the number to look at; from most sides a still hides it.
 - Its feet cut off by the picture's edge: `aside` in an act's entry moves what is looked at, in metres. Read the `at` that `look.sh` prints, and leave its feet in.
 - A back that looks stiff though it moves (the gait's judge says how many degrees `its trunk gives`; good walkers give 7 to 15): nothing on the skin shows it. Give it something that does: ribs, a fold at the flank, a pattern, plates that slide.
 - A thing that belongs to one set down or carried and is drawn at the middle of the world: ask the creature's `carried(bone)`, which knows.
-- A shell that bends with the spine under it: name its bone as the body's `stiff` (the tor's `loin`, `app/body.js`). What is laid on that bone alone goes with one sample of the chain, and does not bend.
-- A trunk made of measured pieces that shows rings where they meet: more `melts` (`measured()`, `app/measured.js`); a big one wants 0.05 to 0.08.
+- A shell that bends with the spine under it: name its bone as the body's `stiff` (the tor's `loin`, `bodies/body.js`). What is laid on that bone alone goes with one sample of the chain, and does not bend.
+- A trunk made of measured pieces that shows rings where they meet: more `melts` (`measured()`, `bodies/measured.js`); a big one wants 0.05 to 0.08.
 - A wing of skin whose colour burns out to white against the light: its `look.see.x` (`viewer/wing.bk`) is how much light comes through it. The shear's thin wings have 1.45; give less to a thick or dark one. `glow` is the hue it goes to along it, and how far.
-- A creature with a light of its own: its coat's `at()` (`app/wondercoats.js`) gives the light in its skin where it would give hair, as the drifter's and the lume's do.
+- A creature with a light of its own: its coat's `at()` (`bodies/wondercoats.js`) gives the light in its skin where it would give hair, as the drifter's and the lume's do.
 
 ## 6. Finish it
 
@@ -309,6 +309,6 @@ Give it a place to be that belongs to it (`viewer/shore.js`, `viewer/fen.js`; ea
 
 Look at every act from at least two sides, near and far. Look for: parts going through each other, dotted lines and shimmer in fine detail at a distance, feet off the ground, joints that pinch.
 
-For other apps to have it: give it an edition in `SKINS` (`broworkshop/lib/nature/skins.js`; the next one, if it was made anew), then `bash pack.sh <name>`, which makes its skin about a sixth of the size and reads it back, and `viewer/sameskin.js`, which draws both and says whether they look alike. `film/assets/` is then what goes to the public dataset `wlejon/bro-assets`, by its owner's word only.
+For other apps to have it: give it an edition in `SKINS` (`broworkshop/lib/nature/skins.js`; the next one, if it was made anew), then `bash tools/pack.sh <name>`, which makes its skin about a sixth of the size and reads it back, and `viewer/sameskin.js`, which draws both and says whether they look alike. `film/assets/` is then what goes to the public dataset `wlejon/bro-assets`, by its owner's word only.
 
 Keep to 16 ms a frame. Work done for every vertex belongs on the GPU; in JS, keep inner loops in small functions that take plain numbers.

@@ -3,9 +3,9 @@
 import { furred } from "./furred.js";
 import { HAIRED, mane } from "./mane.js";
 import { alive } from "./life.js";
-import { fine } from "../app/plume.js";
-import { facing } from "../app/skin.js";
-import { antlers } from "../app/antlers.js";
+import { fine } from "../bodies/plume.js";
+import { facing } from "../bodies/skin.js";
+import { antlers } from "../bodies/antlers.js";
 const fs = require('fs');
 /** `place`: where it goes in the world, drawn its own size (hunt.js's into()); without it, as it was worked out. */
 /** `ride`: it goes on another one (ride.js's riding()), `small` of its size. `shine`: how bright (nits) the light in its skin is, full on. */

@@ -1,6 +1,6 @@
 // The one of smoke (../smoke.js) and its room at night: a table, a wall with a window in it, the moon outside, a candle on a dish, and a seed.
 //   smoke(scene, name, { read, white (nits), way (the light's) }) -> { time, count, draw(t), view(t), destroy() }
-import { facing } from "../app/skin.js"; import { fine } from "../app/plume.js"; import { wisp } from "./pips.js"; import { N, WICK, smoking } from "../smoke.js";
+import { facing } from "../bodies/skin.js"; import { fine } from "../bodies/plume.js"; import { wisp } from "./pips.js"; import { N, WICK, smoking } from "../motion/smoke.js";
 const TAU = 2 * Math.PI, mix = (a, b, t) => a + (b - a) * t, clamp = (v) => Math.max(0, Math.min(1, v));
 /** The window's opening: least x, least y, most x, most y; and the wall it is in. */
 const PANE = [-1.72, 0.95, 0.22, 3.45], WALL = -1.75, THICK = 0.22;
