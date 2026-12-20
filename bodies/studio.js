@@ -4,7 +4,8 @@
 // Writes <out>/<name>_<pose>_<view>_{clay,normal,depth,sticks}.png.
 //   bro-headless demos/menagerie bodies/studio.js -- <out> <creature[|fit.bin|name]> <pose,..> <view,..>
 // (With a fit, fit.js's, the body is as that left it and its pictures are `name`'s.)
-import { BODY, GREY, H, VIEW, W, bent, cameraFor } from "./body.js";
+import { GREY, H, VIEW, W, bent, cameraFor } from "./body.js";
+import { bodyOf } from "./load.js";
 import { POSES } from "./poses.js";
 const fs = require('fs');
 
@@ -54,10 +55,10 @@ function shot(path) {
     bro.image.encodePngFile(path, px, W, H, 4);
 }
 
-let body = BODY[creature](), P = body.mesh.positions, N = body.mesh.normals;
+let body = (await bodyOf(creature))(), P = body.mesh.positions, N = body.mesh.normals;
 if (fit) {
     const raw = fs.readFileSync(fit), all = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
-    body = BODY[creature](Number(all[0].toFixed(5)));
+    body = (await bodyOf(creature))(Number(all[0].toFixed(5)));
     const n = body.mesh.positions.length;
     if (all.length !== 1 + 2 * n) throw new Error(`${fit} is of another mesh: ${all.length} numbers for ${n}`);
     P = all.slice(1, 1 + n); N = all.slice(1 + n);

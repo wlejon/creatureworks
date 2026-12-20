@@ -1,9 +1,9 @@
 // A sculpted body's own flesh, with no pictures: its skin as it is built, and how far each muscle of it (a part with a belly, `mid`) swells when it is clenched and sinks when it is slack.
 //   bro-headless --no-gpu demos/menagerie bodies/own.js -- <out.bin> <creature> <cell>
 // Writes what flesh.js does: cell; places (3n); heights loose, active (n, n); normals loose, active (3n, 3n).
-import { BODY } from "./body.js";
+import { bodyOf } from "./load.js";
 const fs = require('fs'), [out, creature, cellArg] = bro.app.argv, cell = Number(cellArg), t0 = Date.now(), say = (s) => console.log(`FLESH ${((Date.now() - t0) / 1000).toFixed(1)} s: ${s}`);
-const { mesh, parts } = BODY[creature](cell), P = mesh.positions, N = mesh.normals, n = P.length / 3, low = new Float32Array(n), high = new Float32Array(n);
+const { mesh, parts } = (await bodyOf(creature))(cell), P = mesh.positions, N = mesh.normals, n = P.length / 3, low = new Float32Array(n), high = new Float32Array(n);
 /** How far each place is swelled by one muscle: most at its belly, on its own skin, nothing at its ends or where other flesh lies over it. */
 function swell(P, high, n, ax, ay, az, bx, by, bz, ra, rb, mid) {
     const dx = bx - ax, dy = by - ay, dz = bz - az, dd = dx * dx + dy * dy + dz * dz, reach = 1.8 * Math.max(ra, rb, mid) + Math.sqrt(dd), mx = (ax + bx) / 2, my = (ay + by) / 2, mz = (az + bz) / 2;

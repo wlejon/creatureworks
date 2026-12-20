@@ -41,8 +41,9 @@ Every creature and act, to look at and listen to. From this folder:
 
 | Folder | What is in it |
 | --- | --- |
+| `creatures/` | one folder each: what it is (`creature.jsonc`), its body, coat and skin. A creature is added by adding its folder |
 | `lib/` | what other apps include (it imports nothing from the rest) |
-| `bodies/` | their shapes, bones, coats, mouths, lids and wings |
+| `bodies/` | what bodies are made with (mouths, lids, ears, measured parts), and the bodies of families |
 | `acts/` | what they do: scores, courses and gaits |
 | `motion/` | what makes motion of those: courses, upright, swimming, flight, crowds, cloth, goo |
 | `sound/` | what they and what they touch sound like |

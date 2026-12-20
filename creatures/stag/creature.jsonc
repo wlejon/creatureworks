@@ -1,4 +1,6 @@
 {
+    // (Its skin is drawn by the hind's skin.bk.)
+    "kin": "hind",
     "title": "Two stags",
     "group": "Together",
     "order": 9,

@@ -1,6 +1,6 @@
 // Every creature's folder, checked: what it says of itself is whole and of the right shapes, and the files
 // beside it are what they should be. A folder that fails is told of, with why; nothing else is touched.
-//   bro-headless --no-gpu --grant files ../bro/tests/_smoke_app $PWD/tools/creatures.js -- [name...]      (or tools/creatures.sh)
+//   tools/creatures.sh [name...]
 import { CREATURES, jsonc, names } from "../lib/creatures.js";
 const fs = require('fs'), asked = bro.app.argv.filter((a) => !a.includes('/') && !a.includes('\\')), say = (s) => console.log(`CREATURES ${s}`);
 
@@ -19,7 +19,8 @@ export const FIELDS = {
     title: [isStr, 'its name, as people say it'],
     group: [isStr, 'the viewer group it is listed under'],
     order: [isNum, 'where in its group it comes'],
-    family: [isStr, 'the family it is made from (bodies/families/)'],
+    kin: [(v) => isStr(v) && fs.existsSync(`${CREATURES}/${v}/skin.bk`), 'the creature whose skin.bk its skin is drawn with, if not its own'],
+    family: [isStr,'the family it is made from (bodies/families/)'],
     says: [isStr, 'a sentence of what it is'],
     skins: [(v) => isObj(v) && Object.values(v).every((e) => Number.isInteger(e) && e > 0), '{ skin: edition } of the skins it wears'],
     game: [(v) => isObj(v) && isStr(v.says) && isStr(v.goes) && Array.isArray(v.skins) && isNum(v.high) && isNum(v.weight), 'what the library is told: { says, goes, skins: [[skin, out to m]...], high, weight, ... }'],
@@ -38,7 +39,8 @@ export const FIELDS = {
 export async function check(name) {
     const dir = `${CREATURES}/${name}`, wrong = [];
     if (!/^[a-z][a-z0-9_]*$/.test(name)) wrong.push('its folder\'s name is not lower case letters, figures and _');
-    for (const f of fs.readdirSync(dir)) if (!FILES[f]) wrong.push(`${f} is not one of ${Object.keys(FILES).join(', ')}`);
+    // (Other .js and .bk files are its own, for those to import.)
+    for (const f of fs.readdirSync(dir)) if (!FILES[f] && !/^[a-z][a-z0-9_]*\.(js|bk)$/.test(f)) wrong.push(`${f} is not one of ${Object.keys(FILES).join(', ')}, nor a .js or .bk of its own`);
     let m;
     try { m = jsonc(fs.readFileSync(`${dir}/creature.jsonc`, 'utf8')); } catch (e) { return [...wrong, `creature.jsonc: ${e.message}`]; }
     for (const [k, v] of Object.entries(m)) {

@@ -1,4 +1,6 @@
 {
+    // (Its skin is drawn by the stilt's skin.bk.)
+    "kin": "stilt",
     "skins": { "stiltling": 1 },
     "rate": [0.45, 1.1, 0.25, 1.2],
     "throat": { "f": 210, "up": 0.9, "tract": 0.95, "vowel": "u", "rough": 0.05, "breath": 0.5, "loud": 0.4, "air": 0.1, "echo": 0.2, "weight": 0.3, "quaver": 6, "falls": 0.2 },

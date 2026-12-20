@@ -5,13 +5,14 @@
 // Its bones, weights and triangles are as they were.
 //   bro-headless demos/menagerie bodies/flesh.js -- <out.bin> <creature> <cell> <outline|loose|active>:<view>=<picture.png> ...
 // Writes Float32: cell; places (3n); heights loose, active (n, n); normals loose, active (3n, 3n).
-import { BODY, H, VIEW, W, bent, cameraFor } from "./body.js";
+import { H, VIEW, W, bent, cameraFor } from "./body.js";
+import { bodyOf } from "./load.js";
 import { BESIDE } from "../tools/home.js";
 const fs = require('fs');
 
 const [out, creature, cellArg, ...given] = bro.app.argv, cell = Number(cellArg), t0 = Date.now();
 const say = (s) => console.log(`FLESH ${((Date.now() - t0) / 1000).toFixed(1)} s: ${s}`);
-const body = BODY[creature](cell), P0 = body.mesh.positions, I = body.mesh.indices, n = P0.length / 3;
+const body = (await bodyOf(creature))(cell), P0 = body.mesh.positions, I = body.mesh.indices, n = P0.length / 3;
 const P = Float32Array.from(P0), N = new Float32Array(3 * n);
 
 // --- its triangles: who is next to whom, which are its skin, and who is whose mirror ----------------
@@ -45,7 +46,7 @@ function nearest(count, place, reach) {
 }
 const mirror = nearest(n, (i) => [-P0[3 * i], P0[3 * i + 1], P0[3 * i + 2]], 2 * cell);
 const riders = Array.from({ length: n }, (_, i) => i).filter((i) => !skin[i]), seats = nearest(riders.length, (k) => P0.slice(3 * riders[k], 3 * riders[k] + 3), 0.06);
-const C0 = BODY[creature](cell, true).mesh.colors, /* (in clay its eyes are as grey as it) */ black = (i) => C0[4 * i] + C0[4 * i + 1] + C0[4 * i + 2] === 0;
+const C0 = (await bodyOf(creature))(cell, true).mesh.colors, /* (in clay its eyes are as grey as it) */ black = (i) => C0[4 * i] + C0[4 * i + 1] + C0[4 * i + 2] === 0;
 // How much of it is the pictures' to change: not its hooves, nor close about its eyes (and a deer's ears).
 const free = new Float32Array(n).fill(1);
 {

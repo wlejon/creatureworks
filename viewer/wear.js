@@ -1,6 +1,6 @@
 // Works out, once, what a furred or hided creature's skin is, and keeps it for carry.js, which carries it by its bones on the GPU.
 //   bro-headless --no-gpu --grant files demos/dom-lab viewer/wear.js -- <creature> <flesh.bin> <out: .json and .bin>
-import { BODY } from "../bodies/body.js";
+import { bodyOf } from "../bodies/load.js";
 import { dress } from "../bodies/coat.js";
 import { skinner } from "../bodies/skin.js";
 const fs = require('fs');
@@ -9,14 +9,14 @@ const [creature, path, out, evens] = bro.app.argv, t0 = Date.now();
 const say = (s) => console.log(`WEAR ${out.split('/').pop()} ${((Date.now() - t0) / 1000).toFixed(1)} s: ${s}`);
 
 const raw = fs.readFileSync(path), all = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
-const cell = Number(all[0].toFixed(5)), body = BODY[creature](cell), n = body.mesh.positions.length / 3;
+const cell = Number(all[0].toFixed(5)), body = (await bodyOf(creature))(cell), n = body.mesh.positions.length / 3;
 if (all.length !== 1 + 11 * n) throw new Error(`${path} is of another mesh`);
 const P = all.slice(1, 1 + 3 * n), { frame, skin, mesh } = body, I = mesh.indices, low = all.subarray(1 + 3 * n, 1 + 4 * n), high = all.subarray(1 + 4 * n, 1 + 5 * n), Fl = all.subarray(1 + 5 * n, 1 + 8 * n), Fh = all.subarray(1 + 8 * n);
 body.cell = cell;
 const W4 = skin.boneWeights, B4 = skin.boneIndices, sk = skinner(body, P);
 // (What colour a place is goes by the way it faces: evened, because where a belly is nearly flat the skin steps with the cells it was cut from, and its coat would be painted in boxes.)
 const faces = evened(sk.N, 3, 14); for (let i = 0; i < n; i++) { const l = Math.hypot(faces[3 * i], faces[3 * i + 1], faces[3 * i + 2]) || 1; for (let a = 0; a < 3; a++) faces[3 * i + a] /= l; }
-const dressed = dress(creature, body, P, faces, sk.whole);
+const dressed = await dress(creature, body, P, faces, sk.whole);
 /** A value (m numbers) at each place of the skin, evened over its neighbours. */
 function evened(A, m, times) {
     const { start, near, whole } = sk; let a = Float32Array.from(A), b = Float32Array.from(A);

@@ -1,7 +1,8 @@
 // A body as it is built, in plain clay under a low lamp, from all round and close at its head: its shape and nothing else, to sculpt by.
 //   bro-headless demos/menagerie bodies/clay.js -- <out dir> <creature> [cell] [wings: 1, shut | 0] [views, comma between]
 // Writes <out>/clay_<view>.png. views: side quarter front rear top head mouth (mouth: its head from before) face cheek (close at its head's bone, for one that is tall).
-import { BODY, bent } from "./body.js";
+import { bent } from "./body.js";
+import { bodyOf } from "./load.js";
 import { GLIDER_WING, winged } from "../lib/look/wing.js";
 import { DRAGON_WING, SPRITE_WING, SHEAR_WING } from "../lib/look/wingspecs.js";
 const [out, creature, cell, wings = '1', views = 'side,quarter,front,rear,top,head'] = bro.app.argv, t0 = Date.now(), say = (s) => console.log(`CLAY ${((Date.now() - t0) / 1000).toFixed(1)} s: ${s}`);
@@ -10,7 +11,7 @@ const { herd } = globalThis, { scene, vp } = herd; globalThis.herdHeld = true; h
 for (const f of herd.flocks.splice(0)) { f.still.visible = false; f.flying.visible = false; }
 for (const id of ['bar', 'labels']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
 scene.setExposure({ mode: 'fixed', ev: 15.5 }); const floor = scene.findByName('meadow'); if (floor) floor.visible = false;
-const body = BODY[creature](cell ? Number(cell) : undefined), { frame, mesh } = body, P = mesh.positions, N = mesh.normals;
+const body = (await bodyOf(creature))(cell ? Number(cell) : undefined), { frame, mesh } = body, P = mesh.positions, N = mesh.normals;
 say(`${P.length / 3} vertices`);
 const CLAY = { color: [0.42, 0.4, 0.38], roughness: 0.62, metallic: 0 }, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
 for (let i = 0; i < P.length; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i]); hi[i % 3] = Math.max(hi[i % 3], P[i]); }

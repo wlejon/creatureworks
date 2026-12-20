@@ -1,78 +1,11 @@
 // The crude bodies, posed by their bones, and the cameras that look at them.
 import { skinned as skinOver } from "/lib/nature/beast.js";
-import { FAWN, HIND, STAG } from "./deer.js";
-import { BREAKER, BREAKER_MOUTH, breakerOpts, breakerParts } from "./breaker.js";
-import { DRAGON, DRAGON_MOUTH, dragonOpts, dragonParts } from "./dragon.js";
-import { LUME, LUME_MOUTH, lumeOpts, lumeParts } from "./lume.js";
-import { SHAG, shagOpts, shagParts } from "./shag.js";
-import { DRIFTER, DRIFTER_MOUTH, drifterOpts, drifterParts } from "./drifter.js";
-import { COIL, COIL_MOUTH, coilOpts, coilParts } from "./coil.js";
-import { GIANT, GIANT_MOUTH, giantOpts, giantParts } from "./giant.js";
-import { SPRITE, SPRITE_MOUTH, spriteOpts, spriteParts } from "./sprite.js";
-import { ELEPHANT, ELEPHANT_MOUTH, elephantOpts, elephantParts } from "./elephant.js";
-import { GLIDER, GLIDER_MOUTH, gliderOpts, gliderParts } from "./glider.js";
-import { GRAZER, grazerOpts, grazerParts } from "./grazer.js";
-import { HUNTER, hunterOpts, hunterParts } from "./hunter.js";
-import { MOUSE, mouseOpts, mouseParts } from "./mouse.js";
-import { pinna } from "./pinna.js";
-import { evenly } from "./hold.js";
-import { REEF, reefHold, reefOpts, reefParts } from "./reef.js";
-import { SCOLD, SCOLD_MOUTH, scoldOpts, scoldParts } from "./scold.js";
-import { WARDEN, wardenOpts, wardenParts } from "./warden.js";
-import { BLOOM, bloomHold, bloomOpts, bloomParts } from "./bloom.js";
-import { TWAIN,twainOpts, twainParts } from "./twain.js";
-import { STRANGE,strangeParts } from "./strange.js";
-import { HORSE, HORSE_MOUTH, horseOpts, horseParts } from "./horse.js";
-import { SHOAL, SHOAL_MOUTH, shoalOpts, shoalParts } from "./shoal.js";
-import { PENDLE, PENDLE_MOUTH, pendleOpts, pendleParts } from "./pendle.js";
-import { CROON, CROON_MOUTH, croonOpts, croonParts } from "./croon.js";
-import { STILT, STILTLING } from "./stilt.js";
-import { TOR, TOR_MOUTH, torOpts, torParts } from "./tor.js";
-import { SHEAR, SHEAR_MOUTH, shearOpts, shearParts } from "./shear.js";
 
 /** (A body keeps the parts it was built of: own.js finds its muscles among them.) */
-const skinned = (frame, parts, opts) => ({ ...skinOver(frame, parts, opts), parts });
+export const skinned = (frame, parts, opts) => ({ ...skinOver(frame, parts, opts), parts });
 export const W = 1216, H = 864, GREY = [0.55, 0.52, 0.5];
-const both = (x, y, z) => [[x, y, z], [-x, y, z]];
-const deer = (D, cell = 0.0125, real = false) => ({ ...D.mouth.hang({ frame: D.frame, ...skinned(D.frame, D.parts(), { ...D.opts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: D.mouth, mid: 0.05, tips: {} });
-export const BODY = {
-    // (`real`: in its own coat's colours, not clay.)
-    hind: (cell, real) => deer(HIND, cell, real),
-    stag: (cell, real) => deer(STAG, cell, real),
-    fawn: (cell = 0.007, real) => ({ ...deer(FAWN, cell, real), mid: 0.02, look: [0.4, 0.02] }),
-    elephant: (cell = 0.0125, real = false) => ({ ...ELEPHANT_MOUTH.hang({ frame: ELEPHANT, ...skinned(ELEPHANT, elephantParts(), { ...elephantOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: ELEPHANT_MOUTH, mid: 0.12, tips: {}, look: [0.68, 0.12] }),
-    mouse: (cell = 0.0125, real = false) => ({ frame: MOUSE, ...skinned(MOUSE, mouseParts(), { ...mouseOpts, more: (t) => mouseOpts.more({ ...t, ear: pinna(t, MOUSE) }), cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: -0.52, tips: {}, look: [0.5, -0.52] }),
-    glider: (cell = 0.0125, real = false) => ({ ...GLIDER_MOUTH.hang({ frame: GLIDER, ...skinned(GLIDER, gliderParts(), { ...gliderOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: GLIDER_MOUTH, mid: 0, tips: {}, look: [0.75, 0] }),
-    hunter: (cell = 0.0075, real = false) => ({ frame: HUNTER, ...skinned(HUNTER, hunterParts(), { ...hunterOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: -0.02, tips: {}, look: [0.55, -0.02] }),
-    grazer: (cell = 0.0125, real = false) => ({ frame: GRAZER, ...skinned(GRAZER, grazerParts(), { ...grazerOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0, tips: {}, look: [0.85, 0.08] }),
-    breaker: (cell = 0.0125, real = false) => ({ ...BREAKER_MOUTH.hang({ frame: BREAKER, ...skinned(BREAKER, breakerParts(), { ...breakerOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: BREAKER_MOUTH, mid: 0.05, tips: {}, look: [0.9, 0.05] }),
-    dragon: (cell = 0.0125, real = false) => ({ ...DRAGON_MOUTH.hang({ frame: DRAGON, ...skinned(DRAGON, dragonParts(), { ...dragonOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: DRAGON_MOUTH, mid: -0.65, tips: {}, look: [1.0, -0.65] }),
-    sprite: (cell = 0.009, real = false) => ({ ...SPRITE_MOUTH.hang({ frame: SPRITE, ...skinned(SPRITE, spriteParts(), { ...spriteOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: SPRITE_MOUTH, mid: -0.96, tips: {}, look: [0.65, -0.96] }),
-    drifter: (cell = 0.0125, real = false) => ({ ...DRIFTER_MOUTH.hang({ frame: DRIFTER, ...skinned(DRIFTER, drifterParts(), { ...drifterOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: DRIFTER_MOUTH, mid: -0.37, tips: {}, look: [0.9, -0.37] }),
-    giant: (cell = 0.0125, real = false) => ({ ...GIANT_MOUTH.hang({ frame: GIANT, ...skinned(GIANT, giantParts(), { ...giantOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: GIANT_MOUTH, mid: 0, tips: {}, look: [1.15, 0] }),
-    reef: (cell = 0.0125, real = false) => evenly({ frame: REEF, ...skinned(REEF, reefParts(), { ...reefOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0, tips: {}, look: [0.5, 0] }, reefHold(cell)),
-    warden: (cell = 0.0125, real = false) => ({ frame: WARDEN, ...skinned(WARDEN, wardenParts(), { ...wardenOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0, tips: {}, look: [1.1, 0] }),
-    bloom: (cell= 0.0125, real = false) => bloomHold({ frame: BLOOM, ...skinned(BLOOM, bloomParts(), { ...bloomOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0, tips: {}, look: [0.7, 0] }),
-    twain: (cell= 0.0125, real = false) => ({ frame: TWAIN, ...skinned(TWAIN, twainParts(), { ...twainOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0, tips: {}, look: [0.6, 0] }),
-    scold: (cell = 0.006, real = false) => ({ ...SCOLD_MOUTH.hang({ frame: SCOLD, ...skinned(SCOLD, scoldParts(), { ...scoldOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: SCOLD_MOUTH, mid: 0, tips: {}, look: [0.6, 0] }),
-    coil: (cell = 0.0125, real = false) => ({ ...COIL_MOUTH.hang({ frame: COIL, ...skinned(COIL, coilParts(), { ...coilOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: COIL_MOUTH, mid: 0, tips: {}, look: [0.3, 2.5] }),
-    lume: (cell = 0.0075, real = false) => ({ ...LUME_MOUTH.hang({ frame: LUME, ...skinned(LUME, lumeParts(), { ...lumeOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: LUME_MOUTH, mid: -0.12, tips: {}, look: [0.75, -0.12] }),
-    horse: (cell = 0.0125, real = false) => ({ ...HORSE_MOUTH.hang({ frame: HORSE, ...skinned(HORSE, horseParts(), { ...horseOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: HORSE_MOUTH, mid: 0.1, tips: {}, look: [1.05, 0.2, 3.9] }),
-    shoal: (cell = 0.0125, real = false) => ({ ...SHOAL_MOUTH.hang({ frame: SHOAL, ...skinned(SHOAL, shoalParts(), { ...shoalOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: SHOAL_MOUTH, mid: -0.05, tips: {}, look: [0.9, -0.05] }),
-    pendle: (cell = 0.0125, real = false) => ({ ...PENDLE_MOUTH.hang({ frame: PENDLE, ...skinned(PENDLE, pendleParts(), { ...pendleOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: PENDLE_MOUTH, mid: 0, tips: {}, look: [0.9, 0] }),
-    tor: (cell = 0.0125, real = false) => ({ ...TOR_MOUTH.hang({ frame: TOR, ...skinned(TOR, torParts(), { ...torOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: TOR_MOUTH, stiff: 'loin', mid: 0, tips: {}, look: [1.0, 0.5] }),
-    stilt: (cell = 0.02, real = false) => ({ ...deer(STILT, cell, real), mid: 0, look: [1.4, 0.4] }), stiltling: (cell = 0.02, real = false) => ({ ...deer(STILTLING, cell, real), mid: 0, look: [1.4, 0.4] }),
-    croon: (cell = 0.0125, real = false) => ({ ...CROON_MOUTH.hang({ frame: CROON, ...skinned(CROON, croonParts(), { ...croonOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: CROON_MOUTH, mid: 0, tips: {}, look: [0.8, 0] }),
-    shear: (cell =0.0125, real = false) => ({ ...SHEAR_MOUTH.hang({ frame: SHEAR, ...skinned(SHEAR, shearParts(), { ...shearOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: SHEAR_MOUTH, mid: -0.06, tips: {}, look: [0.85, -0.06] }),
-    shag: (cell = 0.0125, real = false) => ({ frame: SHAG, ...skinned(SHAG, shagParts(), { ...shagOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0, tips: {}, look: [0.6, 0] }),
-    strange: (cell = 0.0125) => ({
-        frame: STRANGE, ...skinned(STRANGE, strangeParts(), { cell, melt: 0.03, share: 0.06, coat: () => [...GREY, 0] }), mid: -0.15,
-        tips: {
-            head: [[0, 1.1, 1.42], ...both(0.52, 1.2, 1.14)], tail: both(0.3, 1.5, -1.75), toes: [[0, 0.035, -0.34]],
-            'hand+': [[0.74, 0.03, 0.86]], 'hand-': [[-0.74, 0.03, 0.86]], 'claw+': [[0.17, 0.82, 1.0]], 'claw-': [[-0.17, 0.82, 1.0]],
-        },
-    }),
-};
+export const both = (x, y, z) => [[x, y, z], [-x, y, z]];
+export const deer = (D, cell = 0.0125, real = false) => ({ ...D.mouth.hang({ frame: D.frame, ...skinned(D.frame, D.parts(), { ...D.opts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: D.mouth, mid: 0.05, tips: {} });
 /** Azimuths, from before it (0) round its left. `quarter` is kept back: no picture is made from it. */
 export const VIEW = { side: Math.PI / 2, front: 0.6, rear: 2.45, far: -Math.PI / 2, quarter: 1.1, behind: 2.0 };
 

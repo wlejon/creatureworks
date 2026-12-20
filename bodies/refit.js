@@ -1,9 +1,9 @@
 // Flesh that was fitted to pictures, kept when what is laid on its body (ears, lids, eyes, hooves: a body's `more`) is made otherwise than it was then: its skin stays as it was fitted, what is
 // laid on it is as it is built now, moved as the skin about it was.
 //   bro-headless --no-gpu demos/menagerie bodies/refit.js -- <flesh.bin> <creature>        (written over, only if its skin is the same mesh; what it was first is kept as <flesh.bin>.was)
-import { BODY } from "./body.js";
+import { bodyOf } from "./load.js";
 const fs = require('fs'), [path, creature] = bro.app.argv, raw = fs.readFileSync(path), all = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)), was = (all.length - 1) / 11, say = (s) => console.log(`FLESH ${creature}: ${s}`);
-const { mesh } = BODY[creature](Number(all[0].toFixed(5))), P = mesh.positions, N = mesh.normals, I = mesh.indices, n = P.length / 3;
+const { mesh } = (await bodyOf(creature))(Number(all[0].toFixed(5))), P = mesh.positions, N = mesh.normals, I = mesh.indices, n = P.length / 3;
 // (Its skin comes first: up to the last place of its largest piece.)
 const root = Int32Array.from({ length: n }, (_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; }; for (let t = 0; t < I.length; t += 3) { root[find(I[t])] = find(I[t + 1]); root[find(I[t + 1])] = find(I[t + 2]); }
 const many = new Map(); for (let i = 0; i < n; i++) many.set(find(i), (many.get(find(i)) ?? 0) + 1); const main = [...many].reduce((a, b) => (b[1] > a[1] ? b : a))[0]; let S = n; while (find(S - 1) !== main) S--;
