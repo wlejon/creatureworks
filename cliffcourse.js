@@ -56,7 +56,7 @@ export const CLIFF = {
             air: (t) => aloft(1, 0), marks: { leaves: T0 },
             wings(t) { const open = ease(T0 - 0.95, T0 - 0.1, t), w = wings(t - T0), f = ease(T0 + 0.15, T0 + 0.5, t), throwing = 0.95 * ease(T0 - 0.95, T0 - 0.2, t) - 1.3 * ease(T0 - 0.14, T0 + 0.26, t); return [1 - open, throwing, 0.1, 0, 0.9 * ease(T0 - 0.1, T0 + 0.1, t)].map((v, i) => mix(v, w[i], f)); },
             nose: (t) => 0.45 * looks(t) * (0.55 + 0.45 * Math.sin(0.9 * t)) - 0.45 * pitch(t) * up(t) - 0.12 * ease(last, T0, t),
-            also(t) { const l = looks(t), g = ease(T0 - 1.3, last, t) * (1 - up(t)), sway = walk(t) > 0 && walk(t) < 1 ? 1 : 0.3; return tailed({ neck0: [0.2 * l - 0.12 * g - 0.12 * up(t), 0.1 * l * Math.sin(1.1 * t), 0], neck1: [0.14 * l - 0.06 * up(t), 0.2 * l * Math.sin(1.1 * t - 0.3), 0], gaze: [0, 0.45 * l * Math.sin(1.1 * t - 0.6), 0], chest: [0, 0, 0.03 * sway * Math.sin(TAU * t / 1.3)] }, t, { hang: 0.07 - 0.18 * g, sway: mix(0.09, 0.035, up(t)), pace: mix(0.75, 0.4, up(t)), stream: up(t) }); },
+            also(t) { const l = looks(t), g = ease(T0 - 1.3, last, t) * (1 - up(t)), sway = walk(t) > 0 && walk(t) < 1 ? 1 : 0.3; return tailed({ neck0: [0.2 * l - 0.12 * g - 0.12 * up(t), 0.1 * l * Math.sin(1.1 * t), 0], neck1: [0.14 * l - 0.06 * up(t), 0.2 * l * Math.sin(1.1 * t - 0.3), 0], gaze: [0, 0.45 * l * Math.sin(1.1 * t - 0.6), 0], chest: [0, 0, 0.03 * sway * Math.sin(TAU * t / 1.3)] }, t, { hang: 0.07 + 0.1 * g /* (up, as its haunches go down to spring) */, sway: mix(0.09, 0.035, up(t)), pace: mix(0.75, 0.4, up(t)), stream: up(t) }); },
         };
     },
     // Out of its turn, down the air to the face; it swoops up to it, takes hold, folds its wings and climbs; it looks over the edge and hauls itself up.

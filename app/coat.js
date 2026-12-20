@@ -3,6 +3,7 @@
 //   dress(creature, body, P, N, whole) -> { colors (4n), hair?, crease? (n, m out), eye (which vertices), rough }
 import { BODY } from "./body.js";
 import { hash, noise } from "./noise.js";
+import { GLIDER_COAT } from "./glidercoat.js";
 import { WONDERCOATS } from "./wondercoats.js";
 
 const mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -40,27 +41,7 @@ const COATS = {
             return [...c, (1 - bare) * mix(1, 0.3, face) * (0.12 + 0.88 * eye) * mix(1, 0.35, legs)];
         },
     },
-    // The glider: near-black close fur; a long straw mane from its nape over its shoulders, running out down its back; a bare slate face, wet-looking, pink along its lips; bare pale feet.
-    glider: {
-        hair: { length: 0.1, shells: 60, density: 620, maxDist: 60, clump: 0.022 }, rough: 0.62,
-        at([x, y, z], [nx, ny, nz], on) {
-            const BLACK = [0.011, 0.0105, 0.013], SOOT = [0.032, 0.026, 0.025], STRAW = [0.2, 0.135, 0.07], PALE = [0.47, 0.38, 0.26], SLATE = [0.075, 0.085, 0.105], DEEP = [0.026, 0.03, 0.04], LIP = [0.24, 0.1, 0.085], FOOT = [0.15, 0.125, 0.11];
-            const n1 = noise(9 * x, 9 * y, 9 * z), n2 = noise(31 * x, 31 * y, 31 * z), foot = on(/^leg\d\.3$/), shank = on(/^leg\d\.2$/), limb = on(/^leg/), tail = on(/^tail/);
-            let c = over(BLACK, SOOT, 0.5 + 0.5 * n1);
-            // (The mane: how far back it goes is further along its spine than down its sides, and ragged.)
-            const high = smooth(0.75, 1.3, y), back = mix(0.42, -0.12, high * high) + 0.05 * n1 + 0.02 * n2, mane = smooth(back - 0.1, back + 0.1, z) * (1 - Math.min(1, 1.4 * limb)) * smooth(0.7, 0.86, y + 0.04 * n1);
-            const ridge = 0.55 * smooth(0.06, 0.015, Math.abs(x)) * smooth(0.2, 0.7, ny) * smooth(-0.75, -0.2, z) * (1 - tail);
-            c = over(c, over(STRAW, PALE, Math.max(0, Math.min(1, 0.45 + 0.5 * n2 + 0.35 * n1 + 0.3 * smooth(0.45, 0.85, z) - 0.35 * smooth(0.2, -0.6, ny)))), Math.max(mane, ridge));
-            // (Its face, bare from behind its eye; darker above, mottled; its lips where its mouth runs, back under its eye.)
-            const face = smooth(0.955, 1.0, z + 0.012 * n1 + 0.006 * n2 - 0.1 * Math.max(0, 1.02 - y)), mouth = 1.072 - 0.03 * smooth(1.2, 1.05, z) + 0.012 * smooth(1.4, 1.5, z), lip = smooth(0.016, 0.004, Math.abs(y - mouth)) * smooth(1.04, 1.1, z);
-            let f = over(SLATE, DEEP, 0.55 * smooth(0.1, 0.8, ny) + 0.3 * smooth(0.05, 0.5, n2)); f = over(f, [0.15, 0.14, 0.145], 0.6 * smooth(-0.2, -0.8, ny)); f = over(f, LIP, 0.85 * lip);
-            f = over(f, [0.01, 0.01, 0.012], smooth(0.011, 0.006, Math.hypot(Math.abs(x) - 0.062, (z - 1.478) * 0.8, y - 1.115)));
-            c = over(c, f, face);
-            const bare = Math.min(1, foot + 0.35 * shank + face); c = over(c, over(FOOT, SOOT, 0.35 + 0.35 * n2), Math.min(1, foot + 0.25 * shank));
-            const length = Math.max(0.17, 0.95 * mane * mix(0.75, 1, high), 0.5 * ridge) * mix(1, 0.6, limb);
-            return [...c, (1 - bare) * length * mix(0.35, 1, smooth(0.0, 0.09, 0.98 - z))];
-        },
-    },
+    glider: GLIDER_COAT,
     // The hunter: bare charcoal hide, near black down its back, paler under, barred over its haunches and ringed down its tail; a long pale crest from its
     // nape to its tail, pale plumes behind its thighs and at its tail's end, for those that run behind it in the dark.
     // (`parts`: its eyes have lids, its claws go with their toes' skin, all that is put on it is bare; `sunk`: how deep its eyes may lie, of their size.)
