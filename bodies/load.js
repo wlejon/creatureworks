@@ -1,7 +1,7 @@
 // A creature's own body and coat, loaded from its folder when first asked for:
 //   await bodyOf(name) -> its body.js's make(cell, real)       await coatOf(name) -> its coat.js's coat
-// (No file in a creature's folder may import this one, even through another: bronze cannot yet load a
-// module by import() that imports, however far back, the module the import() is written in.)
+// (Its path has two ${}: such an import() is answered when it is called, so ten thousand creatures are
+// not all compiled into every tool that might load one.)
 const fs = require('fs');
 const HOME = decodeURIComponent(new URL('..', import.meta.url).pathname).replace(/^\/([A-Za-z]:)/, '$1').replace(/\/$/, '');
 const own = async (name, file) => (fs.existsSync(`${HOME}/creatures/${name}/${file}`) ? import(`../creatures/${name}/${file}`) : null);
