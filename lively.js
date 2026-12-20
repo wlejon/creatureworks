@@ -46,7 +46,9 @@ function told(name) {
         const md = D.reduce((a, b) => a + b, 0) / (D.length || 1), mu = U.reduce((a, b) => a + b, 0) / (U.length || 1); D.forEach((d, i) => { p += (d - md) * (U[i] - mu); q += (d - md) ** 2; z += (U[i] - mu) ** 2; });
         const off = free.findIndex((f, s) => f && s > 0 && !free[s - 1]); lifts = D.length > hz / 2 ? [p / (Math.sqrt(q * z) || 1), off < 0 ? null : (Math.hypot(...V[Math.min(n - 1, off + Math.round(1.5 * hz))]) - Math.hypot(...V[off])) / tall] : null;
     }
-    const quick = at(speed, 0.95), dead = names.filter((m, b) => up[b] >= 0 && moved[b] < 2 && !/^(arm|elbow|wrist|finger)/.test(m));
+    // (Dead is never turned at all: a yawn of two seconds in forty is under the 95th of its moments, and moves.)
+    const ever = (b) => DEG * Math.max(...[0, 1, 2].map((e) => { const v = T[b].map((q) => q[e]); return at(v, 0.995) - at(v, 0.005); }));
+    const quick = at(speed, 0.95), dead = names.filter((m, b) => up[b] >= 0 && moved[b] < 2 && ever(b) < 2 &&!/^(arm|elbow|wrist|finger)/.test(m));
     return { name, time: G.time, across, rises, spine: part(/^(loin|chest)$/), neck: part(/^neck/), head: part(/^head$/), tail: part(/^tail/), legs: part(/^leg/), snap: quick / (at(speed, 0.5) || 1e-6), still: speed.filter((v) => v < quick / 12).length / speed.length, late, flop: aloft ? flips / (aloft / hz) : null, fold: joints ? fold : null, tight: joints ? tight / joints : null, lifts, dead, quick, moved: names.map((m, b) => [m, moved[b]]) };
 }
 const f = (v, d = 0, w = 5) => (v === null || v === undefined ? '-' : v.toFixed(d)).padStart(w), say = (s) => console.log(`COURSE ${s}`);
