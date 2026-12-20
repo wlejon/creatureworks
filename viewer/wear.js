@@ -33,7 +33,7 @@ function evened(A, m, times) {
 }
 for (const F of [Fl, Fh]) F.set(evened(F, 3, 4));
 for (const h of [low, high]) h.set(evened(h, 1, 6));
-if (dressed.hair) dressed.colors.set(evened(dressed.colors, 4, /^(hind|stag)$/.test(creature) ? 4 : 16));
+if (dressed.hair) dressed.colors.set(evened(dressed.colors, 4, 4));
 const root = Int32Array.from({ length: n }, (_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
 for (let t = 0; t < I.length; t += 3) { root[find(I[t])] = find(I[t + 1]); root[find(I[t + 1])] = find(I[t + 2]); }
 // (What is not its skin, an ear, an eye, a tusk, moved whole with it.)
