@@ -1,0 +1,104 @@
+// A trumpet vine: its flowers, that open (sips.js's blossom: the same shape), what they stand in, what they hold, its stem, and the cane it climbs.
+module hook;
+import mesh;
+import grain;
+
+struct Params { open: f32, then: f32, kind: f32, time: f32 }   // open: how far its flower is (0 a bud), then: as it was at the last render; kind: 0 petals, 1 the cup they stand in and stalks, 2 stamens, 3 cane, 4 its stem
+@binding(4, 0) var params: uniform<Params>;
+
+const TUBE: f32 = 0.86;
+const LOBES: f32 = 0.7;
+
+/// Where `u` round it and `v` along it is.
+fn blossom(u: f32, v: f32, open: f32) -> vec3<f32> {
+    let s = min(1.0, v / LOBES);
+    let swell = sin(3.14159 * s);
+    let full = 0.046 + 0.085 * pow(s, 1.5) + 0.018 * swell * swell;
+    var r = full * mix(0.8, 1.0, open);
+    var z = TUBE * mix(0.86, 1.0, open) * s;
+    if (v > LOBES) {
+        let w = (v - LOBES) / (1.0 - LOBES);
+        let lobe = sqrt(abs(cos(2.5 * u)));
+        let long = mix(0.2, 0.11 + 0.15 * lobe, open);
+        let turn = mix(-1.7, 1.95 + 0.25 * lobe, open);
+        let a = select(abs(turn) < 0.02, 0.02, turn);
+        let b = a * w;
+        r += long * (1.0 - cos(b)) / a;
+        z += long * sin(b) / a;
+    }
+    let k = max(0.002, r);
+    return vec3<f32>(k * cos(u), k * sin(u), z);
+}
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = vec4<f32>(v_in.uv, 0.0, 0.0);
+    v.v1 = vec4<f32>(v_in.pos, 0.0);
+    if (params.kind < 0.5) {
+        let open = select(v_in.before, params.then, params.open);
+        let u = v_in.uv.x;
+        let w = v_in.uv.y;
+        let p = blossom(u, w, open);
+        let e = 0.006;
+        let side = blossom(u + 0.03, w, open) - blossom(u - 0.03, w, open);
+        let along = blossom(u, min(1.0, w + e), open) - blossom(u, max(0.0, w - e), open);
+        let n = cross(side, along);
+        v.pos = p;
+        v.normal = n / max(length(n), 1e-9);
+    }
+    return v;
+}
+
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let n = normalize(s.normal);
+    let p = v.v1.xyz;
+    let u = v.v0.x;
+    let w = v.v0.y;
+    let fine = grain::noise(p * 60.0).w;
+    if (params.kind < 0.5) {
+        // Orange-red lobes, a yellow throat with red lines running down into it; veins that fork from the middle of each lobe.
+        let lobe = abs(cos(2.5 * u));
+        let round = vec3<f32>(cos(u) * 3.0, sin(u) * 3.0, w * 9.0);
+        let soft = grain::noise(round).w;
+        let out = smoothstep(0.62, 0.8, w);
+        let lines = smoothstep(0.75, 1.0, cos(20.0 * u)) * smoothstep(0.25, 0.6, w) * smoothstep(0.86, 0.7, w);
+        let vein = smoothstep(0.82, 1.0, cos(30.0 * u + 5.0 * (w - 0.7) * sin(5.0 * u))) * out;
+        var c = mix(vec3<f32>(0.78, 0.2, 0.02), vec3<f32>(0.74, 0.055, 0.012), smoothstep(0.1, 0.62, w));
+        c = mix(c, vec3<f32>(0.8, 0.07, 0.012) * (0.8 + 0.4 * soft), out);
+        // (Seen from within: what faces out of it faces away.)
+        if (dot(v.normal, v.world_pos) > 0.0) { c = mix(vec3<f32>(0.85, 0.45, 0.06), c, smoothstep(0.66, 0.84, w)); c = mix(c, vec3<f32>(0.5, 0.03, 0.01), 0.75 * lines); }
+        c = c * (1.0 - 0.28 * vein) * (0.9 + 0.2 * fine);
+        c = mix(c, vec3<f32>(0.95, 0.3, 0.05), 0.4 * smoothstep(0.97, 1.0, w));
+        o.base_color = c;
+        o.leaf = 0.7;
+        o.roughness = 0.46;
+        o.specular = 0.4;
+        o.normal = grain::raised(n, v.world_pos, -0.004 * vein + 0.003 * soft);
+    } else if (params.kind < 1.5) {
+        o.base_color = s.base_color * (0.75 + 0.5 * grain::noise(p * 22.0).w);
+        o.roughness = 0.42;
+        o.leaf = 0.2;
+    } else if (params.kind < 2.5) {
+        o.base_color = s.base_color * (0.85 + 0.3 * fine);
+        o.roughness = 0.6;
+        o.leaf = 0.5;
+    } else if (params.kind < 3.5) {
+        // Bamboo that has stood out some years: yellow gone grey, streaked the way it grew, dark where a leaf was.
+        let streak = grain::noise(vec3<f32>(p.x * 60.0, p.y * 1.6, p.z * 60.0)).w;
+        let blot = grain::noise(p * vec3<f32>(5.0, 2.2, 5.0)).w;
+        let joint = s.base_color.x;      // (how near one of its joints is)
+        var c = mix(vec3<f32>(0.42, 0.3, 0.12), vec3<f32>(0.27, 0.22, 0.14), smoothstep(0.35, 0.7, blot));
+        c = c * (0.72 + 0.5 * streak);
+        c = mix(c, vec3<f32>(0.07, 0.05, 0.03), 0.75 * joint);
+        o.base_color = c;
+        o.roughness = 0.42 + 0.3 * blot;
+        o.normal = grain::raised(n, v.world_pos, 0.004 * streak);
+    } else {
+        let long = grain::noise(p * vec3<f32>(40.0, 7.0, 40.0)).w;
+        o.base_color = mix(vec3<f32>(0.11, 0.1, 0.04), vec3<f32>(0.2, 0.15, 0.09), long) * (0.8 + 0.4 * fine);
+        o.roughness = 0.8;
+        o.normal = grain::raised(n, v.world_pos, 0.012 * long);
+    }
+    return o;
+}

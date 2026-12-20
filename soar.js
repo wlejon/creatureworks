@@ -8,6 +8,7 @@
 //   hover: { attack }: its wing turns right over at each end instead }
 // hold: { open, flap, hand, bend }: its wings as it glides. Both swell with what it carries.
 // spec.moves and spec.flicks: as perch.js's, of yaw, pitch, roll (its head, in the world), bank, nose, heading (its body), fan, tilt, twist (its tail), open, blink, gape
+// spec.way(t) -> { p, heading, nose, bank, pitch, loose }: where it has gone to by then (m, degrees), and how much of its sway it has there (0: held still, its bill in a flower)
 // spec.sway: { x, y, z, nose, bank, yaw }: waves of gait.js's, small and slow. bob: how much of its beat its body rides (m). ride: how far its head is held still against that (0 to 1)
 import { app, mul, rx, ry, rz, wave } from "./gait.js";
 import { winged, timeline, spineTo, flatten, other } from "./perch.js";
@@ -32,13 +33,15 @@ export function soar(body, spec) {
     };
     const pose = (t, from = t) => {
         const M = new Array(bones.length).fill(null), at = new Array(bones.length), set = (n, m, p) => { const i = B[n]; if (i === undefined) throw new Error(`no bone ${n}`); M[i] = m; at[i] = p; };
-        const E = beating(t), rides = (spec.bob ?? 0) * E * -Math.cos(phase(t, 0.2)), P = [sway('x', t), sway('y', t), sway('z', t)], nose = (val('nose', t) + sway('nose', t)) * RAD + (spec.rock ?? 0) * RAD * E * Math.sin(phase(t, 0.05)), bank = (val('bank', t) + sway('bank', t)) * RAD;
-        const m = mul(ry((val('heading', t) + sway('yaw', t)) * RAD), mul(rz(-bank), rx(nose))), C = add(rig.middle, P), put = (p) => add(add(C, [0, rides, 0]), app(m, sub(p, rig.middle)));
+        // (Where it goes, if it goes anywhere of its own: how far it is swayed there too.)
+        const G = spec.way?.(t) ?? { p: [0, 0, 0], heading: 0, nose: 0, bank: 0, loose: 1 }, k = G.loose, ahead = val('heading', t) + G.heading;
+        const E = beating(t), rides = (spec.bob ?? 0) * E * -Math.cos(phase(t, 0.2)), P = add(G.p, [sway('x', t), sway('y', t), sway('z', t)], k), nose = (val('nose', t) + G.nose + k * sway('nose', t)) * RAD + (spec.rock ?? 0) * RAD * E * Math.sin(phase(t, 0.05)), bank = (val('bank', t) + G.bank + k * sway('bank', t)) * RAD;
+        const m = mul(ry((ahead + k * sway('yaw', t)) * RAD), mul(rz(-bank), rx(nose))), C = add(rig.middle, P), put = (p) => add(add(C, [0, rides, 0]), app(m, sub(p, rig.middle)));
         set('body', m, put(rest('body')));
         // --- its head: level, looking where it looks, riding none of what its body does that its neck can take up ---
-        const H = mul(ry((val('yaw', t) + val('heading', t) + 0.4 * sway('yaw', t)) * RAD), mul(rx(val('pitch', t) * RAD), rz(-(val('roll', t) + 0.25 * bank / RAD) * RAD))), own = put(rest('head')), still = add(add(C, sub(rest('head'), rig.middle)), [0, 0, 0]);
+        const H = mul(ry((val('yaw', t) + ahead + 0.4 * k * sway('yaw', t)) * RAD), mul(rx((val('pitch', t) + (G.pitch ?? 0)) * RAD), rz(-(val('roll', t) + 0.25 * bank / RAD) * RAD))), own = put(rest('head')), still = add(add(C, sub(rest('head'), rig.middle)), [0, 0, 0]);
         // (It is held where its body at its mean pitch has it.)
-        const calm = add(C, app(mul(ry(val('heading', t) * RAD), rx((val('nose', t)) * RAD)), sub(rest('head'), rig.middle))), h = own.map((v, i) => mix(v, calm[i], spec.ride ?? 0.8));
+        const calm = add(C, app(mul(ry(ahead * RAD), rx((val('nose', t)) * RAD)), sub(rest('head'), rig.middle))), h = own.map((v, i) => mix(v, calm[i], spec.ride ?? 0.8));
         set('head', H, h); spineTo({ set, put, rest, B, m, H, h });
         set('jaw', mul(H, rx(val('gape', t) * RAD)), add(h, app(H, sub(rest('jaw'), rest('head')))));
         for (const [k, s] of [['+', 1], ['-', -1]]) { const shut = Math.min(1, val('blink', t)); for (const [n, way] of [['lid', 1], ['under', -1]]) set(`${n}${k}`, mul(H, rz(s * way * mix(rig.lids[0], rig.lids[1], shut))), add(h, app(H, sub(rest(`${n}${k}`), rest('head'))))); }
@@ -56,7 +59,7 @@ export function soar(body, spec) {
         return { M, at };
     };
     const go = spec.pace ?? 0;
-    return { time: T, at: (t) => flatten(pose(t)), wings: (t, from) => flatten(pose(from, t)), pose, gone: (t) => go * t, far: go * T, rate, beating, phase, fluff: (t) => val('fluff', t), index: B };
+    return { time: T, at: (t) => flatten(pose(t)), wings: (t, from) => flatten(pose(from, t)), pose, gone: (t) => go * t, far: go * T, rate, beating, phase, val, fluff: (t) => val('fluff', t), index: B };
 }
 
 /** Its flight measured: its wings against its body and each other, how wide it opens and shuts, how still its head is, whether its clip comes round. */

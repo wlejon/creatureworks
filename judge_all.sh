@@ -10,7 +10,7 @@ for c in "$@"; do case $c in
   pendle_*) one judgehung $c;;                         # hand over hand, in trees
   reef_*|bloom_*) one judgereach $c;;                  # many-armed; a plant
   twain_*) one judgecourse $c; one judgenecks $c;;     # two heads, after their body
-  dragonfly_*) other workmirror $c;; spider_counts) other workbrood $c;; centipede_thinks) other workhundred $c;; hatch_*) other workhatch $c;; bees_*) other workhive $c;; ant_*) other worksail $c;; eagle_snowed) other workrime $c;;
+  hummingbird_*) other worksips $c;; dragonfly_*) other workmirror $c;; spider_counts) other workbrood $c;; centipede_thinks) other workhundred $c;; hatch_*) other workhatch $c;; bees_*) other workhive $c;; ant_*) other worksail $c;; eagle_snowed) other workrime $c;;
   flock_*) other workflock $c 300;;                    # (a murmuration takes a minute)
   wraith_*) other workwraith $c 400;;                  # (its cloth, a minute or two)
   isle_*) other workisle $c;; smoke_*) other worksmoke $c;; strut_*) other workstrut $c;; wire_*) other workwire $c;; paper_*) other workpaper $c;; cairn_*) other workcairn $c;;

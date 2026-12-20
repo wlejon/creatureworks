@@ -46,7 +46,7 @@ export function pieces(scene, body, module) {
         const make = (many = 1) => {
             const thin = many > 1, node = scene.createSkinnedMesh({ mesh: data, skin, roughness: thin ? 0.6 : rough, metallic: 0, cullMargin: 4, ...(name === 'shell' && look.coat ? { coat: look.coat } : {}),
                 ...(name === 'clear' || thin ? { color: [1, 1, 1, thin ? Math.min(0.99, 1.5 / many) : 0.99], vertexColorTint: true, castsShadow: !thin && name === 'scales', twoSided: true } : name === 'plume' ? { castsShadow: false } : feather ? { twoSided: true, alphaCutoff: 0.5 } : {}) });
-            node.setShader({ module, file: 'piece.bk', uniforms: { feather: feather ? 1 : 0, thin: look.sheer ?? 0.15, gloss: 0.72, ghost: thin ? 1 : 0, sheen: look.sheen ?? 0, wing: name === 'clear' ? 1 : name === 'scales' ? 2 : 0 } });
+            node.setShader({ module, file: 'piece.bk', uniforms: { feather: feather ? 1 : 0, thin: look.sheer ?? 0.15, gloss: 0.72, ghost: thin ? 1 : 0, sheen: look.sheen ?? 0, flare: look.flare ?? 0, wing: name === 'clear' ? 1 : name === 'scales' ? 2 : 0 } });
             node.setShaderBuffer('now', now); node.setShaderBuffer('own', about); if (sides) node.setShaderBuffer('sides', sides);
             return node;
         };

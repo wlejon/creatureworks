@@ -43,7 +43,11 @@ export const robin = {
     /** Startled: a sharp high one, off a low one. */
     peek(seed) { const rnd = random(seed * 59 + 2), notes = varied([[0, [[0, 4150, -14], [6, 4400, -6], [15, 4330, -8], [24, 4000, -18]]], [0, [[0, 2080, -16], [8, 2200, -10], [18, 2210, -13], [24, 2500, -20]]], [0.001, [[0, 6420, -20], [7, 6580, -13], [16, 6450, -17], [22, 6200, -24]]], [0.02, [[0, 2960, -12], [7, 3110, -5], [18, 3520, -4], [30, 4050, -6], [36, 4260, -8], [42, 3700, -7], [50, 2850, -8], [58, 2150, -18]]], [0.02, [[0, 3420, -14], [5, 3250, -6], [11, 2760, -4], [22, 2810, 0], [40, 2790, -1], [48, 2560, -8], [54, 2300, -18]]]], rnd, 0); return { notes, said: [[0, 0.08]] }; },
 };
+/** A ruby-throated hummingbird: thin dry chips, each over before it is begun; run together when it is put out. */
+export const hummer = {
+    chip(seed, count = 1) { const rnd = random(seed * 67 + 5), notes = []; let t = 0; for (let i = 0; i < count; i++) { notes.push(...varied([[0, [[0, 7900, -16], [3, 6900, -2], [8, 5600, 0], [14, 4500, -5], [21, 3900, -18]]], [0.001, [[0, 9800, -20], [4, 9000, -9], [10, 8200, -12], [16, 7600, -24]]]], rnd, t, i ? -1 : 0)); t += 0.075 + 0.05 * rnd(); } return { notes, said: notes.map((n) => [n.t, n.t + 0.02]) }; },
+};
 /** (As one of matter.js's: { matter: 'bird', who: 'robin', says: 'song', of: its seed, count }) */
-MATTER.bird = (sr, { who = 'robin', says = 'song', of = 1, count }, seed) => whistled(sr, ({ robin })[who][says](of, count).notes, seed);
+MATTER.bird = (sr, { who = 'robin', says = 'song', of = 1, count }, seed) => whistled(sr, ({ robin, hummer })[who][says](of, count).notes, seed);
 MATTER.plash = (sr, how, seed) => peaked(plash(sr, seed));
 MATTER.notes =(sr, { notes }, seed) => whistled(sr, notes, seed);
