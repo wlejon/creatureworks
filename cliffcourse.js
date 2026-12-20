@@ -29,7 +29,19 @@ function flown() {
 /** What carries it, from its flight: how hard and how it is turned, fading where its feet are down. `at`: when it leaves (of the stretch's own time). */
 const carriedBy = (at, share) => { const { F, T, nose } = flown(); return { push: (t) => { const k = share(t), f = F.feels(Math.max(0, Math.min(T, t - at))); return f.map((v) => v * k); }, tipping: (t) => { const e = 0.02, u = t - at; return share(t) * (nose(u + e) - 2 * nose(u) + nose(u - e)) / (e * e); } }; };
 /** Its legs in the air: its hinds trailed, sole up, its fores folded up before its breast, wrists bent; `reach`: put out before it. (Folded back instead, its upper arms go into its ribs: judgeskin.js's `ways`.) */
-const aloft = (share, reach) => ({ share, feet: [[mix(0.14, 0.08, reach), mix(-0.45, -0.66, reach), mix(-0.54, 0.1, reach)], [mix(0.05, 0.1, reach), mix(-0.5, -0.66, reach), mix(0.4, 0.42, reach)]], toe: [mix(1.35, -0.1, reach), mix(0.25, -0.2, reach)] });
+const aloft = (share, reach) => ({ share, feet: [[mix(0.13, 0.08, reach), mix(-0.28, -0.66, reach), mix(-0.64, 0.1, reach)], [mix(0.05, 0.1, reach), mix(-0.5, -0.66, reach), mix(0.4, 0.42, reach)]], toe: [mix(1.35, -0.1, reach), mix(0.25, -0.2, reach)] });
+/** How it carries itself as it goes, read from pictures of it doing that (leaps.js): it gathers, drives itself off, reaches out over the drop, hangs from its first stroke, draws itself up, and lies long in the air.
+ * Each: [s from when it leaves, its hinds [out, up, ahead] from its hip, their toes, its fores and theirs, its back (1: rounded like a bow; less than 0: hollow), its neck (down: more than 0)]. */
+const GOES = ((P) => { const of = (pick) => keyed(P.map((p) => [p[0], pick(p)])), three = (k) => [0, 1, 2].map((e) => of((p) => p[k][e])), [hind, ht, fore, ft, back, neck] = [three(1), of((p) => p[2]), three(3), of((p) => p[4]), of((p) => p[5]), of((p) => p[6])]; /* (`p`: how far it is pitched beyond what course.js turns its feet by; `hips`: [up, ahead] of its middle. They go round with it.) */ return { back, neck, air(u, p, hips) { const c = Math.cos(p), s = Math.sin(p), turned = (f, [y, z]) => { const [x, b, a] = f.map((g) => g(u)); return [x, c * (y + b) - s * (z + a) - y, s * (y + b) + c * (z + a) - z]; }; return { share: 1, feet: [turned(hind, hips[0]), turned(fore, hips[1])], toe: [ht(u) + p, ft(u) + p] }; } }; })([
+    [-2.1, [0.12, -0.6, -0.2], 1.3, [0.06, -0.5, 0.4], 0.7, 0, 0],
+    [-0.75, [0.12, -0.6, -0.2], 1.3, [0.06, -0.5, 0.4], 0.7, 0.6, 0.16],
+    [-0.05, [0.12, -0.6, -0.3], 1.35, [0.06, -0.4, 0.46], 0.6, 0.0, 0.02],
+    [0.16, [0.12, -0.3, -0.64], 1.4, [0.05, -0.34, 0.82], -0.45, -0.8, -0.08],
+    [0.4, [0.12, -0.26, -0.72], 1.4, [0.05, -0.3, 0.9], -0.6, -0.8, -0.1],
+    [0.9, [0.13, -0.6, -0.26], 1.1, [0.05, -0.48, 0.46], 0.4, 0.25, -0.02],
+    [1.45, [0.13, -0.54, -0.2], 0.9, [0.05, -0.46, 0.4], 0.4, 0.8, 0.02],
+    [2.4, [0.13, -0.28, -0.64], 1.35, [0.05, -0.5, 0.4], 0.25, -0.12, -0.1],
+]);
 const LEGS = [0, 1, 2, 3].map((i) => (i % 2 ? { lift: 0.12, out: -0.05, slide: 0.06, peak: 0.4, follow: 0.6, early: 0.6 } : { lift: 0.09, out: -0.04, peak: 0.43, follow: 0.6, early: 0.6 }));
 const BODY = { prepare: BENDS, clear, line: Array.from({ length: 160 }, (_, i) => on(0, -5 + 0.1 * i)), every: 4, seldom: 12, rounds: 6, crouch: 0, gyration: 0.45, give: 0.01, grip: 1.15, lag: 0.1, ahead: 0.05, look: 0.12, lean: 0.9, steady: 0.1, legs: LEGS, back: { pelvis: [0, -0.12], loin: [0.01, 0.1], chest: [0.01, 0.08], neck0: [0.08, 0], neck1: [0.05, 0], head: [-0.05, 0] }, neck: ['neck0', 'neck1'], level: 0.55, hold: [0.15, 0], stiff: 0.08 };
 const tailed = (o, t, { hang = 0.05, sway = 0.09, pace = 0.8, stream = 0 }) => { for (let k = 0; k < 4; k++) o[`tail${k || ''}`] = [mix(hang, -0.05, stream) + 0.02 * Math.sin(TAU * pace * 2 * t - 0.5 * k), sway * (1 + 0.2 * k) * Math.sin(TAU * pace * t - 0.45 * k), 0]; return o; };
@@ -43,20 +55,20 @@ export const CLIFF = {
     // It comes to the edge, stands and looks out and down, gathers itself and goes.
     glider_off(body) {
         const T0 = LEAVES, { F, yaw, nose, wings } = flown(), time = T0 + 8, walk = (t) => ease(0.6, 5.2, t), stand = -1.58;
-        const X = (t) => START[0] * (1 - walk(t)), Z = (t) => mix(START[1], stand, walk(t)) - 0.1 * ease(T0 - 1.1, T0 - 0.62, t), head = (t) => Math.atan2(-START[0] * 1.2, stand - START[1]) * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.5) / 4.5))) ** 2;
+        const X = (t) => START[0] * (1 - walk(t)), Z = (t) => mix(START[1], stand, walk(t)) - 0.24 * ease(T0 - 1.35, T0 - 0.62, t), /* (it rocks back on its haunches first) */ head = (t) => Math.atan2(-START[0] * 1.2, stand - START[1]) * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.5) / 4.5))) ** 2;
         const last = T0 - 0.62, path = (t) => (t >= T0 ? [0, 2].map((k) => F.at(t - T0)[k]) : t > last ? [0, over(Z(last), 0, OFF.at[2], OFF.go[2], T0 - last, t - last)] : [X(t), Z(t)]);
-        const low = (t) => -0.16 * ease(T0 - 1.5, last, t), y = (t) => (t >= T0 ? F.at(t - T0)[1] : t > last ? over(top(0, Z(last)) + TALL + low(last), 0, OFF.at[1], OFF.go[1], T0 - last, t - last) : top(...path(t)) + TALL + low(t)), mid = (body.bones[0].at[1] + body.bones[2].at[1]) / 2;
+        const low = (t) => /* (it sinks as far again on its way out) */ -0.07 * ease(T0 - 1.5, last, t), y = (t) => (t >= T0 ? F.at(t - T0)[1] : t > last ? over(top(0, Z(last)) + TALL + low(last), 0, OFF.at[1], OFF.go[1], T0 - last, t - last) : top(...path(t)) + TALL + low(t)), mid = (body.bones[0].at[1] + body.bones[2].at[1]) / 2;
         const st = stepping(body, (t) => [X(t), Z(t), head(t)], { ...WALK, from: -0.6, to: T0 - 2.1 }).map((f) => (f.off > T0 - 2 ? { ...f, off: [T0 - 1.75, T0 - 0.33, T0 - 1.45, T0 - 0.3][f.leg] } : f)).map(onTop);
         // (Its hinds are brought up under it, one and then the other; they throw it.)
-        for (const [leg, t] of [[0, T0 - 1.45], [2, T0 - 1.15]]) st.push(onTop({ leg, on: t, off: T0 - (leg ? 0.03 : 0.045), at: [body.legs[leg].side * 0.33, stand], toe: [-0.1, 0.1, 0.9, 1.3] }));
+        for (const [leg, t] of [[0, T0 - 1.45], [2, T0 - 1.15]]) st.push(onTop({ leg, on: t, off: T0 - (leg ? 0.03 : 0.045), at: [body.legs[leg].side * 0.33, stand - 0.05], toe: [-0.1, 0.1, 0.9, 1.3] }));
         const looks = (t) => ease(5, 5.6, t) * (1 - ease(T0 - 1.5, T0 - 0.9, t)), gone = (t) => ease(T0 - 0.02, T0 + 0.12, t), up = (t) => ease(T0 + 0.1, T0 + 1, t);
-        const pitch = (t) => mix(0.1 * ease(T0 - 1.5, last, t) - 0.3 * ease(last, T0, t), nose(t - T0), ease(T0 - 0.05, T0 + 1.1, t));
+        const pitch = (t) => mix(0.1 * ease(T0 - 1.5, last, t) - 0.42 * ease(last, T0, t), nose(t - T0), ease(T0 + 0.05, T0 + 1.2, t));
         return {
             ...BODY, time, from: -0.5, to: time + 0.5, stances: st, path, yaw: (t) => (t < T0 ? head(t) : yaw(t - T0)), high: (t) => y(t) - mid, pitch, tilt: (t) => pitch(t) * ease(T0 + 0.02, T0 + 0.6, t), ...carriedBy(T0, gone), weigh: { fall: 20 },
-            air: (t) => aloft(1, 0), marks: { leaves: T0 },
+            air: (t) => GOES.air(t - T0, pitch(t) * (1 - ease(T0 + 0.02, T0 + 0.6, t)), [0, 1].map((i) => { const h = body.bones[body.legs[i].bone].at; return [h[1] - mid, h[2] - (body.bones[0].at[2] + body.bones[2].at[2]) / 2]; })), marks: { leaves: T0 },
             wings(t) { const open = ease(T0 - 0.95, T0 - 0.1, t), w = wings(t - T0), f = ease(T0 + 0.15, T0 + 0.5, t), throwing = 0.95 * ease(T0 - 0.95, T0 - 0.2, t) - 1.3 * ease(T0 - 0.14, T0 + 0.26, t); return [1 - open, throwing, 0.1, 0, 0.9 * ease(T0 - 0.1, T0 + 0.1, t)].map((v, i) => mix(v, w[i], f)); },
             nose: (t) => 0.45 * looks(t) * (0.55 + 0.45 * Math.sin(0.9 * t)) - 0.45 * pitch(t) * up(t) - 0.12 * ease(last, T0, t),
-            also(t) { const l = looks(t), g = ease(T0 - 1.3, last, t) * (1 - up(t)), sway = walk(t) > 0 && walk(t) < 1 ? 1 : 0.3; return tailed({ /* (a cry as it goes) */ jaw: [0.5 * ease(T0 - 0.25, T0 + 0.05, t) * (1 - ease(T0 + 0.5, T0 + 1.1, t)), 0, 0], neck0: [0.2 * l - 0.12 * g - 0.12 * up(t), 0.1 * l * Math.sin(1.1 * t), 0], neck1: [0.14 * l - 0.06 * up(t), 0.2 * l * Math.sin(1.1 * t - 0.3), 0], gaze: [0, 0.45 * l * Math.sin(1.1 * t - 0.6), 0], chest: [0, 0, 0.03 * sway * Math.sin(TAU * t / 1.3)] }, t, { hang: 0.07 + 0.1 * g /* (up, as its haunches go down to spring) */, sway: mix(0.09, 0.035, up(t)), pace: mix(0.75, 0.4, up(t)), stream: up(t) }); },
+            also(t) { const l = looks(t), g = ease(T0 - 1.3, last, t) * (1 - up(t)), sway = walk(t) > 0 && walk(t) < 1 ? 1 : 0.3; return tailed({ /* (a cry as it goes) */ jaw: [0.5 * ease(T0 - 0.25, T0 + 0.05, t) * (1 - ease(T0 + 0.5, T0 + 1.1, t)), 0, 0], neck0: [0.2 * l + GOES.neck(t - T0), 0.1 * l * Math.sin(1.1 * t), 0], neck1: [0.14 * l + 0.7 * GOES.neck(t - T0), 0.2 * l * Math.sin(1.1 * t - 0.3), 0], gaze: [0, 0.45 * l * Math.sin(1.1 * t - 0.6), 0], pelvis: [-0.2 * GOES.back(t - T0), 0, 0], loin: [0.24 * GOES.back(t - T0), 0, 0], chest: [0.12 * GOES.back(t - T0), 0,0.03 * sway * Math.sin(TAU * t / 1.3)] }, t, { hang: 0.07 + 0.1 * g /* (up, as its haunches go down to spring) */, sway: mix(0.09, 0.035, up(t)), pace: mix(0.75, 0.4, up(t)), stream: up(t) }); },
         };
     },
     // Out of its turn, down the air to the face; it swoops up to it, takes hold, folds its wings and climbs; it looks over the edge and hauls itself up.
