@@ -77,12 +77,14 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
         let on = off / params.eye.w;
         let grained = grain::plates(on * 4.2 + 7.0);
         let soft = grain::noise(on * 2.6 + 3.0);
-        let w = up * mix(11.0, 19.0, smoothstep(-0.3, 0.9, up)) + 1.6 * soft.w;
+        // (A few folds, deep only near its root: many even ones across all of it are the grain of wood.)
+        let w = up * mix(6.0, 13.0, smoothstep(-0.1, 0.9, up)) + 2.4 * soft.w;
+        let near = smoothstep(-0.1, 0.8, up);
         let deep = smoothstep(0.3, 1.0, sin(w));
         let seam = smoothstep(0.1, 0.02, abs(up + 0.4 + 0.1 * on.z * on.z)) * smoothstep(0.7, 1.0, params.life.x);
-        let folds = (1.0 - 0.42 * deep) * (1.0 - 0.4 * smoothstep(0.14, 0.0, grained.w)) * (0.72 + 0.5 * soft.w) * (1.0 - 0.5 * smoothstep(0.35, 0.95, up));
+        let folds = (1.0 - 0.34 * deep * near) * (1.0 - 0.16 * smoothstep(0.14, 0.0, grained.w)) * (0.9 + 0.3 * soft.w) * (1.0 - 0.5 * smoothstep(0.35, 0.95, up));
         out.base_color = mix(out.base_color * mix(1.0, 0.35, edge * smoothstep(0.02, 0.2, params.life.x + 0.1)), params.lid.xyz * folds * (1.0 - 0.6 * edge) * (1.0 - 0.9 * seam), shut);
-        rise = mix(rise, vec3<f32>(0.0, 1.0, 0.0) * (0.5 * cos(w) * smoothstep(-0.2, 0.9, sin(w)) + 0.8 * seam * sign(up + 0.4)) + grained.xyz * 0.16 * smoothstep(0.0, 0.2, grained.w), shut);
+        rise = mix(rise, vec3<f32>(0.0, 1.0, 0.0) * (0.5 * near * cos(w) * smoothstep(-0.2, 0.9, sin(w)) + 0.8 * seam * sign(up + 0.4)) + grained.xyz * 0.16 * smoothstep(0.0, 0.2, grained.w), shut);
         out.roughness = mix(out.roughness, 0.55, shut);
         out.emissive = out.emissive * (1.0 - shut);
     }

@@ -4,11 +4,14 @@
 //   M.inside(p): 0..1, how far in its mouth a place is (for its colour); M.near(p): 0..1, how near the cut (for what must not be moved).
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // (`trunk`: what is further ahead than its line is no lip of its, but a trunk's root.)
-export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets = false, trunk = false }) {
+// (`deep`: [x, half as wide]: behind its lips' corner the cut goes on in, that wide, to x: its throat. What lies under that is its jaw's too; without it the little there is of a mouth's back wall is drawn out to a curtain as it opens.)
+export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets = false, trunk = false, deep }) {
     const P = line.map((p) => at(p)), H = at(hinge), z0 = P.at(-1)[2], front = P[0][2], g = gap * K;
     /** How high its lips meet, that far along its head. */
     const lip = (z) => { if (z >= P[0][2]) return P[0][1]; for (let i = 1; i < P.length; i++) if (z >= P[i][2]) return P[i][1] + (P[i - 1][1] - P[i][1]) * (z - P[i][2]) / (P[i - 1][2] - P[i][2]); const [a, b] = [P.at(-2), P.at(-1)]; return b[1] + (b[1] - a[1]) / (b[2] - a[2]) * (z - b[2]); };
     const cuts = []; for (let i = 0; i + 1 < P.length; i++) cuts.push({ cut: true, bone: 0, a: P[i], b: P[i + 1], ra: g, rb: i + 2 === P.length ? g * 0.8 : g, flat: wide / gap, melt: 0.0035 });
+    if (deep) { const [x, half] = deep, [a, b] = line.slice(-2), y = b[1] + (b[1] - a[1]) / (b[0] - a[0]) * (x - b[0]); cuts.push({ cut: true, bone: 0, a: at([b[0] - 0.4 * half, b[1]]), b: at([x, y]), ra: 1.15 * g, rb: 2.2 * g, flat: half / (1.15 * gap), flatb: 0.65 * half / (2.2 * gap), melt: 0.004 }); }
+    const back = deep && at([deep[0], 0])[2], inner = deep && deep[1] * K;
     const long = Math.hypot(front - H[2], P[0][1] - H[1]);
     return {
         cuts, lip, hinge: H,
@@ -24,7 +27,7 @@ export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets =
                 if (find(i) !== main) continue;
                 let mine = 0; for (let k = 0; k < 4; k++) if (B[4 * i + k] === head || B[4 * i + k] === J) mine += W[4 * i + k];
                 if (mine < 0.02 || Q[3 * i + 2] < H[2] - 0.12 || (trunk && Q[3 * i + 2] > front)) continue;
-                const y = Q[3 * i + 1], z = Q[3 * i + 2], cheek = smooth(z0 + 0.012, z0 - 0.004, z), d = y - lip(z);
+                const y = Q[3 * i + 1], z = Q[3 * i + 2], d = y - lip(z), throat = deep ? smooth(1.25 * inner, inner, Math.abs(Q[3 * i])) * smooth(back - g, back + 4 * g, z) * smooth(5 * g, 3.5 * g, Math.abs(d)) : 0, cheek = smooth(z0 + 0.012, z0 - 0.004, z) * (1 - throat);
                 // (Cut through, it is one or the other; behind the corner it goes over from one to the other with its height.)
                 const below = cheek < 1 ? (1 - cheek) * (d < 0 ? 1 : 0) + cheek * smooth(0.02, -0.035, d) : smooth(0.02, -0.035, d), share = below * smooth(H[2] - 0.05, H[2] + 0.03, z);
                 const rest = []; for (let k = 0; k < 4; k++) if (W[4 * i + k] && B[4 * i + k] !== head && B[4 * i + k] !== J) rest.push([B[4 * i + k], W[4 * i + k]]);

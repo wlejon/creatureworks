@@ -1,7 +1,7 @@
 // The crude bodies, posed by their bones, and the cameras that look at them.
 import { skinned as skinOver } from "/lib/nature/beast.js";
 import { HIND, STAG } from "./deer.js";
-import { BREAKER, breakerOpts, breakerParts } from "./breaker.js";
+import { BREAKER, BREAKER_MOUTH, breakerOpts, breakerParts } from "./breaker.js";
 import { DRAGON, DRAGON_MOUTH, dragonOpts, dragonParts } from "./dragon.js";
 import { LUME, LUME_MOUTH, lumeOpts, lumeParts } from "./lume.js";
 import { SHAG, shagOpts, shagParts } from "./shag.js";
@@ -41,7 +41,7 @@ export const BODY = {
     glider: (cell = 0.0125, real = false) => ({ ...GLIDER_MOUTH.hang({ frame: GLIDER, ...skinned(GLIDER, gliderParts(), { ...gliderOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: GLIDER_MOUTH, mid: 0, tips: {}, look: [0.75, 0] }),
     hunter: (cell = 0.0075, real = false) => ({ frame: HUNTER, ...skinned(HUNTER, hunterParts(), { ...hunterOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: -0.02, tips: {}, look: [0.55, -0.02] }),
     grazer: (cell = 0.0125, real = false) => ({ frame: GRAZER, ...skinned(GRAZER, grazerParts(), { ...grazerOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0, tips: {}, look: [0.85, 0.08] }),
-    breaker: (cell = 0.0125, real = false) => ({ frame: BREAKER, ...skinned(BREAKER, breakerParts(), { ...breakerOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0.05, tips: {}, look: [0.9, 0.05] }),
+    breaker: (cell = 0.0125, real = false) => ({ ...BREAKER_MOUTH.hang({ frame: BREAKER, ...skinned(BREAKER, breakerParts(), { ...breakerOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: BREAKER_MOUTH, mid: 0.05, tips: {}, look: [0.9, 0.05] }),
     dragon: (cell = 0.0125, real = false) => ({ ...DRAGON_MOUTH.hang({ frame: DRAGON, ...skinned(DRAGON, dragonParts(), { ...dragonOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: DRAGON_MOUTH, mid: -0.65, tips: {}, look: [1.0, -0.65] }),
     sprite: (cell = 0.009, real = false) => ({ ...SPRITE_MOUTH.hang({ frame: SPRITE, ...skinned(SPRITE, spriteParts(), { ...spriteOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: SPRITE_MOUTH, mid: -0.96, tips: {}, look: [0.65, -0.96] }),
     drifter: (cell = 0.0125, real = false) => ({ ...DRIFTER_MOUTH.hang({ frame: DRIFTER, ...skinned(DRIFTER, drifterParts(), { ...drifterOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: DRIFTER_MOUTH, mid: -0.37, tips: {}, look: [0.9, -0.37] }),

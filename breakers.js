@@ -1,0 +1,9 @@
+// The breaker's head, to be measured and looked at: what its first pictures (wonders.js) left a blank plate.
+const on = (what, seed, size = [1216, 928]) => ({ images: [], width: size[0], height: size[1], seed, prompt: what });
+const HEAD = 'the head and shoulders of a huge, heavy, peaceful beast built to break through stone walls. Its forehead is one thick shield of old pale bone, broad and domed, deeply ridged, chipped and cracked from use, that ends low over its snout in a blunt battering edge, and juts out over its eyes as a heavy brow. Under the brow at each side a deep dark socket with a small wise amber eye and heavy wrinkled lids. Below the shield a short broad leathery muzzle with two wide nostrils, a wide mouth, shut, and a deep heavy lower jaw. From each cheek a thick tusk curves forward and up. Its neck is sunk between enormous humped shoulders of dark grey hide cracked like dried mud';
+const PHOTO = 'Photograph, sharp, soft daylight, plain mid-grey background. No text.', CLAY = 'As a master sculptor\'s study in smooth matt grey clay, every ridge, fold and plane crisply modelled. In front of a plain flat bright blue screen, no perspective, sharp even light from the camera\'s side. No text, no shadow, no base.';
+export const BREAKERS = {
+    might_head_side_3: on(`Exactly from its left side, facing left: ${HEAD}. ${PHOTO}`, 3), might_head_side_7: on(`Exactly from its left side, facing left: ${HEAD}. ${PHOTO}`, 7),
+    might_head_front_3: on(`Exactly from the front, facing the camera: ${HEAD}. ${PHOTO}`, 3), might_head_front_7: on(`Exactly from the front, facing the camera: ${HEAD}. ${PHOTO}`, 7),
+    might_head_clay_3: on(`Exactly from its left side, facing left: ${HEAD}. ${CLAY}`, 3), might_head_clay_7: on(`Exactly from the front, facing the camera: ${HEAD}. ${CLAY}`, 7),
+};
