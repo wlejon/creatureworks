@@ -27,7 +27,7 @@ export function flame(scene, name, { read, bright }) {
     const at = (t) => { const f = clamp(t * rate, 0, steps - 1.001), s = Math.floor(f), u = f - s; return [s, u]; }, held = new Float32Array(HELD), hold = (t) => { const [s, u] = at(t); for (let k = 0; k < HELD; k++) held[k] = mix(H[HELD * s + k], H[HELD * (s + 1) + k], u); return held; };
     const tip = (t) => { const [s] = at(t), o = 4 * (s * N + BODY - 3); return [P[o], P[o + 1], P[o + 2]]; };
     const ball = (() => { const q = [], I = []; for (let j = 0; j <= 4; j++) for (let i = 0; i < 6; i++) q.push(Math.sin(Math.PI * j / 4) * Math.cos(TAU * i / 6), Math.cos(Math.PI * j / 4), Math.sin(Math.PI * j / 4) * Math.sin(TAU * i / 6)); for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { const a = 6 * j + i, b = 6 * j + (i + 1) % 6; I.push(a, b, a + 6, b, b + 6, a + 6); } return new Mesh({ positions: new Float32Array(q), normals: new Float32Array(q), indices: new Uint32Array(I) }); })();
-    const sparks = Array.from({ length: 40 }, (_, i) => { const q = scene.createMesh({ data: ball, color: [1, 0.5, 0.15], roughness: 1, emissive: [1, 0.42, 0.08], emissiveIntensity: bright * 2.2, castsShadow: false }); nodes.push(q); return q; });
+    const sparks = Array.from({ length: 40 }, (_, i) => { const q = scene.createMesh({ data: ball, color: [1, 0.5, 0.15], roughness: 1, emissive: bright * 2.2, emissiveColor: [1, 0.42, 0.08], castsShadow: false }); nodes.push(q); return q; });
     const way = [[-1.3, 0], [-0.6, 0], [0, 0], [0.6, 0], [1.2, 0]];
     return {
         time, count: 40000, way, where: (t) => { const h = hold(t); return [h[15], 0, h[16]]; },
