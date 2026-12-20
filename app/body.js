@@ -10,7 +10,7 @@ import { COIL, COIL_MOUTH, coilOpts, coilParts } from "./coil.js";
 import { GIANT, GIANT_MOUTH, giantOpts, giantParts } from "./giant.js";
 import { STAG, STAG_MOUTH, stagOpts, stagParts } from "./stag.js";
 import { SPRITE, SPRITE_MOUTH, spriteOpts, spriteParts } from "./sprite.js";
-import { ELEPHANT, elephantOpts, elephantParts } from "./elephant.js";
+import { ELEPHANT, ELEPHANT_MOUTH, elephantOpts, elephantParts } from "./elephant.js";
 import { GLIDER, GLIDER_MOUTH, gliderOpts, gliderParts } from "./glider.js";
 import { GRAZER, grazerOpts, grazerParts } from "./grazer.js";
 import { HUNTER, hunterOpts, hunterParts } from "./hunter.js";
@@ -39,7 +39,7 @@ export const BODY = {
         tips: { head: [[0, 1.4, 1.06]], 'ear+': [[0.12, 1.7, 0.74]], 'ear-': [[-0.12, 1.7, 0.74]], tail: [[0, 0.92, -0.82]] },
     }),
     stag: (cell = 0.0125, real = false) => ({ ...STAG_MOUTH.hang({ frame: STAG, ...skinned(STAG, stagParts(), { ...stagOpts(), ...(real ? {} : { coat: () => [...GREY, 0], clay: GREY }), cell }) }), mouth: STAG_MOUTH, mid: 0.05, tips: {} }),
-    elephant: (cell = 0.0125) => ({ frame: ELEPHANT, ...skinned(ELEPHANT, elephantParts(), { ...elephantOpts, cell, coat: () => [...GREY, 0], clay: GREY }), mid: 0.12, tips: {}, look: [0.68, 0.12] }),
+    elephant: (cell = 0.0125, real = false) => ({ ...ELEPHANT_MOUTH.hang({ frame: ELEPHANT, ...skinned(ELEPHANT, elephantParts(), { ...elephantOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: ELEPHANT_MOUTH, mid: 0.12, tips: {}, look: [0.68, 0.12] }),
     mouse: (cell = 0.0125, real = false) => ({ frame: MOUSE, ...skinned(MOUSE, mouseParts(), { ...mouseOpts, more: (t) => mouseOpts.more({ ...t, ear: pinna(t, MOUSE) }), cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: -0.52, tips: {}, look: [0.5, -0.52] }),
     glider: (cell = 0.0125, real = false) => ({ ...GLIDER_MOUTH.hang({ frame: GLIDER, ...skinned(GLIDER, gliderParts(), { ...gliderOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: GLIDER_MOUTH, mid: 0, tips: {}, look: [0.75, 0] }),
     hunter: (cell = 0.0075, real = false) => ({ frame: HUNTER, ...skinned(HUNTER, hunterParts(), { ...hunterOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: -0.02, tips: {}, look: [0.55, -0.02] }),

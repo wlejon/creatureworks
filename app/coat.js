@@ -4,6 +4,7 @@
 import { BODY } from "./body.js";
 import { hash, mottle as noise } from "./noise.js";
 import { deerCoat } from "./deercoat.js";
+import { ELEPHANT_EYE, ELEPHANT_MOUTH } from "./elephant.js";
 import { GLIDER_COAT } from "./glidercoat.js";
 import { SHEAR_COAT } from "./shearcoat.js";
 import { SHOAL_MOUTH } from "./shoal.js";
@@ -130,28 +131,34 @@ const COATS = {
     },
     // Bare grey hide: cracked into small plates, folded across where it bends, dusted.
     elephant: {
-        rough: 0.88,
-        at([x, y, z], [, ny], on, crease) {
-            const HIDE = [0.105, 0.092, 0.08], DUST = [0.2, 0.155, 0.11], DARK = [0.035, 0.03, 0.026];
-            const patch = 0.5 + 0.5 * noise(5 * x, 5 * y, 5 * z);
-            let c = over(HIDE, DUST, 0.5 * patch * smooth(-0.3, 0.8, ny) + 0.25 * smooth(0.3, 0, y));
-            c = over(c, DARK, Math.min(0.8, 0.62 * crease));
+        rough: 0.88, parts: true, sunk: 0.62,
+        at([x, y, z], [nx, ny, nz], on, crease) {
+            const HIDE = [0.066, 0.061, 0.058], WARM = [0.084, 0.07, 0.061], DUST = [0.14, 0.113, 0.088], DARK = [0.02, 0.018, 0.017], PINK = [0.2, 0.125, 0.105], a = Math.abs(x);
+            const n1 = noise(5 * x, 5 * y, 5 * z), n2 = noise(16 * x, 16 * y, 16 * z), n3 = noise(60 * x, 60 * y, 60 * z), patch = 0.5 + 0.5 * n1, head = on(/^(head|jaw)$/), ear = on(/^(ear|flap|lobe)/), nose = on(/^trunk\d$/), foot = on(/^leg\d\.3$/);
+            let c = over(HIDE, WARM, 0.6 * smooth(-0.2, 0.6, n1 + 0.4 * n2)); c = over(c, DUST, 0.5 * patch * smooth(-0.3, 0.8, ny) + 0.3 * smooth(0.3, 0, y));
+            // (Darker under it and in its groins; stained down from the gland behind its eye; its trunk's root worn pale and freckled, and its ears' rims.)
+            c = over(c, DARK, 0.35 * smooth(-0.2, -0.9, ny) * smooth(0.45, 0.6, y)); c = over(c, DARK, 0.45 * head * smooth(0.028, 0.01, Math.abs(z - 0.865 + 0.25 * (1.06 - y) + 0.01 * n2)) * smooth(1.07, 1.04, y) * smooth(0.86, 0.93, y) * smooth(0.08, 0.12, a));
+            c = over(c, PINK, 0.4 * smooth(0.15, 0.45, n3 + 0.5 * n2) * Math.max(0.8 * nose * smooth(0.72, 0.95, y) * smooth(-0.1, 0.6, nz), head * smooth(0.9, 1.0, z), ear * smooth(0.45, 0.35, z + 0.03 * n2)));
+            // (Its ear: thin, warmer before, where its blood comes near its skin.)
+            c = over(c, over(WARM, PINK, 0.3), 0.55 * ear * smooth(0.0, 0.5, nx * Math.sign(x))); c = over(c, DUST, 0.25 * foot);
+            c = over(c, DARK, Math.min(0.8, 0.62 * crease)); c = over(c, [0.26, 0.028, 0.03], on(/^(head|jaw)$/) * smooth(0.072, 0.056, a) * ELEPHANT_MOUTH.inside([x, y, z], ny));
             return [...c, 0];
         },
-        // (Its ear thin and veined, paler and pinker to its rim, mottled.)
-        ear: (inner, [x, y, z]) => { const m = 0.5 + 0.5 * noise(13 * x, 13 * y, 13 * z), vein = 1 - smooth(0.02, 0.14, Math.abs(noise(7 * z + 2, 9 * y, 3))), rim = smooth(0.46, 0.34, z); return [...over(over([0.1, 0.087, 0.076], [0.19, 0.135, 0.112], Math.min(1, 0.4 * m + 0.6 * rim * m)), [0.06, 0.05, 0.044], 0.45 * vein + 0.25 * (0.5 + 0.5 * noise(70 * x, 50 * y, 70 * z))), 0]; },
-        tusk: [0.5, 0.42, 0.3],
         /** How deep it is creased (0 to 1) and how far out it stands (m). */
         crease([x, y, z], on, nz) {
-            const w = 0.5 * noise(7 * x, 7 * y, 7 * z), leg = on(/^leg\d\.[012]$/), foot = on(/^leg\d\.3$/), nose = on(/^trunk\d$/), flank = Math.max(0, 1 - leg - foot - nose - on(/^tail/)) * smooth(0.9, 0.5, Math.abs(nz));
+            const w = 0.5 * noise(7 * x, 7 * y, 7 * z), leg = on(/^leg\d\.[012]$/), foot = on(/^leg\d\.3$/), nose = on(/^trunk\d$/), ear = on(/^(ear|flap|lobe)/), head = on(/^(head|jaw)$/), flank = Math.max(0, 1 - leg - foot - nose - ear - 0.75 * head - on(/^tail/)) * smooth(0.9, 0.5, Math.abs(nz));
             // (Cracked small, its cells drawn out across its legs, and up and down its sides; deeper in some places than others.)
-            const across = leg + nose + foot, some = 0.55 + 0.45 * noise(8 * x, 8 * y, 8 * z), q = (k) => mix(k * 1.25, k * 0.75, across);
-            const plate = some * (1 - smooth(0.02, 0.28, cells(52 * x + w, mix(38, 70, across) * y + w, q(56) * z)));
+            const across = Math.min(1, leg + nose + foot), some = 0.55 + 0.45 * noise(8 * x, 8 * y, 8 * z), crack = (u, v) => 1 - smooth(0.02, 0.28, cells(52 * x + w, u * y + w, v * z));
+            const plate = some * ((across < 1 ? (1 - across) * crack(38, 70) : 0) + (across > 0 ? across * crack(70, 42) : 0));
             const ring = (t) => smooth(0.35, 1, Math.sin(t)), patchy = (k) => smooth(-0.15, 0.5, noise(k * x + 5, k * y, k * z));
             // (Folds: across its legs and round its trunk; down its flank and neck, long, loose and uneven.)
             const fold = nose * ring(2 * Math.PI * y / 0.024 + 2 * w) + leg * ring(2 * Math.PI * y / 0.045 + 6 * w) * patchy(9) + flank * Math.max(ring(2 * Math.PI * (z + 0.12 * y) / 0.06 + 7 * w) * patchy(5), ring(2 * Math.PI * (z - 0.2 * y) / 0.035 + 9 * w) * 0.6 * patchy(8));
-            const deep = Math.min(1, 0.42 * plate + 0.85 * fold) * (1 - 0.6 * foot);
-            return [deep, -0.0016 * plate - 0.0055 * fold];
+            // (Its ear is smooth, and drawn into soft folds that go out from where it leaves its head.)
+            const out = Math.atan2(y - 1.0, 0.84 - z), far = Math.hypot(y - 1.0, 0.84 - z), drawnIn = ear * ring(26 * out + 5 * w) * smooth(0.1, 0.16, far) * smooth(0.42, 0.2, far);
+            // (Round its eye, ring in ring.)
+            const e = ELEPHANT_EYE, lid = Math.hypot(0.8 * (y - e.at[1]), z - e.at[2]), eyes = head * smooth(0.1, 0.13, Math.abs(x)) * ring(2 * Math.PI * lid / 0.017 + 3 * w) * smooth(0.028, 0.034, lid) * smooth(0.085, 0.05, lid);
+            const deep = Math.min(1, (0.42 * plate + 0.85 * fold) * (1 - 0.85 * ear) + 0.4 * drawnIn + 0.45 * eyes) * (1 - 0.6 * foot);
+            return [deep, (-0.0016 * plate - 0.0055 * fold) * (1 - ear) - 0.0028 * drawnIn - 0.002 * eyes];
         },
     },
 };
@@ -161,7 +168,7 @@ export function dress(creature, body, P, N, whole) {
     const eye = new Uint8Array(n), head = names.indexOf('head'), colors = new Float32Array(4 * n);
     for (let i = 0; i < n; i++) if (!whole[i] && B[4 * i] === head) eye[i] = 1;
     let crease = null;
-    const own = coat.crease ? null : BODY[creature](body.cell, true).mesh.colors;
+    const own = BODY[creature](body.cell, true).mesh.colors;
     // (`parts`: its head has lids, teeth too, in their own colours; its eyes are what was made black.)
     if (coat.parts) for (let i = 0; i < n; i++) if (own[4 * i] + own[4 * i + 1] + own[4 * i + 2] > 0) eye[i] = 0;
     if (creature === 'hind' || creature === 'stag') {
@@ -190,9 +197,8 @@ export function dress(creature, body, P, N, whole) {
         if (coat.crease) crease = new Float32Array(n);
         for (let i = 0; i < n; i++) {
             const at = [P[3 * i], P[3 * i + 1], P[3 * i + 2]], d = [N[3 * i], N[3 * i + 1], N[3 * i + 2]];
-            if (eye[i]) { colors.set(coat.tusk && at[1] < 0.95 ? [...coat.tusk.map((v) => v * (0.8 + 0.2 * noise(40 * at[0], 40 * at[1], 12 * at[2]))), 0] : [0.004, 0.003, 0.003, 0], 4 * i); continue; }
-            if (!whole[i] && own) { colors.set(own.subarray(4 * i, 4 * i + 4), 4 * i); if (coat.parts) colors[4 * i + 3] = 0; continue; }
-            if (!whole[i]) { const b = frame.at[B[4 * i]]; colors.set(coat.ear(d[2] + 0.3 * d[0] * Math.sign(b[0]) > 0, at), 4 * i); continue; }
+            if (eye[i]) { colors.set([0.004, 0.003, 0.003, 0], 4 * i); continue; }
+            if (!whole[i]) { colors.set(own.subarray(4 * i, 4 * i + 4), 4 * i); if (coat.parts) colors[4 * i + 3] = 0; continue; }
             const on = (t) => { let s = 0; for (let k = 0; k < 4; k++) if (W[4 * i + k] && t.test(names[B[4 * i + k]])) s += W[4 * i + k]; return s; };
             let deep = 0;
             if (crease) [deep, crease[i]] = coat.crease(at, on, d[2]);

@@ -3,7 +3,8 @@
 //   parts.push(...M.cuts): the cut; M.hang(body): whose each vertex is; M.teeth(tools, horn, {...}): a row above and one below. The body hang() gives back stands with its mouth shut; `jaw` turned about x (+) opens it.
 //   M.inside(p): 0..1, how far in its mouth a place is (for its colour); M.near(p): 0..1, how near the cut (for what must not be moved).
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets = false }) {
+// (`trunk`: what is further ahead than its line is no lip of its, but a trunk's root.)
+export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets = false, trunk = false }) {
     const P = line.map((p) => at(p)), H = at(hinge), z0 = P.at(-1)[2], front = P[0][2], g = gap * K;
     /** How high its lips meet, that far along its head. */
     const lip = (z) => { if (z >= P[0][2]) return P[0][1]; for (let i = 1; i < P.length; i++) if (z >= P[i][2]) return P[i][1] + (P[i - 1][1] - P[i][1]) * (z - P[i][2]) / (P[i - 1][2] - P[i][2]); const [a, b] = [P.at(-2), P.at(-1)]; return b[1] + (b[1] - a[1]) / (b[2] - a[2]) * (z - b[2]); };
@@ -22,7 +23,7 @@ export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets =
             for (let i = 0; i < n; i++) {
                 if (find(i) !== main) continue;
                 let mine = 0; for (let k = 0; k < 4; k++) if (B[4 * i + k] === head || B[4 * i + k] === J) mine += W[4 * i + k];
-                if (mine < 0.02 || Q[3 * i + 2] < H[2] - 0.12) continue;
+                if (mine < 0.02 || Q[3 * i + 2] < H[2] - 0.12 || (trunk && Q[3 * i + 2] > front)) continue;
                 const y = Q[3 * i + 1], z = Q[3 * i + 2], cheek = smooth(z0 + 0.012, z0 - 0.004, z), d = y - lip(z);
                 // (Cut through, it is one or the other; behind the corner it goes over from one to the other with its height.)
                 const below = cheek < 1 ? (1 - cheek) * (d < 0 ? 1 : 0) + cheek * smooth(0.02, -0.035, d) : smooth(0.02, -0.035, d), share = below * smooth(H[2] - 0.05, H[2] + 0.03, z);
