@@ -3,6 +3,7 @@
 
 module hook;
 import mesh;
+import scene;
 
 struct Params {
     feather: f32,  // 1: a vane, with a shaft and barbs (its uv as plume.js's feather gives it)
@@ -140,7 +141,11 @@ fn snowed(v: mesh::Vertex, s: mesh::Surface, up: f32) -> mesh::Surface {
     return o;
 }
 
-pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface { return snowed(v, coated(v, s_in), normalize(s_in.normal).y); }
+pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
+    var s = snowed(v, coated(v, s_in), normalize(s_in.normal).y);
+    if (SCENE_DEBUG(creature)) { s.debug = vec4<f32>(1.0, 0.0, 1.0, 1.0); }
+    return s;
+}
 
 fn coated(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
     var s = s_in;

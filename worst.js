@@ -1,5 +1,5 @@
 // What to mend next: everything the measuring tools last said of every act, put together and ranked.
-//   . ./env.sh; cpu 60 worst.js $H [how many]      reads film/{framing,flicks_all,stretch,lively,touch}.txt, whichever there are (framing.sh, flicks.sh, judgestretch.sh all, lively.sh, judgetouch.sh all)
+//   . ./env.sh; cpu 60 worst.js $H [how many]      reads film/{framing,tones,flicks_all,stretch,lively,touch}.txt, whichever there are (framing.sh, tones.sh, flicks.sh, judgestretch.sh all, lively.sh, judgetouch.sh all)
 // An act's score is the sum of what is past a limit, each measure counted 3 at most, so that one odd number does not hide an act that is a little wrong in four ways.
 // The numbers do not know what was meant: a sleeper stands still, a hider's face is hidden. MEANT says so, after looking; what is in it is left out.
 const fs = require('fs'), [home, many = '25'] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`), lines = (p) => { try { return fs.readFileSync(`${home}/film/${p}${p.endsWith('pairs') ? '' : '.txt'}`, 'utf8').split('\n').filter(Boolean); } catch { say(`(no film/${p}.txt)`); return []; } };
@@ -11,6 +11,8 @@ const MEANT = {
     hidden: 'lume_hides sprite_hides giant_frights giant_grieves lume_unseen',
     // (Rain, and grass that flies by.)
     blinks: 'isle_rained paper_rains',
+    // (Dust lies on it, or it is dark until it flashes.)
+    tones: 'horse_rolls lume_stalks lume_finds croon_wisp',
 };
 const meant = (what, name) => MEANT[what].split(' ').includes(name);
 // The viewer's list: which scores each of its acts plays.
@@ -22,6 +24,10 @@ for (const l of lines('framing')) {
     out.split(/, (?=\d+%)/).forEach((v, i) => { if (!meant('out', q.scores[i])) add(q, num(v) / 25, `${q.scores[i] ?? i}'s head out of the picture ${v}`); }); if (!meant('small', q.scores[0])) add(q, (33 - num(fills)) / 8, `small in the picture (${num(fills)}%)`);
     if (!meant('face', q.scores[0])) add(q, (20 - num(face)) / 8, `its face hardly seen (${num(face)}%)`);
     hidden?.split(/, (?=\d+%)/).forEach((v, i) => { if (!meant('hidden', q.scores[i])) add(q, (num(v) - 15) / 15, `something stands before ${q.scores[i] ?? i}'s face ${v}`); });
+}
+for (const l of lines('tones')) {
+    const [who, burnt, dark, range, lost] = l.split(' | '); if (!lost) continue; const at = who.indexOf(', '), q = find(who.slice(0, at), who.slice(at + 2)); if (!q || q.scores.some((s) => meant('tones', s))) continue;
+    add(q, (num(burnt) - 2) / 3, `${num(burnt)}% of it burnt white`); add(q, (num(dark) - 20) / 10, `${num(dark)}% of it black`); add(q, (70 - num(range)) / 12, `all of one tone (${num(range)} of 255)`); add(q, (num(lost) - 28) / 8, `${num(lost)}% of its outline lost in what is behind it`);
 }
 for (const l of lines('flicks_all')) { const m = /([\d.]+) of 10000 blink ([a-z_0-9]+), (.+?): at ([\d.]+)/.exec(l); if (!m) continue; const q = find(m[2], m[3]); if (q && !q.scores.some((s) => meant('blinks', s))) add(q, (num(m[1]) - 5) / 8, `blinks ${m[1]} of 10000 at ${m[4]}`); }
 for (const l of lines('stretch')) { const m = /^([a-z_0-9]+): worst ([\d.]+) \(([^)]+)\)/.exec(l); if (m) each(m[1], (q) => add(q, (num(m[2]) - (/^reef/.test(m[1]) ? 8 : 4)) / 1.5,   /* (arms with no bones do draw out) */ `${m[1]}'s skin ${m[2]} times (${m[3]})`)); }

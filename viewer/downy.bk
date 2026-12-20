@@ -1,6 +1,7 @@
 // The small ones that live together (pips.js): kind 0 down, 1 an eye, 2 a bill, 3 legs and feet, 4 a plume, 5 a seed under its parachute.
 module hook;
 import mesh;
+import scene;
 import grain;
 
 // look: which way an eye looks (yaw, pitch, rad, as its own frame has it), how far it is shut, how wide its pupil; bend: how far a plume leans (forward, to its left, rad).
@@ -46,6 +47,7 @@ fn bright(seed: f32) -> vec3<f32> {
 
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s;
+    if (SCENE_DEBUG(creature)) { o.debug = vec4<f32>(1.0, 0.0, 1.0, 1.0); }
     let q = v.v0.xyz;
     let back = shade(params.seed);
     if (params.kind < 0.5) {

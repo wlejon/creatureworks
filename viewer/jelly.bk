@@ -54,6 +54,7 @@ pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
 
 pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
     var s = s_in;
+    if (SCENE_DEBUG(creature)) { s.debug = vec4<f32>(1.0, 0.0, 1.0, 1.0); }
     if (params.kind > 0.5) {
         // Its eye: pale gold, a dark round pupil ringed, under a lid of itself.
         let p = normalize(v.v1.xyz);

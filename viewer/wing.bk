@@ -2,6 +2,7 @@
 // paler; its arm and fingers darker, closely plated, worn at the joints; its thumb's claw.
 module hook;
 import mesh;
+import scene;
 import grain;
 
 // Its own colours (wings.js, a wing's `look`): its skin where it is darkest and palest, its veins, its free edge (w: how much of it), its arm's two, its claw;
@@ -42,6 +43,7 @@ fn height(p: vec2<f32>, what: f32, s: f32) -> f32 {
 
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s;
+    if (SCENE_DEBUG(creature)) { o.debug = vec4<f32>(1.0, 0.0, 1.0, 1.0); }
     let p = v.v1.xy * look.see.y;
     let what = v.v0.x;
     let u = v.v0.y;
