@@ -1,0 +1,55 @@
+// A whelk's shell (shell.js), close: a ridge for every while it grew, cords that run on round it, what it was coloured by as it was made, a chalky bloom and a little weed where it has lain; its inside smooth as a glazed cup.
+// uv: how far round its spiral (radians; less than nothing: its inside), how far round its tube (radians).
+module hook;
+import mesh;
+import grain;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = vec4<f32>(v_in.pos, 0.0);
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let p = v.v0.xyz;
+    let within = v.uv.x < 0.0;
+    let a = abs(v.uv.x);
+    let q = v.uv.y;
+    let near = smoothstep(0.012, 0.002, fwidth(q) * 0.12);
+    let w = grain::noise(p * 30.0);
+    let f = grain::noise(p * 160.0);
+    // (It grew by fits: no two ridges are as far apart; here and there it was broken, and mended.)
+    let age = a * 46.0 + 3.0 * w.w + 0.9 * sin(q * 2.0 + a);
+    let line = 0.5 + 0.5 * sin(age);
+    let fine = 0.5 + 0.5 * sin(age * 5.0 + 2.0 * f.w);
+    let cord = 0.5 + 0.5 * cos(q * 30.0);
+    var c = s.base_color;
+    var h = 0.0;
+    if (within) {
+        c = mix(c, vec3<f32>(0.75, 0.42, 0.34), 0.35 * w.w) * (0.94 + 0.1 * line);
+        o.roughness = 0.16;
+        o.specular = 0.7;
+    } else {
+        // Flecks and zigzags, laid down at its lip as it went.
+        let zig = sin(a * 17.0 + 2.2 * abs(fract(q * 1.9) - 0.5) * 6.0 + 2.5 * w.w);
+        let flame = smoothstep(0.15, 0.75, zig) * smoothstep(0.3, 0.62, grain::noise(p * 22.0 + 4.0).w);
+        c = mix(c * vec3<f32>(1.25, 1.2, 1.12), vec3<f32>(0.2, 0.055, 0.018), 0.72 * flame);
+        c = c * mix(0.66, 1.12, line) * mix(0.9, 1.06, fine) * mix(0.82, 1.08, cord);
+        let chalk = smoothstep(0.55, 0.75, grain::noise(p * 14.0 + 9.0).w);
+        c = mix(c, vec3<f32>(0.5, 0.45, 0.38) * (0.75 + 0.5 * f.w), 0.55 * chalk);
+        c = mix(c, vec3<f32>(0.06, 0.085, 0.03), 0.6 * smoothstep(0.6, 0.78, grain::noise(p * 19.0 + 2.0).w) * (1.0 - line));
+        h = (0.00075 * line + 0.0002 * fine + 0.0007 * cord + 0.0012 * chalk * f.w) * near;
+        o.roughness = mix(0.4, 0.78, chalk) + 0.1 * (1.0 - line);
+        let px = dpdx(v.world_pos);
+        let py = dpdy(v.world_pos);
+        let n = s.normal;
+        let r1 = cross(py, n);
+        let r2 = cross(n, px);
+        let det = dot(px, r1);
+        var tilt = (r1 * dpdx(h) + r2 * dpdy(h)) * sign(det) / max(abs(det), 1e-12);
+        tilt = tilt * min(1.0, 0.7 / max(length(tilt), 0.0001));
+        o.normal = normalize(n - tilt);
+    }
+    o.base_color = c;
+    return o;
+}

@@ -19,26 +19,28 @@ const SIZE = 0.2, TURNS = 5, GROWS = Math.log(1.72) / TAU, END = TURNS * TAU;
 const coil = (a) => { const s = Math.exp(GROWS * (a - END)), b = a - END; return { s, at: [0.42 * s * Math.cos(b), 1.12 - 1.32 * s, 0.42 * s * Math.sin(b)], out: [Math.cos(b), 0, Math.sin(b)] }; };
 const MOUTH = (() => { const c = coil(END); return c.at.map((v) => v * SIZE); })();
 function made() {
-    const P = [], C = [], I = [], n = 420, m = 40, skinned = (inner) => {
+    const P = [], C = [], U = [], I = [], n = 640, m = 73, skinned = (inner) => {
         const first = P.length / 3;
         for (let j = 0; j <= n; j++) {
             const a = END * (0.06 + 0.94 * j / n), { s, at, out } = coil(a), lip = ease((a - END + 0.9) / 0.9), rib = 0.5 + 0.5 * Math.cos(a * 11), r0 = s * 0.46 * (1 + 0.16 * lip) * (inner ? 0.93 : 1);
             for (let i = 0; i < m; i++) {
-                const q = TAU * i / m, c = Math.cos(q), d = Math.sin(q), shoulder = Math.exp(-(((q - 0.75) / 0.34) ** 2)), knob = inner ? 0 : shoulder * (0.1 + 0.2 * rib ** 3), low = d < 0 ? 1 + 0.5 * d * d * (0.35 + 0.65 * lip) : 1, r = r0 * (1 + knob + (inner ? 0 : 0.018 * Math.cos(q * 26)));
+                const q = TAU * i / (m - 1), c = Math.cos(q), d = Math.sin(q); U.push(inner ? -a : a, q); const shoulder = Math.exp(-(((q - 0.75) / 0.34) ** 2)), knob = inner ? 0 : shoulder * (0.1 + 0.2 * rib ** 3), low = d < 0 ? 1 + 0.5 * d * d * (0.35 + 0.65 * lip) : 1, r = r0 * (1 + knob + (inner ? 0 : 0.018 * Math.cos(q * 26)));
                 const p = add(add(at, out, r * c), [0, 1, 0], r * d * low); P.push(...p.map((v) => v * SIZE));
                 const band = 0.5 + 0.5 * Math.sin(q * 5 + 1.2 * fine([3 * p[0], 3 * p[1], 3 * p[2]], 2) * 3), spot = clamp(1.6 * fine([7 * p[0] + 3, 9 * p[1], 7 * p[2]], 3) + 0.75), pale = [0.42, 0.29, 0.17], rust = [0.15, 0.032, 0.012], pink = [0.6, 0.2, 0.15];
                 C.push(...(inner ? pink.map((v) => v * mix(0.35, 1, lip)) : pale.map((v, e) => mix(mix(v, rust[e], 0.75 * band * spot), pink[e], 0.5 * lip * lip))), 1);
             }
         }
-        for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const a = first + j * m + i, b = first + j * m + (i + 1) % m; inner ? I.push(a, a + m, b, b, a + m, b + m) : I.push(a, b, a + m, b, b + m, a + m); } return first;
+        for (let j = 0; j < n; j++) for (let i = 0; i + 1 < m; i++) { const a = first + j * m + i, b = a + 1; inner ? I.push(a, a + m, b, b, a + m, b + m) : I.push(a, b, a + m, b, b + m, a + m); } return first;
     };
-    const out = skinned(false), in_ = skinned(true); for (let i = 0; i < m; i++) { const a = out + n * m + i, b = out + n * m + (i + 1) % m, c = in_ + n * m + i, d = in_ + n * m + (i + 1) % m; I.push(a, b, c, b, d, c); }
-    const p = new Float32Array(P), q = new Uint32Array(I); return { positions: p, normals: facing(p, q), indices: q, colors: new Float32Array(C) };
+    const out = skinned(false), in_ = skinned(true); for (let i = 0; i + 1 < m; i++) { const a = out + n * m + i, b = a + 1, c = in_ + n * m + i, d = c + 1; I.push(a, b, c, b, d, c); }
+    // (Its tube's seam is one place twice over: both face as one.)
+    const p = new Float32Array(P), q = new Uint32Array(I), N = facing(p, q); for (const first of [out, in_]) for (let j = 0; j <= n; j++) { const a = 3 * (first + j * m), b = a + 3 * (m - 1), s = [0, 1, 2].map((e) => N[a + e] + N[b + e]), l = Math.hypot(...s) || 1; for (let e = 0; e < 3; e++) N[a + e] = N[b + e] = s[e] / l; }
+    return { positions: p, normals: N, indices: q, colors: new Float32Array(C), uvs: new Float32Array(U) };
 }
 /** A limb's piece, 1 long up y, thick as `r` at its start and its end. */
 const piece = (a, b) => { const P = [], N = [], I = [], n = 8, m = 10; for (let j = 0; j <= n; j++) for (let i = 0; i < m; i++) { const u = j / n, q = TAU * i / m, r = mix(a, b, u) * (0.9 + 0.25 * Math.sin(Math.PI * u)); P.push(r * Math.cos(q), u, r * Math.sin(q)); N.push(Math.cos(q), 0, Math.sin(q)); } for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const k = j * m + i, l = j * m + (i + 1) % m; I.push(k, k + m, l, l, k + m, l + m); } return { positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I) }; };
 export function shell(scene, read, g, plan) {
-    const node = scene.createMesh({ name: 'shell', data: new Mesh(made()), roughness: 0.42, metallic: 0, twoSided: true }), all = [node];
+    const node = scene.createMesh({ name: 'shell', data: new Mesh(made()), roughness: 0.42, metallic: 0, twoSided: true }), all = [node]; node.setShader({ module: read('viewer/shell.bk'), file: 'shell.bk', modules: { grain: read('viewer/skins/common.bk') } });
     // Who has it: where, and how that is turned.
     const bones = {}, carried = (b) => (bones[b] ??= { go: g.carried(b), rest: g.rest(b) }), turnOf = (b, t) => { const { go, rest } = carried(b), [x, y, z] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((w) => unit(go(t, rest, w).way)); return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]]; };
     const LIES = (yaw) => mul(about([0, 1, 0], yaw), about([1, 0, 0], -1.12)), SAT = 0.083, walk = plan.walk, walks = (t) => { let i = 0; while (i + 2 < walk.length && t > walk[i + 1][0]) i++; const [a, b] = [walk[i], walk[i + 1]], u = clamp((t - a[0]) / (b[0] - a[0])); return [mix(a[1], b[1], u), mix(a[2], b[2], u)]; };
