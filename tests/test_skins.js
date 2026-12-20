@@ -2,7 +2,7 @@
 // skin not on the machine is told of. With the skin's name as an argument,
 // that one is fetched and read besides (needs the network and `--grant net`).
 //   bro-headless --no-gpu --grant files . tests/test_skins.js [-- <skin>]
-import { SKINS, MissingSkins, fetchSkins, loadSkin, missingSkins, packSkin, skinFolder, unpackSkin } from '../lib/skins.js';
+import { skins, MissingSkins, fetchSkins, loadSkin, missingSkins, packSkin, skinFolder, unpackSkin } from '../lib/skins.js';
 
 // A bent sheet of 60 x 50, every list filled with something that varies.
 const W = 60, H = 50, n = W * H, quad = [];
@@ -37,7 +37,8 @@ assert(/not those of its triangles/.test(told?.message), 'neighbours that are no
 told = null;
 try { skinFolder('nobody'); } catch (e) { told = e; }
 assert(/no skin "nobody"/.test(told?.message), 'a name there is no skin of is refused');
-assert(Object.values(SKINS).every((v) => Number.isInteger(v) && v > 0), 'each has an edition');
+assert(Object.values(skins()).every((v) => Number.isInteger(v) && v > 0), 'each has an edition');
+assert(skinFolder('horse_mid') === `creatures/h/horse/horse_mid-${skins().horse_mid}`, 'a skin is kept below its creature, below its first letter');
 
 const [name] = bro.app.argv;
 if (name) {

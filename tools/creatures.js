@@ -61,6 +61,8 @@ export async function check(name) {
     }
     if (m.shows && !(m.title && m.group)) wrong.push('it is shown, so it needs its title and group');
     if (m.game) for (const [s] of m.game.skins) if (m.skins?.[s] === undefined) wrong.push(`game.skins names ${s}, which is not in its skins`);
+    // (A skin is found by its name alone, from its creature's folder: lib/skins.js skinFolder.)
+    for (const s of Object.keys(m.skins ?? {})) if (s !== name && s.replace(/_[^_]+$/, '') !== name) wrong.push(`its skin ${s} is not named as it is, or that and _<one word>`);
     for (const [f, what] of [['body.js', 'make'], ['coat.js', 'coat']]) {
         if (!fs.existsSync(`${dir}/${f}`)) continue;
         try { const mod = await import(`../creatures/${name}/${f}`); if (!mod[what]) wrong.push(`${f} does not export ${what}`); } catch (e) { wrong.push(`${f}: ${e.message}`); }

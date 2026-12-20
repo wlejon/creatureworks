@@ -310,6 +310,6 @@ Give it a place to be that belongs to it (`viewer/shore.js`, `viewer/fen.js`; ea
 
 Look at every act from at least two sides, near and far. Look for: parts going through each other, dotted lines and shimmer in fine detail at a distance, feet off the ground, joints that pinch.
 
-For other apps to have it: give it an edition in `SKINS` (`lib/skins.js`; the next one, if it was made anew), then `bash tools/pack.sh <name>`, which makes its skin about a sixth of the size and reads it back, and `viewer/sameskin.js`, which draws both and says whether they look alike. `film/assets/` is then what goes to the public dataset `wlejon/bro-assets`, by its owner's word only.
+For other apps to have it: give it an edition in the `skins` of its `creature.jsonc` (the next one, if it was made anew), then `bash tools/pack.sh <name>`, which makes its skin about a sixth of the size and reads it back, and `viewer/sameskin.js`, which draws both and says whether they look alike. `film/assets/` is then what goes to the public dataset `wlejon/bro-assets`, by its owner's word only.
 
 Keep to 16 ms a frame. Work done for every vertex belongs on the GPU; in JS, keep inner loops in small functions that take plain numbers.

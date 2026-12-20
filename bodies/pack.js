@@ -1,5 +1,5 @@
 // The worn skins made small, to be put where any app can fetch them (lib/skins.js tells how they are kept), each read back and laid beside what it was made from.
-//   bro-headless --no-gpu --grant files tests/_smoke_app bodies/pack.js -- <home> <names, comma between>     -> film/assets/creatures/<name>-<edition>/skin.{json,bin.gz}       (tools/pack.sh: all of them)
+//   bro-headless --no-gpu --grant files tests/_smoke_app bodies/pack.js -- <home> <names, comma between>     -> film/assets/<its skinFolder>/skin.{json,bin.gz}       (tools/pack.sh: all of them)
 import { packSkin, readSkin, skinFolder } from "../lib/skins.js";
 const fs = require('fs'), [home, names] = bro.app.argv, KINDS = { Float32Array, Uint32Array }, say = (s) => console.log(`PACK ${s}`);
 for (const name of names.split(',')) {
