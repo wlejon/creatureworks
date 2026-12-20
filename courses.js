@@ -3,6 +3,7 @@ import { keyed, stepping } from "./course.js";
 import { CLIFF } from "./cliffcourse.js";
 import { HUNT } from "./huntcourse.js";
 import { ACTED } from "./scores.js";
+import { fight } from "./duel.js";
 const bend = (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.75, 1.1] : [1, -1.05]; l.hold ??= l.fore ? [-1, 0.25] : [1, -0.9]; });
 const PAWS = (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.9, 1] : [1, -1.1]; l.hold ??= l.fore ? [-1, 0.8] : [1, -1.1]; });
 /** Strides one after another from `t`: each { time, on: [when each leg comes down, of the stride], duty: [...], ...more for every stance }. Says when they end. */
@@ -72,40 +73,3 @@ export const COURSE = {
     stag_b: (body) => fight(body, -1),
     ...CLIFF, ...HUNT, ...ACTED,
 };
-
-/** How two stags' antlers sit in each other (lock.js found it): how far apart their heads' joints are, how far each is to its side of the line between, and how each is held. */
-export const LOCK = { gap: 0.415, side: 0.03, nose: 0.9, roll: -0.1 };
-/** Two stags lock antlers and shove. One thing is planned, where their antlers meet and the line between them; each goes where that puts him,
- * and each is pushed back by just what he pushes with. `who`: 1 (who wins) or -1. */
-function fight(body, who) {
-    const END = 13, meet = 2.0, part = 9.9, ease = (a, b, t) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); }, mix = (a, b, t) => a + (b - a) * t;
-    // Where they meet along the line (the winner pushes it on), which way the line lies, how high their heads are, and how their necks are wrung.
-    const along = keyed([[1.9, 0], [2.3, 0.1], [3.3, 0.85], [4.2, 0.95], [4.6, 0.85], [5.9, -0.35], [6.7, -0.45], [8.0, -0.2], [8.4, 0], [9.2, 1.1], [part, 2.2], [11, 2.5]]), line = keyed([[2.4, 0], [4.0, 0.12], [5.2, -0.1], [6.6, 0.55], [7.9, 1.35], [8.6, 1.5], [part, 1.55]]);
-    const wave = (t, f, p) => Math.sin(2 * Math.PI * f * t + p), high = (t) => 0.8 + 0.035 * wave(t, 0.43, 0.4) + 0.02 * wave(t, 0.97, 2), wring = (t) => ease(2.2, 2.9, t) * (0.16 * wave(t, 0.37, 0) + 0.07 * wave(t, 0.83, 1.3));
-    // (It goes where the line turns, too: they go round each other.)
-    const N = 1600, from = -1.5, dt = (END + 3) / N, X = [[0, 0]]; for (let i = 1; i < N; i++) { const t = from + i * dt, a = line(t), d = along(t) - along(t - dt); X.push([X[i - 1][0] + d * Math.sin(a), X[i - 1][1] + d * Math.cos(a)]); }
-    const mid = (t) => { const f = Math.max(0, Math.min(N - 1.001, (t - from) / dt)), i = Math.floor(f), u = f - i; return [mix(X[i][0], X[i + 1][0], u), mix(X[i][1], X[i + 1][1], u)]; };
-    // (Each leans on the other with this much, m/s2: they strike, strain, rest, strain.)
-    const press = keyed([[meet - 0.05, 0], [meet + 0.06, 5.5], [meet + 0.3, 2.6], [3.2, 3.4], [4.3, 2.2], [5.2, 3.8], [6.4, 2.2], [7.8, 2.2], [8.4, 4], [9.5, 3.6], [part, 0]]);
-    const facing = (t) => line(t) + (who > 0 ? 0 : Math.PI), askew = (t) => who * 0.09 * wave(t, 0.29, who) * ease(2.2, 3, t) * (1 - ease(9, part, t));
-    // How far his middle is behind where they meet: coming to it, at it (nearer as he strains), and after.
-    const strain = (t) => 0.02 * wave(t, 0.51, who) * ease(2.2, 3, t) * (1 - ease(9, part, t));
-    const away = keyed(who > 0 ? [[-1.5, 3.4], [0, 2.1], [1.0, 1.0], [1.55, 0.42], [meet, 0], [part, 0], [10.5, 0.12], [12, 0.1]] : [[-1.5, 3.2], [0, 2.0], [1.0, 0.95], [1.55, 0.4], [meet, 0], [part, 0], [10.15, 0.33], [10.45, 0.9]]);
-    const turn = who > 0 ? keyed([[10.4, 0], [11.6, -0.15]]) : keyed([[part + 0.45, 0], [10.98, 1.15], [11.5, 2.2], [12.2, 2.5]]), heads = (t) => facing(t) + askew(t) + turn(t), REACH = 0.935;   // (so far back that his neck is nearly straight: nearer, what it has over arches up behind his head)
-    const base = (t) => { const a = facing(t), h = a + askew(t), m = mid(t), d = away(t) + LOCK.gap / 2, side = LOCK.side; return [m[0] - d * Math.sin(a) + side * Math.cos(a) - (REACH + strain(t)) * Math.sin(h), m[1] - d * Math.cos(a) - side * Math.sin(a) - (REACH + strain(t)) * Math.cos(h)]; };
-    // (The loser, loose, goes off the way he has turned.)
-    const gone = [[0, 0]], off = keyed([[10.5, 0], [11.05, 1.1], [11.6, 2.1], [13, 2.4]]); for (let i = 1; i < N; i++) { const t = from + i * dt, v = who > 0 ? 0 : off(t), a = heads(t); gone.push([gone[i - 1][0] + v * Math.sin(a) * dt, gone[i - 1][1] + v * Math.cos(a) * dt]); }
-    const path = (t) => { const b = base(t), f = Math.max(0, Math.min(N - 1.001, (t - from) / dt)), i = Math.floor(f), u = f - i; return [0, 1].map((k) => b[k] + mix(gone[i][k], gone[i + 1][k], u)); };
-    const locked = (t) => ease(meet - 0.75, meet - 0.1, t) * (1 - ease(part + 0.22, part + 0.72, t)), low = (t) => ease(0.9, 1.9, t) * (1 - ease(part + 0.35, part + 1.2, t));
-    const place = (t) => [...path(t), heads(t)], braced = (t) => ease(meet, meet + 0.4, t) * (1 - ease(part - 0.2, part + 0.2, t));
-    return {
-        time: END, to: END + 0.7, prepare: bend, yaw: heads, path, marks: { meet, part }, partner: who > 0 ? 'stag_b' : 'stag_a',
-        stances: stepping(body, place, { from: -0.7, to: END + 0.7, limit: (t) => (braced(t) > 0.5 ? [0.17, 0.17] : [0.2, 0.2]), swing: 0.24, lift: 0.09, ahead: (t) => [-0.1 - 0.1 * braced(t), -0.04 * braced(t)], aside: (t) => { const round = who < 0 ? ease(part, 10.2, t) * (1 - ease(11.6, 12.2, t)) : 0; return [0.03 + 0.05 * braced(t) + 0.04 * round, 0.01 + 0.04 * braced(t) + 0.06 * round]; }, restless: (t) => (braced(t) > 0.5 ? 1.1 : 2.2) }),
-        push(t) { const a = facing(t), p = press(t); return [-p * Math.sin(a), 0, -p * Math.cos(a)]; },
-        headTo(t) { const a = facing(t), m = mid(t), d = LOCK.gap / 2 + away(t), w = who * wring(t), s = LOCK.side * Math.cos(w); return { share: locked(t), at: [m[0] - d * Math.sin(a) + s * Math.cos(a), high(t) + LOCK.side * Math.sin(w), m[1] - d * Math.cos(a) - s * Math.sin(a)], yaw: a, nose: LOCK.nose, roll: LOCK.roll, wring: w }; },
-        pitch: (t) => 0.05 * braced(t), high: (t) => -0.05 * braced(t), every: 6, rounds: 4, crouch: 0.045, gyration: 0.42, give: 0.009, grip: 1.2, lag: 0.05, ahead: 0.02, look: 0.08,
-        legs: [0, 1, 2, 3].map((i) => (i % 2 ? { slide: 0.07, peak: 0.4, follow: 0.2, early: 0.2 } : { peak: 0.45, follow: 0.2, early: 0.2 })),
-        back: { pelvis: [0, -0.15], loin: [0.02, 0.12], chest: [0.02, 0.1], neck0: [0.1, 0], neck1: [0.02, 0], neck2: [0, 0], head: [-0.1, 0] }, neck: ['neck0', 'neck1', 'neck2'], level: 0.5, hold: [0.4, 0.15], stiff: 0.03,
-        also(t) { const l = low(t), b = braced(t); return { tail: [0.25 + 0.15 * b * wave(t, 0.7, who), 0.12 * wave(t, 0.9, who), 0], neck0: [0.15 * l, 0, 0], neck1: [0.5 * l, 0, 0], neck2: [0.55 * l, 0, 0], 'ear+': [0, -0.15 - 0.6 * l, 0], 'ear-': [0, 0.15 + 0.6 * l, 0], loin: [0.06 * b, 0, 0] }; },
-    };
-}

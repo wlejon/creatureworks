@@ -61,6 +61,12 @@ export const MATTER = {
         if (stays && w > 0.05 && stays < 1.2) for (let k = Math.round(7 * (0.4 + many)); k > 0; k--) { const t = stays - 0.03 + 0.09 * rnd(); if (rnd() < 0.5) brush(out, sr, rnd, t, slides * (0.6 + rnd()), soft * low * (high / low) ** rnd(), 0.22 * shut * much * heavy(rnd, 3)); else tick(out, sr, rnd, t, lasts, soft * lo * (hi / lo) ** rnd(), 0.2 * shut * loud * heavy(rnd, 3)); }
         return peaked(out);
     },
+    /** Antler on antler: dry bone, many limbs of it, that strike one after another. hard: 0.3 a slip .. 1 a clash; many: how many limbs. */
+    clack(sr, { hard = 1, many = 4 }, seed) {
+        const rnd = random(563 * seed + 17), out = new Float32Array(Math.ceil((0.16 + 0.05 * many) * sr));
+        for (let k = 0, t = 0.001; k < many; k++) { const e = (k ? 0.3 + 0.6 * rnd() : 1), hz = 900 * (0.75 + 0.9 * rnd()); for (const [m, l, lasts] of [[1, 1, 0.011], [2.37, 0.7, 0.006], [4.1, 0.45, 0.003]]) tick(out, sr, rnd, t + 0.0004 * m * rnd(), lasts * (0.8 + 0.5 * rnd()), hz * m, e * l); push(out, sr, rnd, t, 0.002, 0.008 + 0.006 * hard, 330 * (0.8 + 0.4 * rnd()), 0.8 * e * hard); brush(out, sr, rnd, t + 0.004, 0.03 + 0.03 * rnd(), 2400 + 900 * rnd(), 0.1 * e); t += 0.006 + 0.05 * rnd() ** 1.6; }
+        return peaked(out);
+    },
     /** A body is rubbed along the ground, rolled over on it or dragged: hide over what lies there. weight: as a footfall's; long (s): slow, then fast, then slow. */
     rub(sr, { weight: w = 0.4, ground = 'earth', long = 0.8 }, seed) {
         const G = GROUNDS[ground], rnd = random(719 * seed + 11), out = new Float32Array(Math.ceil((long + 0.2) * sr)), [n, lasts, lo, hi, loud] = G.bits, [, slides, low, high, much] = G.blades, soft = mix(1, 0.6, w ** 0.5), going = (t) => Math.sin(Math.PI * clamp(t / long)) ** 1.3;

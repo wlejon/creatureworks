@@ -1,16 +1,17 @@
 // A stag in October (act.js's scores). He carries his neck low and out, and his breath smokes (marks.steam: steam.js).
 /** A roar: his head put out and up along his neck, his mouth round, his belly drawn in as it goes out of him. -> keys to add to each part. */
-const roars = (t, long, hard = 1, up = 0) => ({
+export const roars = (t, long, hard = 1, up = 0) => ({
     bow: [[t - 0.75, 0.1, 0.6], [t - 0.1, 0.62 - up, 0.45], [t + long, 0.42, 0.9]], nod: [[t - 0.7, 0.18, 0.5], [t - 0.15, -0.72 * hard, 0.45], [t + long - 0.1, -0.1, 0.8]],
     jaw: [[t - 0.1, 0.4 * hard, 0.28], [t + 0.45 * long, 0.33 * hard, 0.4], [t + 0.75 * long, 0.4 * hard, 0.3], [t + long - 0.1, 0.05, 0.3], [t + long + 0.4, 0, 0.3]], throat: [[t - 0.5, 0.5 * hard, 0.5], [t, 1.1 * hard, 0.3], [t + long, 0, 0.6]],
     breath: [[t - 0.9, 1.5 * hard, 0.7], [t - 0.05, -1.3 * hard, 1.1 * long], [t + long + 0.2, 0.7, 0.7]], holds: [[t - 1, 1, 0.3], [t + long + 1.4, 0, 0.8]], ears: [[t - 0.4, 0.75, 0.3], [t + long + 0.2, -0.5, 0.3]], arch: [[t - 0.2, 0.09 * hard, 0.5], [t + long, 0, 0.8]],
     tip: [[t - 0.3, 0.05 * hard, 0.6], [t + long, 0, 0.9]], tremble: [[t, 0.5 * hard, 0.3], [t + long, 0, 0.4]], lid: [[t - 0.2, 0.55, 0.4], [t + long, 0.05, 0.3]],
 });
 /** A bark after it: one short breath each. */
-const barks = (...at) => ({ jaw: at.flatMap((t) => [[t, 0.26, 0.1], [t + 0.2, 0.04, 0.14]]), breath: at.flatMap((t) => [[t - 0.22, 0.7, 0.18], [t, -0.6, 0.2]]), nod: at.flatMap((t) => [[t - 0.1, -0.5, 0.14], [t + 0.2, -0.28, 0.2]]), throat: at.flatMap((t) => [[t - 0.05, 0.7, 0.1], [t + 0.22, 0.1, 0.16]]) });
+export const barks = (...at) => ({ jaw: at.flatMap((t) => [[t, 0.26, 0.1], [t + 0.2, 0.04, 0.14]]), breath: at.flatMap((t) => [[t - 0.22, 0.7, 0.18], [t, -0.6, 0.2]]), nod: at.flatMap((t) => [[t - 0.1, -0.5, 0.14], [t + 0.2, -0.28, 0.2]]), throat: at.flatMap((t) => [[t - 0.05, 0.7, 0.1], [t + 0.22, 0.1, 0.16]]) });
 /** Several sets of keys as one, in their order. */
 const all = (...sets) => { const out = {}; for (const s of sets) for (const [k, keys] of Object.entries(s)) (out[k] ??= []).push(...keys); for (const k of Object.keys(out)) out[k].sort((a, b) => a[0] - b[0]); return out; };
-const ROARS = [[10.2, 3.4], [27.6, 4.4], [57.2, 5]], BARKS = [14.6, 15.4, 16.2, 33.0];
+export { all as together };
+const ROARS =[[10.2, 3.4], [27.6, 4.4], [57.2, 5]], BARKS = [14.6, 15.4, 16.2, 33.0];
 const THRASH = [45.2, 45.75, 46.3, 46.85, 47.4, 47.95, 48.5];
 export const RUT = {
     // He comes up out of the mist with his neck held low, and stops, and has the wind. He says what he has to say to the whole fen, and three times more, shortly. He listens, first one ear and then the other. Nothing.

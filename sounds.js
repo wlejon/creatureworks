@@ -5,7 +5,7 @@ import { VOICED } from "./voiced.js";
 import { WRITTEN } from "./scores.js";
 import { spoken, THROATS, trodden } from "./mouths.js";
 import { borne, tellings } from "./tellings.js";
-import { laid } from "./rolling.js"; import { HOW } from "./act.js";
+import { clashes, DUELLED } from "./duel.js"; import { laid } from "./rolling.js"; import { HOW } from "./act.js";
 import { goings, rustled, waded } from "./goings.js"; import { perching } from "./perched.js";
 import { UPRIGHTS } from "./uprights.js";
 import { TEMPERS } from "./tempers.js";
@@ -19,7 +19,7 @@ import { SWUNG } from "./swings.js"; import { swung } from "./hangs.js";
 import { GROUNDS, MATTER, UNDERFOOT } from "./matter.js";
 import * as voices from "./lib/voices.js";
 import { random } from "./lib/noise.js";
-const fs = require('fs'), SCORES = { ...WRITTEN, ...UPRIGHTS, ...TEMPERS, ...RESTS, ...DANCED, ...YAWNED, ...SWUM, ...REEFS, ...PLANTS, ...DUETS, ...SWUNG };
+const fs = require('fs'), SCORES = { ...WRITTEN, ...UPRIGHTS, ...TEMPERS, ...RESTS, ...DANCED, ...YAWNED, ...SWUM, ...REEFS, ...PLANTS, ...DUETS, ...SWUNG, ...DUELLED };
 export const RATE = 48000; const TAU = 2 * Math.PI;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** Keys [t, value, over (s it takes)], or plain [t, value] points in straight lines, as a track. */
@@ -81,6 +81,7 @@ export function heardOf(name, { home, where, time, kind, marks }) {
     if (SOUNDS[name]) return SOUNDS[name](time); const all = [], names = name.split('+'), ground = UNDERFOOT[where] ?? 'earth', told = tellings({ home, ground, air, pipe, struck, tread, throat, raining });
     // (Those that only go, or are acted by a motion of their own: from that, goings.js.)
     if (home && kind && !told[name]) { const going = goings({ home, ground, tread, air, perched: perching({ ground, tread }) })[kind]; if (going) return (going(name, time, marks) ?? []).filter((e) => e.at >= 0 && e.at < time); }
+    if (names.includes('stag_a')) all.push(...clashes({ tread }));
     if (names.includes('breaker_drums')) all.push(...music({ struck, air }));
     for (const [i, one] of names.entries()) {
         const own = SOUNDS[one] ?? told[one]; if (own) { all.push(...own(time)); continue; }
