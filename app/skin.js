@@ -32,7 +32,7 @@ export function facing(P, I) {
 
 const PER = 24, WIDE = 0.6;   // samples a bone along a chain; how far its turn is shared, in bones
 /** `body`: { frame, skin, mesh }. `P`: its skin's places as it stands. */
-export function skinner({ frame, skin, mesh }, P) {
+export function skinner({ frame, skin, mesh, stiff: shell }, P) {
     const I = mesh.indices, n = P.length / 3, W = Float32Array.from(skin.boneWeights), B = Uint32Array.from(skin.boneIndices), names = frame.bones.map(([b]) => b), REST = frame.at;
     // --- who is next to whom; which is its skin (not its ears and eyes) ---
     const root = Int32Array.from({ length: n }, (_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
@@ -82,6 +82,8 @@ export function skinner({ frame, skin, mesh }, P) {
             }
         }
         ch.s = even1(s, ch.head ? 40 : 4);
+        // (What is laid on one of its bones and does not bend, as a shell does not: `stiff`, the bone. Every place of it goes with the same one of its samples. Anything else laid on it follows the skin under it.)
+        const stiff = shell ? ch.bones.findIndex((b) => names[b] === shell) : -1; if (stiff >= 0) for (let i = 0; i < n; i++) if (!whole[i] && W[4 * i] > 0.99 && B[4 * i] === ch.bones[stiff]) ch.s[i] = stiff + 0.5;
     }
     /** A chain's turns and shifts at each of its samples, for a pose: x -> R x + T, 12 numbers each. */
     function curve(ch, at) {

@@ -12,8 +12,10 @@ const fs = require('fs'), PER = 24, WIDE = 0.6, TIMES = 36;
 const quat = (m, o) => { const a = m[o], b = m[o + 1], c = m[o + 2], d = m[o + 4], e = m[o + 5], f = m[o + 6], g = m[o + 8], h = m[o + 9], i = m[o + 10], t = a + e + i; if (t > 0) { const s = 2 * Math.sqrt(t + 1); return [(f - h) / s, (g - c) / s, (b - d) / s, s / 4]; } if (a > e && a > i) { const s = 2 * Math.sqrt(1 + a - e - i); return [s / 4, (d + b) / s, (g + c) / s, (f - h) / s]; } if (e > i) { const s = 2 * Math.sqrt(1 + e - a - i); return [(d + b) / s, s / 4, (h + f) / s, (g - c) / s]; } const s = 2 * Math.sqrt(1 + i - a - e); return [(g + c) / s, (h + f) / s, s / 4, (b - d) / s]; };
 const rows = (x, y, z, w) => [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
 const turned = (m, v) => [m[0] * v[0] + m[1] * v[1] + m[2] * v[2], m[3] * v[0] + m[4] * v[1] + m[5] * v[2], m[6] * v[0] + m[7] * v[1] + m[8] * v[2]];
-/** A chain's samples (app/skin.js's curve), three rows of 4 each, into `out` from `o`. */
+/** A chain's samples (app/skin.js's curve), three rows of 4 each, into `out` from `o`. (Bones that have been made thin, all alike across themselves, make it thin there: course.js's `draws`.) */
 function curve({ rest, parts, bones }, at, out, o) {
+    const H = bones.map((b) => Math.hypot(at[16 * b], at[16 * b + 1], at[16 * b + 2])), thin = H.some((h) => h < 0.999); if (thin) { at = at.slice(); bones.forEach((b, i) => { for (let e = 0; e < 8; e++) if (e % 4 < 3) at[16 * b + e] /= H[i]; }); }
+    const wide = (k) => { let s = 0, w = 0; H.forEach((h, b) => { const g = Math.exp(-((k / PER - b - 0.5) ** 2) / (2 * WIDE * WIDE)); s += g * h; w += g; }); return s / w; };
     const Q = bones.map((b) => quat(at, 16 * b)), J = bones.map((b) => [at[16 * b + 12], at[16 * b + 13], at[16 * b + 14]]), count = parts * PER + 1, R = [], C = [J[0]];
     if (J.length <= parts) { const m = J.length - 1, d = turned(rows(...Q[m]), [0, 1, 2].map((a) => rest[m + 1][a] - rest[m][a])); J.push(J[m].map((v, a) => v + d[a])); }
     for (let k = 0; k < count; k++) {
@@ -24,6 +26,7 @@ function curve({ rest, parts, bones }, at, out, o) {
     }
     const off = J.map((j, b) => j.map((v, a) => v - C[b * PER][a]));
     for (let k = 0; k < count; k++) {
+        if (thin) { const h = wide(k); for (const e of [0, 1, 3, 4, 6, 7]) R[k][e] *= h; }
         const b = Math.min(parts - 1, Math.floor(k / PER)), t = k / PER - b, c = turned(R[k], [0, 1, 2].map((a) => rest[b][a] + (rest[b + 1][a] - rest[b][a]) * t));
         for (let a = 0; a < 3; a++) { const e = o + 12 * k + 4 * a; out[e] = R[k][3 * a]; out[e + 1] = R[k][3 * a + 1]; out[e + 2] = R[k][3 * a + 2]; out[e + 3] = C[k][a] + off[b][a] * (1 - t) + off[b + 1][a] * t - c[a]; }
     }

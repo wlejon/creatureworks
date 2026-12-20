@@ -282,7 +282,7 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
             }
             if (aim) spreadOut();
             // (Drawn in, as a tortoise's: each of its neck's bones back toward the first one's root, the head by all of it.)
-            const drawn = plan.draws?.(t); if (drawn) { const root = M[bones[neck[0]].parent]; for (const i of necks) { const k = neck.indexOf(i), g = k >= 0 ? (k + 1) / (n + 1) : 1; P[i] = add(P[i], app(root, drawn.map((v) => g * v))); } }
+            const drawn = plan.draws?.(t); if (drawn) { const root = M[bones[neck[0]].parent]; for (const i of necks) { const k = neck.indexOf(i), g = k >= 0 ? (k + 1) / (n + 1) : 1; P[i] = add(P[i], app(root, drawn.slice(0, 3).map((v) => g * v))); if (k >= 0 && drawn[3]) { const thin = 1 - drawn[3]; M[i] = M[i].map((v, e) => (e % 3 < 2 ? thin * v : v)); } } } // (Its fourth: how much thinner its neck is then. Its skin goes in under itself, and as thick as it was it would lie in itself.)
         }
         let short = 0, leg = -1; const solved = [], tips = [];
         for (const [i, l] of L.entries()) {

@@ -8,13 +8,15 @@ const read = (p) => { const r = fs.readFileSync(p); return r.buffer.slice(r.byte
 const quat = (m, o) => { const a = m[o], b = m[o + 1], c = m[o + 2], d = m[o + 4], e = m[o + 5], f = m[o + 6], g = m[o + 8], h = m[o + 9], i = m[o + 10], t = a + e + i; if (t > 0) { const s = 2 * Math.sqrt(t + 1); return [(f - h) / s, (g - c) / s, (b - d) / s, s / 4]; } if (a > e && a > i) { const s = 2 * Math.sqrt(1 + a - e - i); return [s / 4, (d + b) / s, (g + c) / s, (f - h) / s]; } if (e > i) { const s = 2 * Math.sqrt(1 + e - a - i); return [(d + b) / s, s / 4, (h + f) / s, (g - c) / s]; } const s = 2 * Math.sqrt(1 + i - a - e); return [(g + c) / s, (h + f) / s, s / 4, (b - d) / s]; };
 const rows = ([x, y, z, w]) => [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], turned = (m, v) => [0, 3, 6].map((k) => m[k] * v[0] + m[k + 1] * v[1] + m[k + 2] * v[2]);
 function curve({ rest, parts, bones }, at) {
+    const H = bones.map((b) => Math.hypot(at[16 * b], at[16 * b + 1], at[16 * b + 2])), thin = H.some((h) => h < 0.999); if (thin) { at = at.slice(); bones.forEach((b, i) => { for (let e = 0; e < 8; e++) if (e % 4 < 3) at[16 * b + e] /= H[i]; }); }
+    const wide = (k) => { let s = 0, w = 0; H.forEach((h, b) => { const g = Math.exp(-((k / PER - b - 0.5) ** 2) / (2 * WIDE * WIDE)); s += g * h; w += g; }); return s / w; };
     const Q = bones.map((b) => quat(at, 16 * b)), J = bones.map((b) => [...at.subarray(16 * b + 12, 16 * b + 15)]), R = [], C = [J[0]], out = [], count = parts * PER + 1, part = (k) => Math.min(parts - 1, Math.floor(k / PER));
     if (J.length <= parts) { const m = J.length - 1, d = turned(rows(Q[m]), rest[m + 1].map((v, a) => v - rest[m][a])); J.push(J[m].map((v, a) => v + d[a])); }
     for (let k = 0; k < count; k++) {
         const s = k / PER, q = [0, 0, 0, 0], near = Q[Math.min(Q.length - 1, Math.floor(s))]; Q.forEach((p, b) => { const g = Math.exp(-((s - b - 0.5) ** 2) / (2 * WIDE * WIDE)) * (p.reduce((v, w, a) => v + w * near[a], 0) < 0 ? -1 : 1); for (let a = 0; a < 4; a++) q[a] += g * p[a]; });
         const l = Math.hypot(...q); R.push(rows(q.map((v) => v / l))); if (k) { const b = part(k - 0.5), d = rest[b + 1].map((v, a) => v - rest[b][a]), u = turned(R[k - 1], d), w = turned(R[k], d); C.push(C[k - 1].map((v, a) => v + (u[a] + w[a]) / 2 / PER)); }
     }
-    const off = J.map((j, b) => j.map((v, a) => v - C[b * PER][a])); for (let k = 0; k < count; k++) { const b = part(k), t = k / PER - b, c = turned(R[k], rest[b].map((v, a) => v + (rest[b + 1][a] - v) * t)); out.push([...R[k], ...[0, 1, 2].map((a) => C[k][a] + off[b][a] * (1 - t) + off[b + 1][a] * t - c[a])]); }
+    const off = J.map((j, b) => j.map((v, a) => v - C[b * PER][a])); for (let k = 0; k < count; k++) { if (thin) { const h = wide(k); for (const e of [0, 1, 3, 4, 6, 7]) R[k][e] *= h; } const b = part(k), t = k / PER - b, c = turned(R[k], rest[b].map((v, a) => v + (rest[b + 1][a] - v) * t)); out.push([...R[k], ...[0, 1, 2].map((a) => C[k][a] + off[b][a] * (1 - t) + off[b + 1][a] * t - c[a])]); }
     return out;
 }
 export function skinned(home, name) {
