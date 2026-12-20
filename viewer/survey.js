@@ -8,7 +8,8 @@ const list = viewer.picks.map((p) => p.c).filter((c) => (!wanted || wanted.inclu
 for (const c of list) {
     const acts = Object.keys(c.acts), act = acts.find((a) => a.startsWith(word)) ?? acts[0];
     viewer.show(c, act); until(() => !viewer.waiting && viewer.shown.act === act, `${c.id} is not made`); viewer.play(false); for (const e of ['side', 'bar']) document.getElementById(e).style.display = 'none';
-    viewer.seek(0.4); step(3); vp.reframe([...cam.pivot], cam.dist / Number(near)); step(2);
+    // (Not walking it is looked at a third of the way through: one that comes out of the clouds is in them as it begins.)
+    viewer.seek(act.startsWith(word) ? 0.4 : 0.35 * viewer.shown.time); step(3); vp.reframe([...cam.pivot], cam.dist / Number(near)); step(2);
     cam.rot = orbitRotation(Number(turn), -0.1); const [x, y, z, w] = cam.rot, d = cam.dist; cam.pos = [cam.pivot[0] + 2 * (x * z + w * y) * d, cam.pivot[1] + 2 * (y * z - w * x) * d, cam.pivot[2] + (1 - 2 * (x * x + y * y)) * d];
     step(8); screenshot(`${out}/s_${String(k++).padStart(2, '0')}.png`); console.log(`SURVEY ${k} ${c.id}: ${act}`);
 }

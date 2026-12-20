@@ -46,6 +46,8 @@ function knuckled(has, bones) {
 }
 const compiled = new Map();
 /** `scale`: how big it is drawn, of its model's size. */
+/** Those there are now: { name, has (its lists, wear.js's), bones, drawn (three items a place, as carry.bk's k_drawn leaves them), rows (its bones' first, three each) }. For what judges them (torn.js). */
+export const live = new Set();
 export function furred(scene, dir, name, { carry, hook, wing, dress, shells, skin: given }, scale = 1) {   // (`skin`: { about, lists }, what broworkshop/lib/nature/skins.js's loadSkin() gives, in place of `dir`'s own files;`dress`: another skin module than its own, that can be seen through; `shells`: how many its coat is drawn in, if not its own number: 0, none)
     const about = given ? { ...given.about } : JSON.parse(fs.readFileSync(`${dir}/${name}.json`, 'utf8')); if (shells !== undefined && about.hair) about.hair = shells ? { ...about.hair, shells } : null;
     const { count: n, bones, chains } = about, has = given ? { ...given.lists } : {};
@@ -77,6 +79,7 @@ export function furred(scene, dir, name, { carry, hook, wing, dress, shells, ski
     // (Its last evening must end in `c`: an even number of them.)
     const times = 2 * Math.max(1, Math.round((about.evens ?? TIMES) / 2));
     const run = (k, ...args) => K(k).dispatch(n, ...args);
+    const mine = { name, has, bones, drawn, rows: m }; live.add(mine);
     const SHUT = [{ fold: 1 }, { fold: 1 }], flies = WINGS[name] ? wings(scene, WINGS[name], bones, { hook: wing, grain: skins('common') }, scale) : null;
     return {
         count: n + (flies?.count ?? 0), look: about.look, long: ahead - behind, tip, names: bones.map(([b]) => b), drawn, rest: (name) => bones.find(([b]) => b === name)[1],
@@ -110,7 +113,7 @@ export function furred(scene, dir, name, { carry, hook, wing, dress, shells, ski
         },
         put([x, y, z], q) { flies?.put([x, y, z], q); for (const n of nodes) { n.setPosition(x, y, z); n.setRotation(...q); } },
         move(x, y, z, yaw = 0) { flies?.move(x, y, z, yaw); for (const q of nodes) { q.setPosition(x, y, z); q.setRotation(0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2)); } },
-        destroy() { flies?.destroy(); for (const q of nodes) q.destroy(); for (const b of made) b.destroy(); },
+        destroy() { live.delete(mine); flies?.destroy(); for (const q of nodes) q.destroy(); for (const b of made) b.destroy(); },
     };
 }
 /** A gait (gait.js) played through it: { long, time, pose(phase), at(phase) (its bones, then) }. */

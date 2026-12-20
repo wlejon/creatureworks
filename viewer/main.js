@@ -16,7 +16,7 @@ import { soar } from "../soar.js";
 import { trip } from "../trip.js";
 import { TRIP } from "../tripspecs.js";
 import { pieces } from "./pieces.js";
-import { furred, gaited } from "./furred.js";
+import { furred, gaited, live } from "./furred.js";
 import { HAIRED, mane } from "./mane.js";
 import { DUO, duo } from "../duo.js";
 import { gone, fallen, stick, crust } from "./gone.js";
@@ -457,5 +457,5 @@ vp.onFrame((went) => {
 });
 // (What the sky gives back, from the eye's side: the way it looks, (0, 0, -1) turned by where it is.)
 vp.onView(() => { const [x, y, z, w] = cam.rot; fill.direction = [-2 * (x * z + w * y), -0.45, -(1 - 2 * (x * x + y * y))]; });
-globalThis.viewer = { film, sound, picks, show, set, play, get shown() { return shown; }, get waiting() { return !!wanted; }, seek(v) { t = v; }, cam, vp, scene, ground, spent: 0 };
+globalThis.viewer = { film, sound, picks, show, set, play, get shown() { return shown; }, get waiting() { return !!wanted; }, seek(v) { t = v; }, cam, vp, scene, ground, skins: live, spent: 0 };
 set(1); show(picks.find((p) => p.c.id === (bro.app.argv?.find((a) => a !== '--') ?? 'pigeon'))?.c ?? picks[0].c);
