@@ -195,8 +195,10 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
 
     // --- where each foot is, and how it is turned, all along: local (about its middle, as it heads) ---
     const local = (p, s) => { const c = Math.cos(yaw[s]), q = Math.sin(yaw[s]), x = p[0] - C[0][s], z = p[2] - C[2][s], g = q * x + c * z; if (!tilt[s]) return [c * x - q * z, p[1], g]; const y = p[1] - C[1][s], e = Math.cos(tilt[s]), f = Math.sin(tilt[s]); return [c * x - q * z, e * y + f * g + C[1][s], e * g - f * y]; };
+    let lean = null;
     /** Where a leg is carried in the air; and how fast a foot that stands is left behind, as the body has it. */
-    const carried = (l, s) => { const at = bones[l.bone].at, o = plan.air(time(s)).feet[l.fore ? 1 : 0]; return [at[0] - middle[0] + o[0] * l.side, at[1] - middle[1] + o[1] + C[1][s], at[2] - middle[2] + o[2]]; };
+    /** (It goes over with its trunk as that leans: in a steep turn its feet would else be carried through its breast. How it leans is known from the round before.) */
+    const carried = (l, s) => { const at = bones[l.bone].at, o = plan.air(time(s)).feet[l.fore ? 1 : 0], x = at[0] - middle[0] + o[0] * l.side, y = at[1] - middle[1] + o[1], a = lean?.[s] ?? 0, c = Math.cos(a), q = Math.sin(a); return [c * x - q * y, q * x + c * y + C[1][s], at[2] - middle[2] + o[2]]; };
     const left = (f, t, s) => { const a = Math.max(0, s - 1), b = Math.min(S - 1, s + 1); return -(local(f.go(t), b)[2] - local(f.go(t), a)[2]) / ((b - a) * dt); };
     const foot = L.map(() => []);
     function feet() {
@@ -238,7 +240,7 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
 
     // --- its pose at each step ---
     const spine = plan.spine ?? 1, back = plan.back ?? {}, neck = (plan.neck ?? []).map((b) => of[b]), head = of.head, under = (root) => bones.map((_, i) => i).filter((i) => { for (let k = i; k > 0; k = bones[k].parent) if (k === root) return true; return false; }), necks = neck.length ? under(neck[0]) : [];
-    let gather, lean, curl, headAt = null, eased = null;
+    let gather, curl, headAt = null, eased = null;
     /** What its feet's places ask of its back, and its turn of its lean. */
     function trunkWays() {
         const hind = L.map((l, i) => i).filter((i) => !L[i].fore), fore = L.map((l, i) => i).filter((i) => L[i].fore), off = (set, s) => set.reduce((v, i) => v + foot[i].rows[s].p[2] - (L[i].tip[2] - middle[2]), 0) / set.length;

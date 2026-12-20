@@ -3,6 +3,8 @@
 // short legs and clawed feet; a heavy tail, deep and narrow. Its third pair of limbs, its arms, are bones here and no more: they and the skin they
 // spread are made apart (wing.js) and come out from under its mane.
 import { frameOf } from "/lib/nature/beast.js";
+import { mouth } from "./jaw.js";
+import { horn } from "./measured.js";
 import { pinna } from "./pinna.js";
 const tail = [[0, 0.8, -0.74], [0, 0.72, -0.94], [0, 0.63, -1.14], [0, 0.55, -1.34]], END = [0, 0.49, -1.56];
 /** Its left arm, spread: shoulder, elbow, wrist, the knuckle of its long finger, and that finger's tip. */
@@ -13,12 +15,14 @@ export const GLIDER = frameOf({
         ['neck0', [0, 1.08, 0.5], 2], ['neck1', [0, 1.13, 0.68], 3], ['head', [0, 1.15, 0.86], 4],
         ...tail.map((at, i) => [`tail${i || ''}`, at, i ? 5 + i : 0]),
         ...[['+', 1], ['-', -1]].flatMap(([k, s], j) => ['arm', 'elbow', 'wrist', 'finger'].map((n, i) => [`${n}${k}`, [ARM[i][0] * s, ARM[i][1], ARM[i][2]], i ? 9 + 4 * j + i : 2])),
-        ['ear+', [0.098, 1.285, 0.975], 5], ['ear-', [-0.098, 1.285, 0.975], 5],
+        ['ear+', [0.098, 1.285, 0.975], 5], ['ear-', [-0.098, 1.285, 0.975], 5], ['jaw', [0, 1.115, 1.0], 5],
     ],
     fore: [[0.2, 0.88, 0.42], [0.25, 0.5, 0.3], [0.235, 0.14, 0.37], [0.235, 0.055, 0.42], [0.235, 0, 0.56]],
     hind: [[0.17, 0.74, -0.46], [0.24, 0.43, -0.26], [0.215, 0.14, -0.53], [0.215, 0.055, -0.46], [0.215, 0, -0.32]],
     neck: {},
 });
+/** Its mouth, in twos of millimetres back from before its nose, and metres up: under its nose, down round what its whiskers stand in, and back level to its corner, before its eye. */
+export const GLIDER_MOUTH = mouth({ at: ([x, y]) => [0, y, 1.34 - 0.002 * x], K: 0.002, line: [[-8, 1.107], [8, 1.107], [22, 1.102], [38, 1.093], [56, 1.088], [76, 1.0885], [96, 1.0905], [112, 1.0885]], hinge: [170, 1.115], wide: 95, gap: 4.4, meets: true });
 export function gliderParts() {
     const p = [], of = GLIDER.of, add = (bone, a, b, ra, rb, more = {}) => p.push({ bone: of[bone] ?? 0, a, b, ra, rb, melt: 0.02, ...more });
     // Its trunk and neck: [z, top, bottom, half width]. Deep and broad at its ribs, drawn up and narrow at its loins, its rump lower than its shoulders.
@@ -40,10 +44,10 @@ export function gliderParts() {
     add('head', [0, 1.15, 1.08], [0, 1.137, 1.265], 0.078, 0.054, { flat: 1.08, flatb: 1.12, square: 0.2, run: 5, melt: 0.03 });  // its muzzle
     add('head', [0, 1.212, 1.1], [0, 1.172, 1.275], 0.038, 0.025, { flat: 1.25, flatb: 1.3, melt: 0.024 });                    // the bone of its nose
     add('head', [0, 1.163, 1.3], [0, 1.15, 1.314], 0.024, 0.018, { flat: 1.45, flatb: 1.1, melt: 0.006 });                     // its nose
-    // (What shuts its mouth: a tongue of flesh between its jaws, just inside its lips, so that they meet in a crease and not a gap.)
-    add('head', [0, 1.088, 1.02], [0, 1.092, 1.265], 0.03, 0.02, { flat: 2.2, flatb: 1.9, run: 7, melt: 0.005 });
-    add('head', [0, 1.08, 0.98], [0, 1.066, 1.12], 0.056, 0.036, { flat: 1.5, flatb: 1.7, square: 0.2, run: 6, melt: 0.01 });
-    add('head', [0, 1.066, 1.12], [0, 1.076, 1.262], 0.036, 0.026, { flat: 1.7, flatb: 1.45, square: 0.2, run: 6, melt: 0.01 });
+    // (Its lower jaw, narrower than what lies on it, its chin a little back from its nose; filled between, and cut along its lips.)
+    add('head', [0, 1.092, 1.02], [0, 1.098, 1.275], 0.034, 0.026, { flat: 2.35, flatb: 2.15, square: 0.3, run: 7, melt: 0.012 });
+    add('jaw', [0, 1.08, 0.98], [0, 1.068, 1.12], 0.056, 0.038, { flat: 1.5, flatb: 1.98, square: 0.3, run: 6, melt: 0.012 });
+    add('jaw', [0, 1.068, 1.12], [0, 1.08, 1.272], 0.038, 0.03, { flat: 1.98, flatb: 1.75, square: 0.3, run: 6, melt: 0.012 });
     [...tail, END].slice(0, -1).forEach((a, i) => add(`tail${i || ''}`, i ? a : [0, 0.83, -0.6], tail[i + 1] ?? END, [0.135, 0.092, 0.066, 0.045][i], [0.092, 0.066, 0.045, 0.02][i], { flat: [0.85, 0.75, 0.66, 0.58][i], flatb: [0.75, 0.66, 0.58, 0.5][i], run: 2, melt: 0.05 }));
     add('chest', [0, 0.84, 0.58], [0, 0.655, 0.4], 0.05, 0.05, { flat: 0.6, melt: 0.04 });                                       // the keel of its breast
     for (const [s, l] of [[1, 0], [-1, 2]]) {
@@ -93,6 +97,7 @@ export function gliderParts() {
             add(n, at(0.02, 0.026), at(0.06, 0.022), 0.028, 0.022, { melt: 0.008 });
         }
     }
+    p.push(...GLIDER_MOUTH.cuts);
     return p;
 }
 /** Where its eyes are, its claws' roots and ways: for what is put on it. */
@@ -116,6 +121,10 @@ export const gliderOpts = {
             // Its ears: large, upright, a little out, cupped forward, their ends round.
             ear({ side: s, way: [0.42 * s, 0.9, -0.1], wide: [0.82 * s, -0.3, -0.5], long: 0.15, half: 0.07, cup: 0.045, point: 0, inner: (u) => [0.07 + 0.05 * u * u, 0.042 + 0.035 * u * u, 0.036 + 0.025 * u * u], outer: (t) => [0.006 + 0.004 * t, 0.009 + 0.004 * t, 0.014 + 0.004 * t] });
         }
+        // Its teeth, a flesh eater's: small ones before, a long one at each corner, then blades; its tongue, long and flat.
+        const IVORY = (u) => [0.5 - 0.2 * (1 - u), 0.43 - 0.2 * (1 - u), 0.3 - 0.17 * (1 - u)], of = GLIDER.of;
+        GLIDER_MOUTH.teeth(tools, horn, { of, r: 2.5, root: 3, color: IVORY, row: [[21, 2.5, 4], [22, 7.5, 4.5], [28, 13.5, 13], [42, 16, 5], [52, 17.5, 6], [63, 19, 7], [75, 20.5, 5]], below: [[25, 2.5, 3.5], [25.5, 7, 4], [33, 11.5, 11], [47, 13.5, 4.5], [57, 15, 5.5], [69, 16.5, 6]] });
+        GLIDER_MOUTH.tongue(tools, horn, { of, from: 128, to: 36, r: 5, color: () => [0.24, 0.075, 0.075] });
         // Its claws: hooked cones, dark, pale at their tips.
         for (const leg of GLIDER.legs) {
             const A = leg.at, s = leg.side, long = leg.fore ? 1 : 0.92, bone = leg.bone + 3;
