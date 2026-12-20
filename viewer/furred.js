@@ -75,7 +75,7 @@ export function furred(scene, dir, name, { carry, hook, wing, dress, shells, ski
         node.setShader({ module: hook, file: 'furred.bk', modules: { grain: skins('common'), skin: skins(dress ? dress : fs.existsSync(`${dir}/../skins/${kin}.bk`) ? kin : 'plain') }, uniforms: { eye: sees.at, own: [0, 0, 0, 0], lid: sees.lid, life: [0, 0, 0, 1], hang: about.hangs && !wet ? [about.hair.length, about.hair.shells, 0, 0] : [0, 1, 0, 0] } }); node.setShaderBuffer('drawn', drawn); node.setShaderBuffer('which', buffer(Uint32Array.from(which)));
         nodes.push(node);
     }
-    const lives = alive(name.split('_')[0]) /* (horse_mid lives as a horse does) */, lung = buffer(lungs(has, bones)); let ahead = -Infinity, behind = Infinity, tip = null;   /* (tip: its muzzle's, as it was made) */ for (let i = 2; i < has.place.length; i += 4) { if (has.place[i] > ahead) { ahead = has.place[i]; tip = [has.place[i - 2], has.place[i - 1], ahead]; } behind = Math.min(behind, has.place[i]); }
+    const lives = alive(name.split('_')[0]) /* (horse_mid lives as a horse does) */, lung = buffer(lungs(has, bones)), sac = bones.findIndex(([b]) => b === 'sac'); let ahead = -Infinity, behind = Infinity, tip = null;   /* (tip: its muzzle's, as it was made) */ for (let i = 2; i < has.place.length; i += 4) { if (has.place[i] > ahead) { ahead = has.place[i]; tip = [has.place[i - 2], has.place[i - 1], ahead]; } behind = Math.min(behind, has.place[i]); }
     // (Its last evening must end in `c`: an even number of them.)
     const times = 2 * Math.max(1, Math.round((about.evens ?? TIMES) / 2));
     const run = (k, ...args) => K(k).dispatch(n, ...args);
@@ -107,7 +107,7 @@ export function furred(scene, dir, name, { carry, hook, wing, dress, shells, ski
             }
             Joints.write(knuckles(at)); run('k_joints', b, G.weight, G.bone, Joints, c);
             run('k_face', c, start, pairs, d);                        // d: as it faces before its flesh
-            run('k_flesh', c, d, low, high, share, pulls, lung, breath, throat, a);
+            run('k_flesh', c, d, low, high, share, pulls, lung, breath, throat, sac < 0 ? [0, 0, 0] : [at[16 * sac + 12], at[16 * sac + 13], at[16 * sac + 14]], a);
             run('k_face', a, start, pairs, e);
             run('k_drawn', a, e, d, place, faces, low, high, share, start, pairs, pulls, 0.3, about.hangs ?? 0, drawn);
         },

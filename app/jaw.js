@@ -5,7 +5,8 @@
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // (`trunk`: what is further ahead than its line is no lip of its, but a trunk's root.)
 // (`deep`: [x, half as wide]: behind its lips' corner the cut goes on in, that wide, to x: its throat. What lies under that is its jaw's too; without it the little there is of a mouth's back wall is drawn out to a curtain as it opens.)
-export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets = false, trunk = false, deep, lips }) {
+// (`groove`: how far from the line, in gaps, a lip's edge is looked for: more for fat round lips, whose edges lie far apart.)
+export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets = false, groove = 3.5, trunk = false, deep, lips }) {
     // (`lips`: [[x, how far out its lips are there]...], pixels, as `own.js ... lips` prints it: inside() goes no further out than that, or the rounds of its lips are painted as if they were in its mouth.)
     const within = !lips ? () => 1 : (() => { const L = lips.map(([x, o]) => [at([x, 0])[2], o * K]); return (x, z) => { let i = 1; while (i + 1 < L.length && z < L[i][0]) i++; const [a, b] = [L[i - 1], L[i]], u = Math.max(0, Math.min(1, (z - a[0]) / (b[0] - a[0]))), o = a[1] + (b[1] - a[1]) * u; return smooth(o * 0.97, o * 0.86, Math.abs(x)); }; })();
     const P = line.map((p) => at(p)), H = at(hinge), z0 = P.at(-1)[2], front = P[0][2], g = gap * K;
@@ -43,15 +44,15 @@ export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets =
             }
             // (As it stands its mouth is shut: the jaw turned up until its lips meet.)
             // (`meets`: turned so, they go through each other at the front and gape at the corner. Instead the cut is drawn together where it is, half from above and half from below, from before its nose to its corner, less and less away from it.)
-            const by = meets ? 0 : -shut * 2 * g / long, c = Math.cos(by), s = Math.sin(by), R = 7 * g; let normals = mesh.normals;
+            const by = meets ? 0 : -shut * 2 * g / long, c = Math.cos(by), s = Math.sin(by), R = 2 * groove * g; let normals = mesh.normals;
             if (meets) {
                 // (How far each lip's edge is from the line, above and below, all along: the cut rounds as it comes out through the skin, more where that is narrow. The edge is where the skin has turned half way from the mouth's inside to the face's outside.)
                 const N = mesh.normals, STEP = 0.75 * g, from = z0 - 1.2 * g, M = Math.ceil((front - from) / STEP) + 1, edge = [0, 1].map(() => new Float64Array(M).fill(Infinity)), its = [];
                 for (let i = 0; i < n; i++) {
                     if (find(i) !== main || Q[3 * i + 2] < from) continue; let mine = 0; for (let k = 0; k < 4; k++) if (B[4 * i + k] === head || B[4 * i + k] === J) mine += W[4 * i + k]; if (mine < 0.12) continue;   // (by its corner much of it is its neck's)
-                    its.push(i); const z = Q[3 * i + 2], d = Q[3 * i + 1] - lip(z), j = Math.max(0, Math.min(M - 1, Math.floor((z - from) / STEP))), e = edge[d > 0 ? 0 : 1]; if (Math.hypot(N[3 * i], N[3 * i + 2]) > 0.75 && Math.abs(d) < 3.5 * g && Math.abs(d) < e[j]) e[j] = Math.abs(d);
+                    its.push(i); const z = Q[3 * i + 2], d = Q[3 * i + 1] - lip(z), j = Math.max(0, Math.min(M - 1, Math.floor((z - from) / STEP))), e = edge[d > 0 ? 0 : 1]; if (Math.hypot(N[3 * i], N[3 * i + 2]) > 0.75 && Math.abs(d) < groove * g && Math.abs(d) < e[j]) e[j] = Math.abs(d);
                 }
-                const even = edge.map((e) => { const f = Array.from(e, (_, j) => { let s = 0, w = 0; for (let k = -3; k <= 3; k++) if (e[j + k] < Infinity) { const u = 4 - Math.abs(k); s += u * e[j + k]; w += u; } return w ? s / w : g; }); return (z) => { const u = Math.max(0, Math.min(M - 1.001, (z - from) / STEP - 0.5)), j = Math.floor(u); return f[j] + (f[j + 1] - f[j]) * (u - j); }; });
+                const even = edge.map((e) => { const f = Array.from(e, (_, j) => { let s = 0, w = 0; const near = groove > 3.5 ? 14 : 3; for (let k = -near; k <= near; k++) if (e[j + k] < Infinity) { const u = near + 1 - Math.abs(k); s += u * e[j + k]; w += u; } return w ? s / w : g; }); return (z) => { const u = Math.max(0, Math.min(M - 1.001, (z - from) / STEP - 0.5)), j = Math.floor(u); return f[j] + (f[j + 1] - f[j]) * (u - j); }; });
                 const face = new Float32Array(n);   // (how far it is on its face, not in its mouth)
                 for (const i of its) { const z = Q[3 * i + 2], l = lip(z), d = Q[3 * i + 1] - l, a = Math.abs(d), G = even[d > 0 ? 0 : 1](z) * smooth(z0 - g, z0 + 0.3 * g, z); if (a < R) { Q[3 * i + 1] = l + Math.sign(d) * Math.max(0, a - G) * R / (R - G); face[i] = G > 0 ? smooth(0.8 * G, G, a) : 1; } }
                 // (What is drawn together faces otherwise than it did: its lips are lit as they now lie.)

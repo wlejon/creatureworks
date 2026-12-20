@@ -145,10 +145,11 @@ fn pull(share: vec4<f32>, legs: vec4<f32>) -> f32 { return dot(share, legs); }
 // Its muscles' heights stood on it.
 @kernel @grid(1)
 fn k_flesh(g: grid<1>, p: read_store<vec4<f32>, 1>, n: read_store<vec4<f32>, 1>, low: read_store<vec4<f32>, 1>, high: read_store<vec4<f32>, 1>, share: read_store<vec4<f32>, 1>, legs: vec4<f32>,
-           lung: read_store<vec4<f32>, 1>, breath: f32, throat: f32, out: write_store<vec4<f32>, 1>) {
+           lung: read_store<vec4<f32>, 1>, breath: f32, throat: f32, bag: vec3<f32>, out: write_store<vec4<f32>, 1>) {
     let i = g.x();
-    // (And what its breath does: its ribs out with each, its throat full or drawn in.)
-    out[i] = vec4<f32>(p[i].xyz + (mix(low[i].w, high[i].w, pull(share[i], legs)) + breath * lung[i].x + throat * lung[i].y) * n[i].xyz, p[i].w);
+    // (And what its breath does: its ribs out with each, its throat full or drawn in; a bag under its chin blown up from its middle, `bag`, and so as smooth as a ball.)
+    let off = p[i].xyz - bag;
+    out[i] = vec4<f32>(p[i].xyz + (mix(low[i].w, high[i].w, pull(share[i], legs)) + breath * lung[i].x + throat * lung[i].y) * n[i].xyz + throat * lung[i].z * off / max(length(off), 1e-4), p[i].w);
 }
 
 // What is drawn: three items a vertex, its place, the way it faces, its flesh's fine facing laid over its triangles', and the way its hair lies

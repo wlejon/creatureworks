@@ -5,7 +5,7 @@ import { VOICED } from "./voiced.js";
 import { WRITTEN } from "./scores.js";
 import { spoken, THROATS, trodden } from "./mouths.js";
 import { borne, tellings } from "./tellings.js";
-import { clashes, DUELLED } from "./duel.js"; import { laid } from "./rolling.js"; import { HOW } from "./act.js";
+import { sung } from "./croons.js"; import { clashes, DUELLED } from "./duel.js"; import { laid } from "./rolling.js"; import { HOW } from "./act.js";
 import { goings, rustled, waded } from "./goings.js"; import { perching } from "./perched.js";
 import { UPRIGHTS } from "./uprights.js";
 import { TEMPERS } from "./tempers.js";
@@ -85,7 +85,7 @@ export function heardOf(name, { home, where, time, kind, marks }) {
     if (names.includes('breaker_drums')) all.push(...music({ struck, air }));
     for (const [i, one] of names.entries()) {
         const own = SOUNDS[one] ?? told[one]; if (own) { all.push(...own(time)); continue; }
-        const pan = names.length > 1 ? (i % 2 ? 0.4 : -0.4) : 0, score = SCORES[one], creature = score?.creature ?? one.split('_')[0], less = names.length > 2 ? 0.6 : 1; if (score) all.push(...spoken(score, time, { air, throat }, pan, less)); if (creature === 'bloom') all.push(...rustled(score, time, pan)); if (score?.lies || score?.turns) all.push(...laid(score, { ...HOW[creature], ...score.how }, time, { tread, ground, weight: THROATS[creature]?.weight ?? 0.2, pan, quieter: less })); if (creature === 'reef' && score) all.push(...waded(score, time, { air, tread }, pan));
+        const pan = names.length > 1 ? (i % 2 ? 0.4 : -0.4) : 0, score = SCORES[one], creature = score?.creature ?? one.split('_')[0], less = names.length > 2 ? 0.6 : 1; if (score) all.push(...spoken(score, time, { air, throat }, pan, less)); if (score?.notes) all.push(...sung(score, { throat })); if (creature === 'bloom') all.push(...rustled(score, time, pan)); if (score?.lies || score?.turns) all.push(...laid(score, { ...HOW[creature], ...score.how }, time, { tread, ground, weight: THROATS[creature]?.weight ?? 0.2, pan, quieter: less })); if (creature === 'reef' && score) all.push(...waded(score, time, { air, tread }, pan));
         const path = `${home}/viewer/gone/${one}`; if (home && fs.existsSync(`${path}.json`)) {
             const raw = fs.readFileSync(`${path}.bin`), kept = { about: JSON.parse(fs.readFileSync(`${path}.json`, 'utf8')), all: new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)) };
             if (kept.about.marks?.boughs) { all.push(...swung(kept, { air, tread }, pan)); continue; }   // (it has no feet on anything)
