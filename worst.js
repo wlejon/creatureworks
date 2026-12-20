@@ -6,7 +6,9 @@ const fs = require('fs'), [home, many = '25'] = bro.app.argv, say = (s) => conso
 const MEANT = {
     still: 'tor_stone tor_meets tor_met tor_carries mouse_lodges coil_rests giant_nests giant_yawns pendle_hangs breaker_yawns lume_hides sprite_hides sprite_comforts stag_stars scold_dozes_a twain_dozes hunter_stalks lume_unseen warden_waits warden_wakes reef_dreams bloom_wakes elephant_minds reef_frights stag_answers hind_returns',
     // (The camera is with the other one, or goes from one to the next; or it has gone under its clouds.)
-    out: 'giant_yawns breaker_yawns stag_answers shear_answers sprite_charmed sprite_perches elephant_minds drifter_leaps drifter_rises reef_dreams reef_frights reef_wakes reef_shell' /* (what is told as the reef's nose is the top of its mantle) */, small: '', face: '',
+    out: 'giant_yawns breaker_yawns stag_answers shear_answers sprite_charmed sprite_perches elephant_minds drifter_leaps drifter_rises reef_dreams reef_frights reef_wakes reef_shell stilt_leads' /* (what is told as the reef's nose is the top of its mantle) */, small: 'stilt_leads', face: '',
+    // (They go at one pace all the way, as one does who walks a long way in a file.)
+    even: 'stilt_leads stilt_second stilt_dozes stiltling_along',
     // (It is what they do: they hide, or they hold their hands before their faces.)
     hidden: 'lume_hides sprite_hides giant_frights giant_grieves lume_unseen',
     // (Rain, and grass that flies by.)
@@ -34,7 +36,7 @@ for (const l of lines('stretch')) { const m = /^([a-z_0-9]+): worst ([\d.]+) \((
 for (const l of lines('lively')) {
     const c = l.split('|'); if (c.length < 7 || l.startsWith('act ')) continue; const name = l.split(' ')[0], [snap, still] = c[3].trim().split(/\s+/).map(num), [flop, fold, tight] = c[4].trim().split(/\s+/).map(num), dead = /dead: (.*)/.exec(l)?.[1];
     each(name, (q) => {
-        if (!meant('still', name)) { add(q, (still - 60) / 10, `${name} stands still ${still}% of it`); add(q, (snap - 16) / 12, `${name} twitches and stands (${snap})`); } add(q, (3 - snap) / 0.6, `${name} drifts at one pace (${snap})`);
+        if (!meant('still', name)) { add(q, (still - 60) / 10, `${name} stands still ${still}% of it`); add(q, (snap - 16) / 12, `${name} twitches and stands (${snap})`); } if (!meant('even', name)) add(q, (3 - snap) / 0.6, `${name} drifts at one pace (${snap})`);
         add(q, (flop - 5) / 2.5, `${name}'s legs flop ${flop} times a second`); add(q, (fold - 130) / 8, `${name} folds a joint ${fold} degrees`); if (dead) add(q, 0.4 + 0.15 * (num(/and (\d+)/.exec(dead)?.[1]) || 0), `${name}'s ${dead} never move`);
     });
 }
