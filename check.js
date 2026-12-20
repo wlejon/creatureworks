@@ -77,6 +77,10 @@ export function check(body, motion, say = () => {}) {
         const line = ['pelvis', 'loin', 'chest', 'neck0', 'neck1', 'neck2', 'head'].map(of).filter((b) => b >= 0), P = line.map(pitch), bends = P.slice(1).map((p, i) => range(p.map((v, s) => v - P[i][s]))), name = (i) => body.bones[line[i]].name;
         const chest = line.indexOf(of('chest')), head = line.length - 1, rise = (b) => { const y = J.map((p) => p[b][1]); return 100 * (Math.max(...y) - Math.min(...y)); };
         say(`it bends ${bends.map((v, i) => `${name(i + 1)} ${v.toFixed(0)}`).join(', ')}; its chest rocks ${range(P[chest]).toFixed(0)} and its head ${range(P[head]).toFixed(0)} degrees; they rise and fall ${rise(line[chest]).toFixed(1)} and ${rise(line[head]).toFixed(1)} cm`);
+        // (All ways at once, its chest as its hips see it: how far that turns from where it is on the whole.)
+        const [hip, rib] = [of('pelvis'), of('chest')], seen = motion.steps.map(({ at: m }) => Array.from({ length: 9 }, (_, e) => { const r = Math.floor(e / 3), c = e % 3; return m[16 * hip + 4 * r] * m[16 * rib + 4 * c] + m[16 * hip + 4 * r + 1] * m[16 * rib + 4 * c + 1] + m[16 * hip + 4 * r + 2] * m[16 * rib + 4 * c + 2]; }));
+        const apart = (a, b) => deg(Math.acos(Math.max(-1, Math.min(1, (a.reduce((s, v, e) => s + v * b[e], 0) - 1) / 2)))), gives = Math.max(...seen.map((a) => Math.max(...seen.map((b) => apart(a, b)))));
+        say(`its trunk gives ${gives.toFixed(1)} degrees between its hips and its chest, all ways together`);
         const back = bends.slice(0, chest), sum = back.reduce((a, b) => a + b, 0);
         if (Math.max(...back) > 26) fail(`its back hinges at its ${name(back.indexOf(Math.max(...back)) + 1)}: ${Math.max(...back).toFixed(0)} of ${sum.toFixed(0)} degrees`);
         if (range(P[head]) > 7 && range(P[head]) > 0.5 * range(P[chest])) fail(`its head rocks with its chest: ${range(P[head]).toFixed(0)} degrees`);

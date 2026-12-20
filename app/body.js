@@ -1,5 +1,5 @@
 // The crude bodies, posed by their bones, and the cameras that look at them.
-import { skinned } from "/lib/nature/beast.js";
+import { skinned as skinOver } from "/lib/nature/beast.js";
 import { DEER, deerOpts, deerParts } from "/lib/nature/deer.js";
 import { BREAKER, breakerOpts, breakerParts } from "./breaker.js";
 import { DRAGON, DRAGON_MOUTH, dragonOpts, dragonParts } from "./dragon.js";
@@ -26,6 +26,8 @@ import { STRANGE,strangeParts } from "./strange.js";
 import { HORSE, HORSE_MOUTH, horseOpts, horseParts } from "./horse.js";
 import { SHOAL, SHOAL_MOUTH, shoalOpts, shoalParts } from "./shoal.js";
 
+/** (A body keeps the parts it was built of: own.js finds its muscles among them.) */
+const skinned = (frame, parts, opts) => ({ ...skinOver(frame, parts, opts), parts });
 export const W = 1216, H = 864, GREY = [0.55, 0.52, 0.5];
 const both = (x, y, z) => [[x, y, z], [-x, y, z]];
 export const BODY = {
