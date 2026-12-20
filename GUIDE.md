@@ -87,7 +87,7 @@ Turn 0 looks it in the face, 1.57 at its left side, 3.14 from behind.
 
 Ears, lids or hooves made otherwise after that do not need new pictures: `bash run.sh body 100 app/refit.js maps/<name>_flesh.bin <name>` keeps the fitted skin and lays the new ones on it. "Flesh ... is of another mesh" is what is said until then.
 
-Its skin's fine detail (pores, scales, lips, eyes) is `viewer/skins/<name>.bk`; `plain.bk` is used without one.
+Its skin's fine detail (pores, scales, lips, eyes) is `viewer/skins/<name>.bk`; `plain.bk` is used without one. Long hair is shaded by `grain::strands(p, at.n, close, long)`, one sheet for each way the skin faces: noise drawn through the body instead cuts every strand on a slope into bricks. Colours in a coat use `mottle` (`app/noise.js`), never `noise`, whose upright boxes show.
 
 ## 4. Make it go
 
@@ -136,6 +136,8 @@ What makes motion look alive, as the user has judged it: muscles work hardest wh
     bash lively.sh                      every kept act in a line of numbers: how much its back, neck, head, tail and legs do, how much of the time it stands still, which parts are dead, what lags, what folds too far. Read down a column: the worst is the next thing to mend
     bash viewer/survey.sh <ids,|-> [turn] [nearer] [across] [act's first word]       many creatures from one side on one sheet: which is the weakest
     gpu 110 640 360 viewer/torn.js <ids,> [act's first words] [times]               its skin as it is drawn, any act, walks too: how much has turned over or is pulled long, when, on which bones
+    bash viewer/flicks.sh <ids,|-> [act's first words|-] [moments]                  what blinks: a shadow that comes and goes, two skins in one place, a speck. Under 5 of 10000 is nothing; above it look at film/flicks.jpg, the worst place of each act over three pictures
+    bash viewer/looks.sh "<what look.sh takes>" "..."                               several looks on one sheet, for what you are comparing
     bash judge_many.sh <act>...         any number of acts, four at a time, and only what went wrong: after a change to what they share
 
 ## 5. Make it act
