@@ -1,0 +1,46 @@
+// The mouse, close: soft fur in fine tufts, dark at their roots, each hair ticked paler before its end; its ears, hands and tail bare skin, its tail ringed in small scales.
+module skin;
+import mesh;
+import grain;
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    let side = sign(p.x);
+    let away = length(p - vec3<f32>(at.eye.x * side, at.eye.yz));
+    // Its eye: a black bead, brown only at its rim.
+    if (away < at.eye.w * 1.04 && s.roughness < 0.2) {
+        var e = s;
+        e.base_color = vec3<f32>(0.0025, 0.0018, 0.0016);
+        e.roughness = 0.045;
+        return grain::Painted { s: e, rise: vec3<f32>(0.0) };
+    }
+    var o = s;
+    let near = smoothstep(6.0, 1.5, at.far);
+    if (at.hair < 0.035) {
+        // Bare: finely creased, pink where it is thin; scales round its tail.
+        let tail = smoothstep(-0.78, -0.86, p.z);
+        let v = grain::noise(p * 34.0);
+        let f = grain::noise(p * mix(vec3<f32>(260.0), vec3<f32>(120.0, 120.0, 520.0), tail));
+        let ring = 0.5 + 0.5 * sin(p.z * 460.0);
+        o.base_color = s.base_color * (0.75 + 0.4 * v.w + 0.2 * f.w) * mix(1.0, 0.72 + 0.4 * ring, tail * near);
+        o.roughness = 0.52 + 0.12 * f.w;
+        o.specular = 0.5;
+        o.subsurface = 0.35;
+        return grain::Painted { s: o, rise: (f.xyz * 0.16 + vec3<f32>(0.0, 0.0, 0.35 * cos(p.z * 460.0)) * tail) * near };
+    }
+    let head = smoothstep(0.42, 0.52, p.z);
+    let way = mix(vec3<f32>(0.9, 0.75, 0.13), vec3<f32>(0.9, 0.9, 0.2), head);
+    let bend = grain::noise(p * 13.0);
+    let q = p + bend.xyz * mix(0.009, 0.004, head) + vec3<f32>(0.0, 0.3 * p.z * (1.0 - head), 0.0);
+    let fine = grain::noise(q * way * mix(560.0, 800.0, head));
+    let lock = grain::noise(q * way * mix(150.0, 260.0, head));
+    let tuft = grain::noise(q * way * 52.0);
+    let seen = smoothstep(6.0, 1.2, at.far);
+    let tone = mix(0.5, 0.45 * fine.w + 0.55 * lock.w, 0.35 + 0.65 * seen);
+    o.base_color = s.base_color * (0.38 + 1.1 * tone) * (0.75 + 0.5 * tuft.w);
+    // (Ticked: a pale hair here and there.)
+    o.base_color = mix(o.base_color, vec3<f32>(0.24, 0.15, 0.075), 0.35 * smoothstep(0.66, 0.8, fine.w) * seen * smoothstep(0.35, 0.1, s.base_color.x));
+    o.roughness = 0.72 + 0.16 * tone;
+    o.specular = 0.35;
+    return grain::Painted { s: o, rise: (fine.xyz * 0.24 * seen + lock.xyz * 0.26 * seen + tuft.xyz * 0.16 * near) * way };
+}
