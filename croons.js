@@ -16,6 +16,8 @@ const sings = (notes) => {
 };
 const together = (...all) => { const out = {}; for (const p of all) for (const [k, keys] of Object.entries(p)) out[k] = [...(out[k] ?? []), ...keys]; for (const k of Object.keys(out)) out[k].sort((a, b) => a[0] - b[0]); return out; };
 const FIRST = [note(3.4, 0.28, 1.5, 22, 0.4)], SONG = [note(9.0, 1.7), note(11.3, 1.7, 0.96), note(13.7, 0.34, 1.12, 20, 0.75), note(14.35, 0.34, 1.18, 20, 0.8), note(15.0, 0.34, 1.25, 20, 0.85), note(15.75, 2.7, 0.9, 11, 1.12)], LAST = [note(27.6, 0.3, 1.2, 20, 0.6), note(28.25, 0.3, 1.2, 20, 0.6), note(28.95, 1.5, 1.0, 13, 0.95)];
+/** What gets out of it asleep: low, short, half full. */
+const DREAMT = [note(19.0, 0.42, 0.82, 11, 0.5)];
 /** Somebody else, over the water: the same two notes it ended on, and one more. */
 const AFAR = [note(21.2, 1.5, 1.22, 14), note(23.2, 0.32, 1.45, 20), note(23.85, 1.3, 1.3, 14)];
 /** A light over the fen: how it comes, is swallowed, and goes about again after; and where its eyes go to keep it in sight, from `a` to `b` s. */
@@ -60,6 +62,25 @@ export const CROONS = {
             arch: [[4.15, 0.06, 0.2], [7.8, -0.07, 1], [18.8, 0.04, 0.9], [26.8, -0.05, 0.7], [31, 0.05, 1.1]], lean: [[21.4, 0.05, 0.5], [25.6, 0.0, 0.9]], bow: [[4.2, 0.12, 0.2], [7.8, -0.1, 1], [19, 0.08, 0.9], [21.4, -0.08, 0.4], [31, 0.14, 1.2]],
             tremble: [[16.2, 0.55, 0.5], [18.3, 0, 0.3]], swing: [[4.4, 0.3, 0.3], [7, 0, 0.6], [25.4, -0.3, 0.6]], lash: [[0, 0, 0.1], [28.2, 0.45, 0.5], [31.6, 0.2, 0.8]], lashes: [[0, 1.6, 0.1]], lift: [[7.8, 0.35, 0.9], [18.8, 0, 0.9], [27.6, 0.4, 0.5], [31.5, 0.1, 0.8]],
         }, sings(FIRST), sings(SONG), sings(LAST)),
+    },
+    // After the rain. It settles, its chin to the moss; its eyes go, come back, and go. Asleep, it breathes slow and deep, and a note gets out of it.
+    // That wakes it. Who was that? Nobody. It has another look, to be sure; and settles again, slower than before.
+    croon_dozes: {
+        creature: 'croon', time: 32, marks: {}, notes: DREAMT, how: { supple: 1.2 },
+        place: [[0, 0, 0, 0], [32, 0, 0, 0]],
+        parts: together({
+            sink: [[0, 0, 0.1], [1.6, 0.008, 1.6, 0], [6.4, 0.014, 2.4, 0], [19.55, -0.016, 0.22], [21.4, -0.004, 0.9, 0], [24.6, 0.014, 3, 0]],
+            tip: [[0, 0, 0.1], [2.2, 0.035, 1.8, 0], [7.2, 0.065, 2.6, 0], [19.55, -0.03, 0.22], [21.4, 0, 0.9, 0], [25, 0.07, 3.2, 0]],
+            nod: [[2.4, 0.08, 1.6, 0], [7.6, 0.17, 2.8, 0], [19.55, -0.06, 0.2], [20.6, 0, 0.6], [25.2, 0.18, 3.4, 0]],
+            lid: [[0, 0.25, 0.1], [3, 0.55, 1.6, 0], [5.1, 0.15, 0.3], [7.4, 0.72, 2, 0], [9.6, 0.35, 0.4], [11.2, 0.88, 2, 0], [13.2, 1, 1.4, 0], [19.5, 0, 0.08], [21.9, 0.1, 0.5], [24.4, 0.6, 2.2, 0], [26.4, 0.3, 0.4], [28.4, 1, 2.6, 0]],
+            pupil: [[0, 1, 0.1], [19.5, 1.45, 0.12], [23, 1, 1.4]],
+            look: [[0, 0, 0.1, 0.1], [19.7, 0.5, -0.04, 0.22], [20.7, -0.55, -0.02, 0.3], [21.8, 0.25, 0.04, 0.4], [23, 0, 0.1, 0.8]],
+            tilt: [[20.0, 0.14, 0.25], [21, -0.12, 0.3], [22.4, 0, 0.6]],
+            // (Asleep it does not breathe as it does awake: slow, and all the way.)
+            holds: [[12.6, 1, 1.2], [19.5, 0, 0.25], [27.6, 1, 1.6]],
+            breath: [[12.8, 0.7, 1.6], [14.6, -0.5, 1.8], [16.4, 0.8, 1.6], [18.2, -0.4, 0.8], [27.8, 0.7, 1.8], [29.8, -0.5, 1.8], [31.6, 0.7, 1.6]],
+            tremble: [[19.5, 0.4, 0.15], [20.4, 0, 0.6]], lash: [[19.6, 0.25, 0.3], [21.5, 0, 1.2]],
+        }, sings(DREAMT)),
     },
 };
 /** One note as a sound: a deep throat that throbs, its pitch rising as its bag fills and let go at the end; and the bag itself, an octave up, ringing round. */
