@@ -111,6 +111,34 @@ fn k_swell(g: grid<1>, p: read_store<vec4<f32>, 1>, n: read_store<vec4<f32>, 1>,
     out[i] = vec4<f32>(p[i].xyz + by * n[i].xyz, p[i].w);
 }
 
+// Its knees, elbows, hocks and wrists: folded, the ends of the two bones stand out under the skin on the outer side, and the skin goes in on the inner.
+// joints: three a bone: where it is and how thick there; the way out of its fold and how far it stands out; across that, along the limb, and the bone it is on.
+@kernel @grid(1)
+fn k_joints(g: grid<1>, p: read_store<vec4<f32>, 1>, weight: read_store<vec4<f32>, 1>, bone: read_store<vec4<u32>, 1>, joints: read_store<vec4<f32>, 1>, out: write_store<vec4<f32>, 1>) {
+    let i = g.x();
+    let w = weight[i];
+    let b = bone[i];
+    var by = vec3<f32>(0.0);
+    if (p[i].w > 0.5) {
+        for (var k = 0; k < 4; k += 1) {
+            let j = 3 * (b[k] as i32);
+            let o = joints[j + 1];
+            if (w[k] > 0.0 && o.w > 0.0) {
+                let on = joints[j + 2].w;
+                var above = 0.0;
+                for (var q = 0; q < 4; q += 1) { if ((b[q] as f32) == on) { above += w[q]; } }
+                let r = joints[j].w;
+                let d = (p[i].xyz - joints[j].xyz) / r;
+                let out_ = dot(d, o.xyz);
+                let along = dot(d, joints[j + 2].xyz);
+                let held = min(1.0, 4.0 * w[k]) * min(1.0, 4.0 * above);
+                by += o.xyz * o.w * held * (exp(-along * along / 0.5) * smoothstep(0.0, 0.9, out_) + 0.5 * exp(-along * along / 0.12) * smoothstep(0.1, 0.8, -out_));
+            }
+        }
+    }
+    out[i] = vec4<f32>(p[i].xyz + by, p[i].w);
+}
+
 // How far its flesh pulls here (0..1), by what each leg bears.
 fn pull(share: vec4<f32>, legs: vec4<f32>) -> f32 { return dot(share, legs); }
 

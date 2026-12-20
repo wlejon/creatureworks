@@ -28,6 +28,22 @@ function curve({ rest, parts, bones }, at, out, o) {
         for (let a = 0; a < 3; a++) { const e = o + 12 * k + 4 * a; out[e] = R[k][3 * a]; out[e + 1] = R[k][3 * a + 1]; out[e + 2] = R[k][3 * a + 2]; out[e + 3] = C[k][a] + off[b][a] * (1 - t) + off[b + 1][a] * t - c[a]; }
     }
 }
+/** What carry.bk's k_joints is told of its legs' joints: how thick each is, from its skin as it stands; then, of a pose, how far each is folded beyond how it stands and which way is out. */
+function knuckled(has, bones) {
+    const of = new Map(bones.map(([b], i) => [b, i])), joints = [], out = new Float32Array(12 * bones.length), unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    for (const [name, i] of of) { const m = /^leg(\d+)\.([12])$/.exec(name), up = m && of.get(`leg${m[1]}.${m[2] - 1}`), next = m && of.get(`leg${m[1]}.${+m[2] + 1}`); if (m && up !== undefined && next !== undefined) joints.push({ i, up, next, r: 0, count: 0 }); }
+    for (let v = 0; v < has.place.length / 4; v++) if (has.place[4 * v + 3] > 0.5) for (const j of joints) { let a = 0, b = 0; for (let k = 0; k < 4; k++) { const w = has.weight[4 * v + k]; if (has.bone[4 * v + k] === j.i) a += w; else if (has.bone[4 * v + k] === j.up) b += w; } if (Math.min(a, b) > 0.3) { const at = bones[j.i][1]; j.r += Math.hypot(has.place[4 * v] - at[0], has.place[4 * v + 1] - at[1], has.place[4 * v + 2] - at[2]); j.count++; } }
+    const fold = (p, c, n) => { const a = unit(p.map((v, e) => v - c[e])), b = unit(n.map((v, e) => v - c[e])); return [Math.acos(Math.max(-1, Math.min(1, dot(a, b)))), a, b]; };
+    for (const j of joints) { j.r = j.count ? j.r / j.count : 0; j.stood = fold(bones[j.up][1], bones[j.i][1], bones[j.next][1])[0]; }
+    return (at) => {
+        const spot = (b) => [at[16 * b + 12], at[16 * b + 13], at[16 * b + 14]];
+        for (const { i, up, next, r, stood } of joints) {
+            const c = spot(i), [now, a, b] = fold(spot(up), c, spot(next)), more = Math.max(0, stood - now), o = unit([0, 1, 2].map((e) => -(a[e] + b[e]))), along = unit([0, 1, 2].map((e) => b[e] - a[e]));
+            out.set([...c, r || 1, ...o, r * (0.9 * (1 - Math.cos(more / 2)) + 0.32 * Math.sin(more / 2)), ...along, up], 12 * i);
+        }
+        return out;
+    };
+}
 const compiled = new Map();
 /** `scale`: how big it is drawn, of its model's size. */
 export function furred(scene, dir, name, { carry, hook, wing, dress, shells, skin: given }, scale = 1) {   // (`skin`: { about, lists }, what broworkshop/lib/nature/skins.js's loadSkin() gives, in place of `dir`'s own files;`dress`: another skin module than its own, that can be seen through; `shells`: how many its coat is drawn in, if not its own number: 0, none)
@@ -42,7 +58,7 @@ export function furred(scene, dir, name, { carry, hook, wing, dress, shells, ski
     const what = new Int32Array(4 * bones.length).fill(-1); let rowsAt = 3 * bones.length; const first = [];
     for (const [i] of bones.entries()) what.set([-1, 3 * i, 0, 0], 4 * i);
     for (const [k, ch] of chains.entries()) { const count = ch.parts * PER + 1; first.push(rowsAt); for (const i of ch.bones) if (bones[i][0] !== 'head') what.set([k, rowsAt, count, PER], 4 * i); rowsAt += 3 * count; }
-    const m = new Float32Array(4 * rowsAt), M = buffer(m), What = buffer(what), nodes = [], { start, pairs, form, place, faces, low, high, share } = G;
+    const m = new Float32Array(4 * rowsAt), M = buffer(m), What = buffer(what), knuckles = knuckled(has, bones), Joints = buffer(new Float32Array(12 * bones.length)), nodes = [], { start, pairs, form, place, faces, low, high, share } = G;
     const sees = eyes(has);
     for (const wet of [0, 1]) {
         const { triangles: I, eye } = has, to = new Int32Array(n).fill(-1), which = [], tri = [];
@@ -84,8 +100,9 @@ export function furred(scene, dir, name, { carry, hook, wing, dress, shells, ski
                 for (let k = 1; k < sums.length; k++) K('k_sum').dispatch(sums[k][1], sums[k - 1][0], sums[k][0]);
                 run('k_swell', p, d, form, sums[sums.length - 1][0], about.volume, q);
             }
-            run('k_face', b, start, pairs, d);                        // d: as it faces before its flesh
-            run('k_flesh', b, d, low, high, share, pulls, lung, breath, throat, a);
+            Joints.write(knuckles(at)); run('k_joints', b, G.weight, G.bone, Joints, c);
+            run('k_face', c, start, pairs, d);                        // d: as it faces before its flesh
+            run('k_flesh', c, d, low, high, share, pulls, lung, breath, throat, a);
             run('k_face', a, start, pairs, e);
             run('k_drawn', a, e, d, place, faces, low, high, share, start, pairs, pulls, 0.3, about.hangs ?? 0, drawn);
         },

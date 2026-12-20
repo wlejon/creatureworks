@@ -2,11 +2,12 @@
 // (least squares, Levenberg's way) is that wings could have made it: that all it feels besides its weight is their lift, no more than they can give at that
 // pace, and their drag, with now and then a beat.
 //   const f = glide({ from: { at, go }, to: { at, go }, time, by: [[x, y, z]...] (a first guess at its way), K, most, drag, sea, flare, wall? })
+// thrust?(t): how hard its beats are to drive it along then, m/s2 (a great stroke, some 10 to 20);
 //     -> { time, at(t), go(t), feels(t) (what it feels, m/s2, its weight left out), set(t) -> { cl, bank, beat }, missed }
 // K: half the air's weight times its wings' size over its own weight, 1/m; most: how hard its wings can be set before they let go;
 // flare: the last seconds, in which it beats against the air as hard as it needs.
 const G = 9.81, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.sqrt(dot(a, a)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-export function glide({ from, to, time, by, K, most = 1.8, drag = [0.045, 0.06], sea = -38, flare = 1.3, wall, M = 30, rounds = 60 }) {
+export function glide({ from, to, time, by, K, most = 1.8, drag = [0.045, 0.06], sea = -38, flare = 1.3, wall, thrust, M = 30, rounds = 60 }) {
     const P = 3 * M, spans = M - 3;
     /** Its place, pace and what speeds it at t, of control points x (a uniform cubic B-spline over T = x[P]). */
     const line = (x, t) => {
@@ -22,8 +23,8 @@ export function glide({ from, to, time, by, K, most = 1.8, drag = [0.045, 0.06],
         const r = []; rows.length = 0; const T = x[P], push = (at, ...v) => { for (const c of v) { r.push(c); rows.push(at); } };
         for (const [t, to3] of [[0, from], [T, to]]) { const [p, v, , i] = line(x, t); for (let k = 0; k < 3; k++) push(i, 40 * (p[k] - to3.at[k]), 25 * (v[k] - to3.go[k])); }
         for (let s = 0; s <= SAMPLES; s++) {
-            const t = T * s / SAMPLES, [p, v, a, i] = line(x, t), w = wings(v, a), last = smooth((t - T + flare) / (0.5 * flare)), held = 1 - last, first = smooth(t / 0.5);
-            push(i, 2.5 * held * Math.max(0, w.cl - most), 0.1 * held * (w.cl - 0.8), held * 0.35 * (w.beat - 0.5), held * 1.2 * Math.max(0, w.beat - 4), held * 1.6 * Math.max(0, -0.2 - w.beat), 0.5 * held * first * Math.max(0, 1.5 - w.up), last * 0.25 * Math.max(0, len(w.f) - 17), 1.5 * Math.max(0, sea - p[1]), wall ? 2 * Math.max(0, wall(t, T) - p[2]) : 0);
+            const t = T * s / SAMPLES, [p, v, a, i] = line(x, t), w = wings(v, a), last = smooth((t - T + flare) / (0.5 * flare)), held = 1 - last, first = smooth(t / 0.5), drives = thrust?.(t) ?? 0;
+            push(i, 2.5 * held * Math.max(0, w.cl - most), 0.1 * held * (w.cl - 0.8), held * 0.35 * (1 + Math.min(1, drives)) * (w.beat - 0.5 - drives), held * 1.2 * Math.max(0, w.beat - 4 - 1.3 * drives), held * 1.6 * Math.max(0, -0.2 - w.beat), 0.5 * held * first * Math.max(0, 1.5 - w.up), last * 0.25 * Math.max(0, len(w.f) - 17), 1.5 * Math.max(0, sea - p[1]), wall ? 2 * Math.max(0, wall(t, T) - p[2]) : 0);
         }
         for (let i = 0; i + 3 < M; i++) for (let k = 0; k < 3; k++) push(i, 0.09 * (x[3 * i + k] - 3 * x[3 * i + 3 + k] + 3 * x[3 * i + 6 + k] - x[3 * i + 9 + k]) / (T / spans) ** 2);
         push(-1, 0.2 * (T - time)); return r;
