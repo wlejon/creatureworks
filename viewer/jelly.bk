@@ -1,5 +1,5 @@
 // What the drop is made of: a clear thick jelly, deep red-violet where there is much of it, rose and clear where it is thin, lit through by the sun, with bubbles in it.
-// v.color: x how much of it is behind a place as it is seen (m), y how much toward the sun (m). kind 1: one of its eyes.
+// v.color.y: how much of it lies toward the sun (m). kind 1: one of its eyes.
 module hook;
 import mesh;
 import scene;
@@ -48,6 +48,7 @@ pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     var v = v_in;
     v.v0 = v_in.color;
     v.v1 = vec4<f32>(v_in.pos, 1.0);
+    if (v_in.before && params.kind < 0.5) { v.pos = v_in.pos - vec3<f32>(v_in.uv, v_in.color.z); }   // (goo.bk's `went`)
     return v;
 }
 
@@ -119,7 +120,7 @@ pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
     let low = exp(-5.0 * max(0.0, end.y)) * smoothstep(0.3, -0.6, away.y);   // (the ground under it is in its own shade)
     let sky = mix(params.sky.rgb * 1.5, params.sky.rgb, smoothstep(0.0, 0.5, away.y));
     let toward = max(0.0, dot(away, params.sun.xyz));
-    let behind = mix(params.ground.rgb * (1.0 - 0.75 * low), sky, level) + vec3<f32>(1.0, 0.9, 0.75) * (0.5 * pow(toward, 6.0) + 5.0 * pow(toward, 60.0));
+    let behind = mix(params.ground.rgb * (1.0 - 0.75 * low), sky, level) + vec3<f32>(1.0, 0.9, 0.75) * (0.5 * pow(toward, 6.0) + 5.0 * pow(toward, 60.0) * smoothstep(0.05, 0.45, face));   // (seen along its edge the way through turns by a whole sun from one pixel to the next: it would only sparkle)
     s.base_color = params.tint.rgb * (0.35 + 0.9 * exp(-4.0 * lit)) * (1.0 + 0.8 * edge);
     let sunlit = exp(-lose * lit * 1.1) * (0.3 + 0.7 * smoothstep(-0.7, 0.5, -dot(n, params.sun.xyz)));
     s.emissive = params.sun.w * (cover * (1.0 - 0.6 * edge) * gone * behind + 0.1 * sunlit * cover * (1.0 - exp(-8.0 * deep)) + vec3<f32>(1.0, 0.8, 0.8) * (0.07 * ring) * (0.4 + gone) + vec3<f32>(0.6) * glint);

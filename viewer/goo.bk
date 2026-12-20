@@ -68,7 +68,7 @@ fn through(f: read_store<f32, 1>, p: vec3<f32>, way: vec3<f32>, nx: i32, ny: i32
 }
 
 @kernel @grid(1)
-fn k_corners(g: grid<1>, S: read_store<vec4<f32>, 1>, f: read_store<f32, 1>, nx: i32, ny: i32, nz: i32, most: i32, count: rw_store<i32, 1>, id: write_store<i32, 1>, V: write_store<vec4<f32>, 1>) {
+fn k_corners(g: grid<1>, S: read_store<vec4<f32>, 1>, f: read_store<f32, 1>, nx: i32, ny: i32, nz: i32, most: i32, X: read_store<vec4<f32>, 1>, went: read_store<vec4<f32>, 1>, start: read_store<i32, 1>, list: read_store<i32, 1>, count: rw_store<i32, 1>, id: write_store<i32, 1>, V: write_store<vec4<f32>, 1>) {
     let i = g.x();
     let x = i % nx;
     let y = (i / nx) % ny;
@@ -100,18 +100,28 @@ fn k_corners(g: grid<1>, S: read_store<vec4<f32>, 1>, f: read_store<f32, 1>, nx:
     id[i] = j;
     let w = S[0].xyz + S[0].w * at;
     // (What is seen through it is worked out a pixel at a time: jelly.bk.)
-    V[2 * j] = vec4<f32>(w, S[0].w * through(f, at, S[2].xyz, nx, ny, nz));
-    V[2 * j + 1] = vec4<f32>(n, 0.0);
+    V[3 * j] = vec4<f32>(w, S[0].w * through(f, at, S[2].xyz, nx, ny, nz));
+    V[3 * j + 1] = vec4<f32>(n, 0.0);
+    // (How far its grains about here have gone since the last picture: the corners are others each time, so only this tells where the skin was.)
+    let b = (x / 8) + (nx / 8) * ((y / 8) + (ny / 8) * (z / 8));
+    var all = vec4<f32>(0.0);
+    for (var k = start[b]; k < start[b + 1]; k += 1) {
+        let d = X[list[k]].xyz - w;
+        let q = 1.0 - dot(d, d) / (WIDE * WIDE);
+        if (q > 0.0) { all += q * q * q * vec4<f32>(went[list[k]].xyz, 1.0); }
+    }
+    V[3 * j + 2] = all / max(all.w, 1e-6);
 }
 
 fn lay(out: write_store<f32, 1>, at: i32, V: read_store<vec4<f32>, 1>, j: i32) {
-    let a = V[2 * j];
-    let b = V[2 * j + 1];
+    let a = V[3 * j];
+    let b = V[3 * j + 1];
+    let went = V[3 * j + 2];
     let o = 16 * at;
     out[o] = a.x; out[o + 1] = a.y; out[o + 2] = a.z;
     out[o + 3] = b.x; out[o + 4] = b.y; out[o + 5] = b.z;
-    out[o + 6] = 0.0; out[o + 7] = 0.0;
-    out[o + 8] = 0.0; out[o + 9] = a.w; out[o + 10] = 0.0; out[o + 11] = 1.0;
+    out[o + 6] = went.x; out[o + 7] = went.y;
+    out[o + 8] = 0.0; out[o + 9] = a.w; out[o + 10] = went.z; out[o + 11] = 1.0;
     out[o + 12] = 1.0; out[o + 13] = 0.0; out[o + 14] = 0.0; out[o + 15] = 1.0;
 }
 
