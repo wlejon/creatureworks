@@ -12,6 +12,7 @@
 //     air?(t) -> { share, feet: [hind, fore] each [out, up, ahead] from its hip, toe: [hind, fore], palm?: { f, n, share } }: how it carries its legs off the ground,
 //       (palm: its fore paws used as hands: the way the toes point and the way the palm faces, each [out, up, ahead], and how much so)
 //     tipping?(t): what its wings turn it by (rad/s2, as pitch goes), wings?(t) -> [fold, up, sweep, twist, load] (kept for the viewer),
+//     roll?(t): how far it is turned about its long axis besides (rad; its left side going up): over on its back; what bears it then is `push`,
 //     crouch?, gyration?, spine?, back: { bone: [x turn as it gathers] }, neck: [bones], level, hold, nose?(t), look?(t), over?: [{ at: [x, y, z], along: [x, z], r }], also?(t, state) -> { bone: [x, y, z turns] } }
 import { rx, ry, rz, mul, app, part } from "./gait.js";
 import { Moments, Squares, along, gives, runs } from "./squares.js";
@@ -188,7 +189,7 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
     let lean = null;
     /** Where a leg is carried in the air; and how fast a foot that stands is left behind, as the body has it. */
     /** (It goes over with its trunk as that leans: in a steep turn its feet would else be carried through its breast. How it leans is known from the round before.) */
-    const carried = (l, s) => { const at = bones[l.bone].at, f = plan.air(time(s)).feet[l.fore ? 1 : 0], o = typeof f === 'function' ? f(l.side) : f /* (each side may go its own way) */, x = at[0] - middle[0] + o[0] * l.side, y = at[1] - middle[1] + o[1], a = lean?.[s] ?? 0, c = Math.cos(a), q = Math.sin(a); return [c * x - q * y, q * x + c * y + C[1][s], at[2] - middle[2] + o[2]]; };
+    const carried = (l, s) => { const at = bones[l.bone].at, f = plan.air(time(s)).feet[l.fore ? 1 : 0], o = typeof f === 'function' ? f(l.side) : f /* (each side may go its own way) */, x = at[0] - middle[0] + o[0] * l.side, y = at[1] - middle[1] + o[1], a = lean?.[s] ?? 0, c = Math.cos(a), q = Math.sin(a); return [c * x - q * y, plan.roll ? Math.max(l.tip[1], q * x + c * y + C[1][s]) : q * x + c * y + C[1][s], at[2] - middle[2] + o[2]]; };
     const left = (f, t, s) => { const a = Math.max(0, s - 1), b = Math.min(S - 1, s + 1); return -(local(f.go(t), b)[2] - local(f.go(t), a)[2]) / ((b - a) * dt); };
     const foot = L.map(() => []);
     function feet() {
@@ -237,7 +238,7 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
         gather = evened(Float64Array.from({ length: S }, (_, s) => Math.tanh((off(hind, s) - off(fore, s)) / 0.75)), 0.025 * QUICK * RATE);
         const side = evened(Float64Array.from({ length: S }, (_, s) => Math.cos(yaw[s]) * accel[0][s] - Math.sin(yaw[s]) * accel[2][s]), 0.09 * QUICK * RATE), up = evened(accel[1].map((a) => a + G), 0.12 * QUICK * RATE);
         lean = side.map((a, s) => -Math.atan2(a * (plan.lean ?? 0.8), Math.max(0.5 * G, up[s])));
-        lean = evened(lean, 0.05 * QUICK * RATE);
+        lean = evened(lean, 0.05 * QUICK * RATE); if (plan.roll) lean = lean.map((a, s) => a + plan.roll(time(s)));
         curl = (s, ahead) => at(yaw, time(s) + ahead) - yaw[s];
     }
     let folds = null;

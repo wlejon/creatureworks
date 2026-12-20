@@ -61,6 +61,14 @@ export const MATTER = {
         if (stays && w > 0.05 && stays < 1.2) for (let k = Math.round(7 * (0.4 + many)); k > 0; k--) { const t = stays - 0.03 + 0.09 * rnd(); if (rnd() < 0.5) brush(out, sr, rnd, t, slides * (0.6 + rnd()), soft * low * (high / low) ** rnd(), 0.22 * shut * much * heavy(rnd, 3)); else tick(out, sr, rnd, t, lasts, soft * lo * (hi / lo) ** rnd(), 0.2 * shut * loud * heavy(rnd, 3)); }
         return peaked(out);
     },
+    /** A body is rubbed along the ground, rolled over on it or dragged: hide over what lies there. weight: as a footfall's; long (s): slow, then fast, then slow. */
+    rub(sr, { weight: w = 0.4, ground = 'earth', long = 0.8 }, seed) {
+        const G = GROUNDS[ground], rnd = random(719 * seed + 11), out = new Float32Array(Math.ceil((long + 0.2) * sr)), [n, lasts, lo, hi, loud] = G.bits, [, slides, low, high, much] = G.blades, soft = mix(1, 0.6, w ** 0.5), going = (t) => Math.sin(Math.PI * clamp(t / long)) ** 1.3;
+        for (let t = 0; t < long; t += 0.035) brush(out, sr, rnd, t, 0.09 + 0.05 * rnd(), mix(700, 260, w) * (0.75 + 0.5 * rnd()), 0.55 * going(t) * (0.6 + 0.8 * rnd()), 0.6);
+        for (let k = Math.round(long * 90 * (0.4 + w)); k > 0; k--) { const t = long * rnd(); if (rnd() > going(t)) continue; brush(out, sr, rnd, t, slides * (0.6 + 1.4 * rnd()), soft * low * (high / low) ** rnd(), 0.3 * much * heavy(rnd, 3)); }
+        for (let k = Math.round(long * 4 * n * (0.3 + w)); k > 0; k--) { const t = long * rnd(); if (rnd() > going(t)) continue; tick(out, sr, rnd, t, lasts * (0.5 + 1.5 * rnd()), soft * lo * (hi / lo) ** rnd(), 0.35 * loud * heavy(rnd, 3)); }
+        return peaked(out);
+    },
     /** Something thin goes into the ground, and is drawn out of it. long: how long it is in (s). */
     stab(sr, { ground = 'soil', long = 0.09 }, seed) {
         const G = GROUNDS[ground], rnd = random(613 * seed + 5), out = new Float32Array(Math.ceil((long + 0.2) * sr)), [, , lo, hi] = G.bits;

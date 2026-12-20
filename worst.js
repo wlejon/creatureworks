@@ -4,7 +4,7 @@
 // The numbers do not know what was meant: a sleeper stands still, a hider's face is hidden. MEANT says so, after looking; what is in it is left out.
 const fs = require('fs'), [home, many = '25'] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`), lines = (p) => { try { return fs.readFileSync(`${home}/film/${p}.txt`, 'utf8').split('\n').filter(Boolean); } catch { say(`(no film/${p}.txt)`); return []; } };
 const MEANT = {
-    still: 'coil_rests giant_nests giant_yawns pendle_hangs breaker_yawns lume_hides sprite_hides sprite_comforts stag_stars scold_dozes_a twain_dozes hunter_stalks lume_unseen warden_waits warden_wakes reef_dreams bloom_wakes elephant_minds',
+    still: 'coil_rests giant_nests giant_yawns pendle_hangs breaker_yawns lume_hides sprite_hides sprite_comforts stag_stars scold_dozes_a twain_dozes hunter_stalks lume_unseen warden_waits warden_wakes reef_dreams bloom_wakes elephant_minds reef_frights stag_answers hind_returns',
     // (The camera is with the other one, or goes from one to the next; or it has gone under its clouds.)
     out: 'giant_yawns breaker_yawns stag_answers shear_answers sprite_charmed sprite_perches elephant_minds drifter_leaps drifter_rises', small: '', face: '',
     // (Rain, and grass that flies by.)
@@ -21,7 +21,7 @@ for (const l of lines('framing')) {
     if (!meant('face', q.scores[0])) add(q, (20 - num(face)) / 8, `its face hardly seen (${num(face)}%)`);
 }
 for (const l of lines('flicks_all')) { const m = /([\d.]+) of 10000 blink ([a-z_0-9]+), (.+?): at ([\d.]+)/.exec(l); if (!m) continue; const q = find(m[2], m[3]); if (q && !q.scores.some((s) => meant('blinks', s))) add(q, (num(m[1]) - 5) / 8, `blinks ${m[1]} of 10000 at ${m[4]}`); }
-for (const l of lines('stretch')) { const m = /^([a-z_0-9]+): worst ([\d.]+) \(([^)]+)\)/.exec(l); if (m) each(m[1], (q) => add(q, (num(m[2]) - 4) / 1.5, `${m[1]}'s skin ${m[2]} times (${m[3]})`)); }
+for (const l of lines('stretch')) { const m = /^([a-z_0-9]+): worst ([\d.]+) \(([^)]+)\)/.exec(l); if (m) each(m[1], (q) => add(q, (num(m[2]) - (/^reef/.test(m[1]) ? 8 : 4)) / 1.5,   /* (arms with no bones do draw out) */ `${m[1]}'s skin ${m[2]} times (${m[3]})`)); }
 for (const l of lines('lively')) {
     const c = l.split('|'); if (c.length < 7 || l.startsWith('act ')) continue; const name = l.split(' ')[0], [snap, still] = c[3].trim().split(/\s+/).map(num), [flop, fold, tight] = c[4].trim().split(/\s+/).map(num), dead = /dead: (.*)/.exec(l)?.[1];
     each(name, (q) => {

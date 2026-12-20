@@ -22,11 +22,13 @@
 //   open   its wings (0 shut .. 1), raise (their height, rad), reach (forward), twist, fill (how full of air)    beat  how hard they beat (rad), `beats` (Hz)
 //
 // lies: [[down, up]...] (s): it lies down on its folded legs and gets up, as a hoofed one does (lying.js; HOW[creature].lies says how far down that is). `bow` and `nod` lay its neck and chin on the ground.
+// turns, kicks: lying, it turns over, onto its side or its back, and its legs go in the air (rolling.js).
 // fly: it goes off the ground on its wings (fly.js), by that instead of `place`; everything else it does goes on as it does standing. Its wings beat as `beat` and `beats` say,
 // and heave it as they do; what they must push for it to go so is worked out, and it leans into its turns.
 import { keyed, stepping } from "./course.js";
 import { flown, carried } from "./fly.js";
 import { lying } from "./lying.js";
+import { rolling } from "./rolling.js";
 import { WARDS } from "./wardens.js";
 import { BEASTS } from "./beasts.js";
 const TAU = 2 * Math.PI, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (a, b, t) => { const u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); }, mix = (a, b, t) => a + (b - a) * t;
@@ -84,7 +86,9 @@ export function act(body, score) {
     const raised = (t) => { const a = rear(t), dy = mid[1] - hip[1], dz = mid[2] - hip[2]; return Math.cos(a) * dy + Math.sin(a) * dz - dy - (score.squat ?? 0.06) * Math.sin(a); };
     // (Standing, its weight goes slowly from one side to the other, and a little forward and back: nothing with legs stands square for long.)
     const shifts = (how.shifts ?? 1) * alive * 0.022 * hip[1], eases = (t, k) => { let a = 0; for (const [w, p] of [[0.23, 1.3], [0.61, 4.1]]) a += Math.sin(TAU * w * Math.sqrt(how.pace) * t + p * k) / (w < 0.5 ? 1 : 2.2); return a; };
-    const couch = score.lies && lying(score.lies, body, how);
+    const couch = score.lies && lying(score.lies, body, how), turns = score.turns && rolling(score.turns, score.kicks, body, how, way);
+    // (Turned over it goes sideways by as much as it has rolled.)
+    const goes = turns || couch?.ahead; if (goes) { const [x, z] = k3, by = (t) => { const o = turns ? turns.aside(t) : 0, l = couch.ahead ? couch.ahead(t) : 0, c = Math.cos(k3[2](t)), q = Math.sin(k3[2](t)); return [o * c + l * q, l * c - o * q]; }; k3[0] = (t) => x(t) + by(t)[0]; k3[1] = (t) => z(t) + by(t)[1]; }
     /** How far it is up on its feet and free to sway on them: not lying or crouched, nor about a leap. */
     const upright = (t) => { let u = 1 - smooth(0.06 * hip[1], 0.3 * hip[1], ch.sink(t) + (couch ? couch.drop(t) : 0)); for (const l of score.leaps ?? []) u *= 1 - smooth(l.t - 1.6, l.t - 0.8, t) * (1 - smooth(l.lands + 0.5, l.lands + 1.3, t)); return u * (1 - airborne(t)); };
     const place = (t) => { const a = k3[2](t), g = upright(t), l = ch.lean(t) + balanced(t) * hf + g * 0.5 * shifts * eases(t, 2), o = g * shifts * (1 - balanced(t)) * eases(t, 1); return [k3[0](t) + l * Math.sin(a) + o * Math.cos(a), k3[1](t) + l * Math.cos(a) - o * Math.sin(a), a]; }, stood = (t) => [k3[0](t), k3[1](t), k3[2](t)];
@@ -165,6 +169,8 @@ export function act(body, score) {
         put('jaw', ch.jaw(t) + 0.02 * quiver * fine(t, 4));
         // Its snout, its end last.
         for (const [k, n] of trunks.entries()) { const v = t - (k + 1) * 0.8 * lag, u = (k + 1) / trunks.length, sn = ch.sniff(t - 0.02 * (trunks.length - k)); put(n, ch.snout(v) / trunks.length * (0.75 + 0.4 * u) + ch.hook(v) * u ** 3 * 0.75 + 0.025 * still * drift(t - 0.04 * k, 15) + 0.1 * sn * u * u * fine(0.36 * t, 2), ch.snouts(v) / trunks.length * (0.6 + 0.6 * u) + 0.03 * still * drift(t - 0.05 * k, 17) + 0.05 * sn * u * u * fine(0.21 * t, 5) + 0.14 * sh(k) * u, 0); }
+        // Turned over, its neck goes to the ground by its own weight.
+        if (turns) { const [x, y] = turns.neck(t); for (const n of necks) put(n, x / N, y / N); put('head', 0.15 * x, 0.2 * y); }
         // Its back.
         const arch = ch.arch(t), bend = ch.bend(t); put('loin', 0.5 * arch, 0.5 * bend, 0.05 * sh(3)); put('chest', 0.5 * arch, 0.5 * bend, 0.07 * sh(2) + 0.004 * quiver * fine(t, 2)); if (necks[0]) put(necks[0], -0.45 * arch, 0); put('pelvis', -0.35 * arch, 0, ch.roll(t)); for (const n of necks.slice(0, 1)) put(n, 0, 0, -0.5 * ch.roll(t));
         // Each beat goes through it: its chest is drawn up by its wings as they come down, its haunches follow, its head stays.
@@ -181,7 +187,7 @@ export function act(body, score) {
     }
     // In the air: its beats heave it (up as they press down), and what its wings give is what that and its way need.
     const heave = (t) => { const a = airborne(t) * ch.beat(t); if (a < 1e-3) return 0; const w = TAU * Math.max(0.2, ch.beats(t)); return -(fly.bob ?? 1) * Math.min(0.09, 0.55 * a * how.gravity / (w * w)) * Math.sin(TAU * beats(t)); };
-    const high = (t) => -ch.sink(t) - (couch ? couch.drop(t) : 0) + leapt(t) + raised(t) + 0.004 * alive * drift(t, 30) + (F ? F.high(t) + heave(t) : 0), nose = (t) => ch.tip(t) + (couch ? couch.nose(t) : 0) - rear(t) -(F ? 0.035 * airborne(t) * Math.min(1, ch.beat(t)) * Math.cos(TAU * beats(t)) : 0), twice = (f, t, e) => (f(t + e) - 2 * f(t) + f(t - e)) / (e * e), E = 0.03 / how.pace;
+    const high = (t) => -ch.sink(t) - (couch ? couch.drop(t) : 0) + (turns ? turns.high(t) : 0) + leapt(t) + raised(t) + 0.004 * alive * drift(t, 30) + (F ? F.high(t) + heave(t) : 0), nose = (t) => ch.tip(t) + (couch ? couch.nose(t) : 0) + (turns ? turns.nose(t) : 0) - rear(t) -(F ? 0.035 * airborne(t) * Math.min(1, ch.beat(t)) * Math.cos(TAU * beats(t)) : 0), twice = (f, t, e) => (f(t + e) - 2 * f(t) + f(t - e)) / (e * e), E = 0.03 / how.pace;
     /** In the air nothing holds its legs and its tail (dangle.js): they go by their own weight, as quickly as things that long swing, and are its own again before it lands. */
     const trails = () => { const swings = Math.sqrt(how.gravity / hip[1]), s = 1 / how.pace, loose = (t) => F.air.reduce((v, [off, on]) => Math.max(v, smooth(off + 0.05 * s, off + 0.45 * s, t) * (1 - smooth(on - 0.7 * s, on - 0.3 * s, t))), 0); return [...(tails.length > 1 ? [{ bones: tails, hz: 0.3 * swings, damp: 0.3, most: 1.1 / tails.length, heavy: 1.2, loose }] : []), ...body.legs.map((l) => ({ bones: names.slice(l.bone, l.bone + 4), hz: 0.8 * swings, damp: 0.45, most: 0.3, in: 0, heavy: 1, gives: [1, 0.2, 0.1, 0], loose }))]; };
     const legLong = [hip[1], at(body.bones[fore.bone].name)[1]], set = [hip, body.bones[fore.bone].at].map((p) => [0, p[1] - mid[1], p[2] - mid[2]]);
@@ -195,14 +201,15 @@ export function act(body, score) {
         ...(rears.length ? {
             /** Off the ground its fores go with its chest: hung before it, bent, pawing a little. */
             air(t) { const a = rear(t), s = body.bones[fore.bone].at, y = s[1] - mid[1], z = s[2] - mid[2], c = Math.cos(a), q = Math.sin(a), long = 0.66 * (s[1]);
-                // (Each of them in its own time; and struck out, if `strikes` say so: drawn up, thrown out before it, and back.)
-                const foot = (side) => { const paw = (score.paw ?? 0.1) * Math.sin(TAU * 0.55 * how.pace * t + 1.1 * side); let out = 0, high = 0; for (const { t: at, side: which, far = 1, takes = 0.62 / how.pace } of score.strikes ?? []) { if (which !== side) continue; const u = (t - at) / takes; if (u <= -0.6 || u >= 1.4) continue; const draws = smooth(-0.6, -0.1, u) * (1 - smooth(-0.1, 0.35, u)), throws = smooth(-0.1, 0.35, u) * (1 - smooth(0.45, 1.4, u)); out += far * (0.3 * throws - 0.12 * draws); high += far * (0.2 * throws + 0.14 * draws); } return [score.strikes ? 0.05 : 0.02,(c * y + q * z - y) - long * (0.8 - 0.1 * q - high) + paw, (-q * y + c * z - z) + long * (0.3 + 0.35 * q + out) + 0.5 * paw]; };
+                // (Each of them in its own time; held out further, if `begs` says how much (of a leg), so that short paws are seen at all; and struck out, if `strikes` say so: drawn up, thrown out before it, and back.)
+                const foot = (side) => { const paw = (score.paw ?? 0.1) * Math.sin(TAU * 0.55 * how.pace * t + 1.1 * side); let out = score.begs ?? 0, high = 0; for (const { t: at, side: which, far = 1, takes = 0.62 / how.pace } of score.strikes ?? []) { if (which !== side) continue; const u = (t - at) / takes; if (u <= -0.6 || u >= 1.4) continue; const draws = smooth(-0.6, -0.1, u) * (1 - smooth(-0.1, 0.35, u)), throws = smooth(-0.1, 0.35, u) * (1 - smooth(0.45, 1.4, u)); out += far * (0.3 * throws - 0.12 * draws); high += far * (0.2 * throws + 0.14 * draws); } return [score.strikes ? 0.05 : 0.02,(c * y + q * z - y) - long * (0.8 - 0.1 * q - high) + paw, (-q * y + c * z - z) + long * (0.3 + 0.35 * q + out) + 0.5 * paw]; };
                 return { share: smooth(0.05, 0.35, a), feet: [[0, -hip[1], 0], foot], toe: [0.2, 0.9 - a] }; },
         } : {}),
         // (Lying, and as far as it is on its knees, the ground bears it and not its feet.)
         ...(couch ? {
-            push(t) { const k = couch.held(t); return k ? [0, k * (twice(high, t, E) + how.gravity), 0] : [0, 0, 0]; }, tipping: (t) => { const k = couch.held(t); return k ? k * twice(nose, t, E) : 0; },
-            air: (t) => ({ share: couch.held(t), feet: couch.feet(t), toe: couch.toe, over: couch.over }),
+            push(t) { const k = couch.held(t); return k ? [goes ? k * twice(k3[0], t, E) : 0, k * (twice(high, t, E) + how.gravity), goes ? k * twice(k3[1], t, E) : 0] : [0, 0, 0]; }, tipping: (t) => { const k = couch.held(t); return k ? k * twice(nose, t, E) : 0; },
+            air: (t) => { const f = couch.feet(t); return { share: couch.held(t), feet: turns ? turns.feet(t, f) : f, toe: turns ? turns.toe(t, couch.toe(t)) : couch.toe(t), over: couch.over }; },
+            ...(turns && { roll: turns.angle }),
         } : {}),
         ...(F ? {
             push(t) { const k = airborne(t); if (!k) return [0, 0, 0]; const l = (s) => place(s); return [k * twice((s) => l(s)[0], t, E), k * (twice(high, t, E) + how.gravity), k * twice((s) => l(s)[1], t, E)]; },
