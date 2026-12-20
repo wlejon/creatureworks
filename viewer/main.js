@@ -113,7 +113,6 @@ const PACES = [['1×', 1], ['½', 0.5], ['¼', 0.25], ['1/10', 0.1], ['1/50', 0.
 
 const vp = sceneViewport('#stage', { orbit: { target: [0, 0.6, 0], rot: orbitRotation(1.1, -0.14), dist: 5, fov: 28, near: 0.02, far: 40000 } }), { scene, cam } = vp;
 const sun = scene.createLight({ type: 'directional', direction: [-0.55, -0.5, -0.45], color: [1, 0.97, 0.92], intensity: 128000, castsShadow: true, name: 'sun' });
-scene.createLight({ type: 'directional', direction: [0.1, 1, 0.1], color: [0.8, 1, 0.6], intensity: 6000, castsShadow: false });
 const fill = scene.createLight({ type: 'directional', direction: [0, -0.45, -1], color: [0.8, 0.9, 1], intensity: 12000, castsShadow: false });
 const LAND = { groundAlbedo: [0.1, 0.13, 0.05] }; scene.setAtmosphere(LAND);
 /** The light there is: which way the sun goes, how bright the eye takes it (ev), and against that how bright a flame is. */
