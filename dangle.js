@@ -1,6 +1,6 @@
 // What hangs loose on a creature (ears, feelers, a lip) follows by its own weight: worked out over a motion that is done, frame by frame.
 //   dangle(body, frames, rate, chains, gravity) -> changes the frames: [{ at: 16 numbers a bone (which way it is turned, where it is), where: [x, y, z...] added to each place (or null) }...]
-//   chains: [{ bones: [root .. tip], hz: how quickly it would go back by itself, damp (0.1 swings long .. 1 not at all), most: how far it can be from where it would be held (rad), in: how far it may go in toward its middle (rad), heavy: how much it feels being thrown about (1) }...]
+//   chains: [{ bones: [root .. tip], hz: how quickly it would go back by itself, damp (0.1 swings long .. 1 not at all), most: how far it can be from where it would be held (rad), in: how far it may go in toward its middle (rad), heavy: how much it feels being thrown about (1), loose?(t): how free it is then, 0 held as it was posed .. 1 (a leg is held while it stands, and free in the air) }...]
 // At rest, stood as it was made, it hangs as it was made: only what is other than that moves it.
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + k * b[0], a[1] + k * b[1], a[2] + k * b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = (a) => Math.hypot(a[0], a[1], a[2]), unit = (a) => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 // (Turns: three columns, as they are in a frame.)
@@ -20,7 +20,7 @@ export function dangle(body, frames, rate, chains, gravity = 9.81) {
         const state = ids.map(() => ({ d: null, v: [0, 0, 0] }));
         const root = frames.map((f, s) => add(M[s][0].p, f.where ?? [0, 0, 0])), thrown = root.map((p, s) => { const a = root[Math.max(0, s - 1)], b = root[Math.min(n - 1, s + 1)]; return s > 0 && s < n - 1 ? p.map((v, e) => (a[e] - 2 * v + b[e]) * rate * rate) : [0, 0, 0]; });
         const run = (s, settle) => {
-            let R = null, P = null, was = null;   // (the bone before it: how it is turned now, where, and how it was posed)
+            const free = chain.loose ? chain.loose(s / rate) : 1; let R = null, P = null, was = null;   // (the bone before it: how it is turned now, where, and how it was posed)
             for (const [k, i] of ids.entries()) {
                 const posed = M[s][k], S = state[k], turned = was ? toward(app(was, unit(long[k - 1])), app(R, unit(long[k - 1])), posed.R) : posed.R, held = unit(app(turned, long[k]));
                 S.d ??= held; const l = 0.75 * L[k] * (1 + 0.5 * (ids.length - 1 - k)), H = get(frames[s].at, 16 * up), still = app(H, [0, -gravity, 0]);   // (what its weight was when it was made hanging)
@@ -31,6 +31,7 @@ export function dangle(body, frames, rate, chains, gravity = 9.81) {
                     const c = dot(S.d, held), a = Math.acos(Math.max(-1, Math.min(1, c))); if (a > most) { const x = unit(add(S.d, held, -c)); S.d = unit(add(held.map((v) => v * Math.cos(most)), x, Math.sin(most))); const o = add(x.map((v) => v * Math.cos(most)), held, -Math.sin(most)), g = dot(S.v, o); if (g > 0) S.v = add(S.v, o, -1.2 * g); }
                     if (side) { const out = app(H, [side, 0, 0]), o = dot(S.d, out), least = dot(held, out) - inward; if (o < least) { S.d = unit(add(S.d, out, least - o)); const g = dot(S.v, out); if (g < 0) S.v = add(S.v, out, -1.1 * g); } }
                 }
+                if (free < 1) { const d = unit(add(held, sub(S.d, held), free)), k = 1 - free; S.d = unit(add(S.d, sub(d, S.d), k)); S.v = S.v.map((v) => v * (1 - 0.2 * k)); if (!free) { S.d = held; S.v = [0, 0, 0]; } }
                 was = posed.R; const now = toward(held, S.d, turned); P = k ? add(P, app(R, long[k - 1])) : posed.p; R = now;
                 const o = 16 * i, f = frames[s].at; for (let e = 0; e < 3; e++) { for (let c = 0; c < 3; c++) f[o + 4 * e + c] = R[3 * e + c]; f[o + 12 + e] = P[e]; }
             }

@@ -35,7 +35,7 @@ export const GROUNDS = {
     stone: { push: [0.35, 1700], bits: [34, 0.0018, 2400, 8000, 1.1], blades: [12, 0.022, 2400, 5800, 0.6], slow: 0.6, after: 0.1, knock: 1.1 },
 };
 /** The ground of each place (places.js). */
-export const UNDERFOOT = { garden: 'soil', wood: 'litter', fen: 'sedge', snow: 'snow', ash: 'ash', plain: 'earth', clouds: 'snow', sea: 'ash' /* (soft sand) */ };
+export const UNDERFOOT = { garden: 'soil', wood: 'litter', fen: 'sedge', snow: 'snow', ash: 'ash', plain: 'earth', clouds: 'snow', shore: 'stone', sea: 'ash' /* (soft sand) */ };
 export const MATTER = {
     /**
      * A foot comes down. weight: 0 a mouse, 0.35 a deer, 1 a hill. ground: one of GROUNDS. hard: 0.3 set down .. 1.5 stamped. long: how long it is on the ground (s): what is under it goes on giving way, and it is heard to leave.
