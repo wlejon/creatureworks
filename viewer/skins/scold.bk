@@ -37,7 +37,7 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     let bare = 1.0 - smoothstep(0.06, 0.2, at.hair);
     let a = grain::noise(p * 40.0);
     let b = grain::noise(p * 210.0);
-    let strand = grain::noise(p * vec3<f32>(260.0, 30.0, 260.0)).w;
+    let strand = grain::strands(p, at.n, 260.0, 30.0);
     var c = s.base_color * mix(mix(0.5, 1.6, smoothstep(0.3, 0.72, strand)), 1.0, bare);
     let mouth = smoothstep(0.12, 0.2, s.base_color.x - 3.0 * s.base_color.y);
     let k = grain::plates(p * vec3<f32>(90.0, 130.0, 90.0) + a.xyz * 0.5);

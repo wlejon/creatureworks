@@ -1,7 +1,7 @@
 // The glider's coat: sleek oily blue-black fur so short that its muscles show through it; a deep ruff of cream, dark at its roots and tawny where it thins, which comes
 // forward over its cheeks; a furred face, dark over its crown and in a stripe through its eye, silver along its muzzle. Furred to its toes: what is bare is its nose, its lips, its soles.
 import { GLIDER_MOUTH } from "./glider.js";
-import { noise } from "./noise.js";
+import { mottle as noise } from "./noise.js";
 const mix = (a, b, t) => a + (b - a) * t, clamp = (t) => Math.max(0, Math.min(1, t)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const over = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 const NAVY = [0.0045, 0.0095, 0.017], INK = [0.002, 0.0027, 0.0042], STEEL = [0.009, 0.0165, 0.026], UMBER = [0.017, 0.0105, 0.0065], CREAM = [0.46, 0.355, 0.215], STRAW = [0.235, 0.152, 0.074], TAWNY = [0.062, 0.036, 0.017];

@@ -2,7 +2,7 @@
 // silver guard streaks, transitioning unevenly through weathered smoke-taupe into lush warm frost-ivory wool covering its deep breast keel,
 // front of neck, and belly; stark glacier-ivory cranial wind-crest and tail rudder vane; dark anti-glare eye mask with subtle silver cheek
 // contour; crisp tucked pleated saffron-vermilion throat signal pouch; bare weathered dark granite shins and 3-toed crampon paws.
-import { noise } from "./noise.js";
+import { mottle as noise } from "./noise.js";
 import { SHEAR_MOUTH } from "./shear.js";
 
 const mix = (a, b, t) => a + (b - a) * t;

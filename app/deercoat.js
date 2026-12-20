@@ -1,7 +1,7 @@
 // The deer's colours, hind and stag: a red summer coat, flecked; a dark line down its back from its nape; greyer on its neck and down its legs, pale under and inside them;
 // a cream patch about its tail with a dark rim. The stag in his rut: his neck and mane near black at their ends, his belly dark, his haunches the reddest.
 //   deerCoat([x, y, z], [nx, ny, nz], on, stag) -> [r, g, b]     (on(/bone/): how much of it goes by those bones)
-import { noise } from "./noise.js";
+import { mottle as noise } from "./noise.js";
 const mix = (a, b, t) => a + (b - a) * t, clamp = (t) => Math.max(0, Math.min(1, t)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const over = (a, b, t) => a.map((v, i) => mix(v, b[i], clamp(t)));
 const RED = [0.142, 0.064, 0.028], RUST = [0.088, 0.036, 0.0155], HOOF = [0.011, 0.0095, 0.009], SAND = [0.26, 0.135, 0.06], GREY = [0.085, 0.056, 0.036], PEAT = [0.018, 0.0105, 0.0065], CREAM = [0.5, 0.39, 0.25], ASH = [0.2, 0.155, 0.11];

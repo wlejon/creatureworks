@@ -5,7 +5,7 @@ import { DRIFTER_MOUTH } from "./drifter.js";
 import { GIANT_MOUTH } from "./giant.js";
 import { HORSE_MOUTH, HORSE_NOSTRIL } from "./horse.js";
 import { LUME_MOUTH } from "./lume.js";
-import { noise } from "./noise.js";
+import { mottle as noise } from "./noise.js";
 import { SCOLD_MOUTH } from "./scold.js";
 import { SPRITE_MOUTH } from "./sprite.js";
 import { BLADE, SHELL, SINEW } from "./warden.js";

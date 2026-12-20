@@ -9,8 +9,8 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     let near = smoothstep(12.0, 3.0, at.far);
     let bare = 1.0 - smoothstep(0.02, 0.2, at.hair);
     let a = grain::noise(p * 22.0);
-    let strand = grain::noise(p * vec3<f32>(80.0, 4.5, 80.0)).w;
-    let lock = grain::noise(p * vec3<f32>(24.0, 2.2, 24.0) + 5.0).w;
+    let strand = grain::strands(p, at.n, 80.0, 4.5);
+    let lock = grain::strands(p + 5.0, at.n, 24.0, 2.2);
     var c = s.base_color * mix(mix(0.38, 1.75, smoothstep(0.28, 0.74, 0.55 * strand + 0.45 * lock)), 1.0, bare);
     c = mix(c, vec3<f32>(0.36, 0.22, 0.08), 0.4 * (1.0 - bare) * smoothstep(0.66, 0.82, strand));
     let k = grain::plates(p * vec3<f32>(34.0, 52.0, 34.0) + a.xyz * 0.4);

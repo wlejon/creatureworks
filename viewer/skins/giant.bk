@@ -39,8 +39,8 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     let a = grain::noise(p * 22.0);
     let b = grain::noise(p * 90.0);
     // Strands.
-    let strand = grain::noise(p * vec3<f32>(85.0, 5.0, 85.0)).w;
-    let lock = grain::noise(p * vec3<f32>(26.0, 2.5, 26.0) + 5.0).w;
+    let strand = grain::strands(p, at.n, 95.0, 7.0);
+    let lock = grain::strands(p + 5.0, at.n, 26.0, 4.0);
     var c = s.base_color * mix(mix(0.4, 1.6, smoothstep(0.28, 0.74, 0.55 * strand + 0.45 * lock)), 1.0, bare);
     c = mix(c, vec3<f32>(0.1, 0.088, 0.055), 0.35 * (1.0 - bare) * smoothstep(0.64, 0.82, strand));
     var rise = vec3<f32>(0.0);

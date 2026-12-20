@@ -40,6 +40,21 @@ pub fn noise(p: vec3<f32>) -> vec4<f32> {
     let dy = mix(mix(c - a, d - b, u.x), mix(h - e, k - g, u.x), u.z);
     return vec4<f32>(du * vec3<f32>(dx, dy, x1 - x0), mix(x0, x1, u.z));
 }
+/// Hair hanging in strands, 0 to 1 and each the same all the way down: `close` to a metre across them, `long` to a metre down them.
+// (Drawn in the skin's own face, one sheet for each way it can face. Drawn through the body instead, noise thin in x and z and long in y, a strand on a belly
+// that slopes goes through many of those as it goes down, and is cut up into bricks.)
+pub fn strands(p: vec3<f32>, n: vec3<f32>, close: f32, long: f32) -> f32 {
+    let q = n * n;
+    let w = q * q / max(dot(q, q), 1e-6);
+    // (They wave; and where one ends and the next begins is not the same from one to its neighbour.)
+    let wave = noise(vec3<f32>(p.x * 5.0, p.y * 4.0, p.z * 5.0) * (0.02 * close)).xyz;
+    let sway = 2.4 * wave.y;
+    let ends = 2.0 * noise(vec3<f32>(p.x * close * 0.5, 4.0, p.z * close * 0.5)).w;
+    let front = noise(vec3<f32>(p.x * close + sway, p.y * long + ends, 0.37)).w;
+    let side = noise(vec3<f32>(p.z * close + sway, p.y * long + ends, 7.61)).w;
+    let top = noise(vec3<f32>(p.x * close + sway, p.z * long + ends, 3.19)).w;
+    return clamp(0.5 + (dot(w, vec3<f32>(side, top, front)) - 0.5) / max(length(w), 0.5), 0.0, 1.0);
+}
 /// How much of a colour is the inside of a mouth's (app/wondercoats.js's WET).
 pub fn wet(c: vec3<f32>) -> f32 { return smoothstep(0.11, 0.2, c.x - 3.0 * c.y) * smoothstep(0.11, 0.2, c.x - 3.0 * c.z); }
 

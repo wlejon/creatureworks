@@ -20,7 +20,10 @@ const necks = (i) => { const d = [0, 1, 2].map((a) => HEAD[a] - N0[a]), p = [0, 
 const neckOf = stag && Array.from({ length: n }, (_, i) => necks(i));
 // (Its nape draws in toward its head: as thick there as at its shoulders, it stands up in a hump when he lowers it.)
 if (stag) for (let i = 0; i < n; i++) { const { o, r, t, much, under } = neckOf[i], nape = soft(0.35, 0.85, t) * soft(1.08, 0.92, t) * soft(0.36, 0.22, r) * Math.max(0, -under), k = much * (0.14 + 0.1 * Math.min(0, under) + 0.4 * Math.max(0, under)) - 0.3 * nape; for (let a = 0; a < 3; a++) P[3 * i + a] += k * o[a]; }
-const W4 = skin.boneWeights, B4 = skin.boneIndices, sk = skinner(body, P), dressed = dress(creature, body, P, sk.N, sk.whole);
+const W4 = skin.boneWeights, B4 = skin.boneIndices, sk = skinner(body, P);
+// (What colour a place is goes by the way it faces: evened, because where a belly is nearly flat the skin steps with the cells it was cut from, and its coat would be painted in boxes.)
+const faces = evened(sk.N, 3, 14); for (let i = 0; i < n; i++) { const l = Math.hypot(faces[3 * i], faces[3 * i + 1], faces[3 * i + 2]) || 1; for (let a = 0; a < 3; a++) faces[3 * i + a] /= l; }
+const dressed = dress(creature, body, P, faces, sk.whole);
 if (stag) {
     const long = 0.07, short = dressed.hair.length / long; dressed.hair = { ...dressed.hair, length: long, shells: 40, density: 650 };
     for (let i = 0; i < n; i++) { if (!sk.whole[i]) { dressed.colors[4 * i + 3] *= short; continue; } const { t, much, under } = neckOf[i], mane = Math.min(1, 1.6 * much) * soft(1, 0.8, t), dark = 0.85 * mane * (0.75 + 0.25 * Math.max(0, under)); for (const [a, v] of [0.034, 0.02, 0.012].entries()) dressed.colors[4 * i + a] += (v - 0.82 * dressed.colors[4 * i + a]) * dark - 0.18 * dressed.colors[4 * i + a] * (1 - dark); dressed.colors[4 * i + 3] *= short + (0.95 - short) * mane * (0.55 + 0.45 * Math.max(0, under)); }

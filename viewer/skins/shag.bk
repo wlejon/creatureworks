@@ -38,8 +38,8 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     let b = grain::noise(p * 130.0);
     var c = s.base_color * (0.82 + 0.36 * grain::noise(p * vec3<f32>(9.0, 4.0, 9.0)).w);
     // (Strands and locks, light and dark, each one shade all the way down.)
-    let strand = grain::noise(p * vec3<f32>(85.0, 5.0, 85.0)).w;
-    let lock = grain::noise(p * vec3<f32>(30.0, 2.5, 30.0) + 9.0).w;
+    let strand = grain::strands(p, at.n, 95.0, 9.0);
+    let lock = grain::strands(p + 9.0, at.n, 30.0, 5.5);
     // (Not where they would be seen end on: its brow.)
     let plain = max(bare, 0.85 * smoothstep(0.35, 0.8, at.n.z) * smoothstep(0.4, 0.8, p.z));
     c = c * mix(mix(0.42, 1.55, smoothstep(0.28, 0.74, 0.55 * strand + 0.45 * lock)), 1.0, plain);

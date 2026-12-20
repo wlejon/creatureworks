@@ -2,7 +2,7 @@
 // its coat of hair, and, of one with bare hide, how its hide is creased.
 //   dress(creature, body, P, N, whole) -> { colors (4n), hair?, crease? (n, m out), eye (which vertices), rough }
 import { BODY } from "./body.js";
-import { hash, noise } from "./noise.js";
+import { hash, mottle as noise } from "./noise.js";
 import { deerCoat } from "./deercoat.js";
 import { GLIDER_COAT } from "./glidercoat.js";
 import { SHEAR_COAT } from "./shearcoat.js";
