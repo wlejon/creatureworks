@@ -11,7 +11,7 @@ const grid = (w, h) => { const I = new Uint32Array(6 * (w - 1) * (h - 1)); let n
 /** How grown over its top is: none at the edge nor along where it goes. */
 const turfed = (x, s) => smooth(-0.5, -3.2, s + 1.1 * fine([x, s, 4], 0.45)) * (1 - 0.75 * smooth(1.5, 0.5, Math.abs(Math.hypot(x + 0.7, Math.max(0, s + 4.1, -s - 4.6)) - 0.5) + 0.5 * fine([x, s, 8], 0.8)));
 export function shore(scene, read) {
-    const modules = { grain: read('viewer/skins/common.bk') }, nodes = [];
+    const modules = { grain: read('lib/look/skins/common.bk') }, nodes = [];
     {
         const X = steps(-190, -4, 4, 190, 0.08, 1.06, 1.1), Z = [-2600, -1700, -1100, -720, -480, -330, -240, -180, -140, -112, -92, ...steps(-78, -7, 9, BEND - SEA + 4, 0.08, 1.05, 0.5)], w = X.length, h = Z.length, P = new Float32Array(3 * w * h), C = new Float32Array(4 * w * h); let k = 0;
         for (const s of Z) for (const x of X) { const p = on(x, s); P.set(p, 3 * k); C[4 * k] = s; C[4 * k + 1] = turfed(x, s); C[4 * k + 3] = 1; k++; }

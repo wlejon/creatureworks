@@ -1,6 +1,6 @@
 // Is what is seen heard, and as what it is? For an act: whether its touching sounds stand clear of the place, whether one is heard over and over, whether anything is heard as a drum, and (the judged ones) whether each foot that comes down is heard as it does.
 //   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgeheard.js -- <home> [which: i of n, or names...]
-import { GROUNDS, MATTER, UNDERFOOT } from "../sound/matter.js"; import { heardOf, RATE, soundtrack } from "../sound/sounds.js"; import { SMALL, stands } from "../sound/loudness.js"; import { shown } from "./shown.js"; import { lasts, marked } from "../sound/marked.js";
+import { GROUNDS, MATTER, UNDERFOOT } from "../lib/sound/matter.js"; import { heardOf, RATE, soundtrack } from "../sound/sounds.js"; import { SMALL, stands } from "../sound/loudness.js"; import { shown } from "./shown.js"; import { lasts, marked } from "../sound/marked.js";
 const [home, ...which] = bro.app.argv, all = shown(home), say = (s) => console.log(`COURSE ${s}`), dB = (v) => 10 * Math.log10(v + 1e-12), n = Number(which[1]), those = which.length === 2 && n > 0 ? all.filter((_, i) => i % n === Number(which[0])) : which.length ? all.filter((a) => which.includes(a.name)) : all; let failed = 0;
 for (const { name, kind, where, light, time: long } of those) {
     try {

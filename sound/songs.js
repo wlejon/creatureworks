@@ -1,9 +1,9 @@
 // Birds' voices, note by note: each note is how its pitch and its loudness go, a few points of them, as a recording's are when they are read off it (trace.js).
 //   whistled(sr, notes, seed) -> samples;   robin.song(seed, how many syllables), robin.tut(seed), robin.peek(seed) -> { notes, said: [[from, to]...] (when its bill is open) }
 // A note: { t (s), of: [[ms, Hz, dB]...] }. Two at once are its two voices: a thrush has one in each side of its chest.
-import { random } from "./noise.js";
+import { random } from "../lib/sound/noise.js";
 import { plash } from "./voices.js";
-import { MATTER, peaked } from "./matter.js";
+import { MATTER, peaked } from "../lib/sound/matter.js";
 const TAU = 2 * Math.PI;
 export function whistled(sr, notes, seed, { tail = 0.1 } = {}) {
     const rnd = random(seed * 37 + 5), end = Math.max(...notes.map((n) => n.t + n.of.at(-1)[0] / 1000)), n = Math.ceil((end + 0.3) * sr), dry = new Float32Array(n);

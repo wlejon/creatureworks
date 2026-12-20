@@ -104,7 +104,7 @@ function fungus(seed) {
 /** Wooded hills all round, a long way off, bare rock at their tops: `from` and `to` how far (m), `tall`. */
 export function hills(scene, read, about) {
     const node = scene.createMesh({ name: 'hills', data: range(about), roughness: 0.95, metallic: 0, castsShadow: false });
-    node.setShader({ module: read('viewer/land.bk'), file: 'land.bk', modules: { grain: read('viewer/skins/common.bk') }, uniforms: { kind: 4, time: 0, burnt: 0, glow: 0 } }); return node;
+    node.setShader({ module: read('viewer/land.bk'), file: 'land.bk', modules: { grain: read('lib/look/skins/common.bk') }, uniforms: { kind: 4, time: 0, burnt: 0, glow: 0 } }); return node;
 }
 // (`night`: { moon: the way its light goes, white: how bright white is there (nits), shine: how bright its fungus is }: stars over it.)
 export function place(scene, read, kind, way, glow = 3000, night = null, open = undefined) {
@@ -112,7 +112,7 @@ export function place(scene, read, kind, way, glow = 3000, night = null, open = 
     if (kind === 'fen') { const f = fen(scene, read, way); return { ...f, air: { groundAlbedo: [0.035, 0.035, 0.02], mieScattering: [0.011, 0.0105, 0.0095], mieAbsorption: [0.0003, 0.0004, 0.0006], mieScaleHeight: 12, mieG: 0.72 }, haze: { mode: 'none' } }; }
     if (kind === 'flats') { const f = flats(scene, read, way); return { ...f, air: { groundAlbedo: [0.11, 0.12, 0.13], mieScattering: [0.0052, 0.0056, 0.0062], mieAbsorption: [0.00015, 0.0002, 0.0003], mieScaleHeight: 28, mieG: 0.72 }, haze: { mode: 'none' } }; }
     if (kind === 'spires') return spires(scene, read, way);
-    const K = KIND[kind], modules = { grain: read('viewer/skins/common.bk') }, random = seeded(11), xs = way.map((p) => p[0]), zs = way.map((p) => p[1]), box = [Math.min(...xs) - 9, Math.max(...xs) + 9, Math.min(...zs) - 9, Math.max(...zs) + 9], nodes = [], winds = [];
+    const K = KIND[kind], modules = { grain: read('lib/look/skins/common.bk') }, random = seeded(11), xs = way.map((p) => p[0]), zs = way.map((p) => p[1]), box = [Math.min(...xs) - 9, Math.max(...xs) + 9, Math.min(...zs) - 9, Math.max(...zs) + 9], nodes = [], winds = [];
     const thin = []; for (const p of way) if (!thin.some((q) => (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 < 0.02)) thin.push(p);   // (one of those that lie together)
     const off = (x, z) => { let d = Infinity; for (const p of thin) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
     const high = (x, z, d = off(x, z)) => {

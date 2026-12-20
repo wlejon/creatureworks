@@ -16,7 +16,7 @@ function one() {
 export function lanterns(scene, read, { at, when = [1e6, 1e6 + 1, 1e6, 1e6], glow, beat = 3.4, lights = 3 }) {
     const owns = at.map(([, , , , hue], i) => [fract(0.13 + 0.618 * i), 1.6 * (fract(0.37 + 0.414 * i) - 0.5), hue, fract(0.21 + 0.732 * i)]);
     const node = scene.createInstancedMesh({ name: 'lanterns', mesh: one(), capacity: at.length, instances: new Float32Array(at.flatMap(([x, y, z, s], i) => [s, 0, 0, x, 0, s, 0, y, 0, 0, s, z, ...owns[i]])), color: [1, 1, 1, 0.5], roughness: 0.15, twoSided: true, castsShadow: false, restless: true });
-    node.setShader({ module: read('viewer/lantern.bk'), file: 'lantern.bk', modules: { grain: read('viewer/skins/common.bk') }, uniforms: { when, time: 0, glow, beat, off: 0 } });
+    node.setShader({ module: read('viewer/lantern.bk'), file: 'lantern.bk', modules: { grain: read('lib/look/skins/common.bk') }, uniforms: { when, time: 0, glow, beat, off: 0 } });
     // (lantern.bk's phase, fright and at_time.)
     const phase = (o, t) => t / beat + o[1] * (1 - smooth(when[0], when[1], t)), fright = (o, t) => t - when[2] - 0.9 * o[3];
     const carried = (o, t) => { const k = 37 * o[0], x = phase(o, t), f = fright(o, t), away = smooth(0.12, 1.7, f) * (1 - smooth(4, 17, f)); return [0.9 * Math.sin(0.11 * t + k) + 0.5 * Math.sin(0.23 * t + 2.3 * k) + 1.5 * away * Math.sin(3.1 * k), 0.4 * Math.sin(0.17 * t + 1.7 * k) - 0.16 * Math.sin(TAU * (x - 0.1)) + 2.6 * away, 0.9 * Math.cos(0.13 * t + 1.3 * k) + 0.4 * Math.sin(0.29 * t + k) + 1.5 * away * Math.cos(3.1 * k)]; };

@@ -7,7 +7,7 @@ const steps = (a, b, least, far) => {
     return out;
 };
 export function flats(scene, read, all = [[0, 0]]) {
-    const modules = { grain: read('viewer/skins/common.bk') };
+    const modules = { grain: read('lib/look/skins/common.bk') };
     const xs = all.map((p) => p[0]), zs = all.map((p) => p[1]);
     const box = [Math.min(...xs) - 10, Math.max(...xs) + 10, Math.min(...zs) - 10, Math.max(...zs) + 10];
     const X = steps(box[0], box[1], 0.25, 1800), Z = steps(box[2], box[3], 0.25, 1800);

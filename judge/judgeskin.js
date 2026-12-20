@@ -1,12 +1,12 @@
 // Finds where a creature's skin goes through itself in an act: which parts, when, how deep, how much of it.
 //   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgeskin.js -- <home> <act, as judge/judgecourse.js kept it> [moments a second] [from] [to] [other ways its wing's bones point shut, as JSON: { arm: [...], fingers: [...] }]
-// (Its skin is carried by its bones as viewer/carry.bk's first step does; its muscles and its fur are not looked at.)
+// (Its skin is carried by its bones as lib/look/carry.bk's first step does; its muscles and its fur are not looked at.)
 import { curve } from "../motion/skinned.js";
 const fs = require('fs'), PER = 24, WIDE = 0.6, [home, name, often = '3', from = '0', to = '1e9'] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`);
 const read = (p) => { const r = fs.readFileSync(p); return r.buffer.slice(r.byteOffset, r.byteOffset + r.byteLength); }, json = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
 const who = name.split('_')[0], W = json(`${home}/viewer/worn/${who}.json`), raw = read(`${home}/viewer/worn/${who}.bin`), L = {}; { let at = 0; for (const [k, [kind, n]] of Object.entries(W.lists)) { L[k] = new ({ Float32Array, Uint32Array })[kind](raw, at, n); at += 4 * n; } }
 const G = json(`${home}/viewer/gone/${name}.json`), all = new Float32Array(read(`${home}/viewer/gone/${name}.bin`)), nb = G.names.length, n = W.count, I = L.triangles;
-// --- its bones' rows, and its chains' samples' (viewer/furred.js's) ---
+// --- its bones' rows, and its chains' samples' (lib/look/furred.js's) ---
 const quat = (m, o) => { const a = m[o], b = m[o + 1], c = m[o + 2], d = m[o + 4], e = m[o + 5], f = m[o + 6], g = m[o + 8], h = m[o + 9], i = m[o + 10], t = a + e + i; if (t > 0) { const s = 2 * Math.sqrt(t + 1); return [(f - h) / s, (g - c) / s, (b - d) / s, s / 4]; } if (a > e && a > i) { const s = 2 * Math.sqrt(1 + a - e - i); return [s / 4, (d + b) / s, (g + c) / s, (f - h) / s]; } if (e > i) { const s = 2 * Math.sqrt(1 + e - a - i); return [(d + b) / s, s / 4, (h + f) / s, (g - c) / s]; } const s = 2 * Math.sqrt(1 + i - a - e); return [(g + c) / s, (h + f) / s, s / 4, (b - d) / s]; };
 const rows = ([x, y, z, w]) => [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], turned = (m, v) => [0, 3, 6].map((k) => m[k] * v[0] + m[k + 1] * v[1] + m[k + 2] * v[2]);
 const chainOf = new Int8Array(nb).fill(-1); W.chains.forEach((c, k) => { for (const b of c.bones) if (W.bones[b][0] !== 'head') chainOf[b] = k; });
@@ -57,10 +57,10 @@ if (ways) bro.app.quit?.();
 const cm = (k) => k * edge * edge * 1e4; say(`${name}: ${looked} moments of ${n} places ${(1000 * edge).toFixed(1)} mm apart in ${Date.now() - t0} ms; most through itself at ${worst[1].toFixed(2)}: ${cm(3 * worst[0]).toFixed(0)} cm2`);
 for (const [k, h] of [...hits].sort((a, b) => b[1].most - a[1].most).slice(0, 14)) if (cm(h.most) > 2) say(`  ${k}: ${cm(h.most).toFixed(0)} cm2 at ${h.at.toFixed(2)}, in ${h.seen} of ${looked}`);
 say(`${name}: held ${(held / 1e9).toFixed(2)} GB at most, ${(perf.stats().bronze.heapCommittedBytes / 1e9).toFixed(2)} GB of it the script's, after ${perf.stats().bronze.gcCollections} collections`);
-// --- and its wings through the rest of it: how far in, where, for how long (they are worked out as viewer/wings.js does) ---
-// (Every act keeps how wings would be held; only these have any. A new one with skin wings is named here, and in viewer/furred.js's WINGS.)
+// --- and its wings through the rest of it: how far in, where, for how long (they are worked out as lib/look/wings.js does) ---
+// (Every act keeps how wings would be held; only these have any. A new one with skin wings is named here, and in lib/look/furred.js's WINGS.)
 if (G.wings && ['dragon', 'sprite', 'glider', 'shear'].includes(who)) {
-    const { winged } = await import('../bodies/wing.js'), spec = await import('../bodies/wingspecs.js'), tried = bro.app.argv[5] ? JSON.parse(bro.app.argv[5]) : {}, made = { dragon: spec.DRAGON_WING, sprite: spec.SPRITE_WING, glider: (await import('../bodies/wing.js')).GLIDER_WING, shear: spec.SHEAR_WING }[who], as = (k) => made[k].map((b, i) => (tried[k]?.[i] ? { ...b, shut: tried[k][i] } : b)), S = { ...made, arm: as('arm'), fingers: as('fingers') }, w = winged(S, W.bones.map(([name, at]) => ({ name, at }))), P = new Float32Array(3 * w.count), M = new Float32Array(3 * w.count), D = 0.16, deepest = new Map(), o = 16 * nb + G.legs + 4; let in_ = 0, of = 0;
+    const { winged } = await import('../lib/look/wing.js'), spec = await import('../lib/look/wingspecs.js'), tried = bro.app.argv[5] ? JSON.parse(bro.app.argv[5]) : {}, made = { dragon: spec.DRAGON_WING, sprite: spec.SPRITE_WING, glider: (await import('../lib/look/wing.js')).GLIDER_WING, shear: spec.SHEAR_WING }[who], as = (k) => made[k].map((b, i) => (tried[k]?.[i] ? { ...b, shut: tried[k][i] } : b)), S = { ...made, arm: as('arm'), fingers: as('fingers') }, w = winged(S, W.bones.map(([name, at]) => ({ name, at }))), P = new Float32Array(3 * w.count), M = new Float32Array(3 * w.count), D = 0.16, deepest = new Map(), o = 16 * nb + G.legs + 4; let in_ = 0, of = 0;
     // (Not its arm's root, nor the skin by its flank, which are in it or fast to it.)
     const free = Array.from({ length: w.count }, (_, i) => { const [s, u, v] = w.uv[i]; return s < S.fingers.length ? u > 0.15 : s === S.fingers.length ? u > 0.15 && v < 0.6 : s > S.fingers.length + 2; });
     for (let t = Number(from); t <= Math.min(most, G.time); t += 1 / Number(often)) {

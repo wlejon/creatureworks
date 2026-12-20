@@ -1,6 +1,6 @@
 // The croon: from words alone (wonders.js: CROON), a beast of the fen that sits as a toad sits and sings. No neck; a third of it is head, and most of that is mouth.
 // Places are pixels of its side picture (draw/croon_11.png), its mouth drawn longer than there. Its hind legs lie folded beside it, heels down, and open out to their whole length in a leap.
-// The bag under its chin is a ball on a bone of its own, `sac`: viewer/life.js fills it.
+// The bag under its chin is a ball on a bone of its own, `sac`: lib/look/life.js fills it.
 import { mouth } from "./jaw.js";
 import { lids } from "./lids.js";
 import { drawn, horn, measured } from "./measured.js";

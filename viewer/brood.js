@@ -11,6 +11,6 @@ function shape() {
     const positions = new Float32Array(P), indices = new Uint32Array(I), N = facing(positions, indices); return new Mesh({ positions, normals: N, indices, colors: new Float32Array(C), uvs: new Float32Array(2 * P.length / 3) });
 }
 export function young(scene, n, read) {
-    const q = scene.createInstancedMesh({ name: 'young', mesh: shape(), capacity: n, instances: new Float32Array(16 * n), roughness: 0.5, castsShadow: true, restless: true, cullMargin: 4 }); q.setShader({ module: read('viewer/young.bk'), file: 'young.bk', modules: { grain: read('viewer/skins/common.bk') }, uniforms: { seen: 1 } });
+    const q = scene.createInstancedMesh({ name: 'young', mesh: shape(), capacity: n, instances: new Float32Array(16 * n), roughness: 0.5, castsShadow: true, restless: true, cullMargin: 4 }); q.setShader({ module: read('viewer/young.bk'), file: 'young.bk', modules: { grain: read('lib/look/skins/common.bk') }, uniforms: { seen: 1 } });
     return { pose(rows) { q.setInstances(rows); }, destroy() { q.destroy(); } };
 }

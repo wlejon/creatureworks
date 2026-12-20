@@ -18,7 +18,7 @@ export function comb(scene, read) {
         const kind = d < 5.6 ? (r < 0.07 ? 1 : r < 0.12 ? 0 : 2) : d < 7.4 ? (r < 0.55 ? 3 : r < 0.75 ? 1 : 0) : r < 0.5 ? 4 : r < 0.8 ? 5 : 0, s = 1.035; rows.push(s, 0, 0, x, 0, s, 0, 0, 0, 0, s, z, kind, rand(i, j, 2), rand(i, j, 3), rand(i, j, 4));
     }
     const node = scene.createInstancedMesh({ name: 'comb', mesh: cell(), capacity: rows.length / 16, instances: new Float32Array(rows), color: [1, 1, 1, 1], roughness: 0.5, twoSided: true });
-    node.setShader({ module: read('viewer/comb.bk'), file: 'comb.bk', modules: { grain: read('viewer/skins/common.bk') }, uniforms: { apothem: CELL, time: 0 } });
+    node.setShader({ module: read('viewer/comb.bk'), file: 'comb.bk', modules: { grain: read('lib/look/skins/common.bk') }, uniforms: { apothem: CELL, time: 0 } });
     return { node, destroy() { node.destroy(); } };
 }
 export function hive(scene, name, { read, body, draw }) {

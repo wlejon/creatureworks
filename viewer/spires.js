@@ -116,7 +116,7 @@ function clusters(way) {
 }
 
 export function spires(scene, read, way = [[0, 0]]) {
-    const modules = { grain: read('viewer/skins/common.bk') };
+    const modules = { grain: read('lib/look/skins/common.bk') };
     const rockMod = read('viewer/spires.bk'), cloudMod = read('viewer/clouddeck.bk');
     const nodes = [], rocks = [];
     const addRock = (name, data, castsShadow = true) => {

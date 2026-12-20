@@ -7,7 +7,7 @@ const mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, v) => { const t = Math
 function steps(a, b, least, far) { const out = []; for (let v = a; v <= b; v += least) out.push(v); for (let d = least, v = out.at(-1); v < far;) { d *= 1.12; v += d; out.push(v); } for (let d = least, v = out[0]; v > -far;) { d *= 1.12; v -= d; out.unshift(v); } return out; }
 export function fen(scene, read, all) {
     const way = []; for (const p of all) if (!way.some((q) => (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 < 0.04)) way.push(p);   // (one of those that lie together)
-    const modules = { grain: read('viewer/skins/common.bk') }, xs = way.map((p) => p[0]), zs = way.map((p) => p[1]), box = [Math.min(...xs) - 12, Math.max(...xs) + 12, Math.min(...zs) - 12, Math.max(...zs) + 12];
+    const modules = { grain: read('lib/look/skins/common.bk') }, xs = way.map((p) => p[0]), zs = way.map((p) => p[1]), box = [Math.min(...xs) - 12, Math.max(...xs) + 12, Math.min(...zs) - 12, Math.max(...zs) + 12];
     const off = (x, z) => { let d = Infinity; for (const p of way) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
     /** How much of a pool lies at a place: 0 dry, 1 open water. */
     const pool = (x, z) => smooth(0.12, 0.3, 0.75 * fine([x, 2, z], 0.23) + 0.25 * fine([x, 5, z], 0.9) - 0.5 * smooth(2.4, 0.8, off(x, z)));

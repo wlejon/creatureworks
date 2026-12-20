@@ -192,7 +192,7 @@ export function skinner({ frame, skin, mesh, stiff: shell }, P) {
         }
         return { volume: volume(p) / V0, torn: torn / edges, folded: folded / tris, where: [...on].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '' };
     }
-    /** What carries it, for doing the same elsewhere (viewer/carry.bk). `pairs`: round each vertex, its triangles' other two corners. */
+    /** What carries it, for doing the same elsewhere (lib/look/carry.bk). `pairs`: round each vertex, its triangles' other two corners. */
     const within = { get pairs() { const p = new Uint32Array(2 * I.length), f = start.slice(); for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) { const o = f[I[t + k]]++; p[2 * o] = I[t + (k + 1) % 3]; p[2 * o + 1] = I[t + (k + 2) % 3]; } return p; }, W, B, chains, much, own, start, whole, N: N0, V0 };
     return { carry, judge, curves: (at) => chains.map((ch) => curve(ch, at)), whole, N: N0, start, near, names, within };
 }

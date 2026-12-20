@@ -1,6 +1,6 @@
 // A mane worked out as it goes (mane.js's swinging), judged and pictured:  bro-headless . viewer/ridden.js -- [its skin: horse, horse_mid, horse_far] [out dir]
 //   held against the kept one at a steady gallop; then ridden round at a changing speed; then set down far off. What a step costs.
-import { furred, gaited } from "./furred.js";
+import { furred, gaited } from "../lib/look/furred.js";
 import { mane, swinging } from "./mane.js";
 import { HOME as BASE } from "../tools/home.js";
 const fs = require('fs'), [skin = 'horse', out] = bro.app.argv, read = (f) => fs.readFileSync(`${BASE}/${f}`, 'utf8'), say = (s) => console.log(`RIDDEN ${s}`);
@@ -8,7 +8,7 @@ if (!waitUntil(() => globalThis.viewer?.failed || globalThis.viewer?.shown, 1200
 const { scene, cam } = viewer; viewer.play(false); viewer.show(viewer.picks.find((p) => p.c.id === 'horse').c, 'Walk'); if (!waitUntil(() => !viewer.waiting && viewer.shown.act === 'Walk', 12000)) throw new Error('RIDDEN FAIL: not shown');
 viewer.shown.move?.(0, -50, 0); viewer.shown.draw = () => {}; for (const e of ['side', 'bar']) document.getElementById(e).style.display = 'none';
 for (const n of scene.root?.children ?? []) if (n.name === 'mane') n.visible = false;
-const kept = JSON.parse(read('maps/horse_solid.json')), FUR = { carry: read('viewer/carry.bk'), hook: read('viewer/furred.bk') }, gait = (n) => JSON.parse(read(`maps/gait/horse_${n}.json`)), worn = furred(scene, `${BASE}/viewer/worn`, skin, FUR);
+const kept = JSON.parse(read('maps/horse_solid.json')), FUR = { carry: read('lib/look/carry.bk'), hook: read('lib/look/furred.bk') }, gait = (n) => JSON.parse(read(`maps/gait/horse_${n}.json`)), worn = furred(scene, `${BASE}/viewer/worn`, skin, FUR);
 const body = gaited(worn, gait('gallop')), live = swinging(scene, read, kept), G = live.guides, N = 10, V = body.long / body.time; let wrong = 0; const bad = (s) => { wrong++; say(`FAIL ${s}`); };
 // --- steady, against the kept one ---
 const loop = mane(scene, read, kept, { pose: (u) => ({ at: body.at(u / body.time), by: [0, 0, 0] }), time: body.time, loops: true, wind: [0, 0, -V] });

@@ -72,7 +72,7 @@ export function hunterParts() {
 export const EYE = { at: hd(0.046, 0.018, 0.135), r: 0.0195 };
 /** Its teeth that show, lips shut: [where its root is (out, up, along, of its head), how long, pointing up (1) or down]. */
 const TEETH = [[0.0225, -0.09, 0.292, 0.032, -1], [0.0265, -0.088, 0.262, 0.027, 1], [0.0255, -0.09, 0.274, 0.016, -1], [0.0285, -0.088, 0.238, 0.017, -1], [0.029, -0.086, 0.222, 0.013, 1]];
-/** Horn, at its root and its tip: browner than any of its skin, which is how viewer/skins/hunter.bk knows it. */
+/** Horn, at its root and its tip: browner than any of its skin, which is how lib/look/skins/hunter.bk knows it. */
 const HORN = [0.03, 0.022, 0.014], WORN = [0.17, 0.125, 0.08];
 export const hunterOpts = {
     melt: 0.011, share: 0.04,

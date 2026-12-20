@@ -3,7 +3,7 @@
 import { sheeted, held, WIDE, LONG, KEEL } from "../motion/paper.js"; import { PAPERS } from "../acts/papers.js";
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), TINT = [[0.36, 0.36, 0.335], [0.42, 0.09, 0.06], [0.07, 0.18, 0.36], [0.42, 0.27, 0.04]];
 export function paper(scene, name, { read }) {
-    const score = PAPERS[name], modules = { grain: read('viewer/skins/common.bk') };
+    const score = PAPERS[name], modules = { grain: read('lib/look/skins/common.bk') };
     const sheet = (score, i) => {
         const S = sheeted(score), n = S.n, idx = new Uint32Array(S.tris), P = new Float32Array(3 * n), G = new Float32Array(3 * n), data = new Float32Array(8 * n), U = new Float32Array(2 * n), rest = new Float32Array(3 * n), up = new Float32Array(3 * n); S.where.forEach(([x, y, side], k) => { U.set([side * x, y], 2 * k); rest.set([side * x, 0, y - LONG / 2], 3 * k); up[3 * k + 1] = 1; });
         const node = scene.createMesh({ name: 'paper', data: new Mesh({ positions: rest, normals: up, uvs: U, indices: idx }), roughness: 0.8, metallic: 0, twoSided: true, cullMargin: 40 }), buf = bro.kernel.createBuffer(data.byteLength); node.setShader({ module: read('viewer/paper.bk'), file: 'paper.bk', modules, uniforms: { tint: [...TINT[i && 1 + (i - 1) % 3], i ? 0 : 1], marks: [0, 0, 0, 0], size: [WIDE, LONG, KEEL, 0], wet: [0, 0, 0, 0] } }); node.setShaderBuffer('places', buf);

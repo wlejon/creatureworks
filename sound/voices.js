@@ -1,7 +1,7 @@
 // voices.js — a place's sounds, each made sample by sample: water running and
 // breaking, air in trees and grass, a fire, birds, crickets, owls, and a
 // glen's echo. A loop is written round its own end, so it has no seam.
-import { random, smooth } from "./noise.js";
+import { random, smooth } from "../lib/sound/noise.js";
 
 const TAU = 2 * Math.PI;
 

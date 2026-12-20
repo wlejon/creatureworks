@@ -5,7 +5,7 @@ import { tufts } from "./tufts.js";
 import { hills } from "./places.js";
 const TILE = 8, REACH = 16, COUNT = 13000;
 export function meadow(scene, read, ground) {
-    const modules = { grain: read('viewer/skins/common.bk'), sward: read('viewer/sward.bk') }, rows = [];
+    const modules = { grain: read('lib/look/skins/common.bk'), sward: read('viewer/sward.bk') }, rows = [];
     let seed = 11; const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     // (Thick along its middle, where it is gone by from near, thin at its sides.)
     for (let i = 0; i < COUNT; i++) { const x = (random() - 0.5) * 2, z = random() * TILE, side = Math.sign(x) * REACH * Math.abs(x) ** 2, grown = 0.3 + 0.3 * random(); for (let k = -2; k <= 2; k++) rows.push([side, z + k * TILE, grown]); }

@@ -30,7 +30,7 @@ function stuff() {
 }
 const GREENS = [[0.12, 0.24, 0.035], [0.08, 0.2, 0.05], [0.16, 0.26, 0.032], [0.07, 0.16, 0.055]];
 export function canopy(scene, read, boughs, { fps = 24 } = {}) {
-    const nodes = [], winds = [], bends = [], modules = { grain: read('viewer/skins/common.bk') }, random = seeded(19), between = (a, b) => mix(a, b, random()), hue = () => { const g = GREENS[Math.floor(random() * 4)], k = between(0.75, 1.25); return g.map((v) => v * k); };
+    const nodes = [], winds = [], bends = [], modules = { grain: read('lib/look/skins/common.bk') }, random = seeded(19), between = (a, b) => mix(a, b, random()), hue = () => { const g = GREENS[Math.floor(random() * 4)], k = between(0.75, 1.25); return g.map((v) => v * k); };
     const hooked = (node) => { node.setShader({ module: read('viewer/canopy.bk'), file: 'canopy.bk', modules, uniforms: { dip: [0, 0, 0, 0], was: [0, 0, 0, 0], time: 0, then: 0 } }); nodes.push(node); winds.push(node); return node; };
     const Y = boughs.reduce((s, b) => s + b.at[1], 0) / boughs.length, floor = Y - 17, zs = boughs.map((b) => b.at[2]), z0 = Math.min(...zs), z1 = Math.max(...zs), x0 = boughs.reduce((s, b) => s + b.at[0], 0) / boughs.length;
     /** A twig off a limb, with its leaves down both sides of it and one at its end. */

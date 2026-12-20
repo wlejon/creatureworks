@@ -9,7 +9,7 @@ function box([x0, y0, z0], [x1, y1, z1]) {
     return new Mesh({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I) });
 }
 export function shade(scene, name, { read, way }) {
-    const g = pips(scene, name, { read, shadows: false }), act = SHADES[name], at = shaded(act, (t) => g.state(t, 0)), l = Math.hypot(...way), w = way.map((v) => v / l), module = read('viewer/shade.bk'), modules = { grain: read('viewer/skins/common.bk') };
+    const g = pips(scene, name, { read, shadows: false }), act = SHADES[name], at = shaded(act, (t) => g.state(t, 0)), l = Math.hypot(...way), w = way.map((v) => v / l), module = read('viewer/shade.bk'), modules = { grain: read('lib/look/skins/common.bk') };
     const view = (t) => { let v = act.view[0].slice(1, 4); for (const [a, ...k] of act.view.slice(1)) { if (t <= a) break; const u = Math.min(1, (t - a) / k[3]), w = u * u * (3 - 2 * u); v = v.map((q, i) => q + (k[i] - q) * w); } return v; };
     const uniforms = { way: [...w, 0], pose: [0, 0, 1, 1], more: [1, 0, 0, 1], plume: [0, 1, 1, 0], face: [0, 0, 0, 0], arm: [0, 0, 0, 0], feet: [0, 0, 0, 0] };
     const parts = [[0, [-LONG, 0, BACK - 0.3], [LONG, HIGH, BACK]], [1, [-LONG - 0.06, HIGH, BACK - 0.36], [LONG + 0.06, HIGH + 0.09, BACK + 0.05]], [1, [-LONG - 0.3, -0.2, BACK - 0.4], [LONG + 0.3, 0.0, OUT]]].map(([kind, a, b]) => { const q = scene.createMesh({ name: 'wall', data: box(a, b), roughness: 0.9, metallic: 0 }); q.setShader({ module, file: 'shade.bk', modules, uniforms: { kind, ...uniforms } }); return q; });

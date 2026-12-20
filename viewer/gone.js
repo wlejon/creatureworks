@@ -1,8 +1,8 @@
 // A furred creature going a course (worked out and kept by judgecourse.js), and what lies in its way.
 //   gone(scene, home, name, sources) -> { time, over, marks, count, draw(t), where(t) -> [x, y, z, yaw], destroy() }
-import { furred } from "./furred.js";
+import { furred } from "../lib/look/furred.js";
 import { HAIRED, mane } from "./mane.js";
-import { alive } from "./life.js";
+import { alive } from "../lib/look/life.js";
 import { fine } from "../bodies/plume.js";
 import { facing } from "../bodies/skin.js";
 import { antlers } from "../bodies/antlers.js";

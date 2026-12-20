@@ -2,8 +2,8 @@
 //   bro-headless demos/menagerie bodies/clay.js -- <out dir> <creature> [cell] [wings: 1, shut | 0] [views, comma between]
 // Writes <out>/clay_<view>.png. views: side quarter front rear top head mouth (mouth: its head from before) face cheek (close at its head's bone, for one that is tall).
 import { BODY, bent } from "./body.js";
-import { GLIDER_WING, winged } from "./wing.js";
-import { DRAGON_WING, SPRITE_WING, SHEAR_WING } from "./wingspecs.js";
+import { GLIDER_WING, winged } from "../lib/look/wing.js";
+import { DRAGON_WING, SPRITE_WING, SHEAR_WING } from "../lib/look/wingspecs.js";
 const [out, creature, cell, wings = '1', views = 'side,quarter,front,rear,top,head'] = bro.app.argv, t0 = Date.now(), say = (s) => console.log(`CLAY ${((Date.now() - t0) / 1000).toFixed(1)} s: ${s}`);
 for (let i = 0; i < 4000 && !globalThis.herd?.ready; i++) { wallSleep(10); advanceTime(16); }
 const { herd } = globalThis, { scene, vp } = herd; globalThis.herdHeld = true; herd.add(0);

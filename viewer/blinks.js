@@ -1,6 +1,6 @@
 // When a creature's eyes are shut, and when they look furthest aside, as life.js has it: the moments to give look.sh.
 //   bro-headless --no-gpu . viewer/blinks.js -- <creature> [for how long (s)]
-import { alive } from "./life.js";
+import { alive } from "../lib/look/life.js";
 const [name, long = '20'] = bro.app.argv, f = alive(name), shut = [], aside = []; let was = 0;
 for (let t = 0; t < Number(long); t += 0.01) {
     const { lid, gaze } = f(t);

@@ -4,7 +4,7 @@
 // glacier-gold eyes with thin sculpted lids, a blunt chiselled wind-snout with sculpted nasal channels, sleek swept acoustic
 // ear-flanges, an articulated jaw with a clean tucked pleated signal throat-keel beneath it; a graceful proud S-arched neck;
 // a deep aerodynamic V-keeled chest and tight alpine waist; four athletic, sinewy narrow-set rock-climbing legs ending in compact
-// 3-toed padded crampon paws; long high-aspect soaring wings (SHEAR_WING, bodies/wing.js) that fold sleekly high along its upper
+// 3-toed padded crampon paws; long high-aspect soaring wings (SHEAR_WING, lib/look/wing.js) that fold sleekly high along its upper
 // flanks; and a long slender counterbalancing tail ending in an aerodynamic vertical rudder vane.
 import { frameOf } from "/lib/nature/beast.js";
 import { drawn, horn } from "./measured.js";

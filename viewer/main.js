@@ -16,7 +16,7 @@ import { soar } from "../motion/soar.js"; import { sipping } from "../motion/sip
 import { trip } from "../motion/trip.js";
 import { TRIP } from "../acts/tripspecs.js";
 import { pieces } from "./pieces.js";
-import { furred, gaited, live } from "./furred.js";
+import { furred, gaited, live } from "../lib/look/furred.js";
 import { HAIRED, mane } from "./mane.js";
 import { DUO, duo } from "../motion/duo.js";
 import { gone, fallen, stick, crust } from "./gone.js";
@@ -51,7 +51,7 @@ import { bones } from "./bones.js";
 import { COURT, courted } from "../motion/court.js";
 import { HUNT, into } from "../motion/hunt.js";
 const fs = require('fs'), HOME = bro.app.dir ?? BASE, read = (f) => fs.readFileSync(`${HOME}/${f}`, 'utf8');
-const PIECE = read('viewer/piece.bk'), FUR = { carry: read('viewer/carry.bk'), hook: read('viewer/furred.bk'), wing: read('viewer/wing.bk') };
+const PIECE = read('viewer/piece.bk'), FUR = { carry: read('lib/look/carry.bk'), hook: read('lib/look/furred.bk'), wing: read('lib/look/wing.bk') };
 
 const CROWD = {
     // (The great one first; those far off small in the dark.)

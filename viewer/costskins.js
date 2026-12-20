@@ -1,10 +1,10 @@
 // What a horse costs a frame, by which of its skins is worn and what is left out, and pictures of each from the same places:  bro-headless . viewer/costskins.js -- [out dir]
-import { furred, gaited } from "./furred.js"; import { HOME } from "../tools/home.js";
+import { furred, gaited } from "../lib/look/furred.js"; import { HOME } from "../tools/home.js";
 const fs = require('fs'), [out] = bro.app.argv, M = HOME, read = (f) => fs.readFileSync(`${M}/${f}`, 'utf8'), say = (s) => console.log(`COST ${s}`);
 if (!waitUntil(() => globalThis.viewer?.failed || globalThis.viewer?.shown, 12000)) throw new Error('COST FAIL: no viewer');
 const { scene, cam } = viewer; viewer.play(false); viewer.show(viewer.picks.find((p) => p.c.id === 'horse').c, 'Walk'); waitUntil(() => !viewer.waiting && viewer.shown.act === 'Walk', 12000);
 viewer.shown.move?.(0, -50, 0); viewer.shown.draw = () => {}; for (const e of ['side', 'bar']) document.getElementById(e).style.display = 'none';
-const FUR = { carry: read('viewer/carry.bk'), hook: read('viewer/furred.bk') }, gait = JSON.parse(read('maps/gait/horse_trot.json'));
+const FUR = { carry: read('lib/look/carry.bk'), hook: read('lib/look/furred.bk') }, gait = JSON.parse(read('maps/gait/horse_trot.json'));
 const look = (d, side = 1.1, high = 1.5) => { const a = side, p = -Math.atan2(high - 1.15, d) / 2, s = Math.sin(a / 2), c = Math.cos(a / 2); cam.pivot = [0, 1.15, 0.15]; cam.dist = d; cam.pos = [d * Math.sin(a), high, 0.15 + d * Math.cos(a)]; cam.rot = [c * Math.sin(p), s * Math.cos(p), -s * Math.sin(p), c * Math.cos(p)]; };
 const frame = (f) => { f?.(); advanceTime(1000 / 60); flush(); };
 /** The GPU's own time, its drawing and its kernels, once all is built. */

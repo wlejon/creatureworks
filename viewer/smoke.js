@@ -9,7 +9,7 @@ const boxes = (list) => { const P = [], I = []; for (const [x0, y0, z0, x1, y1, 
 /** Turned about y: f(how far along 0..1, turn) -> [radius, height]. */
 const turned = (n, m, f) => { const P = [], I = [], U = []; for (let j = 0; j <= n; j++) for (let i = 0; i <= m; i++) { const a = TAU * i / m, [r, y] = f(j / n, a); P.push(r * Math.cos(a), y, r * Math.sin(a)); U.push(i / m, j / n); } for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const q = j * (m + 1) + i; I.push(q, q + m + 1, q + 1, q + 1, q + m + 1, q + m + 2); } return made(P, I, U); };
 export function smoke(scene, name, { read, white, way }) {
-    const F = smoking(name), modules = { grain: read('viewer/skins/common.bk') }, all = [], l = Math.hypot(...way), dir = way.map((v) => v / l);
+    const F = smoking(name), modules = { grain: read('lib/look/skins/common.bk') }, all = [], l = Math.hypot(...way), dir = way.map((v) => v / l);
     const thing = (data, kind, more = {}) => { const q = scene.createMesh({ data, roughness: 0.8, metallic: 0, ...more }); q.setShader({ module: read('viewer/room.bk'), file: 'room.bk', modules, uniforms: { kind, white, time: 0, hot: 0 } }); all.push(q); return q; };
     const [x0, y0, x1, y1] = PANE, z0 = WALL - THICK, w = (x1 - x0) / 3, h = (y1 - y0) / 2, b = 0.028;
     thing(boxes([[-5, -0.16, -1.2, 5, 0, 2.2]]), 0); thing(boxes([[-9, -3, z0, x0, 7, WALL], [x1, -3, z0, 9, 7, WALL], [x0, -3, z0, x1, y0, WALL], [x0, y1, z0, x1, 7, WALL], [-9, 7, z0, 9, 7.2, 4], [-9, -3, -6, -8.8, 7, 4]]), 1);

@@ -8,7 +8,7 @@ export function egg(scene, read, { at, r, time, muzzle, warm = () => 0, bright =
     }
     for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) { const a = j * m + i, b = j * m + (i + 1) % m; I.push(a, b, a + m, b, b + m, a + m); }
     const node = scene.createMesh({ name: 'egg', data: new Mesh({ positions: new Float32Array(P), normals: new Float32Array(N), indices: new Uint32Array(I) }), roughness: 0.3, metallic: 0, twoSided: true });
-    node.setShader({ module: read('viewer/egg.bk'), file: 'egg.bk', modules: { grain: read('viewer/skins/common.bk') }, uniforms: { r, warm: 0, time: 0, bright } });
+    node.setShader({ module: read('viewer/egg.bk'), file: 'egg.bk', modules: { grain: read('lib/look/skins/common.bk') }, uniforms: { r, warm: 0, time: 0, bright } });
     // Pushed, it goes as it is pushed; let go, it rolls on a little, and rocks back to lie on its heavier side.
     const S = Math.ceil(time * RATE) + 1, way = new Float32Array(2 * S); let z = at[1], v = 0, roll = 0, spin = 0;
     for (let s = 0; s < S; s++) {

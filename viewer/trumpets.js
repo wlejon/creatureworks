@@ -32,7 +32,7 @@ function spray(seed) {
     leaflet(curve(1), unit([0.05, -0.1, 1]), 0.42); return made(M);
 }
 export function trumpets(scene, read, F) {
-    const modules = { grain: read('viewer/skins/common.bk') }, module = read('viewer/trumpets.bk'), all = [], random = seeded(77);
+    const modules = { grain: read('lib/look/skins/common.bk') }, module = read('viewer/trumpets.bk'), all = [], random = seeded(77);
     const as = (name, data, kind, more = {}) => { const q = scene.createMesh({ name, data, roughness: 0.5, metallic: 0, twoSided: true, cullMargin: 1, ...more }); q.setShader({ module, file: 'trumpets.bk', modules, uniforms: { open: 1, then: 1, kind, time: 0 } }); all.push(q); return q; };
     // The cane: jointed, not quite straight.
     const TOP = 9, joints = []; for (let y = 0.25; y < TOP; y += mix(0.9, 1.25, random())) joints.push(y); const leans = (y) => [0.012 * Math.sin(1.3 * y), y, 0.012 * Math.sin(0.9 * y + 1)];

@@ -1,11 +1,11 @@
 // Does a skin made small (pack.js) look as the one it was made from? Each is drawn standing, bent a little at every joint, from its own files, from the small ones, and from its own again (how far two pictures of one thing differ).
 //   bro-headless . viewer/sameskin.js -- <names, comma between> [out dir: the two, and how they differ (x8), as .rgba]
-import { furred } from "./furred.js"; import { readSkin, skinFolder } from "../../broworkshop/lib/nature/skins.js"; import { HOME } from "../tools/home.js";
+import { furred } from "../lib/look/furred.js"; import { readSkin, skinFolder } from "../lib/skins.js"; import { HOME } from "../tools/home.js";
 const fs = require('fs'), [names, out] = bro.app.argv, M = HOME, read = (f) => fs.readFileSync(`${M}/${f}`, 'utf8'), say = (s) => console.log(`SAME ${s}`);
 if (!waitUntil(() => globalThis.viewer?.failed || globalThis.viewer?.shown, 12000)) throw new Error('SAME FAIL: no viewer');
 const { scene, cam } = viewer; viewer.play(false); viewer.show(viewer.picks.find((p) => p.c.id === 'horse').c, 'Walk'); waitUntil(() => !viewer.waiting && viewer.shown.act === 'Walk', 12000);
 viewer.shown.move?.(0, -50, 0); viewer.shown.draw = () => {};
-const FUR = { carry: read('viewer/carry.bk'), hook: read('viewer/furred.bk'), wing: read('viewer/wing.bk') };
+const FUR = { carry: read('lib/look/carry.bk'), hook: read('lib/look/furred.bk'), wing: read('lib/look/wing.bk') };
 function pictured(name, skin) {
     const t0 = Date.now(), d = furred(scene, `${M}/viewer/worn`, name, { ...FUR, skin }), ms = Date.now() - t0, about = JSON.parse(read(`viewer/worn/${name}.json`)), at = new Float32Array(16 * d.names.length);
     let lo = Infinity, hi = -Infinity, z0 = Infinity, z1 = -Infinity; about.bones.forEach(([, p], i) => { const a = 0.12 * Math.sin(2.4 * i), c = Math.cos(a), s = Math.sin(a); at.set([1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, ...p, 1], 16 * i); lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); z0 = Math.min(z0, p[2]); z1 = Math.max(z1, p[2]); });

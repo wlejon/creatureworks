@@ -1,10 +1,10 @@
-// A creature's finished skin, carried by its bones through an act it has done, as viewer/carry.bk's first step does it (its muscles and its fur are not looked at): what judgeskin.js and judgestretch.js look into.
+// A creature's finished skin, carried by its bones through an act it has done, as lib/look/carry.bk's first step does it (its muscles and its fur are not looked at): what judgeskin.js and judgestretch.js look into.
 //   skinned(home, act) -> { who, W (what was worn), L (its lists), G (the act), all (its steps), nb (bones), n (places), I (its triangles), p (where each place is), N (which way its skin faces), edge (how far apart they are), part(i), carry(a step's bones), held() }
 const fs = require('fs'), PER = 24, WIDE = 0.6;
 // (It stops itself at MOST bytes of memory: several of these run at once, on a machine that is in use.)
 const MOST = 6e9;
 const read = (p) => { const r = fs.readFileSync(p); return r.buffer.slice(r.byteOffset, r.byteOffset + r.byteLength); }, json = (p) => JSON.parse(fs.readFileSync(p, 'utf8'));
-// --- its bones' rows, and its chains' samples' (viewer/furred.js's) ---
+// --- its bones' rows, and its chains' samples' (lib/look/furred.js's) ---
 const quat = (m, o) => { const a = m[o], b = m[o + 1], c = m[o + 2], d = m[o + 4], e = m[o + 5], f = m[o + 6], g = m[o + 8], h = m[o + 9], i = m[o + 10], t = a + e + i; if (t > 0) { const s = 2 * Math.sqrt(t + 1); return [(f - h) / s, (g - c) / s, (b - d) / s, s / 4]; } if (a > e && a > i) { const s = 2 * Math.sqrt(1 + a - e - i); return [s / 4, (d + b) / s, (g + c) / s, (f - h) / s]; } if (e > i) { const s = 2 * Math.sqrt(1 + e - a - i); return [(d + b) / s, s / 4, (h + f) / s, (g - c) / s]; } const s = 2 * Math.sqrt(1 + i - a - e); return [(g + c) / s, (h + f) / s, s / 4, (b - d) / s]; };
 const rows = ([x, y, z, w]) => [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w), 2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w), 2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)], turned = (m, v) => [0, 3, 6].map((k) => m[k] * v[0] + m[k + 1] * v[1] + m[k + 2] * v[2]);
 export function curve({ rest, parts, bones }, at) {

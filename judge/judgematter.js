@@ -1,6 +1,6 @@
 // Are the things touched (matter.js) heard as what they are? Each against recordings of the same: where its weight lies (Hz), how it is shared between low and high, how quickly it comes and goes, whether it has a pitch (nothing that touches the ground has one).
 //   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgematter.js -- <home> <where the recordings are> [a ground: only its steps]      -> film/matter.png, film/matter.wav (all of it, one after another)
-import { GROUNDS, MATTER } from "../sound/matter.js";
+import { GROUNDS, MATTER } from "../lib/sound/matter.js";
 import "../sound/songs.js";
 import { wav } from "../sound/wav.js";
 const [home, refs, only] = bro.app.argv, SR = 48000, say = (s) => console.log(`COURSE ${s}`), fails = [];

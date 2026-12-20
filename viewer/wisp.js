@@ -1,7 +1,7 @@
 // A light that goes about by itself over wet ground at night (marks.wisp of an act); it may be swallowed, and shine through whoever has it, and come out again, and sit down on them.
 //   wisp(scene, read, g (gone.js), plan, bright) -> { at(t), draw(t), destroy() }
 // plan: { way: [[t, x, y, z]...], within: [{ from, to, bone, at: [x, y, z] (as it was made) }], sits: [{ from, to, bone, at, over }], lit: [[t, how bright it shines through]...], size (m) }
-// What has it inside is told so by its skin's `own.x` (viewer/skins/croon.bk: its bag shines), and what is about it is lit by it. How it looks itself: wisp.bk.
+// What has it inside is told so by its skin's `own.x` (lib/look/skins/croon.bk: its bag shines), and what is about it is lit by it. How it looks itself: wisp.bk.
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = (u) => { u = clamp(u); return u * u * (3 - 2 * u); }, mix = (a, b, u) => a + (b - a) * u;
 /** Through all of `way` smoothly. */
 export const along = (way, t) => { const n = way.length; if (t <= way[0][0]) return way[0].slice(1); if (t >= way[n - 1][0]) return way[n - 1].slice(1); let i = 0; while (t > way[i + 1][0]) i++; const a = way[Math.max(0, i - 1)], b = way[i], c = way[i + 1], d = way[Math.min(n - 1, i + 2)], h = c[0] - b[0], u = (t - b[0]) / h, u2 = u * u, u3 = u2 * u; return [1, 2, 3].map((k) => { const m0 = (c[k] - a[k]) / Math.max(1e-3, c[0] - a[0]) * h, m1 = (d[k] - b[k]) / Math.max(1e-3, d[0] - b[0]) * h; return (2 * u3 - 3 * u2 + 1) * b[k] + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * c[k] + (u3 - u2) * m1; }); };
