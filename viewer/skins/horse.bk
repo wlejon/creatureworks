@@ -1,0 +1,65 @@
+// The horse, close: hair so short that it shines as one skin, brushed the way it lies; faint dapples over its sides; veins under the thin skin of its face, its belly and its legs;
+// its muzzle bare and soft, its hooves ringed horn.
+module skin;
+import mesh;
+import grain;
+
+/// A net of raised branching lines, drawn out along `way`: its slope, and how much of one is here (1 along its middle).
+fn veined(p: vec3<f32>, way: vec3<f32>) -> vec4<f32> {
+    let w = grain::noise(p * 9.0).xyz;
+    let k = grain::noise((p + w * 0.012) * way);
+    let d = (k.w - 0.5) / 0.028;
+    let h = exp(-d * d);
+    return vec4<f32>(-1.0 * h * d * k.xyz * way / 12.0, h);
+}
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    let side = sign(p.x);
+    let away = length(p - vec3<f32>(at.eye.x * side, at.eye.yz));
+    if (away < at.eye.w * 1.04 && s.roughness < 0.2) {
+        // Its eye: brown so dark it is nearly black, a level bar in it.
+        let d = normalize(p - vec3<f32>(at.eye.x * side, at.eye.yz));
+        let look = normalize(vec3<f32>(0.9 * side, 0.0, 0.43));
+        let up = normalize(vec3<f32>(0.0, 1.0, 0.0) - look * look.y);
+        let x = dot(d, cross(up, look));
+        let y = dot(d, up);
+        var e = s;
+        let streak = grain::noise(vec3<f32>(atan2(y, x) * 9.0, length(vec2<f32>(x, y)) * 5.0, 2.0)).w;
+        let bar = length(vec2<f32>(x / 0.5, y / (0.24 * at.pupil)));
+        e.base_color = mix(vec3<f32>(0.0012, 0.0013, 0.0018), mix(vec3<f32>(0.004, 0.002, 0.0012), vec3<f32>(0.02, 0.0075, 0.003), clamp(streak - 0.6 * y, 0.0, 1.0)), smoothstep(0.85, 1.15, bar));
+        e.roughness = 0.04;
+        return grain::Painted { s: e, rise: vec3<f32>(0.0) };
+    }
+    var o = s;
+    let near = smoothstep(10.0, 2.5, at.far);
+    if (grain::wet(s.base_color) > 0.5) { return grain::Painted { s: grain::mouthed(p, s, 0.5), rise: vec3<f32>(0.0) }; }
+    if (p.y < 0.1 && at.hair < 0.1) {
+        let k = grain::noise(p * vec3<f32>(26.0, 300.0, 26.0));
+        o.base_color = s.base_color * (0.7 + 0.7 * k.w);
+        o.roughness = 0.42 + 0.2 * k.w;
+        return grain::Painted { s: o, rise: k.xyz * vec3<f32>(0.1, 0.22, 0.1) * near };
+    }
+    let head = smoothstep(0.98, 1.1, p.z) * smoothstep(1.55, 1.7, p.y);
+    let leg = smoothstep(1.0, 0.8, p.y);
+    let way = mix(mix(vec3<f32>(1.0, 0.9, 0.12), vec3<f32>(1.0, 0.12, 1.0), leg), vec3<f32>(0.9, 0.35, 0.4), head);
+    let bend = grain::noise(p * 6.0);
+    let q = p + bend.xyz * 0.006 + vec3<f32>(0.0, 0.25 * p.z * (1.0 - leg) * (1.0 - head), 0.0);
+    let fine = grain::noise(q * way * 620.0);
+    let lock = grain::noise(q * way * 190.0);
+    let broad = grain::noise(p * 5.0).w;
+    let seen = smoothstep(6.0, 1.2, at.far);
+    // (Dapples: paler rounds in a darker net, over its sides and its haunches only.)
+    let spots = grain::plates(p * 15.0 + bend.xyz * 0.25).w;
+    let sides = smoothstep(0.85, 1.05, p.y) * smoothstep(0.1, 0.2, abs(p.x)) * (1.0 - head) * smoothstep(0.35, -0.1, p.z);
+    let dapple = mix(1.0, 0.86 + 0.24 * smoothstep(0.02, 0.4, spots), 0.75 * sides);
+    // (Veins: down its face, under its belly, down its legs.)
+    let thin = max(max(0.8 * head * smoothstep(1.2, 1.35, p.z), 0.55 * leg), 0.5 * smoothstep(1.08, 0.95, p.y) * (1.0 - leg)) * smoothstep(0.35, 0.6, broad);
+    let vein = veined(p, mix(vec3<f32>(9.0, 6.0, 9.0), vec3<f32>(14.0, 5.0, 14.0), leg)).xyz * thin;
+    let tone = mix(0.5, 0.5 * fine.w + 0.5 * lock.w, 0.25 + 0.75 * seen);
+    o.base_color = s.base_color * (0.72 + 0.5 * tone) * dapple * (0.86 + 0.28 * broad);
+    // (It shines, but as a coat does: broadly, and broken along its hairs.)
+    o.roughness = 0.5 + 0.2 * tone + 0.06 * broad;
+    o.specular = 0.32;
+    return grain::Painted { s: o, rise: (fine.xyz * 0.1 * seen + lock.xyz * 0.1 * seen) * way + vein * 0.35 * near };
+}

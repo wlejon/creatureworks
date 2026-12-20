@@ -2,6 +2,7 @@
 // Places are pixels of its side picture, its left 270 cut off. It is built clipped: its mane and the hair of its tail are put on it as it goes (viewer/mane.js).
 import { drawn, horn, measured } from "./measured.js";
 import { mouth } from "./jaw.js";
+import { lids } from "./lids.js";
 import { pinna } from "./pinna.js";
 // Its neck, trunk and dock: [x, y, half as thick]. (Its picture's back is hollower than a fit horse's: it is a little straighter here.)
 const TRUNK = drawn([[206, 124, 50], [238, 146, 60], [283, 177, 69], [335, 246, 90], [385, 313, 113], [432, 388, 130], [480, 390, 141], [540, 399, 129], [600, 403, 121], [660, 400, 118], [720, 386, 113], [780, 372, 106], [825, 363, 94], [862, 356, 76], [886, 342, 52], [908, 326, 27], [930, 336, 17], [948, 362, 13], [957, 396, 10], [960, 428, 6]], 120);
@@ -37,7 +38,7 @@ const FLESH = (() => {
     return m.parts;
 })();
 export const horseParts = () => [...FLESH, ...HORSE_MOUTH.cuts];
-export const HORSE_EYE = { at: at([147, 133], 34.5), r: 0.0195 };
+export const HORSE_EYE = { at: at([147, 133], 29.6), r: 0.0255 };
 /** Its left nostril's hole: from its top to its foot. */
 export const HORSE_NOSTRIL = [at([67, 221], 32), at([62, 231], 29)];
 /** A hoof: a slanted cup of horn, round before and open behind, flat under. In pixels down from its crown: [y, its toe, its heel, half as wide]. */
@@ -72,9 +73,9 @@ export const HORSE_HAIR = (() => {
 export const horseOpts = {
     melt: 0.016, share: 0.06,
     more: (t) => {
-        for (const s of [-1, 1]) t.ball([HORSE_EYE.at[0] * s, HORSE_EYE.at[1], HORSE_EYE.at[2]], [HORSE_EYE.r * 0.85, HORSE_EYE.r, HORSE_EYE.r * 1.1], [0, 0, 0]);
-        // (Its lids: the upper lies over it like a hood, the lower is a rim; between them it is as long as an almond.)
-        for (const s of [-1, 1]) { const [x, y, z] = HORSE_EYE.at, r = HORSE_EYE.r; t.ball([(x - 0.28 * r) * s, y + 0.8 * r, z - 0.1 * r], [r * 0.95, r * 0.58, r * 1.9], [0.032, 0.0125, 0.007]); t.ball([(x - 0.42 * r) * s, y - 0.98 * r, z], [r * 0.95, r * 0.48, r * 1.7], [0.028, 0.0115, 0.007]); }
+        for (const s of [-1, 1]) t.ball([HORSE_EYE.at[0] * s, HORSE_EYE.at[1], HORSE_EYE.at[2]], [HORSE_EYE.r, HORSE_EYE.r, HORSE_EYE.r], [0, 0, 0]);
+        // (Its lids: dark and bare at their edge, the upper like a hood; between them it is as long as an almond.)
+        for (const s of [-1, 1]) lids(t, s, { ...HORSE_EYE, way: [0.9, 0.02, 0.43], bone: HORSE.of.head, rim: [0.009, 0.0055, 0.0045], skin: [0.052, 0.02, 0.0105], tilt: 0.28, open: [0.46, 0.56], long: 1.35, thick: 0.06 });
         const ear = pinna(t, HORSE); for (const side of [-1, 1]) ear({ side, way: [side * 0.2, 0.92, 0.3], wide: [side * 0.75, -0.1, -0.5], long: 0.168, half: 0.04, cup: 0.034, point: 0.9, inner: (u) => [0.2, 0.13, 0.085].map((v) => v * (0.4 + 0.9 * Math.abs(u))), outer: [0.05, 0.026, 0.014] });
         for (const [n, leg] of HORSE.legs.entries()) hoof(t, leg, n);
         HORSE_MOUTH.tongue(t, horn, { of: HORSE.of, from: 108, to: 76, r: 5, color: () => [0.2, 0.06, 0.055] });
