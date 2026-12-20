@@ -40,6 +40,7 @@ const slow = (rate, deep, at) => ({ type: 'osc', wave: 'sine', freq: rate, pm: a
 /** One of voices.js's loops, `[name, seed, how]`, swelling `deep` of itself as a breeze does: never twice alike, and never with the loop. */
 const voice = (name, seed, how, deep = 0.6) => ({ voice: name, seed, how, deep });
 const BEDS = {
+    shore: [[0.17, voice('air', 21, { low: 90, high: 700 }, 0.9), 0, -0.35], [0.05, voice('air', 22, { low: 900, high: 3800 }, 0.95), 0, 0.3], [0.1, voice('air', 23, { low: 220, high: 1300 }, 0.5), 0, 0.2]],   // (the swell on the rocks far below, and the wind over the edge)
     plain: [[0.12, voice('air', 1, { low: 220, high: 1300 }), 0, -0.3], [0.05, voice('air', 2, { low: 1400, high: 4800 }, 0.8), 0, 0.4]],
     fen: [[0.09, voice('air', 3, { low: 260, high: 1500 }), 0, -0.4], [0.11, voice('air', 4, { low: 1300, high: 4600 }, 0.8), 0, 0.35]],   // (the wind in sedge)
     wood: [[0.12, voice('air', 5, { low: 300, high: 2400 }), 0, 0.3], [0.07, voice('leafage', 6, {}, 0.7), 0, -0.45]],

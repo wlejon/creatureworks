@@ -22,6 +22,9 @@ export const THROATS = {
  */
 export function trodden({ about, all }, creature, tread, ground, pan = 0, quieter = 1) {
     const T = THROATS[creature] ?? { weight: 0.2 }, out = [], { wide, steps, rate, names, time } = about; const weighs = T.feet ?? T.weight, loud = T.steps ?? 0.3 + 0.7 * T.weight; if (!weighs || !names) return out;
+    const heard = (at, leg, fell, long, n) => { const hard = clamp(0.35 + fell / 2.2, 0.35, 1.5); /* (No two steps alike, or they are heard as one thing struck again.) */ out.push({ at: Math.min(time - 0.05, at), graph: tread(weighs, ground, { hard: Math.round(5 * hard) / 5, long: Math.round(12 * long) / 12 }), gain: 0.55 * (T.soft ?? 1) * hard * quieter * loud, pan: clamp(pan + (leg < 2 ? -0.08 : 0.08), -1, 1), seed: 1 + ((5 * leg + 3 * n) % 17) }); };
+    // (Those that keep when each foot is down are heard by that: in the air, or on a face, a foot's height says nothing of it.)
+    if (about.falls) { const N = []; for (const [at, leg, fell, long] of about.falls) heard(at, leg, 0.45 * fell /* (its fastest, just before: it is set down slower) */, long, N[leg] = (N[leg] ?? -1) + 1); return out; }
     for (let leg = 0; leg < about.legs; leg++) {
         const b = names.indexOf(`leg${leg}.3`); if (b < 0) continue; const o = 16 * b + 13, every = Math.max(1, Math.round(rate / (T.feet ? 240 : 60))), y = []; for (let s = 0; s < steps; s += every) y.push(all[wide * s + o]); const low = [...y].sort((a, b) => a - b)[Math.floor(0.05 * y.length)], dt = every / rate; let top = y[0], fell = 0, last = -1, n = 0;
         const reach = Math.max(...y) - low; if (reach < 1e-3) continue;
