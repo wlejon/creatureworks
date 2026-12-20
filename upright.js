@@ -8,7 +8,8 @@
 // (both likewise; without them it hangs on as its arm does); out: its elbow out (1) or in (-1); arc: how far out of the straight way it goes there (m).
 // channels (rad unless said): sink (m) back (its hips behind its feet, m) tip roll twist (its hips) arch (its back bowed forward) bend (to its left) turn (its shoulders to its left)
 //   look [yaw, down] nod tilt shift (its weight to its left foot, -1..1) shrug (m) fist.l fist.r (0..1) point.l point.r (its first finger out of its fist, 0..1) spread.l spread.r
-//   swing (its arms as it goes, times) jaw throat breath holds lid pupil glow ears brow
+//   swing (its arms as it goes, times) jaw throat breath holds lid pupil glow ears
+//   brow (raised 1, drawn down and together -1)  sorry (their inner ends up 1; cross -1)  smile (the corners of its mouth up 1, down -1)
 import { moved } from "./act.js";
 import { keyed } from "./course.js";
 import { dangle } from "./dangle.js";
@@ -32,7 +33,7 @@ export const STANDS = {
         chains: [{ bones: ['nose', 'nose1'], hz: 5, damp: 0.7, most: 0.07, in: 0.05 }, { bones: ['ear+'], hz: 3, damp: 0.5, most: 0.35, in: 0.15 }, { bones: ['ear-'], hz: 3, damp: 0.5, most: 0.35, in: 0.15 }, { bones: ['belly'], hz: 4, damp: 0.6, most: 0.05, in: 0.04 }], /* (heavy as it is, it is firm: its nose is gristle, its belly muscle) */
     },
 };
-const CHANNELS = 'sink back tip roll twist arch bend turn nod tilt shift shrug fist.l fist.r point.l point.r spread.l spread.r swing jaw throat breath holds lid pupil glow ears brow'.split(' ');
+const CHANNELS = 'sink back tip roll twist arch bend turn nod tilt shift shrug fist.l fist.r point.l point.r spread.l spread.r swing jaw throat breath holds lid pupil glow ears brow sorry smile'.split(' ');
 export function stood(body, score) {
     const how = { ...STANDS[score.creature], ...score.how }, { time, parts = {} } = score, rate = how.rate, t0 = -1.5, t1 = time + 1.5, n = Math.ceil((t1 - t0) * rate) + 1, names = body.bones.map((b) => b.name), of = Object.fromEntries(names.map((b, i) => [b, i])), rest = body.bones.map((b) => b.at), nb = names.length, said = [];
     const opts = { from: t0 - 1, to: t1 + 1, quick: how.quick, loose: how.loose }, ch = {}; for (const k of Object.keys(parts)) if (k !== 'look' && !CHANNELS.includes(k)) throw new Error(`no part called ${k}: ${CHANNELS.join(', ')}, look`);
@@ -87,6 +88,8 @@ export function stood(body, score) {
         child(of.loin, euler(0.4 * turn, 0.45 * arch - 0.35 * ch.tip(t), 0.45 * bend - 0.5 * ch.roll(t) - 0.05 * lean * 2)); child(of.chest, euler(0.6 * turn + 0.14 * g3[0], 0.55 * arch - 0.35 * ch.tip(t) + 0.08 * g3[1] - 0.02 * b, 0.55 * bend - 0.5 * ch.roll(t) - 0.02 * lean * 2)); if (of.belly !== undefined) child(of.belly);
         child(of.neck0, euler(0.3 * g2[0] + 0.12 * gap[i] * going, 0.32 * g2[1] - 0.3 * arch, 0.3 * ch.tilt(t - 0.05))); child(of.head, euler(0.56 * g1[0] + 0.14 * gap[i] * going, 0.6 * g1[1] + ch.nod(t) - 0.35 * arch, 0.7 * ch.tilt(t) - 0.4 * bend));
         child(of.jaw, about(X, ch.jaw(t))); if (of.gum !== undefined) { const hid = Math.max(0, 0.029 - 0.45 * 0.16 * Math.max(0, ch.jaw(t))); child(of.gum, null, [0, hid, 0]); child(of.gumj, null, [0, -hid, 0]); } /* (its teeth come out of its gums as it opens, each no further than there is room for) */ for (const s of ['+', '-']) child(of[`ear${s}`], about(Y, (s === '+' ? 1 : -1) * -0.6 * ch.ears(t))); for (const c of ['nose', 'nose1']) if (of[c] !== undefined) child(of[c]);
+        // (Its brows go up with its eyes, whatever else they do; a cocked head cocks one of them.)
+        if (of['brow+'] !== undefined) for (const s of [1, -1]) { const g = s > 0 ? '+' : '-', up = clamp(ch.brow(t) + 0.5 * Math.max(0, -look[1](t)) + 0.8 * s * ch.tilt(t), -1.2, 1.4), glad = ch.smile(t); child(of[`brow${g}`], about(Z, -s * 0.34 * ch.sorry(t)), [-0.007 * s * Math.max(0, -up), 0.021 * up, 0]); child(of[`smile${g}`], null, [0.005 * s * glad, 0.019 * glad, -0.006 * Math.abs(glad)]); }
         return { M, J, child, a };
     };
     const reach = (i, t, q, M, J, y) => { // how much too far its hip is from its ankle (m), were its hips as high as y
@@ -105,7 +108,7 @@ export function stood(body, score) {
     // (So big a chest fills slowly: what shakes it, a laugh or a sob, is in its shoulders and its back, and does not blow its belly up and down.)
     const lungs = evened(Float64Array.from({ length: n }, (_, i) => ch.breath(t0 + i / rate)), 0.22 * rate);
     const solids = body.solid && solid(body.solid), push = { l: [], r: [] }, pressed = { l: [], r: [] }, TOUCH = how.touch ?? 0.012, DEEP = 0.05 /* (its forearm against its trunk: a hand's breadth of hair lies on both) */; for (const k of 'lr') for (let i = 0; i < n; i++) push[k].push([0, 0, 0]);
-    const trunkOf = solids?.of((b) => /^(chest|belly|loin|pelvis|neck0|head|nose1?|jaw|leg\d\.0)$/.test(b)), armOf = {}; if (solids) for (const [k, s] of [['l', '+'], ['r', '-']]) { const own = solids.of((b) => b.endsWith(s) && !/^ear/.test(b)), elbow = rest[SIDES[k].fore], long = SIDES[k].A2; armOf[k] = { all: own.filter((p) => !/^arm/.test(p.name)), free: own.filter((p) => !/^arm/.test(p.name)).map((p) => [p, /^fore/.test(p.name) ? len(p.mid) / long : 1]).filter(([, f]) => f > 0.4) }; }
+    const trunkOf = solids?.of((b) => /^(chest|belly|loin|pelvis|neck0|head|nose1?|brow[+-]|smile[+-]|jaw|leg\d\.0)$/.test(b)), armOf = {}; if (solids) for (const [k, s] of [['l', '+'], ['r', '-']]) { const own = solids.of((b) => b.endsWith(s) && !/^(ear|brow|smile)/.test(b)), elbow = rest[SIDES[k].fore], long = SIDES[k].A2; armOf[k] = { all: own.filter((p) => !/^arm/.test(p.name)), free: own.filter((p) => !/^arm/.test(p.name)).map((p) => [p, /^fore/.test(p.name) ? len(p.mid) / long : 1]).filter(([, f]) => f > 0.4) }; }
     const inWay = (M, J, k) => (solids ? [...trunkOf, ...(k === 'r' ? armOf.l.all : [])].filter((p) => M[p.bone]).map((p) => solids.put(p, M, J)) : []);
     const crowded = (near, elbow, wrist) => { let s = 0; for (const [f, r] of [[0.05, 0.13], [0.5, 0.14]]) { const x = mix(elbow[0], wrist[0], f), y = mix(elbow[1], wrist[1], f), z = mix(elbow[2], wrist[2], f); let d = 0; for (const p of near) { const h = deep(p, x, y, z, r); if (h && h[0] > d) d = h[0]; } s += (d / 0.05) ** 2; } return s; };
     const wayOut = (M, J, k, shown) => {

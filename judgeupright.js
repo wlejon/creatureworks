@@ -6,8 +6,9 @@ import { TEMPERS } from "./tempers.js";
 import { RESTS } from "./rests.js";
 import { DANCED } from "./dances.js";
 import { YAWNED } from "./yawns.js";
+import { COUNTENANCES } from "./countenances.js";
 const UPRIGHTS = { ...FIRST, ...TEMPERS, ...RESTS, ...DANCED, ...YAWNED };
-const fs = require('fs'), [HOME, name, picture] = bro.app.argv, score = UPRIGHTS[name], say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
+const fs = require('fs'), [HOME, name, picture] = bro.app.argv, score = UPRIGHTS[name] && { ...UPRIGHTS[name], parts: { ...COUNTENANCES[name], ...UPRIGHTS[name].parts } }, say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
 if (!score) throw new Error(`nothing upright called ${name}: ${Object.keys(UPRIGHTS).join(', ')}`);
 const began = Date.now(), about = JSON.parse(fs.readFileSync(`${HOME}/maps/${score.creature}_body.json`, 'utf8')), { bones } = about, SOLID = `${HOME}/maps/${score.creature}_solid.json`, S = stood(fs.existsSync(SOLID) ? Object.assign(about, { solid: JSON.parse(fs.readFileSync(SOLID, 'utf8')) }) :about, score), how = { ...STANDS[score.creature], ...score.how }, { rate, time, of } = S, n = Math.ceil(time * rate), nb = bones.length, F = Array.from({ length: n }, (_, s) => S.frame(s / rate)), sub = (a, b) => a.map((v, i) => v - b[i]), len = (a) => Math.hypot(...a), P = (s, b) => F[s].J[b];
 const app = (m, v) => [0, 1, 2].map((r) => m[3 * r] * v[0] + m[3 * r + 1] * v[1] + m[3 * r + 2] * v[2]), on = (s, b, p) => app(F[s].M[b], sub(p, bones[b].at)).map((v, e) => v + P(s, b)[e]), turnOf = (a, b) => { let t = 0; for (let k = 0; k < 9; k++) t += a[k] * b[k]; return Math.acos(Math.max(-1, Math.min(1, (t - 1) / 2))); };
@@ -28,7 +29,7 @@ if (how.mass) {
     say(`its weight goes ${(100 * over[0]).toFixed(1)} cm outside its feet at most, at ${over[1].toFixed(1)}`); if (over[0] > (score.over ?? 0.07) * S.tall) fail('it would fall');
 }
 // Its hands and arms stay out of it.
-const solids = about.solid && solid(about.solid), through = new Map(), TRUNK = solids?.of((b) => /^(chest|belly|loin|pelvis|neck0|head|nose1?|jaw|leg\d\.0)$/.test(b)), ARMS = solids && ["+", "-"].map((g) => solids.of((b) => b.endsWith(g) && !/^(ear|arm)/.test(b)));
+const solids = about.solid && solid(about.solid), through = new Map(), TRUNK = solids?.of((b) => /^(chest|belly|loin|pelvis|neck0|head|nose1?|brow[+-]|smile[+-]|jaw|leg\d\.0)$/.test(b)), ARMS = solids && ["+", "-"].map((g) => solids.of((b) => b.endsWith(g) && !/^(ear|arm|brow|smile)/.test(b)));
 if (solids) for (let s = 0; s < n; s += 6) { const { M, J } = F[s], put = (L) => L.map((p) => solids.put(p, M, J)), T = put(TRUNK), A = ARMS.map(put); for (const e of [0, 1]) for (const p of ARMS[e]) { if (/^fore/.test(p.name) && len(p.mid) < 0.22) continue; for (const b of solids.balls(p, M, J)) for (const o of [...T, ...(e ? A[0] : [])]) { const h = deep(o, b[0], b[1], b[2], b[3] - (/^fore/.test(p.name) && !o.p.name.endsWith("+") ? 0.04 : 0)); /* (its forearm and its trunk are both deep in hair) */ if (h) { const k = `${p.name} in ${o.p.name}`, was = through.get(k) ?? [0, 0, 0]; through.set(k, h[0] > was[0] ? [h[0], s / rate, was[2] + 1] : [was[0], was[1], was[2] + 1]); } } } }
 const worst = [...through].sort((a, b) => b[1][0] - a[1][0]), deepest = worst[0]?.[1][0] ?? 0;
 say(`deepest in it: ${worst.slice(0, 5).map(([k, [d, t]]) => `${(100 * d).toFixed(1)} cm ${k} at ${t.toFixed(1)}`).join("; ") || "nothing"}`); if (deepest > (score.deep ?? 0.035)) fail("an arm goes through it");

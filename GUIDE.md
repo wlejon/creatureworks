@@ -118,6 +118,7 @@ Do not pose a body through a motion by hand. If the judge says a foot cannot pus
 **Nothing may go through anything, or slide over it.** A still does not show this; look at it in frames a sixtieth of a second apart:
 
     bash judgeskin.sh <act> <act>...            where its skin goes through itself, and its shut wings through its body (three at once)
+    bash judgetouch.sh <act> <act of the other> [moments a second] [from] [to] [y: every moment]     two of one act, skin to skin: when they touch and with what, how wide a gap is, when one is in the other (all: every two that are seen together)
     viewer/frames.js -- <creature> <out dir> <act's first word> <from s> <how many> [turn] [nearer] [aim]
     bash trail.sh <creature> <act's first word> <at s> [turn] [nearer] [aim]     what trails behind what moves (a shadow, a smear): the moment as it is played beside the same moment stood still, and their difference, in film/trail_<creature>.jpg
     judgeupright.js (by judge_all.sh)           how deep each hand and arm is in its trunk, its head or its other arm, and when ("deepest in it")
@@ -142,6 +143,8 @@ What makes motion look alive, as the user has judged it: muscles work hardest wh
     bash viewer/flicks.sh <ids,|-> [act's first words|-] [moments]                  what blinks: a shadow that comes and goes, two skins in one place, a speck. Under 5 of 10000 is nothing; above it look at film/flicks.jpg, the worst place of each act over three pictures
     bash viewer/framing.sh [ids,|-]     how every act is framed as the viewer opens it, all the way through it: a head out of the picture, a creature too small in it, a face never seen. A list to look at, not a verdict: a close look at its partner is meant to leave it out
     bash judgestretch.sh <act>...|all   where its skin is pulled long, squeezed flat or wrung, worst first. It ranks the creatures; twice as long over a joint looks natural, and only looking tells
+    bash viewer/faces.sh <ids,|-> [turn] [nearer] [when, 0..1] [act's first word]   every creature close in the face on one sheet: a head is what is looked at, and what is weakest longest
+    viewer/wornat.js <home> <name> <from x,y,z> <to x,y,z> [many]                   what a wrong patch of a finished skin is: which way it faces, whose it is, its colour
     bash viewer/looks.sh "<what look.sh takes>" "..."                               several looks on one sheet, for what you are comparing
     bash judge_many.sh <act>...         any number of acts, four at a time, and only what went wrong: after a change to what they share
 
@@ -260,6 +263,10 @@ Smoke, flame, paper, cloth, stones, wire, a drop, a hill, a constellation: each 
 - Strands from lip to lip in an open mouth: the cut is thinner than a cell of the clay somewhere, mostly at the cheeks. Make `wide` or `gap` larger, and the jaw deeper if the cut then eats it. Look at the mouth open, from the side and from the front.
 - A new creature with wings of skin: its wing's numbers go in `app/wingspecs.js`, and its name in `WING` (`app/clay.js`), `WINGS` (`viewer/furred.js`) and the list in `judgeskin.js`. Left out of one, it has no wings there, and nothing says so.
 - A leg folded into the body in the air: `cpu 60 judgeskin.js $H <act> 1 <at> <at> '' '{"fore":[[upper,lower,out,foot], ...]}'` tries poses of that leg at one moment and prints the cm² each puts through it (`[[]]` is the pose it has now, with its angles).
+- A curtain at the back of an opened mouth: the little there is of its back wall is drawn out. `deep: [x, half wide]` (`mouth()`) goes on in behind its lips' corner to a throat, whose floor is its jaw's.
+- A face that says nothing: give it brows and the corners of its mouth as bones of their own (`brow±`, `smile±`, in `app/gianthead.js`), and score them by themselves (`countenances.js`): a breath before the rest of it moves, and the last of it to go.
+- An eye buried in its head, though by its pixels it lies on it: every big piece melts outward. Keep the skull's and the cheeks' fronts behind the eye, put what is round it there last with little `melt`, and cut a hollow for it.
+- Lines drawn on a face with a pen: no wrinkle is as deep at its ends as at its middle, nor two alike. Give each its strength from noise stretched along it.
 - Teeth through a shut mouth: there is no room in it. Hang them on `gums` (`app/jaw.js`), which draw them back as it shuts.
 - A still picture from `screenshot()` is drawn anew and shows no lag. What is seen in play is `scene.toImageData()` after the frames before it have been drawn.
 - A mirrored mesh lit inside out: build it with its corners the other way round; do not scale by -1.
