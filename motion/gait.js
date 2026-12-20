@@ -9,6 +9,7 @@
 // spec: { time, speed, ride?, crouch?, legs: [{ on, duty, ahead, lift, out, roll?, toe?, slide? }],
 //   weight?: how much its rise and fall is its own weight's (1: run; 0: vaulted over its legs, by `vault` m),
 //   rock?: share of the pitch its legs give it, gyration?: m,
+//   sway?: its trunk carried to its side round the cycle (m, + to its left; a setting as `turn`'s): one on two legs goes over the foot it stands on,
 //   gaze?: { neck: [its bones], level (0..1: how much of its tipping and turning its head is kept from), hold: [up and down, fore and aft]
 //     (0..1: how much of its going about), stiff? } (its neck bends to keep its head steady, as far as it can),
 //   still?: { bone: share } (how much of what it hangs from turning it takes back: a head held level, a tail off the ground),
