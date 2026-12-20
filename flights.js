@@ -41,7 +41,7 @@ export const FLIGHTS = {
     // The jewel dragon on the wing, as quick as a hummingbird: it springs off its feet, hangs in the air before something and turns its head at it; darts to one side, and back, over it; goes
     // right round on the spot for the joy of it, and drops to the ground as if it had never left.
     sprite_darts: {
-        creature: 'sprite', time: 10.5, marks: { leaves: 1.3, lands: 9.05 },
+        creature: 'sprite', time: 10.5, marks: { leaves: 1.3, lands: 9.05 }, how: { supple: 0.5 },
         fly: {
             off: 1.3, on: 9.05, apart: [0.65, 0.25],
             speed: [[1.2, 0], [1.3, 1.5], [1.75, 2.2], [2.1, 0], [4.6, 0], [4.75, 4], [5.0, 0.2], [6.5, 0], [6.65, -4.5], [6.95, 0], [8.5, 0], [8.7, 0.8], [9.0, 0.3], [9.15, 0]],

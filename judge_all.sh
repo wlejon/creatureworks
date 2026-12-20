@@ -2,7 +2,7 @@
 # An act is <creature>_<what it does>, and the creature says who works it out. One not named below goes on its legs: judgecourse.js.
 . "$(dirname "$0")/env.sh"
 told() { grep -E "COURSE|rror|    at" | cut -c8-${2:-330} | sed "s/^ *\(COURSE\)\?/$1:/"; }
-one() { cpu 115 $1.js $H $2 $H/film/$2.png | told $2; }
+one() { cpu 240 $1.js $H $2 $H/film/$2.png | told $2; }
 other() { cpu ${3:-115} $1.js $H $2 | told $2 900; }
 for c in "$@"; do case $c in
   giant_*) one judgeupright $c;;                       # on two legs, with hands

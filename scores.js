@@ -115,4 +115,4 @@ const SCORE = {
 };
 /** Every score as it is written. */
 export const WRITTEN = { ...SCORE, ...MOODS, ...FLIGHTS, ...PAIRS, ...WONDERED, ...QUIET, ...QUARRELS, ...DUETS, ...VISITS, ...WARDENS, ...WHIMS, ...LESSONS, ...DANCES, ...GAMES, ...MEETINGS, ...YAWNS, ...BUSY, ...RUT, ...STARS, ...STEEDS, ...SHOALS, ...SHEARS };
-export const ACTED = Object.fromEntries(Object.entries(WRITTEN).map(([name, score]) => [name, (body, change = {}) => act(body, { ...score, ...change.score, parts: { ...score.parts, ...change.score?.parts } })]));
+export const ACTED = Object.fromEntries(Object.entries(WRITTEN).map(([name, score]) => [name, (body, change = {}) => act(body, { ...score, ...change.score, how: { ...score.how, ...change.score?.how }, parts: { ...score.parts, ...change.score?.parts } })]));

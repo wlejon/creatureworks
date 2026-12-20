@@ -14,6 +14,7 @@
 //     tipping?(t): what its wings turn it by (rad/s2, as pitch goes), wings?(t) -> [fold, up, sweep, twist, load] (kept for the viewer),
 //     crouch?, gyration?, spine?, back: { bone: [x turn as it gathers] }, neck: [bones], level, hold, nose?(t), look?(t), over?: [{ at: [x, y, z], along: [x, z], r }], also?(t, state) -> { bone: [x, y, z turns] } }
 import { rx, ry, rz, mul, app, part } from "./gait.js";
+import { Moments, Squares, along, gives, runs } from "./squares.js";
 const turned = app;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const flip = (m) => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
@@ -28,13 +29,6 @@ function evened(a, w) {
     for (let i = 0; i < n; i++) { let v = 0; for (let k = 0; k <= 2 * R; k++) v += K[k] * a[clamp(i + k - R, 0, n - 1)]; out[i] = v / s; }
     return out;
 }
-// (Small, and called often: a long loop in one call is slow in our compiler.)
-function dots(A, p, q, n) { let s = 0; for (let k = 0; k < n; k++) s += A[p + k] * A[q + k]; return s; }
-function adds(A, o, ix, J, v, i) { const top = ix[i]; for (let j = 0; j < ix.length; j++) { const c = ix[j]; if (c <= top) A[o + c] += v * J[j]; } }
-function dotOf(A, p, x, n) { let s = 0; for (let k = 0; k < n; k++) s += A[p + k] * x[k]; return s; }
-function takes(x, A, p, v, n) { for (let k = 0; k < n; k++) x[k] -= A[p + k] * v; }
-function gives(x, o, y, v, a, b) { for (let s = a; s < b; s++) x[s - o] += y[s] * v; }
-function along(y, r, o, a, b) { let v = 0; for (let s = a; s < b; s++) v += y[s] * r[s - o]; return v; }
 /** Each step's push (and what it was off by before), brought to the nearest a foot could make: up, and gripping no more than `g` of that. */
 function coned({ r, z, u, up: n, cling }, g) {
     const [X, Y, Z] = r, [p, q, w] = z, [a, b, c] = u;
@@ -49,21 +43,6 @@ function coned({ r, z, u, up: n, cling }, g) {
         const x = X[s] + a[s], y = Y[s] + b[s], d = Z[s] + c[s], h = Math.sqrt(x * x + d * d); let up = y, k = 1;
         if (h > g * y) { up = Math.max(0, (y + g * h) / (1 + g * g)); k = g * up / h; }
         p[s] = x * k; q[s] = up; w[s] = d * k; a[s] = x - p[s]; b[s] = y - up; c[s] = d - w[s];
-    }
-}
-function factorRow(A, n, i) { for (let j = 0; j <= i; j++) { const s = A[n * i + j] - dots(A, n * i, n * j, j); A[n * i + j] = i === j ? Math.sqrt(Math.max(s, 1e-12)) : s / A[n * j + j]; } }
-/** Least squares: `rows` add to its normal equations; solved by Cholesky. */
-class Squares {
-    constructor(n) { this.n = n; this.A = new Float64Array(n * n); this.b = new Float64Array(n); }
-    /** w * (sum of J[k] x[ix[k]] - to)^2 */
-    row(ix, J, to, w) { const { n, A, b } = this; for (let i = 0; i < ix.length; i++) { const v = w * J[i], o = n * ix[i]; if (!v) continue; b[ix[i]] += v * to; adds(A, o, ix, J, v, i); } }
-    /** Once, after its rows; then `solve` for any right side. */
-    factor() { const { n, A } = this; for (let i = 0; i < n; i++) factorRow(A, n, i); return this; }
-    solve(b = this.b) {
-        const { n, A } = this, x = Float64Array.from(b);
-        for (let i = 0; i < n; i++) x[i] = (x[i] - dotOf(A, n * i, x, i)) / A[n * i + i];
-        for (let i = n - 1; i >= 0; i--) { x[i] /= A[n * i + i]; takes(x, A, n * i, x[i], i); }
-        return x;
     }
 }
 
@@ -118,15 +97,17 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
 
     // --- what each foot pushes, so that it goes there: least squares over the shapes its push may have ---
     // (A short one swells and dies away; one that stands long may push anew at any time, quickest as it has landed and as it goes.)
-    const shapes = [], place = [], first = [], footOf = [], kind = [], mine = [];
+    const shapes = [], place = [], first = [], over = [] /* (the last step it pushes at) */, footOf = [], kind = [], mine = [];
     for (const [i, f] of F.entries()) {
         const a = Math.max(0, Math.ceil((f.on - from) * RATE)), long = f.off - f.on, waves = []; mine.push([]);
-        if (long < 1.5 * QUICK) for (let k = 1; k <= SHAPES; k++) waves.push([k - 1, (t) => Math.sin(Math.PI * k * (t - f.on) / long), long]);
+        // (`short`: how long a stance may be and still be one swell. One that hops again at once presses hard twice, as it lands and as it goes, and hardly between: that wants less.)
+        if (long < (plan.short ?? 1.5) * QUICK) for (let k = 1; k <= SHAPES; k++) waves.push([k - 1, (t) => Math.sin(Math.PI * k * (t - f.on) / long), long]);
         else { const half = [0]; for (let h = 0.06 * QUICK; half.at(-1) + h < long / 2; h = Math.min(0.5 * Math.sqrt(QUICK), h * 1.5)) half.push(half.at(-1) + h); const knots = [...half.map((t) => f.on + t), ...half.reverse().map((t) => f.off - t)]; for (let k = 1; k + 1 < knots.length; k++) { const [p, q, r] = [knots[k - 1], knots[k], knots[k + 1]]; if (r > from && p < till) waves.push([0, (t) => Math.max(0, t < q ? (t - p) / (q - p) : (r - t) / (r - q)), r - p]); } }
         for (const [k, wave, lasts] of waves) {
-            const y = new Float64Array(S), p = new Float64Array(S); let v = 0, x = 0, begins = -1;
-            for (let s = a; s < S; s++) { const t = time(s); y[s] = t < f.off && t > f.on ? G / 9.81 * wave(t) : 0; if (begins < 0) { if (!y[s]) continue; begins = s; } v += y[s] * dt; x += v * dt; p[s] = x; }
-            mine[i].push(shapes.length); shapes.push(y); place.push(p); first.push(begins < 0 ? S : begins); footOf.push(i); kind.push([k, lasts]);
+            const y = new Float64Array(S), p = new Float64Array(S); let v = 0, x = 0, begins = -1, ends = S;
+            for (let s = a; s < S; s++) { const t = time(s); if (t >= f.off) break; y[s] = t > f.on ? G / 9.81 * wave(t) : 0; if (!y[s]) continue; if (begins < 0) begins = s; ends = s; }
+            for (let s = Math.max(0, begins); s <= ends && s < S; s++) { v += y[s] * dt; x += v * dt; p[s] = x; } if (begins >= 0) runs(p, ends + 1, S, x + v * dt, v * dt);
+            mine[i].push(shapes.length); shapes.push(y); place.push(p); over.push(ends); first.push(begins < 0 ? S : begins); footOf.push(i); kind.push([k, lasts]);
         }
     }
     const N = shapes.length, size = 3 * N + 8;
@@ -148,38 +129,45 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
         }
         // (Loosely kept to at first, so that it finds its way; then more and more.)
         if (stiffer !== 1) { weigh.hold *= stiffer; for (const h of held) for (const u of h.u) for (let s = 0; s < u.length; s++) u[s] /= stiffer; }
-        const Q = new Squares(size), ix = Array.from({ length: N }, (_, j) => j), start = (k) => 3 * N + 2 * k;
+        const Q = new Squares(size), start = (k) => 3 * N + 2 * k, each = (k) => [...Array.from({ length: N }, (_, j) => N * k + j), start(k), start(k) + 1];
         // (How its feet's pushes turn it: those shapes times how far each foot is from its middle, gone over twice.)
         const turn = Array.from({ length: 3 * N }, () => new Float64Array(S));
         for (let j = 0; j < N; j++) {
-            const f = F[footOf[j]], y = shapes[j], vel = [0, 0, 0], pos = [0, 0, 0];
-            for (let s = first[j]; s < S; s++) {
+            const f = F[footOf[j]], y = shapes[j], vel = [0, 0, 0], pos = [0, 0, 0], end = Math.min(S, over[j] + 1);
+            for (let s = first[j]; s < end; s++) {
                 if (y[s]) { const p = f.go(time(s)), c = Math.cos(yaw[s]), q = Math.sin(yaw[s]), ahead = (p[0] - about[0][s]) * q + (p[2] - about[2][s]) * c, under = p[1] - about[1][s]; vel[0] += y[s] * under * q / gy2 * dt; vel[1] -= y[s] * ahead / gy2 * dt; vel[2] += y[s] * under * c / gy2 * dt; }
                 for (let k = 0; k < 3; k++) { pos[k] += vel[k] * dt; turn[N * k + j][s] = pos[k]; }
             }
+            for (let k = 0; k < 3; k++) runs(turn[N * k + j], end, S, pos[k] + vel[k] * dt, vel[k] * dt);
         }
+        const at = [], weighs = { path: [], high: [], tip: [] };
         for (let s = 0; s < S; s += gap[s]) {
-            const t = time(s) - from, much = gap[s] / every, live = ix.filter((j) => first[j] < s), any = F.some((f) => f.on <= time(s) && f.off >= time(s));
+            const much = gap[s] / every, any = F.some((f) => f.on <= time(s) && f.off >= time(s));
             // (Long in the air it is kept to its way only loosely: its wings put right there what would otherwise be asked of its feet as it left.)
             const aloft = plan.airy === false || any || F.some((f) => f.on <= time(s) + 1.2 && f.off >= time(s) - 1.2) ? 1 : 0.05;
-            for (let k = 0; k < 3; k++) Q.row([...live.map((j) => N * k + j), start(k), start(k) + 1], [...live.map((j) => place[j][s]), 1, t], want[k][s] - lowered[s] * out3[k][s] - out[k].p[s], much * aloft * (k === 1 ? (any ? weigh.high : weigh.fall ?? 0.2) : weigh.path));
-            Q.row([...live, ...live.map((j) => N + j), ...live.map((j) => 2 * N + j), start(3), start(3) + 1], [...live.map((j) => turn[j][s]), ...live.map((j) => turn[N + j][s]), ...live.map((j) => turn[2 * N + j][s]), 1, t], tip[s] - tipped[s], much * weigh.tip * (plan.firm?.(time(s)) ?? 1));
+            at.push(s); weighs.path.push(much * aloft * weigh.path); weighs.high.push(much * aloft * (any ? weigh.high : weigh.fall ?? 0.2)); weighs.tip.push(much * weigh.tip * (plan.firm?.(time(s)) ?? 1));
         }
-        for (let j = 0; j < N; j++) { const [k, lasts] = kind[j], long = lasts * RATE / every; for (const a of [0, 1, 2]) Q.row([N * a + j], [1], 0, long * (a === 1 ? (k ? weigh.shape : weigh.push) : weigh.aside * (k ? 2 : 1)) / 4); }
-        for (let k = 0; k < 4; k++) { Q.row([start(k)], [1], 0, 1e-9); Q.row([start(k) + 1], [1], 0, 1e-9); }
+        const seen = new Moments(at, at.map((s) => time(s) - from)), goes = [...place.map((y, j) => seen.shape(y, first[j], over[j])), ...seen.line()], wanted = (k) => at.map((s) => want[k][s] - lowered[s] * out3[k][s] - out[k].p[s]), level = seen.common(goes, weighs.path);
+        for (const k of [0, 2]) Q.add(each(k), level, seen.against(goes, weighs.path, wanted(k))); Q.add(each(1), seen.common(goes, weighs.high), seen.against(goes, weighs.high, wanted(1)));
+        const turns = [...turn.map((y, i) => seen.shape(y, first[i % N], over[i % N])), ...seen.line()]; Q.add([...Array.from({ length: 3 * N }, (_, i) => i), start(3), start(3) + 1], seen.common(turns, weighs.tip), seen.against(turns, weighs.tip, at.map((s) => tip[s] - tipped[s])));
+        for (let j = 0; j < N; j++) { const [k, lasts] = kind[j], long = lasts * RATE / every; for (const a of [0, 1, 2]) Q.small(N * a + j, long * (a === 1 ? (k ? weigh.shape : weigh.push) : weigh.aside * (k ? 2 : 1)) / 4); }
+        for (let k = 0; k < 8; k++) Q.small(3 * N + k, 1e-9);
         // (A foot only pushes, and grips no more than it is pressed: each step's push is kept within that cone. Two answers are drawn together, the one
         // that goes best and the nearest one that keeps to its cones, over and over (ADMM); what is costly, the factoring, is done once.)
-        for (const [i, h] of held.entries()) for (const j of mine[i]) for (const k of mine[i]) if (k <= j) { const v = weigh.hold * along(shapes[j], shapes[k], 0, h.a, h.b); for (let a = 0; a < 3; a++) Q.A[size * (N * a + j) + N * a + k] += v; }
+        for (const [i, h] of held.entries()) for (const j of mine[i]) for (const k of mine[i]) if (k <= j) { const v = weigh.hold * along(shapes[j], shapes[k], 0, Math.max(h.a, first[j], first[k]), Math.min(h.b, over[j] + 1, over[k] + 1)); for (let a = 0; a < 3; a++) Q.A[size * (N * a + j) + N * a + k] += v; }
         Q.factor(); let x;
         for (let sweep = 0; sweep < sweeps; sweep++) {
             const b = Float64Array.from(Q.b);
-            for (const [i, h] of held.entries()) for (let a = 0; a < 3; a++) { const r = h.r[a], z = h.z[a], u = h.u[a]; for (let s = 0; s < r.length; s++) r[s] = z[s] - u[s]; for (const j of mine[i]) b[N * a + j] += weigh.hold * along(shapes[j], r, h.a, h.a, h.b); }
+            for (const [i, h] of held.entries()) for (let a = 0; a < 3; a++) { const r = h.r[a], z = h.z[a], u = h.u[a]; for (let s = 0; s < r.length; s++) r[s] = z[s] - u[s]; for (const j of mine[i]) b[N * a + j] += weigh.hold * along(shapes[j], r, h.a, Math.max(h.a, first[j]), Math.min(h.b, over[j] + 1)); }
             x = Q.solve(b);
-            for (const [i, h] of held.entries()) { for (let a = 0; a < 3; a++) { h.r[a].fill(0); for (const j of mine[i]) gives(h.r[a], h.a, shapes[j], x[N * a + j], h.a, h.b); } coned(h, GRIP); }
+            for (const [i, h] of held.entries()) { for (let a = 0; a < 3; a++) { h.r[a].fill(0); for (const j of mine[i]) gives(h.r[a], h.a, shapes[j], x[N * a + j], Math.max(h.a, first[j]), Math.min(h.b, over[j] + 1)); } coned(h, GRIP); }
         }
         for (const [i, h] of held.entries()) for (let a = 0; a < 3; a++) pushes[i][a].set(h.r[a], h.a);
-        for (let k = 0; k < 3; k++) for (let s = 0; s < S; s++) { let p = x[start(k)] + x[start(k) + 1] * (time(s) - from) + out[k].p[s], a = out[k].a[s]; for (let j = 0; j < N; j++) if (first[j] <= s) { p += x[N * k + j] * place[j][s]; a += x[N * k + j] * shapes[j][s]; } C[k][s] = p; accel[k][s] = a; }
-        for (let s = 0; s < S; s++) { let p = x[start(3)] + x[start(3) + 1] * (time(s) - from); for (let j = 0; j < N; j++) if (first[j] <= s) p += x[j] * turn[j][s] + x[N + j] * turn[N + j][s] + x[2 * N + j] * turn[2 * N + j][s]; pitch[s] = p + tipped[s]; }
+        for (let k = 0; k < 3; k++) {
+            const c = C[k], a = accel[k]; runs(c, 0, S, x[start(k)], x[start(k) + 1] * dt); gives(c, 0, out[k].p, 1, 0, S); a.set(out[k].a);
+            for (let j = 0; j < N; j++) { const v = x[N * k + j]; gives(c, 0, place[j], v, first[j], S); gives(a, 0, shapes[j], v, first[j], Math.min(S, over[j] + 1)); }
+        }
+        runs(pitch, 0, S, x[start(3)], x[start(3) + 1] * dt); gives(pitch, 0, tipped, 1, 0, S); for (const [i, y] of turn.entries()) gives(pitch, 0, y, x[i], first[i % N], S);
         for (let k = 0; k < 3; k++) for (let s = 0; s < S; s++) about[k][s] += 0.75 * (C[k][s] - about[k][s]);
         return gripped();
     }
@@ -329,7 +317,7 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
     let worst = [0, 0, 0], short = [0, 0, -1]; const spent = [0, 0];
     for (let round = 0; round < (plan.rounds ?? 8); round++) {
         const t0 = Date.now(); worst = solve(round < (plan.rounds ?? 8) - 1 ? plan.sweeps?.[0] ?? 60 : plan.sweeps?.[1] ?? 150, round ? plan.stiffer ?? 2 : 1); const t1 = Date.now(); feet(); trunkWays(); short = [0, 0, -1]; spent[0] += t1 - t0; spent[1] += Date.now() - t1;
-        const low = new Float64Array(S); for (let s = 0; s < S; s += 2) { const p = pose(s); low[s] = low[Math.min(S - 1, s + 1)] = p.short; if (p.short > short[0] && time(s) > 0 && time(s) < plan.time) short = [p.short, time(s), p.leg]; }
+        const low = new Float64Array(S); for (let s = 0; s < S; s += 2) { const p = pose(s); low[s] = low[Math.min(S - 1, s + 1)] = p.short; if (p.short > short[0] && time(s) > 0 && time(s) < plan.time && /* (not as it has only just come down, or is just going: it touches so much later, or leaves so much sooner) */ byLeg[p.leg].some((f) => f.on < time(s) - 0.02 && f.off > time(s) + 0.02)) short = [p.short, time(s), p.leg]; }
         if (round < (plan.rounds ?? 8) - 1) for (let s = 0; s < S; s++) { let m = 0; for (let d = -6; d <= 6; d++) m = Math.max(m, low[clamp(s + d, 0, S - 1)] ?? 0); lowered[s] += Math.min(plan.lower ?? 0.06, 1.3 * m); }
     }
     if (short[0] > 0.004) said.push(`a foot (leg ${short[2]}) is ${(100 * short[0]).toFixed(1)} cm out of reach at ${short[1].toFixed(2)}`);

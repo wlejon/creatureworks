@@ -4,7 +4,7 @@
 // score: { how: HOW[creature], time, place?: [[t, x, z, yaw]...] (where it stands and goes; it steps as it must), rears?: [{ from, to, up (rad), ...}], stamps?: [{ leg, t, lift, high, times }], marks?, over?: plan,
 //   parts: { channel: [[t, value, how long it takes (s), wind: how far it first goes the other way (of the change)]...] } }
 // runs: [{ from, to, beat (s, a stride), on: [when in it each leg comes down, 0..1], down: [hind, fore] (how much of it each is on the ground), lift, ahead }]: there its feet go by a beat.
-// leaps: [{ t (it leaves the ground), lands, sinks, gives (m: how far down it gathers, and is let down), gathers (s), apart, first }]: how high follows from how long; `place` says where to, `tip` how its nose goes.
+// leaps: [{ t (it leaves the ground), lands, sinks, gives (m: how far down it gathers, and is let down), gathers (s), late? (s: how much after `lands` its feet are put down, where they would else be out of its reach), apart, first }]: how high follows from how long; `place` says where to, `tip` how its nose goes.
 // Each part starts at 0. It goes to each value as a thing with weight does: off slowly, past it a little, and back; `loose` (0.35 heavy and slack .. 1 stiff) and `quick` are its creature's.
 // Along a chain every bone does it later than the one before, so nothing arrives all at once. Its eyes go first, then its head, then its neck, then its chest.
 //
@@ -55,7 +55,7 @@ const drift = (t, k) => (Math.sin(0.83 * t + 2.1 * k) + 0.6 * Math.sin(1.31 * t 
 export const HOW = {
     warden: WARDS, ...BEASTS,
     dragon: { pace: 0.75, loose: 0.55, lag: 0.085, gravity: 9.81 / 4, crouch: 0.03, jaw: 0.75, steps: { limit: [0.2, 0.2], swing: 0.62, lift: 0.12, ahead: [0.3, 0.12], aside: [-0.05, -0.05] }, hang: [0.04, 0.02, 0, 0, 0, 0], bend: [[-0.8, 1.15], [1, -1.05]], hold: [[-1, 0.45], [1, -0.8]], legs: [{ lift: 0.12 }, { lift: 0.16, slide: 0.06 }] },
-    sprite: { wrists: 0.3,pace: 2.6, loose: 0.5, lag: 0.022, gravity: 9.81 * 29, crouch: 0.04, jaw: 0.6, quick: 0.3, rate: 240, steps: { limit: [0.17, 0.17], swing: 0.075, lift: 0.08, ahead: [0.14, 0.1], aside: [0.01, 0.01] }, hang: [0.01, 0, 0, 0, 0, 0, 0], bend: [[-0.9, 1.1], [1, -1.05]], hold: [[-1, 0.5], [1, -0.8]], legs: [{ lift: 0.1 }, { lift: 0.1, slide: 0.04 }] },
+    sprite: { wrists: 0.3,pace: 2.6, loose: 0.5, lag: 0.022, gravity: 9.81 * 29, crouch: 0.04, jaw: 0.6, quick: 0.3, give: 0.003, rate: 240, steps: { limit: [0.17, 0.17], swing: 0.075, lift: 0.08, ahead: [0.14, 0.1], aside: [0.01, 0.01] }, hang: [0.01, 0, 0, 0, 0, 0, 0], bend: [[-0.9, 1.1], [1, -1.05]], hold: [[-1, 0.5], [1, -0.8]], legs: [{ lift: 0.1 }, { lift: 0.1, slide: 0.04 }] },
     breaker: { pace: 0.7, loose: 0.6, lag: 0.07, gravity: 9.81 / 3.4, crouch: 0.05, jaw: 0, steps: { limit: [0.17, 0.17], swing: 0.55, lift: 0.11, ahead: [0.12, 0.1], aside: [-0.02, -0.03] }, hang: [0.02, 0.02, 0.02, 0.02], bend: [[-0.7, 1.2], [1, -0.9]], hold: [[-1, 0.5], [1, -0.7]], legs: [{ lift: 0.1 }, { lift: 0.14, slide: 0.07 }] },
     hunter: { pace: 1.2, loose: 0.6, lag: 0.04, gravity: 9.81, crouch: 0.05, jaw: 0, steps: { limit: [0.18, 0.18], swing: 0.3, lift: 0.1, ahead: [0.02, 0.02], aside: [0.02, -0.01] }, hang: [0.05, 0.01, 0, 0, 0, 0], bend: [[-0.8, 1.15], [1, -1.05]], hold: [[-1, 0.35], [1, -0.9]], legs: [{ lift: 0.14 }, { lift: 0.16, slide: 0.07 }] },
     lume: { pace: 1.35, loose: 0.55, lag: 0.034, gravity: 9.81, crouch: 0.05, jaw: 0.6, steps: { limit: [0.17, 0.17], swing: 0.27, lift: 0.1, ahead: [0.02, 0.03], aside: [0.01, 0] }, hang: [0.03, 0.01, 0, 0, 0, 0, 0], bend: [[-0.8, 1.15], [1, -1.05]], hold: [[-1, 0.35], [1, -0.9]], legs: [{ lift: 0.13 }, { lift: 0.15, slide: 0.06 }], glows: true },
@@ -82,7 +82,9 @@ export function act(body, score) {
     const raised = (t) => { const a = rear(t), dy = mid[1] - hip[1], dz = mid[2] - hip[2]; return Math.cos(a) * dy + Math.sin(a) * dz - dy - (score.squat ?? 0.06) * Math.sin(a); };
     // (Standing, its weight goes slowly from one side to the other, and a little forward and back: nothing with legs stands square for long.)
     const shifts = (how.shifts ?? 1) * alive * 0.022 * hip[1], eases = (t, k) => { let a = 0; for (const [w, p] of [[0.23, 1.3], [0.61, 4.1]]) a += Math.sin(TAU * w * Math.sqrt(how.pace) * t + p * k) / (w < 0.5 ? 1 : 2.2); return a; };
-    const place = (t) => { const a = k3[2](t), g = 1 - airborne(t), l = ch.lean(t) + balanced(t) * hf + g * 0.5 * shifts * eases(t, 2), o = g * shifts * (1 - balanced(t)) * eases(t, 1); return [k3[0](t) + l * Math.sin(a) + o * Math.cos(a), k3[1](t) + l * Math.cos(a) - o * Math.sin(a), a]; }, stood = (t) => [k3[0](t), k3[1](t), k3[2](t)];
+    /** How far it is up on its feet and free to sway on them: not lying or crouched, nor about a leap. */
+    const upright = (t) => { let u = 1 - smooth(0.06 * hip[1], 0.3 * hip[1], ch.sink(t)); for (const l of score.leaps ?? []) u *= 1 - smooth(l.t - 1.6, l.t - 0.8, t) * (1 - smooth(l.lands + 0.5, l.lands + 1.3, t)); return u * (1 - airborne(t)); };
+    const place = (t) => { const a = k3[2](t), g = upright(t), l = ch.lean(t) + balanced(t) * hf + g * 0.5 * shifts * eases(t, 2), o = g * shifts * (1 - balanced(t)) * eases(t, 1); return [k3[0](t) + l * Math.sin(a) + o * Math.cos(a), k3[1](t) + l * Math.cos(a) - o * Math.sin(a), a]; }, stood = (t) => [k3[0](t), k3[1](t), k3[2](t)];
     // Its feet: stepping as it is moved; off the ground where it rears or stamps.
     const treads = (a, b) => stepping(body, stood, { from: a, to: b, restless: 60, ...how.steps, ...score.steps });
     /** How high a leap has it: down, thrown up off its feet, falling as anything does, and down onto them. */
@@ -123,7 +125,7 @@ export function act(body, score) {
         }
         walks(since, to, last, null); return out;
     };
-    let stances = score.stances?.(body, stood, how) ?? (score.runs ? runs() : fly ? flies(F.air, fly) : leaps.length ? flies(leaps.map((l) => [l.t, l.lands]), { apart: [0.5, 0.6], first: 'fore', ...leaps[0] }).map((f) => { const l = leaps.find((l) => Math.abs(f.off - l.t) < 0.3), fore = body.legs[f.leg].fore; return l ? { ...f, after: fore ? { lift: 0.26, peak: 0.4, follow: 0.3 } : { lift: 0.2, peak: 0.5, follow: 0.55 } } : f; }) : treads(from - 0.4, to));
+    let stances = score.stances?.(body, stood, how) ?? (score.runs ? runs() : fly ? flies(F.air, fly) : leaps.length ? flies(leaps.map((l) => [l.t, l.lands + (l.late ?? 0)]), { apart: [0.5, 0.6], first: 'fore', ...leaps[0] }).map((f) => { const l = leaps.find((l) => Math.abs(f.off - l.t) < 0.3), fore = body.legs[f.leg].fore; return l ? { ...f, after: fore ? { lift: 0.26, peak: 0.4, follow: 0.3 } : { lift: 0.2, peak: 0.5, follow: 0.55 } } : f; }) : treads(from - 0.4, to));
     const lifted = (leg, a, b, after, again) => { const next = []; for (const f of stances) { if (f.leg !== leg || f.off <= a || f.on >= b) { next.push(f); continue; } if (f.on < a) next.push({ ...f, off: a, after }); if (f.off > b) next.push({ ...f, on: b, ...(again ?? {}) }); } stances = next; };
     for (const r of rears) for (const [i, l] of body.legs.entries()) if (l.fore) { const late = i === (r.first ?? 1) ? 0 : 0.1 / how.pace; lifted(i, r.from + 0.12 * (r.rise ?? 1.1) + late, r.to - 0.06 + late * 0.7, { lift: 0.02, follow: 0.3 }); }
     for (const s of stamps) for (let k = 0; k < (s.times ?? 1); k++) { const on = s.t + k * (s.every ?? 0.7); lifted(s.leg, on - (s.takes ?? 0.45), on, { lift: s.lift ?? 0.2, peak: 0.55, round: 1.2, ...(s.scrapes ? { follow: -s.scrapes } : {}) }); }
@@ -146,8 +148,8 @@ export function act(body, score) {
         // What the rest of its trunk does of itself, with nothing said: it bends into a turn before it goes, its shoulders go down with its neck, its ribs rise with its breath,
         // its hip drops and comes forward as that foot is off the ground, and its loin takes up the difference.
         if (supple) {
-            const into = clamp(0.5 * (spin(t + 2 * lag) + spin(t + lag)) / how.pace, -1.2, 1.2), gaze = look[0](t - (N + 4) * lag), low = ch.bow(t - 1.5 * lag) - 0.5 * ch.crook(t - lag), air = ch.breath(t), [[hx, hz], [fx, fz]] = [[0, 1], [2, 3]].map(([a, b]) => [stepped[a](t), stepped[b](t)]);
-            const c = supple * (0.1 * low - 0.028 * air), l = supple * (0.07 * low + 0.022 * air), /* (and standing, the hip it rests on is the higher) */ hips = supple * (0.028 * alive * (1 - airborne(t)) * eases(t, 1) - 0.085 * hx);
+            const into = clamp(0.5 * (spin(t + 2 * lag) + spin(t + lag)) / how.pace, -1.2, 1.2), gaze = look[0](t - (N + 4) * lag), up = upright(t), low = up * clamp(ch.bow(t - 1.5 * lag) - 0.5 * ch.crook(t - lag), -0.5, 0.45), air = ch.breath(t), [[hx, hz], [fx, fz]] = [[0, 1], [2, 3]].map(([a, b]) => [stepped[a](t), stepped[b](t)]);
+            const c = supple * (0.1 * low - 0.028 * air), l = supple * (0.07 * low + 0.022 * air), /* (and standing, the hip it rests on is the higher) */ hips = supple * (0.028 * alive * up * eases(t, 1) - 0.085 * hx);
             put('chest', c, supple * (0.09 * into + 0.045 * fz), -supple * 0.05 * fx - 0.3 * hips); put('loin', l, supple * (0.1 * into + 0.05 * gaze - 0.08 * hz), -hips); put('pelvis', -0.5 * l, supple * 0.08 * hz, hips);
             if (necks[0]) put(necks[0], -c - 0.5 * l, -supple * (0.045 * fz + 0.1 * into), supple * 0.05 * fx + 0.3 * hips); if (tails[0]) put(tails[0], 0.5 * l, -supple * 0.06 * hz, -0.8 * hips);
         }
@@ -183,7 +185,7 @@ export function act(body, score) {
     const touched = (K) => (t) => { let v = K[0].slice(1, 5); for (const [at, x, y, z, share, over] of K.slice(1)) { if (t <= at) break; const u = smooth(at, at + over, t); v = [x, y, z, share].map((w, e) => mix(v[e], w, u)); } return v; }, grasps = trunks.length && how.tip ? { bones: trunks, tip: how.tip, floor: 0.02, to: score.touches && touched(score.touches) } : null;
     return {
         ...(grasps && { reaches: grasps }),
-        prepare: (b) => b.legs.forEach((l) => { l.bend ??= how.bend[l.fore ? 0 : 1]; l.hold ??= how.hold[l.fore ? 0 : 1]; }), from, to, time, stances, marks: score.marks ?? {}, gravity: how.gravity, owns: !!how.own /* (the last four of its life are its skin's own) */, dangles: F ? [...(how.dangles ?? []), ...trails()] : how.dangles, light: how.light, arms: how.arms, quick: how.quick ?? 1, rate: how.rate, crouch: how.crouch, gyration: 0.45, give: 0.012, grip: 1.4, bears: 6, lag: 0.05, ahead: 0.02, look: 0.05, every: 6, rounds: 4, stiff: 0.05,
+        prepare: (b) => b.legs.forEach((l) => { l.bend ??= how.bend[l.fore ? 0 : 1]; l.hold ??= how.hold[l.fore ? 0 : 1]; }), from, to, time, stances, marks: score.marks ?? {}, gravity: how.gravity, owns: !!how.own /* (the last four of its life are its skin's own) */, dangles: F ? [...(how.dangles ?? []), ...trails()] : how.dangles, light: how.light, arms: how.arms, quick: how.quick ?? 1, short: how.short, rate: how.rate, crouch: how.crouch, gyration: 0.45, give: how.give ?? 0.012, lower: how.lower, grip: 1.4, bears: 6, lag: 0.05, ahead: 0.02, look: 0.05, every: 6, rounds: 4, stiff: 0.05,
         path: (t) => place(t).slice(0, 2), yaw: (t) => place(t)[2], high, pitch: nose, weigh: { path: 20, tip: 12, ...(F ? { fall: 20 } : {}) },
         legs: body.legs.map((l) => ({ ...how.legs[l.fore ? 1 : 0], out: how.steps.aside[l.fore ? 1 : 0] })), neck: necks, level: 0, hold: [0, 0], also,
         ...(rears.length ? {
