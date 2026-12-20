@@ -294,6 +294,10 @@ Smoke, flame, paper, cloth, stones, wire, a drop, a hill, a constellation: each 
 - Its feet cut off by the picture's edge: `aside` in an act's entry moves what is looked at, in metres. Read the `at` that `look.sh` prints, and leave its feet in.
 - A back that looks stiff though it moves (the gait's judge says how many degrees `its trunk gives`; good walkers give 7 to 15): nothing on the skin shows it. Give it something that does: ribs, a fold at the flank, a pattern, plates that slide.
 - A thing that belongs to one set down or carried and is drawn at the middle of the world: ask the creature's `carried(bone)`, which knows.
+- A shell that bends with the spine under it: name its bone as the body's `stiff` (the tor's `loin`, `app/body.js`). What is laid on that bone alone goes with one sample of the chain, and does not bend.
+- A trunk made of measured pieces that shows rings where they meet: more `melts` (`measured()`, `app/measured.js`); a big one wants 0.05 to 0.08.
+- A wing of skin whose colour burns out to white against the light: its `look.see.x` (`viewer/wing.bk`) is how much light comes through it. The shear's thin wings have 1.45; give less to a thick or dark one. `glow` is the hue it goes to along it, and how far.
+- A creature with a light of its own: its coat's `at()` (`app/wondercoats.js`) gives the light in its skin where it would give hair, as the drifter's and the lume's do.
 
 ## 6. Finish it
 
