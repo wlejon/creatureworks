@@ -1,0 +1,69 @@
+// The deer, close: coarse straight hair, its locks and its single hairs streaked the way they lie (back along its body, down its legs, back over its face);
+// its nose wet and pebbled; its eye a dark brown, its pupil a bar that lies level, its rim black. (The stag's too.)
+module skin;
+import mesh;
+import grain;
+
+fn eyeball(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    var o = s;
+    let side = sign(at.p.x);
+    let d = normalize(at.p - vec3<f32>(at.eye.x * side, at.eye.yz));
+    let look = normalize(vec3<f32>(0.86 * side, 0.02, 0.5));
+    let up = normalize(vec3<f32>(0.0, 1.0, 0.0) - look * look.y);
+    let x = dot(d, cross(up, look));
+    let y = dot(d, up);
+    let r = length(vec2<f32>(x, y));
+    let a = atan2(y, x);
+    let streak = grain::noise(vec3<f32>(a * 9.0, r * 5.0, 1.0)).w * 0.6 + grain::noise(vec3<f32>(a * 30.0, r * 9.0, 4.0)).w * 0.4;
+    // (Lighter low in it, where the light from above gathers.)
+    var c = mix(vec3<f32>(0.013, 0.0055, 0.0022), vec3<f32>(0.07, 0.026, 0.008), clamp(0.75 * streak - 0.7 * y, 0.0, 1.0));
+    let bar = length(vec2<f32>(x / 0.52, y / (0.26 * at.pupil)));
+    c = mix(vec3<f32>(0.0012, 0.0013, 0.002), c, smoothstep(0.85, 1.15, bar));
+    c = mix(c, vec3<f32>(0.004, 0.003, 0.003), smoothstep(0.72, 0.88, r));
+    if (dot(d, look) < 0.0) { c = vec3<f32>(0.004, 0.003, 0.003); }
+    o.base_color = c * mix(1.0, 0.45, smoothstep(0.1, 0.5, d.y));
+    o.roughness = 0.04;
+    return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+}
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    let side = sign(p.x);
+    let away = length(p - vec3<f32>(at.eye.x * side, at.eye.yz));
+    if (away < at.eye.w * 1.04 && s.roughness < 0.2) { return eyeball(at, s); }
+    var o = s;
+    let near = smoothstep(9.0, 2.5, at.far);
+    let red = grain::wet(s.base_color);
+    if (red > 0.5) { return grain::Painted { s: grain::mouthed(p, s, 0.5), rise: vec3<f32>(0.0) }; }
+    let head = smoothstep(0.66, 0.76, p.z) * smoothstep(1.2, 1.3, p.y);
+    if (head > 0.5 && at.hair < 0.02 && s.base_color.x < 0.02) {
+        // Its nose, its lips, the rims of its eyes: bare, black, damp.
+        let k = grain::plates(p * 300.0);
+        o.base_color = s.base_color * (0.7 + 0.6 * smoothstep(0.0, 0.3, k.w));
+        o.roughness = 0.26 + 0.14 * grain::noise(p * 80.0).w;
+        o.specular = 0.9;
+        return grain::Painted { s: o, rise: k.xyz * 0.35 * smoothstep(0.0, 0.3, k.w) * near };
+    }
+    if (p.y < 0.056 && s.base_color.x < 0.03) {
+        // Its hooves: horn, faintly ringed, worn dull at their edges.
+        let k = grain::noise(p * vec3<f32>(40.0, 420.0, 40.0));
+        o.base_color = s.base_color * (0.7 + 0.7 * k.w);
+        o.roughness = 0.38 + 0.2 * k.w;
+        o.specular = 0.6;
+        return grain::Painted { s: o, rise: k.xyz * vec3<f32>(0.1, 0.25, 0.1) * near };
+    }
+    let leg = smoothstep(0.8, 0.62, p.y);
+    let way = mix(mix(vec3<f32>(1.0, 0.8, 0.1), vec3<f32>(1.0, 0.1, 1.0), leg), vec3<f32>(0.9, 0.9, 0.18), head);
+    let bend = grain::noise(p * 11.0);
+    let q = p + (bend.xyz * 0.005 + vec3<f32>(0.0, 0.22 * p.z * (1.0 - leg), 0.0)) * (1.0 - 0.6 * head);
+    let fine = grain::noise(q * way * mix(620.0, 900.0, head));
+    let lock = grain::noise(q * way * mix(170.0, 300.0, head));
+    let wide = grain::noise(q * way * 48.0);
+    let seen = smoothstep(7.0, 1.5, at.far);
+    let tone = mix(0.5, 0.5 * fine.w + 0.5 * lock.w, 0.3 + 0.7 * seen);
+    // (Its coat parts in shallow waves over its ribs and its shoulder; each hair is dark at its root and pale before its end.)
+    o.base_color = s.base_color * (0.5 + 0.8 * tone) * (0.82 + 0.36 * wide.w);
+    o.roughness = clamp(0.62 + 0.22 * tone, 0.0, 1.0);
+    o.specular = 0.4;
+    return grain::Painted { s: o, rise: (fine.xyz * 0.22 * seen + lock.xyz * 0.2 * seen + wide.xyz * 0.1 * near) * way };
+}

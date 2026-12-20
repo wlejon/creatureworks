@@ -3,6 +3,7 @@
 //   dress(creature, body, P, N, whole) -> { colors (4n), hair?, crease? (n, m out), eye (which vertices), rough }
 import { BODY } from "./body.js";
 import { hash, noise } from "./noise.js";
+import { deerCoat } from "./deercoat.js";
 import { GLIDER_COAT } from "./glidercoat.js";
 import { SHEAR_COAT } from "./shearcoat.js";
 import { SHOAL_MOUTH } from "./shoal.js";
@@ -160,8 +161,12 @@ export function dress(creature, body, P, N, whole) {
     // (`parts`: its head has lids, teeth too, in their own colours; its eyes are what was made black.)
     if (coat.parts) for (let i = 0; i < n; i++) if (own[4 * i] + own[4 * i + 1] + own[4 * i + 2] > 0) eye[i] = 0;
     if (creature === 'hind' || creature === 'stag') {
-        // (Brighter and redder than the herd's: this is lit by one low sun. Its hair closer down its legs.)
-        for (let i = 0; i < n; i++) { const leg = /^leg\d\.[123]$/.test(names[B[4 * i]]) ? 0.45 : 1; colors.set([own[4 * i] * 2.1, own[4 * i + 1] * 1.75, own[4 * i + 2] * 1.5, own[4 * i + 3] * leg], 4 * i); if (eye[i]) colors.set([0.004, 0.003, 0.003, 0], 4 * i); }
+        // (What is not its skin, its ears, in its own colours, brighter and redder. Its hair closer down its legs.)
+        for (let i = 0; i < n; i++) {
+            const leg = /^leg\d\.[123]$/.test(names[B[4 * i]]) ? 0.45 : 1, on = (t) => { let s = 0; for (let k = 0; k < 4; k++) if (W[4 * i + k] && t.test(names[B[4 * i + k]])) s += W[4 * i + k]; return s; };
+            const c = whole[i] ? deerCoat([P[3 * i], P[3 * i + 1], P[3 * i + 2]], [N[3 * i], N[3 * i + 1], N[3 * i + 2]], on, creature === 'stag') : [own[4 * i] * 1.8, own[4 * i + 1] * 1.6, own[4 * i + 2] * 1.5];
+            colors.set([...c, own[4 * i + 3] * leg], 4 * i); if (eye[i]) colors.set([0.004, 0.003, 0.003, 0], 4 * i);
+        }
         // Its face: a bare black nose, pale about it and under its chin, a dark line along its lips, close hair.
         let tip = 0; const balls = [[0, 0, 0, 0], [0, 0, 0, 0]];
         for (let i = 0; i < n; i++) { if (whole[i] && P[3 * i + 2] > P[3 * tip + 2]) tip = i; if (eye[i]) { const b = balls[P[3 * i] > 0 ? 0 : 1]; for (let a = 0; a < 3; a++) b[a] += P[3 * i + a]; b[3]++; } }
