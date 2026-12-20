@@ -2,9 +2,9 @@
 //   (in broworkshop) bro-headless --no-gpu --grant files demos/menagerie judge/workooze.js -- <home> <name>      (tools/judge_all.sh ooze_...)
 import { oozed, SPACE } from "../motion/ooze.js";
 import { OOZES, SHAPES, LIKES } from "../acts/oozes.js";
-import { giantParts, GIANT, GIANT_EYE } from "../bodies/giant.js";
-import { reefParts, REEF, REEF_EYE } from "../bodies/reef.js";
-import { breakerParts, BREAKER, BREAKER_EYE } from "../bodies/breaker.js";
+import { giantParts, GIANT, GIANT_EYE } from "../creatures/giant/body.js";
+import { reefParts, REEF, REEF_EYE } from "../creatures/reef/body.js";
+import { breakerParts, BREAKER, BREAKER_EYE } from "../creatures/breaker/body.js";
 const fs = require('fs'), [HOME, name] = bro.app.argv, score = OOZES[name], say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
 if (!score) throw new Error(`the drop does no ${name}: ${Object.keys(OOZES).join(', ')}`);
 const OF = { giant: [giantParts, GIANT, GIANT_EYE], reef: [reefParts, REEF, REEF_EYE], breaker: [breakerParts, BREAKER, BREAKER_EYE] };

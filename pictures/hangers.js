@@ -1,4 +1,4 @@
-// What lives hung by its arms in the tops of trees, from words alone (the pendle, bodies/pendle.js): what it is, as it hangs and as it swings.
+// What lives hung by its arms in the tops of trees, from words alone (the pendle, creatures/pendle/body.js): what it is, as it hangs and as it swings.
 const WHAT = 'An invented animal of the treetops. Its head and body are one single round ball of deep soft fur, as big as a football, with no neck. On the front of the ball is its face: two very large round amber eyes wide apart, a small soft dark nose and a wide gentle mouth. From the top of its shoulders come two enormously long thin sinewy furred arms, each four times as long as the ball, ending in narrow dark hands with three long hooked fingers. Under the ball are two very small feet with gripping toes. Two long soft feathery ears. A very long thin tail that ends in a wide soft plume.';
 const PHOTO = 'A sharp wildlife photograph, soft even daylight, plain pale grey-green background, far away, the whole animal in the picture with room to spare. No text.';
 export const HANGERS = {
