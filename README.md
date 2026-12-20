@@ -29,8 +29,6 @@ horse.step(dt, eye);
 
 The engine's creature rig moves its bones and the creature's own skin is drawn on them. It breathes and blinks, and its feet are heard where they land. The horse is the first creature in it. See [lib/README.md](lib/README.md).
 
-![A horse in a bare world: standing, trotting, galloping, grazing, alert](docs/horse.jpg)
-
 ## The viewer
 
 Every creature and act, to look at and listen to. From this folder:
