@@ -13,5 +13,3 @@ export async function stands(name, how, soundtrack) {
     const own = await soundtrack(name, { ...how, only: 'own' }), place = at(levels(heardAs(await soundtrack(name, { ...how, only: 'place' }))), 0.5), L = levels(heardAs(own)), is = L.filter((v) => v > place - 14);
     return { place, usual: is.length ? at(is, 0.5) - place : -99, most: L.at(-1) - place, heard: is.length / L.length, own };
 }
-/** Those so small that, however near they are seen, they are not heard over where they are. */
-export const SMALL = /^(ant|spider|centipede|bee|dragonfly|butterfly|hatch|hummingbird|mouse)(_|$)/;

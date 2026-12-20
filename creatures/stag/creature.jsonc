@@ -6,7 +6,8 @@
     "order": 9,
     "skins": { "stag": 2 },
     "rate": [0.6, 1, 0.22, 0.8],
-    "throat": { "f": 110, "up": 0.3, "tract": 0.82, "vowel": "o", "rough": 0.3, "breath": 0.4, "loud": 0.5, "air": 0.09, "weight": 0.36 },
+    "family": "hoofed",
+    "sound": { "weight": 0.36, "throat": { "f": 110, "up": 0.3, "tract": 0.82, "vowel": "o", "rough": 0.3, "breath": 0.4, "loud": 0.5, "air": 0.09 } },
     "heavy": 0.85,
     "shows": {
         "Lock and shove": [

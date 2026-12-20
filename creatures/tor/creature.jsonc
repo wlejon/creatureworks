@@ -5,7 +5,7 @@
     "skins": { "tor": 1 },
     "rate": [0.15, 0.9, 0, 0.5],
     // (The tor: what there is of its voice comes from far in, and it would rather you had not heard it.)
-    "throat": { "f": 104, "up": 0.7, "tract": 0.6, "vowel": "u", "rough": 0.14, "breath": 0.6, "loud": 0.42, "air": 0.16, "weight": 0.6, "steps": 0.5 },
+    "sound": { "weight": 0.6, "feet": { "loud": 0.5 }, "throat": { "f": 104, "up": 0.7, "tract": 0.6, "vowel": "u", "rough": 0.14, "breath": 0.6, "loud": 0.42, "air": 0.16 } },
     // (The tor: its dome does not bend. Its head goes in under it, and so do its feet as it lies down.)
     "how": {
         "lies": { "down": [0.275, 0.275], "slow": 1, "clear": 0.12, "toe": [0, 0.9], "feet": [0.62, -0.66] },

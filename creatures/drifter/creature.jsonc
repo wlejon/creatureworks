@@ -4,7 +4,8 @@
     "order": 0,
     "skins": { "drifter": 2 },
     "rate": [0.07, 1.1, 0.07, 0.35],
-    "throat": { "f": 92, "up": 1.1, "tract": 0.34, "vowel": "u", "breath": 0.3, "loud": 0.75, "air": 0.22, "echo": 0.9, "weight": 0 },
+    "family": "spirit",
+    "sound": { "weight": 0, "throat": { "f": 92, "up": 1.1, "tract": 0.34, "vowel": "u", "breath": 0.3, "loud": 0.75, "air": 0.22, "echo": 0.9 } },
     "poses": { "stand": {} },
     "who": [
         "an enormous gentle creature without legs that swims in the air",

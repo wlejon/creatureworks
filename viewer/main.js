@@ -381,7 +381,7 @@ function making() {
     const own = wider !== 1 || how === 'prey'; if (!same || own || framed) vp.reframe(followed.map((v, e) => v + aside[e]), 0.4 * shown.wide / Math.tan(cam.fov * Math.PI / 360)); framed = own;
     // (Seen from its own side: `from`, [how far about it, how far down on it], rad.)
     shown.tilt = also.from?.[1]; if (also.from) { cam.rot = orbitRotation(...also.from); const [x, y, z, w] = cam.rot, d = cam.dist; cam.pos = [cam.pivot[0] + 2 * (x * z + w * y) * d, cam.pivot[1] + 2 * (y * z - w * x) * d, cam.pivot[2] + (1 - 2 * (x * x + y * y)) * d]; framed = true; }
-    sound.of([spec, also.pips?.[0] ?? []].flat().join('+'), { home: HOME, where: also.where ?? 'plain', light, kind: how, marks: marksOf(shown.motion), time: shown.hears?.time ?? shown.time, loops: shown.loops === true && !shown.hears });
+    sound.of([spec, also.pips?.[0] ?? []].flat().join('+'), { home: HOME, where: also.where ?? 'plain', light, kind: how, creature: c.id, marks: marksOf(shown.motion), time: shown.hears?.time ?? shown.time, loops: shown.loops === true && !shown.hears });
     console.log(`VIEW ${c.name}, ${act}:${shown.count} vertices, made in ${Date.now() - t0} ms`);
 }
 // (By tabs: what there is in each is seen at once. A heading where there is more than one under it.)

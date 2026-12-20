@@ -231,13 +231,17 @@ Write the thought before the keys: what it wants, what happens, what it makes of
 
 Sound is part of the motion. An act is not done until what is seen in it is heard, as the thing it is.
 
-Most of it comes from the act by itself:
+The world plays it and the creature says what it does. The world (`sound/world.js`, `sound/places.js`) owns the place: its own sound, who else is about, the ground underfoot, the echo, distance, water. A creature is told the ground it is on and nothing else of the world; it never names a ground, a wind or a rain as its own.
 
-- **Voice and breath:** `throat`, `jaw` and `breath` in the score. A mouth opened without `throat` is a yawn, and with it a cry. `THROATS` in `sound/mouths.js` has each creature's voice.
-- **Feet, wings, landings:** read off the motion. Judged acts keep their steps (`sound/mouths.js` trodden); the rest tell theirs as they are made (`sound/marks.js`), and `sound/goings.js` and `sound/perched.js` turn that into sound. A creature with a new way of going needs its touches there, or it is silent.
+What a creature is heard as is its `sound` in `creature.jsonc`, laid down its family's tree (`lib/families.js`): how heavy it is, what its feet are (`pad`, `hoof`, `claw`, `talon`, `bare`, `chitin`), its wings (`feather`, `skin`, `insect`) or their hum, whether it is small (heard under its place) or quiet, and its voice (`throat`). Give it a `family` and write only what makes it itself: a new creature that says nothing more is heard as its family is, and sounds about right. Nothing anywhere says what a kind of creature sounds like by its name.
+
+Most of it comes from the act by itself (`sound/heard.js`):
+
+- **Voice and breath:** `throat`, `jaw` and `breath` in the score, through its sound's `throat`. A mouth opened without `throat` is a yawn, and with it a cry. One with no `throat` has no voice.
+- **Feet, wings, landings:** read off the motion. Judged acts keep their steps (`sound/mouths.js` trodden); the rest tell theirs as they are made (`sound/marks.js`), and `sound/goings.js` and `sound/perched.js` turn that into sound for each kind of going, the same for any creature. A creature with a new way of going needs its touches there, or it is silent.
 - **A sound you cannot place:** `judge/listheard.js` says what is heard of an act between two times, and what made each. A judged act keeps its real footfalls (`falls`); without them they are guessed from a foot's height, and a creature pulling out of a dive is heard to land.
-- **What is touched:** `lib/sound/matter.js`. A footfall takes a weight, a ground and how hard; the place decides the ground (`UNDERFOOT`). There are also a bill in soil, feathers shaken, wings beaten or humming, something pulled free, something soft that falls.
-- **Its own:** what else happens in it, by its times in the score: `sound/tellings.js`, or `sound/voiced.js` for one written by hand.
+- **What is touched:** `lib/sound/matter.js`. A footfall takes a weight, the ground it is given and how hard. There are also a bill in soil, feathers shaken, wings beaten or humming, something pulled free, something soft that falls.
+- **Its own:** what only it makes is in its folder, `creatures/<name>/sounds.js`: `ACTS` (how it is heard in one act, laid over the rest), `also` (heard besides what it is given), `stepped` (each footfall as it is to be heard instead), `SOUNDS` (an act's whole sound written by hand; `kit.given()` is what it would have had). `sound/kit.js` has what sounds are made of.
 
 How to make a sound that is not there yet:
 

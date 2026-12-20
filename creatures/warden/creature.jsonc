@@ -4,7 +4,7 @@
     "order": 0,
     "skins": { "warden": 1 },
     "rate": [0.2, 0.8, 0, 0],
-    "throat": { "f": 64, "up": 0.4, "tract": 0.55, "vowel": "u", "rough": 0.35, "breath": 1.4, "loud": 0.5, "air": 0.22, "echo": 0.3, "weight": 0.7, "rings": true },
+    "sound": { "weight": 0.7, "throat": { "f": 64, "up": 0.4, "tract": 0.55, "vowel": "u", "rough": 0.35, "breath": 1.4, "loud": 0.5, "air": 0.22, "echo": 0.3 } },
     "poses": { "stand": {} },
     "shows": {
         "Wake after a long time": ["course", "warden_wakes", { "where": "ash", "light": "low", "from": [0.6, 0.02], "wider": 1.1, "aside": [0, -0.36, 0.1] }],

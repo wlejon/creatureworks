@@ -1,6 +1,7 @@
 {
     "title": "Starlings",
     "group": "Of one mind",
+    "family": "bird",
     "order": 1,
     "shows": { "See off a falcon, go to bed": ["flock", "flock_minds", { "where": "fen", "light": "dusk", "mist": 0.012, "size": 42, "from": [-1.2, 0.1] }] }
 }

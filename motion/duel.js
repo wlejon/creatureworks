@@ -68,11 +68,11 @@ export function fight(body, who) {
     };
 }
 function bend(body) { for (const l of body.legs) { l.bend ??= l.fore ? [-0.75, 1.1] : [1, -1.05]; l.hold ??= l.fore ? [-1, 0.25] : [1, -0.9]; } }
-/** What is heard of it besides their steps and their breath: bone on bone as they strike, and as they strain, dry, never twice the same. `clack(hard, many)`: matter.js's, `pan`. */
-export function clashes({ tread }) {
+/** What is heard of it besides their steps and their breath: bone on bone as they strike, and as they strain, dry, never twice the same; their weight thrown onto the ground they are on. `clack(hard, many)`: matter.js's, `pan`. */
+export function clashes({ tread, ground }) {
     const out = [], put = (at, hard, many, gain, i) => out.push({ at, graph: { matter: 'clack', hard, many }, gain, seed: 3 + i, pan: 0.15 * Math.sin(2.3 * i), echo: 0.25 });
     for (const [k, [a, b]] of LOCKS.entries()) {
-        put(a - 0.02, 1, 7, 0.62, 20 * k); out.push({ at: a, graph: tread(0.5, 'sedge', { hard: 1 }), gain: 0.4, seed: 9 + k }); put(a + 0.16, 0.6, 4, 0.3, 20 * k + 1);
+        put(a - 0.02, 1, 7, 0.62, 20 * k); out.push({ at: a, graph: tread(0.5, ground, { hard: 1 }), gain: 0.4, seed: 9 + k }); put(a + 0.16, 0.6, 4, 0.3, 20 * k + 1);
         // (As they push and twist, the limbs slip on each other and catch.)
         let n = 2; for (let t = a + 0.7; t < b - 0.2; t += 0.35 + 0.75 * ((0.37 + 0.618 * n) % 1)) { const p = press(t); if (p > 1.4) put(t, 0.35 + 0.1 * Math.min(4, p), 1 + (n * 7) % 3, 0.045 * p, 20 * k + n); n++; }
         put(b + 0.04, 0.5, 5, 0.26, 20 * k + 19);

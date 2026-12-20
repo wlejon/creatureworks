@@ -2,7 +2,9 @@
 // beside it are what they should be. A folder that fails is told of, with why; nothing else is touched.
 //   tools/creatures.sh [name...]
 import { CREATURES, jsonc, names } from "../lib/creatures.js";
-import { ownActs, whoActs } from "../acts/load.js";
+import { own, ownActs, whoActs } from "../acts/load.js";
+import { FAMILIES, lineage } from "../lib/families.js";
+import { FEET, WINGS } from "../lib/sound/heard.js";
 const fs = require('fs'), asked = bro.app.argv.filter((a) => !a.includes('/') && !a.includes('\\')), say = (s) => console.log(`CREATURES ${s}`);
 
 /** What may be in a folder, and what each is. */
@@ -11,6 +13,7 @@ export const FILES = {
     'body.js': 'its body: export make(cell, real) -> the body made of its bones and parts',
     'coat.js': 'what it is covered in: export coat { at(place, normal, on) -> [r, g, b, hair], hair?, rough? }',
     'acts.js': 'what it does: one table for each kind of act it has, { act name: ... } (acts/load.js)',
+    'sounds.js': 'what only it makes: SOUNDS, ACTS, also, stepped (sound/heard.js)',
     'skin.bk': 'the skin program its worn skin is drawn with (furred.bk calls it)',
     'README.md': 'anything more to be said of it',
 };
@@ -25,19 +28,34 @@ export const ACTS = {
     REEFS: 'what one that is all arms does (motion/reach.js)',
     DUETS: 'what the heads of one that has more than one do (motion/yoke.js)',
 };
+/** What sounds.js may export, and what each is (sound/heard.js). */
+export const SOUND_EXPORTS = {
+    SOUNDS: [(v) => isObj(v) && Object.values(v).every((f) => typeof f === 'function'), '{ act: (time, kit) => sounds }, the whole of an act, written'],
+    ACTS: [(v) => isObj(v) && Object.values(v).every(isObj), '{ act: { ...sound } }, how it is heard in that act'],
+    also: [(v) => typeof v === 'function', '(act, kit) => sounds heard besides what it is given'],
+    stepped: [(v) => typeof v === 'function', '(act, step, i) => each footfall as it is to be heard instead'],
+};
 /** What creature.jsonc may say, and the shape of each. */
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v), isStr = (v) => typeof v === 'string' && v.length > 0, isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+/** What is wrong with a `sound` (creature.jsonc's, or an act's). */
+function soundWrong(s) {
+    const wrong = [], is = { weight: (v) => isNum(v) && v >= 0 && v <= 1, small: (v) => typeof v === 'boolean', quiet: (v) => typeof v === 'boolean', hum: (v) => isObj(v) && isNum(v.gain), throat: (v) => v === null || (isObj(v) && isNum(v.f)),
+        feet: (v) => v === null || (isObj(v) && (v.foot === undefined || FEET.includes(v.foot)) && ['weight', 'loud', 'soft'].every((k) => v[k] === undefined || isNum(v[k]))),
+        wings: (v) => v === null || (isObj(v) && (v.kind === undefined || WINGS.includes(v.kind)) && ['size', 'loud'].every((k) => v[k] === undefined || isNum(v[k]))) };
+    for (const [k, v] of Object.entries(s)) if (!is[k]) wrong.push(`sound says ${k}, which is not one of ${Object.keys(is).join(', ')}`); else if (!is[k](v)) wrong.push(`sound's ${k} is not as lib/families.js says`);
+    return wrong;
+}
 export const FIELDS = {
     title: [isStr, 'its name, as people say it'],
     group: [isStr, 'the viewer group it is listed under'],
     order: [isNum, 'where in its group it comes'],
     kin: [(v) => isStr(v) && fs.existsSync(`${CREATURES}/${v}/skin.bk`), 'the creature whose skin.bk its skin is drawn with, if not its own'],
-    family: [isStr,'the family it is made from (bodies/families/)'],
+    family: [(v) => isStr(v) && !!FAMILIES[v], `the family it is taken to be of where it says nothing (lib/families.js): ${Object.keys(FAMILIES).join(', ')}`],
+    sound: [(v) => isObj(v) && soundWrong(v).length === 0, 'how it is heard (lib/families.js says what may be in it): { weight, feet, wings, hum, small, quiet, throat }'],
     says: [isStr, 'a sentence of what it is'],
     skins: [(v) => isObj(v) && Object.values(v).every((e) => Number.isInteger(e) && e > 0), '{ skin: edition } of the skins it wears'],
     game: [(v) => isObj(v) && isStr(v.says) && isStr(v.goes) && Array.isArray(v.skins) && isNum(v.high) && isNum(v.weight), 'what the library is told: { says, goes, skins: [[skin, out to m]...], high, weight, ... }'],
     rate: [(v) => Array.isArray(v) && v.length === 4 && v.every(isNum), '[breaths a second, how deep, blinks a second, how restless its eyes are]'],
-    throat: [(v) => isObj(v) && isNum(v.f), 'its voice (sound/mouths.js): { f, up, tract, vowel, ... }'],
     heavy: [isNum, 'how tall the viewer grass is beside it (1 as tall as it is)'],
     breath: [(v) => isObj(v) && isStr(v.bone), 'what fire it breathes: { bone, at, way, kindles, how }'],
     how: [isObj, 'how it carries itself in act.js: its feet, weight and parts'],
@@ -80,11 +98,21 @@ export async function check(name) {
             }
         } catch (e) { wrong.push(`acts.js: ${e.message}`); }
     }
+    if (m.sound) for (const w of soundWrong(m.sound)) wrong.push(`creature.jsonc's ${w}`);
+    if (fs.existsSync(`${dir}/sounds.js`)) {
+        try {
+            const mod = await own(name, 'sounds.js');
+            for (const [k, v] of Object.entries(mod)) if (!SOUND_EXPORTS[k]) wrong.push(`sounds.js exports ${k}, which is not one of ${Object.keys(SOUND_EXPORTS).join(', ')}`); else if (!SOUND_EXPORTS[k][0](v)) wrong.push(`sounds.js's ${k} is not ${SOUND_EXPORTS[k][1]}`);
+            for (const [act, s] of Object.entries(mod.ACTS ?? {})) for (const w of soundWrong(s)) wrong.push(`sounds.js's ACTS.${act}: ${w}`);
+        } catch (e) { wrong.push(`sounds.js: ${e.message}`); }
+    }
     return wrong;
 }
 
 const all = names(), which = asked.length ? asked : all;
 let bad = 0;
+// (The families themselves: each of one above it that there is, and what each says of sound as a creature's would be.)
+for (const [f, F] of Object.entries(FAMILIES)) { const wrong = []; try { lineage(f); } catch (e) { wrong.push(e.message); } if (F.sound) wrong.push(...soundWrong(F.sound)); if (wrong.length) { bad++; for (const w of wrong) say(`family ${f}: ${w}`); } }
 for (const n of which) {
     if (!all.includes(n)) { say(`${n}: there is no such creature`); bad++; continue; }
     const wrong = await check(n);

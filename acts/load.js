@@ -4,6 +4,7 @@
 //   COURSES   courses for course.js: (body, change) => plan
 //   SPECS     gaits for gait.js, each shown as a stride (judge/go.js)
 //   UPRIGHTS  SWUM  SWUNG  REEFS  DUETS   the other kinds, each named as the table of that kind in acts/
+// own(creature, file) loads any other file of its folder the same way: sounds.js (sound/heard.js) is read so.
 // An act's name begins with its creature's: hind_flight is the hind's, dragon_pips_wake dragon_pips's.
 //   whoActs(name) -> the creature an act is of           ownActs(creature) -> its acts.js, or {}
 //   ownAct(kind, name) -> the entry for act `name` in its creature's table `kind`, or undefined
@@ -24,7 +25,8 @@ export function whoActs(name) {
 }
 /** Creature `creature`'s acts.js (each of its tables), or {} if it has none. */
 export const ownActs = (creature) => own(creature, 'acts.js');
-const own = async (name, file) => (fs.existsSync(`${HOME}/creatures/${name}/${file}`) ? import(`../creatures/${name}/${file}`) : {});
+/** A module of creature `name`'s folder (acts.js, sounds.js), or {} if it has none. */
+export const own = async (name, file) => (fs.existsSync(`${HOME}/creatures/${name}/${file}`) ? import(`../creatures/${name}/${file}`) : {});
 /** The entry for act `name` in its creature's table `kind`, with that creature as its own unless it says otherwise. */
 export async function ownAct(kind, name) {
     const creature = whoActs(name), it = (await ownActs(creature))[kind]?.[name];

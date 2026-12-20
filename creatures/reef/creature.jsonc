@@ -4,7 +4,7 @@
     "order": 0,
     "skins": { "reef": 2 },
     "rate": [0.22, 1.2, 0.06, 0.6],
-    "throat": { "f": 120, "up": 0.6, "tract": 0.6, "vowel": "u", "breath": 0.3, "loud": 0.3, "air": 0.06, "weight": 0 },
+    "sound": { "weight": 0, "throat": { "f": 120, "up": 0.6, "tract": 0.6, "vowel": "u", "breath": 0.3, "loud": 0.3, "air": 0.06 } },
     "poses": { "stand": {} },
     "shows": {
         "Find a hat": ["course", "reef_shell", { "where": "sea", "light": "sea", "from": [0.3, -0.06], "wider": 0.92, "aside": [0, 0.06, 0], "eye": [[0, 1, 0], [24.4, 0.64, 0.22, 1.5], [30.6, 1, 0, 2]] }],

@@ -4,7 +4,8 @@
     "order": 1,
     "skins": { "fawn": 1 },
     "rate": [0.9, 0.8, 0.27, 1.2],
-    "throat": { "f": 640, "up": 0.55, "tract": 1.9, "vowel": "e", "breath": 0.35, "loud": 0.3, "air": 0.045, "weight": 0.12, "quaver": 8, "falls": 0.3 },
+    "family": "hoofed",
+    "sound": { "weight": 0.12, "throat": { "f": 640, "up": 0.55, "tract": 1.9, "vowel": "e", "breath": 0.35, "loud": 0.3, "air": 0.045, "quaver": 8, "falls": 0.3 } },
     "poses": { "stand": {} },
     "shows": {
         "Stand up for the first time": [

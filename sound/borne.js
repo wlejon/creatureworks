@@ -1,0 +1,10 @@
+// What is heard of wings that beat and of fire breathed, from an act as it was judged (viewer/gone/<name>):
+// a whoosh at each downstroke, as big as the one that beats them; the roar of each breath of fire.
+//   borne({ about (the .json), all (the .bin) }, { air }, { weight (0 a bird .. 1 a dragon), pan, quieter, fire }) -> sounds (kit.js's)
+import { clamp } from "./kit.js";
+export function borne({ about, all }, { air }, { weight, pan = 0, quieter = 1, fire = weight }) {
+    if (!about.names) return []; const out = [], { wide, steps, rate, time, marks } = about, o = 16 * about.names.length + about.legs + 4;
+    if (about.wings) { const every = Math.max(1, Math.round(rate / 60)), dt = every / rate; let top = all[o + 1], from = 0, was = top; for (let s = every; s < steps; s += every) { const up = all[wide * s + o + 1], folded = all[wide * s + o]; if (up > was) { if (top - was > 0.35 && s / rate - from > 0.07 && folded < 0.6) { const long = s / rate - from, f = 950 * (1 - weight) + 130; out.push({ at: Math.max(0, from), graph: air({ long: 1.7 * long + 0.1, f: [[0, 0.7 * f], [0.02, 1.7 * f, 0.7 * long], [0.8 * long, 0.6 * f, 0.8 * long]], a: [[0, 0], [0.01, 1, 0.6 * long], [0.7 * long, 0, long]], q: 0.6, color: weight > 0.5 ? 'brown' : 'pink' }), gain: (0.22 + 0.6 * weight) * clamp((top - was) / 1.3, 0.3, 1.1) * quieter, pan, seed: 1 + out.length % 5 }); } top = up; from = s / rate; } else if (up > top - 0.02) from = s / rate; was = up; } }
+    for (const [a, b, hard] of marks?.fire ?? []) { const long = b - a; out.push({ at: a, graph: air({ long: long + 1.6, f: [[0, 300], [0.02, 620, 0.3], [long, 180, 1.2]], a: [[0, 0], [0.01, 1, 0.14], [0.8 * long, 0.75, 0.2 * long], [long, 0, 1.4]], color: 'brown', q: 0.35 }), gain: 1.5 * hard * fire * quieter, pan, seed: 3, echo: 0.5 }, { at: a, graph: air({ long: long + 0.9, f: [[0, 1400], [0.02, 3000, 0.25], [long, 900, 0.7]], a: [[0, 0], [0.01, 1, 0.08], [0.7 * long, 0.6, 0.3 * long], [long, 0, 0.7]], q: 0.4 }), gain: 0.5 * hard * fire * quieter, pan, seed: 4, echo: 0.3 }); }
+    return out.filter((e) => e.at < time - 0.2);
+}

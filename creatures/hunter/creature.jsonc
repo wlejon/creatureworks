@@ -4,7 +4,7 @@
     "order": 3,
     "skins": { "hunter": 2 },
     "rate": [0.5, 0.9, 0.16, 1],
-    "throat": { "f": 120, "up": 0.5, "tract": 0.85, "vowel": "schwa", "rough": 0.4, "breath": 0.8, "loud": 0.5, "air": 0.14, "weight": 0.35, "soft": 0.2 },
+    "sound": { "weight": 0.35, "feet": { "soft": 0.2 }, "throat": { "f": 120, "up": 0.5, "tract": 0.85, "vowel": "schwa", "rough": 0.4, "breath": 0.8, "loud": 0.5, "air": 0.14 } },
     "how": {
         "pace": 1.2,
         "loose": 0.6,

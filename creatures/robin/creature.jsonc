@@ -1,6 +1,8 @@
 {
     "title": "Robin",
     "group": "Birds",
+    "family": "bird",
+    "sound": { "weight": 0.03, "wings": { "size": 0.06 } },
     "order": 0,
     "shows": { "Have a worm": ["forage", "robin_worm", { "where": "garden", "light": "day", "from": [0.95, -0.1] }], "Forage": ["perch", "robin"] }
 }

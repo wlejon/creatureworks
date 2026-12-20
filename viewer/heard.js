@@ -12,7 +12,7 @@ export function heard() {
             try {
                 ctx ??= new AudioContext(); if (!out) { out = ctx.createGain(); out.gain.value = 0.8; out.connect(ctx.destination); }
                 if (!worker) { worker = new Worker(new URL('./sounder.js', import.meta.url), { type: 'module' }); worker.onerror = (e) => { failed = e.message; console.log(`SOUND failed: ${e.message}`); }; worker.onmessage = ({ data }) => { if (data.id !== id) return; if (data.failed) { failed = data.failed; console.log(`SOUND failed: ${data.failed}`); return; } buffer = ctx.createBuffer(2, data.left.length, data.rate); buffer.copyToChannel(data.left, 0); buffer.copyToChannel(data.right, 1); state.made++; }; }
-                worker.postMessage({ id: mine, name, how: { home: how.home, where: how.where, light: how.light, kind: how.kind, marks: how.marks && { ...how.marks, round: loops ? how.time : 0 }, time: loops ? how.time * Math.max(1, Math.round(24 / how.time)) /* (whole rounds of it, so that it stays with what is seen) */ : how.time } });
+                worker.postMessage({ id: mine, name, how: { home: how.home, where: how.where, light: how.light, kind: how.kind, creature: how.creature, marks: how.marks && { ...how.marks, round: loops ? how.time : 0 }, time: loops ? how.time * Math.max(1, Math.round(24 / how.time)) /* (whole rounds of it, so that it stays with what is seen) */ : how.time } });
             } catch (e) { failed = e.message; console.log(`SOUND failed: ${e.message}`); }
         },
         /** A stretch of it as numbers, for a film (record.js): `out` is left and right by turns at 48 kHz, from `t` on. Where it does not go on from the stretch before, the one fades into the other. */

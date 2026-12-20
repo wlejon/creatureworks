@@ -5,7 +5,7 @@
     "skins": { "stilt": 1 },
     "rate": [0.13, 1.1, 0.1, 0.35],
     // (The stilt: a long pipe of a neck, low and hollow, with air round every note.)
-    "throat": { "f": 62, "up": 0.8, "tract": 0.4, "vowel": "u", "rough": 0.05, "breath": 0.6, "loud": 0.5, "air": 0.2, "echo": 0.3, "weight": 0.7 },
+    "sound": { "weight": 0.7, "throat": { "f": 62, "up": 0.8, "tract": 0.4, "vowel": "u", "rough": 0.05, "breath": 0.6, "loud": 0.5, "air": 0.2, "echo": 0.3 } },
     "how": {
         "pace": 0.55,
         "loose": 0.62,

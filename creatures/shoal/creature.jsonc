@@ -4,7 +4,7 @@
     "order": 1,
     "skins": { "shoal": 1 },
     "rate": [0.22, 1.15, 0.14, 0.85],
-    "throat": { "f": 96, "up": 0.45, "tract": 0.55, "vowel": "o", "rough": 0.16, "breath": 0.65, "loud": 0.54, "air": 0.14, "echo": 0.42, "weight": 0.52 },
+    "sound": { "weight": 0.52, "throat": { "f": 96, "up": 0.45, "tract": 0.55, "vowel": "o", "rough": 0.16, "breath": 0.65, "loud": 0.54, "air": 0.14, "echo": 0.42 } },
     "how": {
         "pace": 0.88,
         "loose": 0.58,

@@ -4,7 +4,8 @@
     "order": 0,
     "skins": { "bloom": 2 },
     "rate": [0.15, 0, 0, 0],
-    "throat": { "f": 330, "up": 0.5, "tract": 1.6, "vowel": "u", "breath": 0.8, "loud": 0.25, "air": 0.03, "weight": 0 },
+    "family": "plant",
+    "sound": { "weight": 0, "throat": { "f": 330, "up": 0.5, "tract": 1.6, "vowel": "u", "breath": 0.8, "loud": 0.25, "air": 0.03 } },
     "poses": { "stand": {} },
     "shows": {
         "Wake with the sun": ["course", "bloom_wakes", { "where": "garden", "light": "left", "from": [0.25, 0], "wider": 0.75, "aside": [0, 0.12, 0] }],

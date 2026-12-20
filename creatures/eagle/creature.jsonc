@@ -1,6 +1,8 @@
 {
     "title": "Golden eagle",
     "group": "Birds",
+    "family": "bird",
+    "sound": { "weight": 0.12, "wings": { "size": 0.75 } },
     "order": 3,
     "shows": {
         "Sit out the snow": ["snowed", "eagle_snowed", { "where": "snow", "light": "snow", "from": [0.62, -0.05], "size": 2 }],

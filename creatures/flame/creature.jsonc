@@ -1,6 +1,7 @@
 {
     "title": "Flame",
     "group": "Of fire",
+    "family": "thing",
     "order": 0,
     "shows": { "Nearly go out": ["flame", "flame_lives", { "where": "garden", "light": "night", "from": [0.2, -0.05] }] }
 }

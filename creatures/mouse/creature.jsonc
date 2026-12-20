@@ -4,7 +4,9 @@
     "order": 4,
     "skins": { "mouse": 2 },
     "rate": [2.4, 0.8, 0.3, 1.2],
-    "throat": { "f": 2400, "up": 0.3, "tract": 5, "vowel": "i", "breath": 0.2, "loud": 0.1, "air": 0.012, "weight": 0, "feet": 0.006, "steps": 0.022 },
+    "family": "rodent",
+    // (Bounding, its feet come down many times a second: each a little quieter than the rodent's own, so that so small a thing stays under the garden.)
+    "sound": { "feet": { "loud": 0.017 }, "throat": { "f": 2400, "up": 0.3, "tract": 5, "vowel": "i", "breath": 0.2, "loud": 0.1, "air": 0.012 } },
     "poses": { "stand": {} },
     "who": [
         "a wood mouse with very short sleek hair",

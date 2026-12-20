@@ -1,6 +1,7 @@
 {
     "title": "Page",
     "group": "Of paper",
+    "family": "thing",
     "order": 0,
     "shows": {
         "Be rained on": ["paper", "paper_rains", { "where": "plain", "light": "low", "from": [0.9, -0.2], "wider": 0.85, "aside": [0, 0.05, 0] }],

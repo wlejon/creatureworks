@@ -5,7 +5,7 @@
     "skins": { "croon": 1 },
     "rate": [0.24, 1.25, 0.11, 0.35],
     // (The croon: its song is croons.js's; here its breath, and its feet, flat and wet.)
-    "throat": { "f": 88, "up": 0.3, "tract": 0.5, "vowel": "o", "rough": 0.2, "breath": 0.4, "loud": 0.5, "air": 0.13, "weight": 0.45 },
+    "sound": { "weight": 0.45, "throat": { "f": 88, "up": 0.3, "tract": 0.5, "vowel": "o", "rough": 0.2, "breath": 0.4, "loud": 0.5, "air": 0.13 } },
     "how": {
         "sits": 0.92,
         "pace": 0.85,

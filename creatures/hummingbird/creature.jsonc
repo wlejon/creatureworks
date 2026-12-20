@@ -1,6 +1,8 @@
 {
     "title": "Hummingbird",
     "group": "Birds",
+    "family": "bird",
+    "sound": { "weight": 0.004, "small": true, "wings": { "size": 0 }, "hum": { "clear": 0.45, "rough": 0.6, "slope": 1.7, "sweep": 0.35, "top": 1300, "near": 0.35, "gain": 0.038 } },
     "order": 2,
     "shows": { "Wait on a bud": ["sips", "hummingbird_sips", { "where": "garden", "light": "early", "from": [1.25, 0.02], "size": 5.6 }], "Hover": ["soar", "hummingbird"] }
 }

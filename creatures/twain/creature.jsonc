@@ -4,7 +4,7 @@
     "order": 1,
     "skins": { "twain": 2 },
     "rate": [0.24, 1.3, 0.1, 0.5],
-    "throat": { "f": 96, "up": 0.6, "tract": 0.6, "vowel": "o", "rough": 0.2, "breath": 0.6, "loud": 0.5, "air": 0.14, "weight": 0.6 },
+    "sound": { "weight": 0.6, "throat": { "f": 96, "up": 0.6, "tract": 0.6, "vowel": "o", "rough": 0.2, "breath": 0.6, "loud": 0.5, "air": 0.14 } },
     "how": {
         "pace": 0.9,
         "loose": 0.5,

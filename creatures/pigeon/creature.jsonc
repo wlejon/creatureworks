@@ -1,6 +1,8 @@
 {
     "title": "Pigeon",
     "group": "Birds",
+    "family": "bird",
+    "sound": { "weight": 0.05, "wings": { "size": 0.22 } },
     "order": 1,
     "shows": { "Take off and land": ["trip", "pigeon"], "Strut": ["perch", "pigeon"] }
 }

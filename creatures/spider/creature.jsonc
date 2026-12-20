@@ -1,6 +1,7 @@
 {
     "title": "Spider",
     "group": "Crawlers",
+    "family": "spider",
     "order": 2,
     "shows": {
         "Count her young": ["brood", "spider_counts", { "where": "garden", "light": "left", "from": [0.1, -0.2], "size": 3 }],
