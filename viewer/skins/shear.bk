@@ -49,6 +49,10 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
         let c = grain::noise(p * 270.0);
         let wet = smoothstep(1.06, 1.0, away / at.eye.w);
         o.base_color = o.base_color * (0.82 + 0.32 * c.w);
+        // (A ring of bare skin round it, the colour its pouch is, as a sea bird's; beaded, darker at its rim.)
+        let bead = grain::plates(p * 420.0);
+        let ring = smoothstep(1.02, 1.07, away / at.eye.w) * smoothstep(1.24, 1.17, away / at.eye.w);
+        o.base_color = mix(o.base_color, vec3<f32>(0.5, 0.13, 0.018) * (0.55 + 0.6 * smoothstep(0.0, 0.3, bead.w)) * (0.8 + 0.4 * c.w), 0.85 * ring);
         o.roughness = mix(0.74 + 0.12 * c.w, 0.24, wet);
         o.specular = mix(0.32, 0.9, wet);
         return grain::Painted { s: o, rise: c.xyz * 0.14 * near };
@@ -73,6 +77,12 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
         var spec = 0.42;
         var subs = 0.0;
         var rise = (fine.xyz * mix(0.22, 0.26, head) * seen + lock.xyz * 0.15) * way * (0.4 + 0.6 * sleek);
+
+        // A pale stripe from its eye's hind corner back over its ear, broken where its fur parts.
+        let back = p.z - at.eye.z;
+        let mid = at.eye.y + 0.010 - 0.16 * back - 0.5 * back * back;
+        let stripe = head * smoothstep(0.011 + 0.010 * edgeN, 0.002, abs(p.y - mid) + 0.008 * smoothstep(-0.05, -0.022, back)) * smoothstep(-0.020, -0.028, back) * smoothstep(-0.150, -0.105, back) * smoothstep(0.02, 0.035, abs(p.x));
+        col = mix(col, vec3<f32>(0.5, 0.47, 0.4) * (0.55 + 0.6 * tone), 0.88 * stripe);
 
         // Smooth blend -> glacier-ivory cranial wind-crest horn/keratin (soft noisy edge, no seam!)
         let crestM = head * smoothstep(1.486, 1.524, p.y - 0.05 * (p.z - 0.80) + 0.014 * edgeN) * smoothstep(0.92, 0.84, p.z) * smoothstep(0.14, 0.02, at.hair);
@@ -112,6 +122,17 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
             let lip = smoothstep(0.0030, 0.0010, abs(p.y - lipY)) * smoothstep(0.84, 0.88, p.z);
             var sCol = s.base_color * (0.78 + 0.38 * smoothstep(0.0, 0.32, k.w)) * (1.0 - 0.90 * hole);
             sCol = mix(sCol, vec3<f32>(0.004, 0.004, 0.005), max(0.82 * lip, 0.92 * hole));
+            // (Its bill is horn toward its tip: grown in bands, scuffed pale at its edge and its point, an ember line where horn and skin meet.)
+            let along = p.z + 0.35 * (p.y - 1.42) + 0.004 * grain::noise(p * 60.0).w;
+            let horn = smoothstep(0.945, 0.985, along);
+            let grown = 0.5 + 0.5 * sin(along * 620.0 + 3.0 * grain::noise(p * 45.0).w);
+            let scuff = grain::noise(vec3<f32>(p.x * 70.0, p.y * 240.0, p.z * 70.0)).w;
+            var hCol = mix(vec3<f32>(0.04, 0.036, 0.036), vec3<f32>(0.42, 0.33, 0.2), smoothstep(0.965, 1.045, along + 0.02 * (scuff - 0.5) + 0.02 * (grain::noise(p * 110.0).w - 0.5)));
+            hCol = hCol * (0.82 + 0.2 * grown) * (0.75 + 0.45 * scuff);
+            sCol = mix(sCol, hCol * (1.0 - 0.92 * hole), horn);
+            let seam = smoothstep(0.010, 0.0, abs(along - 0.948)) * smoothstep(1.478, 1.446, p.y + 0.006 * edgeN);
+            sCol = mix(sCol, vec3<f32>(0.42, 0.09, 0.014) * (0.6 + 0.5 * k.w), 0.8 * seam * (1.0 - hole));
+            sCol = mix(sCol, vec3<f32>(0.004, 0.004, 0.005), 0.82 * lip);
             col = mix(col, sCol, snoutM);
             rough = mix(rough, mix(0.46 + 0.16 * grain::noise(p * 90.0).w, 0.92, hole), snoutM);
             spec = mix(spec, mix(0.56, 0.15, hole), snoutM);
