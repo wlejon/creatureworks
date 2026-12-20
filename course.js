@@ -16,6 +16,8 @@
 import { rx, ry, rz, mul, app, part } from "./gait.js";
 import { Moments, Squares, along, gives, runs } from "./squares.js";
 const turned = app;
+/** How near its hip a foot in the air is let, of all the way from its leg folded to its end to it straight. */
+const NEAR = 0.18;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mix = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const flip = (m) => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
 /** A smooth curve through [when, value]s, never past them; level beyond its ends. */
@@ -196,12 +198,12 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
                 const t = time(s); let k = list.findIndex((f) => f.off >= t); if (k < 0) k = list.length;
                 const f = list[k], b = list[k - 1];
                 if (f && f.on <= t) { const u = (t - f.on) / (f.off - f.on), e = f.toe ?? toe; phi[s] = (u < 0.45 ? mix(e[0], e[1], smooth(u / 0.45)) : mix(e[1], e[2], smooth((u - 0.45) / 0.55))) + (f.lies ?? 0) - tilt[s]; rows.push({ p: local(f.go(t), s), air: 0, down: f, u }); continue; }
-                if (!f && !b && plan.air) { rows.push({ p: carried(l, s), air: 1, down: null, q: 0.5 }); phi[s] = plan.air(t).toe[l.fore ? 1 : 0]; continue; }   // (Never down at all.)
+                if (!f && !b && plan.air) { const fly = plan.air(t); rows.push({ p: carried(l, s), hung: fly.hangs ? [fly.hangs, fly.nose] : null, air: 1, down: null, q: 0.5 }); phi[s] = fly.toe[l.fore ? 1 : 0]; continue; }   // (Never down at all.)
                 if ((!f || !b) && (!plan.air || !(f || b))) { rows.push(null); continue; }
                 if (!f || !b) {
                     // (Off its last footing, or toward its first: from there, or to it, as it is carried.)
-                    const e = b ?? f, at = b ? b.off : f.on, se = Math.round(index(at)), g = smooth(Math.abs(t - at) / (b ? 0.45 : 0.6)), p = local(e.go(at), se), to = carried(l, s), tz = e.toe ?? toe; p[1] += C[1][s] - C[1][se];
-                    rows.push({ p: p.map((v, k) => mix(v, to[k], g)), air: g, down: null, q: 0.5 }); phi[s] = mix((b ? tz[2] : tz[0]) + (e.lies ?? 0) - tilt[s], plan.air(t).toe[l.fore ? 1 : 0], g); continue;
+                    const e = b ?? f, at = b ? b.off : f.on, se = Math.round(index(at)), g = smooth(Math.abs(t - at) / (plan.air(t).over ?? (b ? 0.45 : 0.6))), p = local(e.go(at), se), to = carried(l, s), tz = e.toe ?? toe; p[1] += C[1][s] - C[1][se];
+                    const fly = plan.air(t); rows.push({ p: p.map((v, k) => mix(v, to[k], g)), hung: fly.hangs ? [g * fly.hangs, fly.nose] : null, air: g, down: null, q: 0.5 }); phi[s] = mix((b ? tz[2] : tz[0]) + (e.lies ?? 0) - tilt[s], fly.toe[l.fore ? 1 : 0], g); continue;
                 }
                 const q = (t - b.off) / (f.on - b.off), q2 = q * q, q3 = q2 * q, long = f.on - b.off, sa = Math.round(index(b.off)), sb = Math.round(index(f.on)), A = local(b.go(b.off), sa), B = local(f.go(f.on), sb), e = { ...l, ...(b.after ?? {}) }, va = plan.tilt ? left(b, b.off, sa) : pace(b.off), vb = plan.tilt ? left(f, f.on, sb) : pace(f.on), steep = Math.sin(tilt[s]) ** 2;
                 const z = (2 * q3 - 3 * q2 + 1) * A[2] - (q3 - 2 * q2 + q) * long * va * e.follow + (3 * q2 - 2 * q3) * B[2] - (q3 - q2) * long * vb * e.early, x = mix(A[0], B[0], smooth(q)) + (e.swing ?? 0) * l.side * Math.sin(Math.PI * q) ** 2;
@@ -209,8 +211,8 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
                 const T = b.toe ?? toe, U = f.toe ?? toe; phi[s] = q < 0.28 ? mix(T[2], T[3], smooth(q / 0.28)) : mix(T[3], U[0], smooth((q - 0.28) / 0.57));
                 // (Up a wall it is how far it is out from that, not how high, that goes evenly.)
                 let p3 = [x, plan.tilt ? y + steep * rise * (1 - (e.with ?? 1) * smooth(4 * q) * smooth(4 * (1 - q))) : Math.max(y, l.tip[1]), z]; phi[s] += mix(b.lies ?? 0, f.lies ?? 0, smooth(q)) - tilt[s];
-                let palm = null; const fly = plan.air?.(t); if (fly?.share) { const g = fly.share * smooth((t - b.off) / 0.45) * smooth((f.on - t) / 0.45), to = carried(l, s); p3 = p3.map((v, k) => mix(v, to[k], g)); phi[s] = mix(phi[s], fly.toe[l.fore ? 1 : 0], g); if (l.fore && fly.palm) palm = { ...fly.palm, share: g * fly.palm.share }; }
-                rows.push({ p: p3, palm, air: smooth(q / 0.3) * smooth((1 - q) / 0.3), down: null, q });
+                let palm = null, hung = null; const fly = plan.air?.(t); if (fly?.share) { const W = fly.over ?? 0.45, g = fly.share * smooth((t - b.off) / W) * smooth((f.on - t) / W), to = carried(l, s); p3 = p3.map((v, k) => mix(v, to[k], g)); phi[s] = mix(phi[s], fly.toe[l.fore ? 1 : 0], g); if (l.fore && fly.palm) palm = { ...fly.palm, share: g * fly.palm.share }; if (fly.hangs) hung = [g * fly.hangs, fly.nose]; }
+                rows.push({ p: p3, palm, hung, air: smooth(q / 0.3) * smooth((1 - q) / 0.3), down: null, q });
             }
             // (Before its first footfall and after its last: as it was nearest to it.)
             let near = rows.find(Boolean); for (let s = 0; s < S; s++) { if (rows[s]) near = rows[s]; else rows[s] = near; }
@@ -280,8 +282,10 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
         }
         let short = 0, leg = -1; const solved = [], tips = [];
         for (const [i, l] of L.entries()) {
-            const c = chain[i], { rows, phi: turned } = foot[i], r = rows[s], bent = c.fold(r.air), p = bones[l.bone].parent, phi = turned[s], off = sub(l.tip, bones[l.bone + c.n].at), to = r.p;
-            let hip = add(P[p], app(M[p], sub(bones[l.bone].at, bones[p].at))), roll = 0, T;
+            const c = chain[i], { rows, phi: turned } = foot[i], r = rows[s], bent = c.fold(r.air), p = bones[l.bone].parent, phi = turned[s], off = sub(l.tip, bones[l.bone + c.n].at);
+            let to = r.p, hip = add(P[p], app(M[p], sub(bones[l.bone].at, bones[p].at))), roll = 0, T;
+            // (In the air it hangs from its hip, and goes where that goes: each beat of its wings heaves its hips, and a folded leg whose foot was held where it is under its middle would make up for that with all its joints.)
+            if (r.hung) { const [g, p] = r.hung, at = bones[l.bone].at, y0 = at[1] - middle[1], z0 = at[2] - middle[2], x = at[0] - middle[0], y = Math.cos(p) * y0 - Math.sin(p) * z0, z = Math.sin(p) * y0 + Math.cos(p) * z0, c = Math.cos(lean[s]), q = Math.sin(lean[s]); to = add(to, sub(hip, [c * x - q * y, q * x + c * y + C[1][s], z]).map((v) => v * g)); }
             hip = add(hip, [0, 0, (l.slide ?? 0) * Math.tanh((to[2] - hip[2]) / bent.full * 1.6)]);
             // (A paw that is used as a hand: its toes and its palm the ways they are told, as much as they are.)
             const paw = r.palm?.share > 1e-3 ? r.palm : null, told = paw && framed([paw.f[0] * l.side, paw.f[1], paw.f[2]], [paw.n[0] * l.side, paw.n[1], paw.n[2]]), footed = (R) => (paw ? part2(mul(R, rx(phi)), told, paw.share) : mul(R, rx(phi)));
@@ -290,6 +294,8 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
             let R = rz(roll); if (plan.arms && l.fore) for (let k = 0; k < 4; k++) { T = sub(sub(to, app(footed(R), off)), hip); const flat = Math.hypot(T[1], T[2]) || 1e-6, g = Math.sqrt(Math.max(1e-9, T[0] ** 2 + flat ** 2 - c.x ** 2)) / flat; R = swung([c.x, g * T[1], g * T[2]], T); }
             const v = app(flip(R), T); let far = Math.hypot(v[1], v[2]);
             { const e = far / bent.full; if (e > 0.9) far = mix(far, bent.full * (0.9 + 0.095 * Math.tanh((e - 0.9) / 0.095)), smooth(1.2 * r.air)); }
+            // (Nor is it folded to its end in the air: flesh lies on flesh before that. It comes up softly against how near it goes; but not so that its foot, let out, would be in the ground.)
+            { const near = (plan.near ?? NEAR) * (bent.full - bent.tight), d = far - bent.tight; if (d < 2 * near) { const by = mix(far, bent.tight + near + Math.max(0, d) ** 2 / (4 * near), smooth(1.2 * r.air)) - far, room = Math.max(0, to[1] - l.tip[1]) * far / Math.max(0.2 * far, -v[1]); far += by > 0 && room < 1 ? room * (1 - Math.exp(-by / Math.max(1e-6, room))) : by; } }
             let q = bent.least;
             if (far < bent.full) { let a = bent.least, b = bent.most; for (let k = 0; k < 30; k++) { const m = (a + b) / 2; if (Math.hypot(...c.reach(m, bent.w)) > far) a = m; else b = m; } q = (a + b) / 2; } else if (r.down && far - bent.full > short) { short = far - bent.full; leg = i; }
             const u = c.reach(q, bent.w); let a = Math.atan2(v[2], v[1]) - Math.atan2(u[1], u[0]);

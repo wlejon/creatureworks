@@ -3,7 +3,7 @@
 //   dress(creature, body, P, N, whole) -> { colors (4n), hair?, crease? (n, m out), eye (which vertices), rough }
 import { BODY } from "./body.js";
 import { hash, mottle as noise } from "./noise.js";
-import { HIND_COAT, STAG_COAT } from "./deercoat.js";
+import { FAWN_COAT, HIND_COAT, STAG_COAT } from "./deercoat.js";
 import { ELEPHANT_EYE, ELEPHANT_MOUTH } from "./elephant.js";
 import { GLIDER_COAT } from "./glidercoat.js";
 import { SHEAR_COAT } from "./shearcoat.js";
@@ -25,6 +25,7 @@ function cells(x, y, z) {
 const COATS = {
     hind: HIND_COAT,
     stag: STAG_COAT,
+    fawn: FAWN_COAT,
     // A wood mouse: warm brown over, sandier down its sides, white beneath; ears, feet, nose and tail bare and pink.
     mouse: {
         hair: { length: 0.05, shells: 40, density: 420, maxDist: 60 }, rough: 0.7,

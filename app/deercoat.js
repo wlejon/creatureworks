@@ -1,8 +1,8 @@
 // The deer's coats. A red summer coat, flecked; a dark line down its back from its nape; greyer on its neck and down its legs, pale under and inside them; a cream patch about its tail
 // with a dark rim; its face grey, pale about its eyes and its chin, its nose bare and black. The stag in his rut: a mane to his breast, near black, his belly dark, his haunches the reddest.
 // (Places are metres on it as it is built, app/deer.js.)
-import { HIND, STAG } from "./deer.js";
-import { mottle as noise } from "./noise.js";
+import { FAWN, HIND, STAG } from "./deer.js";
+import { hash, mottle as noise } from "./noise.js";
 const mix = (a, b, t) => a + (b - a) * t, clamp = (t) => Math.max(0, Math.min(1, t)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const over = (a, b, t) => a.map((v, i) => mix(v, b[i], clamp(t)));
 const RED = [0.138, 0.064, 0.029], RUST = [0.074, 0.032, 0.0145], SAND = [0.25, 0.13, 0.058], GREY = [0.092, 0.062, 0.041], PEAT = [0.018, 0.0105, 0.0065], CREAM = [0.5, 0.39, 0.25], ASH = [0.2, 0.155, 0.11], BLACK = [0.008, 0.007, 0.007], WET = [0.26, 0.028, 0.03];
@@ -38,7 +38,7 @@ const coat = (stag, long) => ([x, y, z], [nx, ny, nz], on) => {
         const back = TIP - z, lip = y - mouth.lip(z), e = Math.hypot(X - eye.at[0], y - eye.at[1], z - eye.at[2]), h = (v) => head * v;
         c = over(c, over(GREY, RED, 0.4 + 0.2 * n2), h(0.8)); c = over(c, over(PEAT, RUST, 0.5), h(0.62 * smooth(0.25, 0.7, ny) * smooth(0.05, 0.02, X + 0.01 * n2) * smooth(0.02, 0.08, back)));
         c = over(c, [0.2, 0.075, 0.03], h(0.6 * smooth(0.25, 0.31, back) * smooth(0.1, 0.6, ny)));   // the red tuft on its crown
-        c = over(c, over(ASH, CREAM, 0.3), h(0.7 * smooth(0.052, 0.03, e) + 0.75 * smooth(-0.25, -0.75, ny) * smooth(0.28, 0.2, back) + 0.6 * smooth(0.07, 0.045, back) * smooth(0.02, 0.05, back)));
+        c = over(c, over(ASH, CREAM, 0.3), h(0.36 * smooth(0.056, 0.026, e + 0.008 * n2) + 0.75 * smooth(-0.25, -0.75, ny) * smooth(0.28, 0.2, back) + 0.6 * smooth(0.07, 0.045, back) * smooth(0.02, 0.05, back)));
         c = over(c, CREAM, h(0.8 * smooth(0.004, -0.004, lip) * smooth(0.075, 0.05, back))); c = over(c, PEAT, h(0.85 * smooth(0.026, 0.012, Math.hypot(back - 0.107, lip + 0.011))));
         // (The dark slit before its eye; its eye's rim.)
         const t = clamp((z - 0.79) / 0.03), slit = Math.hypot(z - mix(0.79, 0.818, t), y - mix(1.365, 1.342, t)); c = over(c, BLACK, h(0.8 * smooth(0.007, 0.003, slit) * smooth(0.2, 0.6, out)));
@@ -48,6 +48,18 @@ const coat = (stag, long) => ([x, y, z], [nx, ny, nz], on) => {
     }
     return [...c, clamp(hair * smooth(0.05, 0.062, y) / long)];
 };
+/** A fawn's: hers, each place of it coloured as that place is on her, redder and paler beneath, and spotted white, in two rows along each side of its back and strewn below them. (A spot: the nearest of one put somewhere in each box of a net, most boxes having one.) */
+const hers = coat(false, 1.3), BOX = 0.078;
+const spots = (u, v) => { let far = 9; const i = Math.floor(u / BOX), j = Math.floor(v / BOX); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const p = i + a, q = j + b; if (q < 0 || (q > 1 && hash(p, q, 7) < 0.2)) continue; const loose = q < 2 ? 0.25 : 0.75, x = (p + 0.5 + loose * (hash(p, q, 1) - 0.5) + 0.5 * (q & 1)) * BOX - u, y = (q + 0.5 + loose * (hash(p, q, 2) - 0.5)) * BOX - v, r = 0.75 + 0.5 * hash(p, q, 3); far = Math.min(far, Math.hypot(0.62 * (x + 0.45 * y), y - 0.2 * x) / r); } return far; };
+const fawns = ([x, y, z], n, on) => {
+    const p = FAWN.grown([x, y, z], on), [X, Y, Z] = p, c = hers(p, n, on), leg = on(/^leg/), neck = on(/^neck/), head = on(/^(head|jaw|ear)/), thigh = on(/^leg\d\.0$/), side = clamp(1 - neck - head - leg + 0.85 * thigh), rough = noise(60 * X, 60 * Y, 24 * Z);
+    let k = over(c.slice(0, 3), [0.21, 0.08, 0.026], 0.42 * clamp(1 - head - 0.8 * leg + 0.6 * thigh) * smooth(-0.5, 0.2, n[1])); k = over(k, [0.3, 0.2, 0.115], 0.4 * leg * (1 - thigh) + 0.3 * smooth(0.0, -0.6, n[1]) * (1 - head));
+    // (How far down from its back's line, over the round of it.)
+    const top = 1.125 - 0.35 * Math.max(0, Z - 0.25) - 0.5 * Math.max(0, -Z - 0.38), down = Math.max(0, top - Y) + 0.65 * Math.abs(X) * smooth(0.2, 0.02, top - Y) - 0.022, spot = smooth(0.0205, 0.0125, spots(Z + 0.02 * rough * 0.3, down) + 0.004 * rough);
+    k = over(k, [0.62, 0.52, 0.4], 0.9 * spot * side * smooth(0.005, 0.02, down) * smooth(0.5, 0.4, down + 0.05 * rough) * smooth(0.5, 0.4, Z) * smooth(-0.6, -0.53, Z));
+    return [...k, c[3]];
+};
 /** (Its hair as it lies on it, m; his mane four times as long: `hair.length` is the longest, and what `at` gives is of that.) */
 const LIES = 0.016;
+export const FAWN_COAT = { rough: 0.8, parts: true, sunk: 0.5, hair: { length: LIES, shells: 28, density: 1300, maxDist: 60 }, at: fawns };
 export const HIND_COAT = { rough: 0.75, parts: true, sunk: 0.5, hair: { length: LIES * 1.3, shells: 26, density: 900, maxDist: 60 }, at: coat(false, 1.3) }, STAG_COAT = { rough: 0.75, parts: true, sunk: 0.5, hair: { length: LIES * 6, shells: 44, density: 620, maxDist: 60 }, at: coat(true, 6) };

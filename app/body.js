@@ -1,6 +1,6 @@
 // The crude bodies, posed by their bones, and the cameras that look at them.
 import { skinned as skinOver } from "/lib/nature/beast.js";
-import { HIND, STAG } from "./deer.js";
+import { FAWN, HIND, STAG } from "./deer.js";
 import { BREAKER, BREAKER_MOUTH, breakerOpts, breakerParts } from "./breaker.js";
 import { DRAGON, DRAGON_MOUTH, dragonOpts, dragonParts } from "./dragon.js";
 import { LUME, LUME_MOUTH, lumeOpts, lumeParts } from "./lume.js";
@@ -36,6 +36,7 @@ export const BODY = {
     // (`real`: in its own coat's colours, not clay.)
     hind: (cell, real) => deer(HIND, cell, real),
     stag: (cell, real) => deer(STAG, cell, real),
+    fawn: (cell = 0.007, real) => ({ ...deer(FAWN, cell, real), mid: 0.02, look: [0.4, 0.02] }),
     elephant: (cell = 0.0125, real = false) => ({ ...ELEPHANT_MOUTH.hang({ frame: ELEPHANT, ...skinned(ELEPHANT, elephantParts(), { ...elephantOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: ELEPHANT_MOUTH, mid: 0.12, tips: {}, look: [0.68, 0.12] }),
     mouse: (cell = 0.0125, real = false) => ({ frame: MOUSE, ...skinned(MOUSE, mouseParts(), { ...mouseOpts, more: (t) => mouseOpts.more({ ...t, ear: pinna(t, MOUSE) }), cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: -0.52, tips: {}, look: [0.5, -0.52] }),
     glider: (cell = 0.0125, real = false) => ({ ...GLIDER_MOUTH.hang({ frame: GLIDER, ...skinned(GLIDER, gliderParts(), { ...gliderOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: GLIDER_MOUTH, mid: 0, tips: {}, look: [0.75, 0] }),

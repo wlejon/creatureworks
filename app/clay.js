@@ -26,7 +26,7 @@ if (WING && wings === '1') {
     }
 }
 const mid = lo.map((v, k) => (v + hi[k]) / 2), high = hi[1] - lo[1], long = hi[2] - lo[2], h = frame.at[frame.of.head], head = [0, h[1] + 0.02, (h[2] + hi[2]) / 2];
-const VIEWS = { side: [Math.PI / 2, 0.04, mid, 0.74 * long], quarter: [0.75, 0.16, mid, 0.74 * long], front: [0, 0.06, mid, 1.45 * high], rear: [2.5, 0.25, mid, 0.74 * long], top: [Math.PI / 2, 1.45, mid, 0.74 * long], head: [1.15, 0.1, head, 0.62 * high], mouth: [0.35, 0.1, head, 0.62 * high], face: [0.3, 0.05, [0, h[1], mid[2]], 0.62 * long], cheek: [1.0, 0.08, [0, h[1], mid[2]], 0.62 * long] };
+const whole = Math.max(0.74 * long, 1.12 * high), VIEWS = { side: [Math.PI / 2, 0.04, mid, whole], quarter: [0.75, 0.16, mid, whole], front: [0, 0.06, mid, 1.15 * high], rear: [2.5, 0.25, mid, whole], top: [Math.PI / 2, 1.45, mid, 0.74 * long], head: [1.15, 0.1, head, 0.62 * high], mouth: [0.35, 0.1, head, 0.62 * high], face: [0.3, 0.05, [0, h[1], mid[2]], 0.62 * long], cheek: [1.0, 0.08, [0, h[1], mid[2]], 0.62 * long] };
 let eye = null, lamps = [];
 vp.onView((v) => { if (eye) { Object.assign(v, { mode: 'orthographic', up: [0, 1, 0], near: 0.1, far: 100 }, eye); delete v.quaternion; } });
 for (const view of views.split(',')) {

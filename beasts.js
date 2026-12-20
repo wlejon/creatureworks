@@ -16,6 +16,8 @@ export const BEASTS = {
     stag: { pace: 1, loose: 0.6, lag: 0.05, gravity: 9.81, crouch: 0.02, jaw: 0.45, steps: { limit: [0.18, 0.18], swing: 0.4, lift: 0.1, ahead: [0.02, 0.02], aside: [0, 0] }, hang: [0], bend: [[-0.8, 1.15], [1, -1.05]], hold: [[-1, 0.35], [1, -0.9]], legs: [{ lift: 0.13 }, { lift: 0.14, slide: 0.05 }] },
     // (As big as it is.)
     hind: { pace: 1.15, loose: 0.65, lag: 0.04, gravity: 9.81, crouch: 0.02, jaw: 0, steps: { limit: [0.18, 0.18], swing: 0.34, lift: 0.1, ahead: [0.02, 0.02], aside: [0, 0] }, hang: [0], bend: [[-0.8, 1.15], [1, -1.05]], hold: [[-1, 0.35], [1, -0.9]], legs: [{ lift: 0.13 }, { lift: 0.14, slide: 0.05 }] },
+    // (Two weeks old: quick, and not yet sure of any of it.)
+    fawn: { pace: 1.6, loose: 0.48, lag: 0.03, gravity: 9.81, crouch: 0.012, jaw: 0, supple: 2.3, shifts: 1.6, lies: { down: [0.4, 0.375], slow: 1.5 }, steps: { limit: [0.11, 0.11], swing: 0.24, lift: 0.09, ahead: [0.01, 0.01], aside: [0.014, 0.052] }, hang: [0], bend: [[-0.8, 1.15], [1, -1.05]], hold: [[-1, 0.35], [1, -0.9]], legs: [{ lift: 0.1 }, { lift: 0.11, slide: 0.03 }] },
 };
 // Where a mouse's paws are as it sits up, of its body's middle, level: [out, up, ahead].
 const HUNG = [0.01, 0.16, 0.36], MOUTH = [-0.065, 0.25, 0.5], BEHIND = [0.015, 0.62, 0.36], NOSE = [-0.06, 0.25, 0.56], SHOULDER = [-0.055, 0.44];

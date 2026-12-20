@@ -23,6 +23,8 @@ Two jobs on GPU 0 at once starve each other: see that `nvidia-smi` shows it free
 
 **From words alone**, with no body first (the dragons, the giant, the reef): write the jobs in `wonders.js`, `blooms.js` or `blades.js`, one sentence for what it is and one for the view, and draw its side, its front and its back or head (`bash pictures.sh <sheet> <job>...`). Read the proportions off the side view: joints, lengths, how thick it is at each. By eye is enough for most (`app/giant.js`); `readout.js` measures how thick each limb is along the whole of it, from places you give in pixels (`maps/great_side_read.json`, which `app/dragon.js` is built from). The body in `app/<name>.js` is built to those numbers, and the pictures are put away. Judge it by its outline against them, and by whether you can tell at a glance what it is.
 
+**The young of one that is made** is not a small one: its head, its shanks and its trunk are each at another size. `app/young.js` draws a measured body over into that, a warp for each of those, from a dozen numbers (how much its skull, its muzzle, its trunk, its legs and its joints are grown; the fawn, `SMALL` in `app/deer.js`). Its bones, its muscles, its mouth and its hooves come through the warp, and so do the marks of the grown one's coat (`grown(place)`: where on the grown one that is). Read the numbers off a picture of it beside hers. `make.sh` needs a finer cell for it: `FINE=0.0046`.
+
 A body may also go with no pictures fitted to it at all: the giant's moss, the shag's coat and the warden's plates are our own shape and shading.
 
 ## 2. Block it in
@@ -181,6 +183,7 @@ Write the thought before the keys: what it wants, what happens, what it makes of
 - Breath carries the feeling: in and held before an effort, out long after it. The sound is made from it too.
 - Every key winds up the other way first, by itself. Where that is wrong (a key that follows hard on another), its fourth number 0 turns it off: `[t, value, over, 0]`.
 - Effort has to move something. A hard push that barely lifts it reads as a fault: give a leap its height and its way, or make the push smaller.
+- It lies down and gets up by `lies: [[down, up]...]` (`lying.js`): knees first, then haunches; haunches first, then off its knees. Its `HOW` says how far down its hips and its shoulders are then, `lies: { down: [hips, shoulders], slow }`: raise them until the judge has its belly a centimetre or two over the ground. Its neck and its chin are laid down by `bow` and `nod`.
 - Small hops are stances shorter than a walk's: `quick` and `short` in the act's `how` say how short one may be and still be one swell, `give` how far its joints ease (3 mm for one a hand high, 12 for most), `lower` how far it sinks to reach its feet. A leap's `late` puts its feet down after the rest of it.
 - A joke wants its own close picture: `eye` in the entry moves the camera within an act.
 - Dignity is funny, and so is something large being careful of something small. A small second thing (a moth, a hat, its own shadow) gives one creature somebody to play to.
