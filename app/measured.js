@@ -13,7 +13,7 @@ export const drawn = (rows, N) => Array.from({ length: N + 1 }, (_, k) => { cons
 /** A reading evened out (each place with those beside it) and every `n`th of it kept, its ends too. */
 export const evened = (L, n = 2, r = 2) => L.map((p, i) => p.map((_, j) => { let s = 0, w = 0; for (let k = -r; k <= r; k++) { const q = L[i + k]; if (q && L[i - k]) { s += q[j]; w++; } } return s / w; })).filter((_, i) => i % n === 0 || i === L.length - 1);
 
-export function measured({ K, x0, ground, wide, trunk, spine, legs, more = [] }) {
+export function measured({ K, x0, ground, wide, trunk, spine, legs, more = [], melts = 0.02 /* how softly its trunk's pieces go over into each other: more in a big one, or they show as rings */ }) {
     const at = ([x, y], out = 0) => [out * K, (ground - y) * K, (x0 - x) * K], names = Object.keys(spine), chain = names.filter((n) => !/^tail/.test(n)), tails = names.filter((n) => /^tail/.test(n));
     const bones = [...chain.map((n, i) => [n, at(spine[n]), i - 1]), ...tails.map((n, i) => [n, at(spine[n]), i ? chain.length + i - 1 : 0])];
     for (const [n, p, out, from] of more) bones.push([n, at(p, out), bones.findIndex(([b]) => b === from)]);
@@ -29,7 +29,7 @@ export function measured({ K, x0, ground, wide, trunk, spine, legs, more = [] })
     const ahead = chain.map((n) => near(spine[n])), behind = tails.map((n) => near(spine[n]));
     const boneAt = (i) => { if (behind.length && i >= behind[0]) { let k = behind.length - 1; while (k && behind[k] > i) k--; return tails[k]; } let k = chain.length - 1; while (k && ahead[k] <= i) k--; return chain[k]; };
     const flat = ([x, , r]) => Math.max(0.5, Math.min(3, table(wide, x) / Math.max(r, 1)));
-    for (let i = 0; i + 1 < trunk.length; i++) { const [a, b] = [trunk[i], trunk[i + 1]]; piece(boneAt(i), a, b, a[2], b[2], [0, 0], { flat: flat(a), flatb: flat(b), melt: 0.02, run: 1 }); }
+    for (let i = 0; i + 1 < trunk.length; i++) { const [a, b] = [trunk[i], trunk[i + 1]]; piece(boneAt(i), a, b, a[2], b[2], [0, 0], { flat: flat(a), flatb: flat(b), melt: melts, run: 1 }); }
     // Its legs, each piece on the bone its height is at. (Its joints go down it; its rows are given from its top.)
     for (const [n, leg] of frame.legs.entries()) {
         const L = legs[leg.fore ? 'fore' : 'hind'], far = []; let s = 0; L.joints.forEach((p, i) => { if (i) s += Math.hypot(p[0] - L.joints[i - 1][0], p[1] - L.joints[i - 1][1]); far.push([s, L.out[i]]); });

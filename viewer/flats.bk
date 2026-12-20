@@ -4,8 +4,31 @@ module hook;
 import mesh;
 import grain;
 
-struct Params { time: f32, slide: vec2<f32> }
+struct Params { time: f32, slide: vec2<f32>, first: f32, last: f32 }
 @binding(4, 0) var params: uniform<Params>;
+@binding(4, 14) var rings: read_buffer<vec4<f32>>;   // each: where (x, z), when, how strong; of these, from `first` to `last` are going now
+
+/// How the water is tipped at `p` by the rings on it: each a short train of waves that goes out from where it was stirred, lower as it widens.
+fn stirred(p: vec2<f32>, w: vec2<f32>) -> vec2<f32> {
+    var slope = vec2<f32>(0.0);
+    for (var i = i32(params.first); i < i32(params.last); i += 1) {
+        let r = rings[i];
+        let away = p - r.xy;
+        let d = length(away) + 1e-4;
+        let age = params.time - r.z;
+        let front = 0.95 * age + 0.04;
+        if (age <= 0.0 || d > front + 0.12) { continue; }
+        // (Long waves outrun short ones: it is wider apart at its front.)
+        let behind = front - d;
+        let train = exp(-behind * 2.6 / (0.35 + 0.35 * age)) * smoothstep(-0.12, 0.05, behind);
+        let k = 24.0 / (0.5 + 0.8 * r.w) / (1.0 + 0.45 * age);
+        // (Finer than a pixel is long that way, they are not seen; seen from low down that is sooner along the view than across it.)
+        let way = away / d;
+        let seen = smoothstep(2.6, 0.9, dot(abs(way), w) * k);
+        slope += way * sin(behind * k) * train * r.w * 0.26 * exp(-0.5 * age) / (1.0 + 0.8 * d) * seen;
+    }
+    return slope;
+}
 
 pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     var v = v_in;
@@ -66,6 +89,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let mud_n = vec2<f32>(rip_dx, rip_dz) * (0.0014 * k2 * (1.0 - 0.78 * water))
         + (fine.xz * 0.055 * k2 + silt.xz * 0.065 * k3 + grit.xz * 0.045 * k4) * (1.0 - water);
     let wat_n = (w1.xz * 0.0085 * k1 + w2.xz * 0.0045 * k2) * water;
-    o.normal = normalize(s.normal - vec3<f32>(mud_n.x + wat_n.x, 0.0, mud_n.y + wat_n.y));
+    let ring = stirred(v.v0.xy, vec2<f32>(fwidth(v.v0.x), fwidth(v.v0.y))) * water;
+    o.normal = normalize(s.normal - vec3<f32>(mud_n.x + wat_n.x + ring.x, 0.0, mud_n.y + wat_n.y + ring.y));
     return o;
 }
