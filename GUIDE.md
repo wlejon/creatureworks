@@ -125,6 +125,7 @@ Do not pose a body through a motion by hand. If the judge says a foot cannot pus
     bash heldby.sh <log> <program> <args>       what memory a run holds; it is stopped past its limit. Run a new script so, alone, before several at once.
 
 - A pattern in a shader that is to stay on a place: `v.world_pos + scene::camera.eye_world.xyz`. `v.world_pos` alone is counted from the camera, and slides as it moves.
+- A pattern that goes over from one scale to another along a body (plates, rings): make it whole at both and mix the two. Mix the scale itself and it is drawn out into streaks between them.
 - What lies on a body (a shut wing) goes out by as much as the body under it does just there, not by one amount for all of it.
 - Small hard pieces (nails) are not set on skin that muscles swell: they come off it, or go under.
 - Long hair is combed in its shells' pattern (`viewer/furred.bk`); its shells are not slid along the skin.

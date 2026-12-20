@@ -3,7 +3,7 @@
 //   dress(creature, body, P, N, whole) -> { colors (4n), hair?, crease? (n, m out), eye (which vertices), rough }
 import { BODY } from "./body.js";
 import { hash, mottle as noise } from "./noise.js";
-import { deerCoat } from "./deercoat.js";
+import { HIND_COAT, STAG_COAT } from "./deercoat.js";
 import { ELEPHANT_EYE, ELEPHANT_MOUTH } from "./elephant.js";
 import { GLIDER_COAT } from "./glidercoat.js";
 import { SHEAR_COAT } from "./shearcoat.js";
@@ -23,8 +23,8 @@ function cells(x, y, z) {
 }
 
 const COATS = {
-    hind: { hair: { length: 0.015, shells: 24, density: 900, maxDist: 60 }, rough: 0.75 },
-    stag: { hair: { length: 0.015, shells: 24, density: 900, maxDist: 60 }, rough: 0.75 },
+    hind: HIND_COAT,
+    stag: STAG_COAT,
     // A wood mouse: warm brown over, sandier down its sides, white beneath; ears, feet, nose and tail bare and pink.
     mouse: {
         hair: { length: 0.05, shells: 40, density: 420, maxDist: 60 }, rough: 0.7,
@@ -171,39 +171,15 @@ export function dress(creature, body, P, N, whole) {
     const own = BODY[creature](body.cell, true).mesh.colors;
     // (`parts`: its head has lids, teeth too, in their own colours; its eyes are what was made black.)
     if (coat.parts) for (let i = 0; i < n; i++) if (own[4 * i] + own[4 * i + 1] + own[4 * i + 2] > 0) eye[i] = 0;
-    if (creature === 'hind' || creature === 'stag') {
-        // (What is not its skin, its ears, in its own colours, brighter and redder. Its hair closer down its legs.)
-        for (let i = 0; i < n; i++) {
-            const leg = /^leg\d\.[123]$/.test(names[B[4 * i]]) ? 0.45 : 1, on = (t) => { let s = 0; for (let k = 0; k < 4; k++) if (W[4 * i + k] && t.test(names[B[4 * i + k]])) s += W[4 * i + k]; return s; };
-            const c = whole[i] ? deerCoat([P[3 * i], P[3 * i + 1], P[3 * i + 2]], [N[3 * i], N[3 * i + 1], N[3 * i + 2]], on, creature === 'stag') : [own[4 * i] * 1.8, own[4 * i + 1] * 1.6, own[4 * i + 2] * 1.5];
-            colors.set([...c, own[4 * i + 3] * leg], 4 * i); if (eye[i]) colors.set([0.004, 0.003, 0.003, 0], 4 * i);
-        }
-        // Its face: a bare black nose, pale about it and under its chin, a dark line along its lips, close hair.
-        let tip = 0; const balls = [[0, 0, 0, 0], [0, 0, 0, 0]];
-        for (let i = 0; i < n; i++) { if (whole[i] && P[3 * i + 2] > P[3 * tip + 2]) tip = i; if (eye[i]) { const b = balls[P[3 * i] > 0 ? 0 : 1]; for (let a = 0; a < 3; a++) b[a] += P[3 * i + a]; b[3]++; } }
-        const [, ty, tz] = P.subarray(3 * tip, 3 * tip + 3), eyes = balls.filter((b) => b[3]).map((b) => b.slice(0, 3).map((v) => v / b[3]));
-        for (let i = 0; i < n; i++) if (whole[i] && W[4 * i] && /^(head|jaw)$/.test(names[B[4 * i]])) {
-            const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2], back = tz - z, up = y - ty, ny = N[3 * i + 1];
-            let c = [colors[4 * i], colors[4 * i + 1], colors[4 * i + 2]];
-            const pale = Math.max(smooth(0.085, 0.045, back), smooth(-0.3, -0.75, ny) * smooth(0.28, 0.2, back)), near = Math.min(...eyes.map((e) => Math.hypot(x - e[0], y - e[1], z - e[2])));
-            c = over(c, [0.36, 0.27, 0.19], 0.75 * pale); c = over(c, [0.3, 0.21, 0.14], 0.5 * smooth(0.05, 0.03, near));
-            const nose = smooth(0.036, 0.026, back) * smooth(-0.022, -0.012, up), lip = smooth(0.005, 0.002, Math.abs(up + 0.024 + 0.12 * back)) * smooth(0.13, 0.1, back);
-            c = over(c, [0.008, 0.007, 0.007], Math.max(nose, 0.8 * lip, smooth(0.029, 0.023, near)));
-            // (In his mouth: dark, wet, red. Its places are his as he was built, before his neck was drawn in.)
-            const wet = body.mouth ? body.mouth.inside([x, y + body.mouth.hinge[1] - frame.at[frame.of.jaw][1], z + body.mouth.hinge[2] - frame.at[frame.of.jaw][2]], ny) : 0; c = over(c, [0.07, 0.016, 0.014], wet);
-            colors.set([...c, colors[4 * i + 3] * (1 - wet) * (1 - nose) * mix(0.15, 0.6, smooth(0.05, 0.3, back))], 4 * i);
-        }
-    } else {
-        if (coat.crease) crease = new Float32Array(n);
-        for (let i = 0; i < n; i++) {
-            const at = [P[3 * i], P[3 * i + 1], P[3 * i + 2]], d = [N[3 * i], N[3 * i + 1], N[3 * i + 2]];
-            if (eye[i]) { colors.set([0.004, 0.003, 0.003, 0], 4 * i); continue; }
-            if (!whole[i]) { colors.set(own.subarray(4 * i, 4 * i + 4), 4 * i); if (coat.parts) colors[4 * i + 3] = 0; continue; }
-            const on = (t) => { let s = 0; for (let k = 0; k < 4; k++) if (W[4 * i + k] && t.test(names[B[4 * i + k]])) s += W[4 * i + k]; return s; };
-            let deep = 0;
-            if (crease) [deep, crease[i]] = coat.crease(at, on, d[2]);
-            colors.set(coat.at(at, d, on, deep), 4 * i);
-        }
+    if (coat.crease) crease = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+        const at = [P[3 * i], P[3 * i + 1], P[3 * i + 2]], d = [N[3 * i], N[3 * i + 1], N[3 * i + 2]];
+        if (eye[i]) { colors.set([0.004, 0.003, 0.003, 0], 4 * i); continue; }
+        if (!whole[i]) { colors.set(own.subarray(4 * i, 4 * i + 4), 4 * i); if (coat.parts) colors[4 * i + 3] = 0; continue; }
+        const on = (t) => { let s = 0; for (let k = 0; k < 4; k++) if (W[4 * i + k] && t.test(names[B[4 * i + k]])) s += W[4 * i + k]; return s; };
+        let deep = 0;
+        if (crease) [deep, crease[i]] = coat.crease(at, on, d[2]);
+        colors.set(coat.at(at, d, on, deep), 4 * i);
     }
     // (Its hairs stand in a grid over this, metres: along it, and round it from its back down, so its back has them as its sides do.)
     const uvs = new Float32Array(2 * n);

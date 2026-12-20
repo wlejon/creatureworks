@@ -45,7 +45,7 @@ function nearest(count, place, reach) {
 }
 const mirror = nearest(n, (i) => [-P0[3 * i], P0[3 * i + 1], P0[3 * i + 2]], 2 * cell);
 const riders = Array.from({ length: n }, (_, i) => i).filter((i) => !skin[i]), seats = nearest(riders.length, (k) => P0.slice(3 * riders[k], 3 * riders[k] + 3), 0.06);
-const LIKE_HIND = creature === 'hind' || creature === 'stag', C0 = LIKE_HIND ? body.mesh.colors : BODY[creature](cell, true).mesh.colors, /* (in clay its eyes are as grey as it) */ black = (i) => C0[4 * i] + C0[4 * i + 1] + C0[4 * i + 2] === 0;
+const C0 = BODY[creature](cell, true).mesh.colors, /* (in clay its eyes are as grey as it) */ black = (i) => C0[4 * i] + C0[4 * i + 1] + C0[4 * i + 2] === 0;
 // How much of it is the pictures' to change: not its hooves, nor close about its eyes (and a deer's ears).
 const free = new Float32Array(n).fill(1);
 {
@@ -54,9 +54,9 @@ const free = new Float32Array(n).fill(1);
         for (let k = 0; k < 4; k++) if (hoof[B4[4 * i + k]]) free[i] -= W4[4 * i + k];
         // (Nor its lips and the inside of its mouth, if it has one that opens: evened, they would close.)
         if (body.mouth && skin[i] && /^(head|jaw)/.test(body.frame.bones[B4[4 * i]][0])) free[i] *= 1 - body.mouth.near(P0.subarray(3 * i, 3 * i + 3));
-        if (!skin[i] || (LIKE_HIND ? P0[3 * i + 1] < 1.4 : !/^head/.test(body.frame.bones[B4[4 * i]][0]))) continue;
+        if (!skin[i] || !/^head/.test(body.frame.bones[B4[4 * i]][0])) continue;
         let d2 = 1;
-        for (let k = 0; k < riders.length; k++) if (seats[k] >= 0 && (LIKE_HIND || black(riders[k]))) { const j = riders[k]; d2 = Math.min(d2, (P0[3 * i] - P0[3 * j]) ** 2 + (P0[3 * i + 1] - P0[3 * j + 1]) ** 2 + (P0[3 * i + 2] - P0[3 * j + 2]) ** 2); }
+        for (let k = 0; k < riders.length; k++) if (seats[k] >= 0 && black(riders[k])) { const j = riders[k]; d2 = Math.min(d2, (P0[3 * i] - P0[3 * j]) ** 2 + (P0[3 * i + 1] - P0[3 * j + 1]) ** 2 + (P0[3 * i + 2] - P0[3 * j + 2]) ** 2); }
         free[i] = Math.min(free[i], Math.max(0, Math.min(1, (Math.sqrt(d2) - 0.015) / 0.03)));
     }
 }

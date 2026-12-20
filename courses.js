@@ -91,12 +91,12 @@ function fight(body, who) {
     // How far his middle is behind where they meet: coming to it, at it (nearer as he strains), and after.
     const strain = (t) => 0.02 * wave(t, 0.51, who) * ease(2.2, 3, t) * (1 - ease(9, part, t));
     const away = keyed(who > 0 ? [[-1.5, 3.4], [0, 2.1], [1.0, 1.0], [1.55, 0.42], [meet, 0], [part, 0], [10.5, 0.12], [12, 0.1]] : [[-1.5, 3.2], [0, 2.0], [1.0, 0.95], [1.55, 0.4], [meet, 0], [part, 0], [10.15, 0.33], [10.45, 0.9]]);
-    const turn = who > 0 ? keyed([[10.4, 0], [11.6, -0.15]]) : keyed([[part + 0.35, 0], [10.85, 1.15], [11.5, 2.2], [12.2, 2.5]]), heads = (t) => facing(t) + askew(t) + turn(t), REACH = 0.935;   // (so far back that his neck is nearly straight: nearer, what it has over arches up behind his head)
+    const turn = who > 0 ? keyed([[10.4, 0], [11.6, -0.15]]) : keyed([[part + 0.45, 0], [10.98, 1.15], [11.5, 2.2], [12.2, 2.5]]), heads = (t) => facing(t) + askew(t) + turn(t), REACH = 0.935;   // (so far back that his neck is nearly straight: nearer, what it has over arches up behind his head)
     const base = (t) => { const a = facing(t), h = a + askew(t), m = mid(t), d = away(t) + LOCK.gap / 2, side = LOCK.side; return [m[0] - d * Math.sin(a) + side * Math.cos(a) - (REACH + strain(t)) * Math.sin(h), m[1] - d * Math.cos(a) - side * Math.sin(a) - (REACH + strain(t)) * Math.cos(h)]; };
     // (The loser, loose, goes off the way he has turned.)
     const gone = [[0, 0]], off = keyed([[10.5, 0], [11.05, 1.1], [11.6, 2.1], [13, 2.4]]); for (let i = 1; i < N; i++) { const t = from + i * dt, v = who > 0 ? 0 : off(t), a = heads(t); gone.push([gone[i - 1][0] + v * Math.sin(a) * dt, gone[i - 1][1] + v * Math.cos(a) * dt]); }
     const path = (t) => { const b = base(t), f = Math.max(0, Math.min(N - 1.001, (t - from) / dt)), i = Math.floor(f), u = f - i; return [0, 1].map((k) => b[k] + mix(gone[i][k], gone[i + 1][k], u)); };
-    const locked = (t) => ease(meet - 0.75, meet - 0.1, t) * (1 - ease(part + 0.5, part + 1, t)), low = (t) => ease(0.9, 1.9, t) * (1 - ease(part + 0.35, part + 1.2, t));
+    const locked = (t) => ease(meet - 0.75, meet - 0.1, t) * (1 - ease(part + 0.22, part + 0.72, t)), low = (t) => ease(0.9, 1.9, t) * (1 - ease(part + 0.35, part + 1.2, t));
     const place = (t) => [...path(t), heads(t)], braced = (t) => ease(meet, meet + 0.4, t) * (1 - ease(part - 0.2, part + 0.2, t));
     return {
         time: END, to: END + 0.7, prepare: bend, yaw: heads, path, marks: { meet, part }, partner: who > 0 ? 'stag_b' : 'stag_a',

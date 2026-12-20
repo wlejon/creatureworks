@@ -1,6 +1,6 @@
 // Works out, once, what a furred or hided creature's skin is, and keeps it for carry.js, which carries it by its bones on the GPU.
 //   bro-headless --no-gpu --grant files demos/dom-lab viewer/wear.js -- <creature> <flesh.bin> <out: .json and .bin>
-import { BODY, necked } from "../app/body.js";
+import { BODY } from "../app/body.js";
 import { dress } from "../app/coat.js";
 import { skinner } from "../app/skin.js";
 const fs = require('fs');
@@ -9,25 +9,14 @@ const [creature, path, out, evens] = bro.app.argv, t0 = Date.now();
 const say = (s) => console.log(`WEAR ${out.split('/').pop()} ${((Date.now() - t0) / 1000).toFixed(1)} s: ${s}`);
 
 const raw = fs.readFileSync(path), all = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength));
-const cell = Number(all[0].toFixed(5)), built = BODY[creature](cell), n = built.mesh.positions.length / 3;
+const cell = Number(all[0].toFixed(5)), body = BODY[creature](cell), n = body.mesh.positions.length / 3;
 if (all.length !== 1 + 11 * n) throw new Error(`${path} is of another mesh`);
-const P = all.slice(1, 1 + 3 * n), body = necked(creature, built, P), { frame, skin, mesh } = body, I = mesh.indices, low = all.subarray(1 + 3 * n, 1 + 4 * n), high = all.subarray(1 + 4 * n, 1 + 5 * n), Fl = all.subarray(1 + 5 * n, 1 + 8 * n), Fh = all.subarray(1 + 8 * n);
+const P = all.slice(1, 1 + 3 * n), { frame, skin, mesh } = body, I = mesh.indices, low = all.subarray(1 + 3 * n, 1 + 4 * n), high = all.subarray(1 + 4 * n, 1 + 5 * n), Fl = all.subarray(1 + 5 * n, 1 + 8 * n), Fh = all.subarray(1 + 8 * n);
 body.cell = cell;
-// (A stag is a hind with a rutting neck: thick to its shoulders, hung with a dark mane.)
-const stag = out.split('/').pop() === 'stag', [N0, HEAD] = ['neck0', 'head'].map((b) => frame.at[frame.bones.findIndex(([m]) => m === b)]), soft = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-/** How far along its neck (0..1), how much it is neck, and the way out from its middle line. */
-const necks = (i) => { const d = [0, 1, 2].map((a) => HEAD[a] - N0[a]), p = [0, 1, 2].map((a) => P[3 * i + a] - N0[a]), t = (p[1] * d[1] + p[2] * d[2]) / (d[1] ** 2 + d[2] ** 2), o = p.map((v, a) => v - t * d[a]), r = Math.hypot(...o); return { t, o, r, much: soft(-0.2, 0.5, t) * soft(0.98, 0.72, t) * soft(0.36, 0.22, r) * soft(0.6, 0.78, P[3 * i + 1]), under: (o[2] - o[1]) / (r * 1.414 || 1) }; };
-const neckOf = stag && Array.from({ length: n }, (_, i) => necks(i));
-// (Its nape draws in toward its head: as thick there as at its shoulders, it stands up in a hump when he lowers it.)
-if (stag) for (let i = 0; i < n; i++) { const { o, r, t, much, under } = neckOf[i], nape = soft(0.35, 0.85, t) * soft(1.08, 0.92, t) * soft(0.36, 0.22, r) * Math.max(0, -under), k = much * (0.14 + 0.1 * Math.min(0, under) + 0.4 * Math.max(0, under)) - 0.3 * nape; for (let a = 0; a < 3; a++) P[3 * i + a] += k * o[a]; }
 const W4 = skin.boneWeights, B4 = skin.boneIndices, sk = skinner(body, P);
 // (What colour a place is goes by the way it faces: evened, because where a belly is nearly flat the skin steps with the cells it was cut from, and its coat would be painted in boxes.)
 const faces = evened(sk.N, 3, 14); for (let i = 0; i < n; i++) { const l = Math.hypot(faces[3 * i], faces[3 * i + 1], faces[3 * i + 2]) || 1; for (let a = 0; a < 3; a++) faces[3 * i + a] /= l; }
 const dressed = dress(creature, body, P, faces, sk.whole);
-if (stag) {
-    const long = 0.07, short = dressed.hair.length / long; dressed.hair = { ...dressed.hair, length: long, shells: 40, density: 650 };
-    for (let i = 0; i < n; i++) { if (!sk.whole[i]) { dressed.colors[4 * i + 3] *= short; continue; } const { t, much, under } = neckOf[i], mane = Math.min(1, 1.6 * much) * soft(1, 0.8, t), dark = 0.85 * mane * (0.75 + 0.25 * Math.max(0, under)); for (const [a, v] of [0.034, 0.02, 0.012].entries()) dressed.colors[4 * i + a] += (v - 0.82 * dressed.colors[4 * i + a]) * dark - 0.18 * dressed.colors[4 * i + a] * (1 - dark); dressed.colors[4 * i + 3] *= short + (0.95 - short) * mane * (0.55 + 0.45 * Math.max(0, under)); }
-}
 /** A value (m numbers) at each place of the skin, evened over its neighbours. */
 function evened(A, m, times) {
     const { start, near, whole } = sk; let a = Float32Array.from(A), b = Float32Array.from(A);

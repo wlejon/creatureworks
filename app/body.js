@@ -1,6 +1,6 @@
 // The crude bodies, posed by their bones, and the cameras that look at them.
 import { skinned as skinOver } from "/lib/nature/beast.js";
-import { DEER, deerOpts, deerParts } from "/lib/nature/deer.js";
+import { HIND, STAG } from "./deer.js";
 import { BREAKER, breakerOpts, breakerParts } from "./breaker.js";
 import { DRAGON, DRAGON_MOUTH, dragonOpts, dragonParts } from "./dragon.js";
 import { LUME, LUME_MOUTH, lumeOpts, lumeParts } from "./lume.js";
@@ -8,7 +8,6 @@ import { SHAG, shagOpts, shagParts } from "./shag.js";
 import { DRIFTER, DRIFTER_MOUTH, drifterOpts, drifterParts } from "./drifter.js";
 import { COIL, COIL_MOUTH, coilOpts, coilParts } from "./coil.js";
 import { GIANT, GIANT_MOUTH, giantOpts, giantParts } from "./giant.js";
-import { STAG, STAG_MOUTH, stagOpts, stagParts } from "./stag.js";
 import { SPRITE, SPRITE_MOUTH, spriteOpts, spriteParts } from "./sprite.js";
 import { ELEPHANT, ELEPHANT_MOUTH, elephantOpts, elephantParts } from "./elephant.js";
 import { GLIDER, GLIDER_MOUTH, gliderOpts, gliderParts } from "./glider.js";
@@ -32,13 +31,11 @@ import { SHEAR, SHEAR_MOUTH, shearOpts, shearParts } from "./shear.js";
 const skinned = (frame, parts, opts) => ({ ...skinOver(frame, parts, opts), parts });
 export const W = 1216, H = 864, GREY = [0.55, 0.52, 0.5];
 const both = (x, y, z) => [[x, y, z], [-x, y, z]];
+const deer = (D, cell = 0.0125, real = false) => ({ ...D.mouth.hang({ frame: D.frame, ...skinned(D.frame, D.parts(), { ...D.opts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: D.mouth, mid: 0.05, tips: {} });
 export const BODY = {
     // (`real`: in its own coat's colours, not clay.)
-    hind: (cell = 0.0125, real = false) => ({
-        frame: DEER, ...skinned(DEER, deerParts(false), { ...deerOpts(false), ...(real ? {} : { coat: () => [...GREY, 0], clay: GREY }), more: (t) => deerOpts(false).more({ ...t, ear: pinna(t, DEER) }), cell }), mid: 0.05,
-        tips: { head: [[0, 1.4, 1.06]], 'ear+': [[0.12, 1.7, 0.74]], 'ear-': [[-0.12, 1.7, 0.74]], tail: [[0, 0.92, -0.82]] },
-    }),
-    stag: (cell = 0.0125, real = false) => ({ ...STAG_MOUTH.hang({ frame: STAG, ...skinned(STAG, stagParts(), { ...stagOpts(), ...(real ? {} : { coat: () => [...GREY, 0], clay: GREY }), cell }) }), mouth: STAG_MOUTH, mid: 0.05, tips: {} }),
+    hind: (cell, real) => deer(HIND, cell, real),
+    stag: (cell, real) => deer(STAG, cell, real),
     elephant: (cell = 0.0125, real = false) => ({ ...ELEPHANT_MOUTH.hang({ frame: ELEPHANT, ...skinned(ELEPHANT, elephantParts(), { ...elephantOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: ELEPHANT_MOUTH, mid: 0.12, tips: {}, look: [0.68, 0.12] }),
     mouse: (cell = 0.0125, real = false) => ({ frame: MOUSE, ...skinned(MOUSE, mouseParts(), { ...mouseOpts, more: (t) => mouseOpts.more({ ...t, ear: pinna(t, MOUSE) }), cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: -0.52, tips: {}, look: [0.5, -0.52] }),
     glider: (cell = 0.0125, real = false) => ({ ...GLIDER_MOUTH.hang({ frame: GLIDER, ...skinned(GLIDER, gliderParts(), { ...gliderOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: GLIDER_MOUTH, mid: 0, tips: {}, look: [0.75, 0] }),
@@ -140,21 +137,4 @@ export function camera({ d, y, shift, fov }) {
     const see = (px, py, pz) => { const dy = py - y - 0.9, dz = pz - d, deep = fy * dy + fz * dz; return [W / 2 + k * (px - shift) / deep, H / 2 - k * (-fz * dy + fy * dz) / deep, deep]; };
     // (The way right, up and back to the eye, in the turned body's space: rows.)
     return { d, y, shift, fov, k, see, axes: [1, 0, 0, 0, -fz, fy, 0, -fy, -fz] };
-}
-
-/** How long each animal's neck is against the one it was built and drawn with. */
-export const NECK = { hind: 0.78, stag: 0.78 };
-/** The body with its neck drawn in along itself to that length: its bones, its mesh, and `P`, places of the same skin.
- * (Its pictures show it as it was built, so its flesh is fitted to that, and this is done after.) */
-export function necked(creature, body, P = null) {
-    const k = NECK[creature]; if (!k) return body;
-    // (Each read of a skin.* array is a copy of it: read once.)
-    const { frame, skin, mesh } = body, W4 = skin.boneWeights, B4 = skin.boneIndices, of = frame.of, a = frame.at[of.neck0], b = frame.at[of.head], d = b.map((v, i) => v - a[i]), dd = d[0] ** 2 + d[1] ** 2 + d[2] ** 2, along = (x, y, z) => Math.max(0, Math.min(1, ((x - a[0]) * d[0] + (y - a[1]) * d[1] + (z - a[2]) * d[2]) / dd));
-    const kind = frame.bones.map(([n]) => (/^(head|ear|jaw)/.test(n) ? 1 : /^neck/.test(n) ? 2 : 0)), moved = (p, g) => p.map((v, i) => v + (k - 1) * g * d[i]);
-    const at = frame.at.map((p, i) => (kind[i] ? moved(p, kind[i] === 1 ? 1 : along(...p)) : p));
-    const n = mesh.positions.length / 3, g = new Float32Array(n), M = mesh.positions;
-    for (let i = 0; i < n; i++) { const t = along(M[3 * i], M[3 * i + 1], M[3 * i + 2]); let sum = 0; for (let e = 0; e < 4; e++) { const w = W4[4 * i + e], c = kind[B4[4 * i + e]]; sum += w; g[i] += w * (c === 1 ? 1 : c ? t : 0); } g[i] /= sum; }
-    const draw = (A) => { const o = Float32Array.from(A); for (let i = 0; i < n; i++) for (let e = 0; e < 3; e++) o[3 * i + e] += (k - 1) * g[i] * d[e]; return o; };
-    if (P) P.set(draw(P));
-    return { ...body, frame: { ...frame, at, bones: frame.bones.map(([name, , ...more], i) => [name, at[i], ...more]) }, mesh: { positions: draw(M), normals: mesh.normals, indices: mesh.indices, colors: mesh.colors } };
 }

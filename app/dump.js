@@ -1,8 +1,8 @@
 // Writes a body's bones and a coarse skin, seen from its side, for posefit.js.
 //   bro-headless demos/menagerie app/dump.js -- <out.json> <creature> <cell>
-import { BODY, necked } from "./body.js";
+import { BODY } from "./body.js";
 const fs = require('fs');
-const [out, creature, cell] = bro.app.argv, body = necked(creature, BODY[creature](Number(cell))), { frame, skin, mesh } = body, n = mesh.positions.length / 3;
+const [out, creature, cell] = bro.app.argv, body = BODY[creature](Number(cell)), { frame, skin, mesh } = body, n = mesh.positions.length / 3;
 const round = (a) => Array.from(a, (v) => Math.round(v * 1e5) / 1e5);
 fs.writeFileSync(out, JSON.stringify({
     bones: frame.bones.map(([name, at, parent]) => ({ name, at: round(at), parent })),
