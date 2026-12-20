@@ -448,4 +448,4 @@ vp.onFrame((went) => {
 // (What the sky gives back, from the eye's side: the way it looks, (0, 0, -1) turned by where it is.)
 vp.onView(() => { const [x, y, z, w] = cam.rot; fill.direction = [-2 * (x * z + w * y), -0.45, -(1 - 2 * (x * x + y * y))]; });
 globalThis.viewer = { film, sound, picks, show, set, play, get shown() { return shown; }, get waiting() { return !!wanted; }, seek(v) { t = v; }, cam, vp, scene, ground, spent: 0 };
-set(1); show(picks.find((p) => p.c.id === (bro.app.argv?.[0] ?? 'pigeon'))?.c ?? picks[0].c);
+set(1); show(picks.find((p) => p.c.id === (bro.app.argv?.find((a) => a !== '--') ?? 'pigeon'))?.c ?? picks[0].c);

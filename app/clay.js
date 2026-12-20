@@ -1,0 +1,40 @@
+// A body as it is built, in plain clay under a low lamp, from all round and close at its head: its shape and nothing else, to sculpt by.
+//   bro-headless demos/menagerie app/clay.js -- <out dir> <creature> [cell] [wings: 1, shut | 0] [views, comma between]
+// Writes <out>/clay_<view>.png. views: side quarter front rear top head mouth (mouth: its head from before).
+import { BODY, bent } from "./body.js";
+import { GLIDER_WING, winged } from "./wing.js";
+import { DRAGON_WING, SPRITE_WING } from "./wingspecs.js";
+const [out, creature, cell, wings = '1', views = 'side,quarter,front,rear,top,head'] = bro.app.argv, t0 = Date.now(), say = (s) => console.log(`CLAY ${((Date.now() - t0) / 1000).toFixed(1)} s: ${s}`);
+for (let i = 0; i < 4000 && !globalThis.herd?.ready; i++) { wallSleep(10); advanceTime(16); }
+const { herd } = globalThis, { scene, vp } = herd; globalThis.herdHeld = true; herd.add(0);
+for (const f of herd.flocks.splice(0)) { f.still.visible = false; f.flying.visible = false; }
+for (const id of ['bar', 'labels']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
+scene.setExposure({ mode: 'fixed', ev: 15.5 }); const floor = scene.findByName('meadow'); if (floor) floor.visible = false;
+const body = BODY[creature](cell ? Number(cell) : undefined), { frame, mesh } = body, P = mesh.positions, N = mesh.normals;
+say(`${P.length / 3} vertices`);
+const CLAY = { color: [0.42, 0.4, 0.38], roughness: 0.62, metallic: 0 }, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+for (let i = 0; i < P.length; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i]); hi[i % 3] = Math.max(hi[i % 3], P[i]); }
+scene.createMesh({ data: new Mesh({ positions: P, normals: N, indices: mesh.indices }), ...CLAY });
+const WING = { glider: GLIDER_WING, dragon: DRAGON_WING, sprite: SPRITE_WING }[creature];
+if (WING && wings === '1') {
+    const w = winged(WING, frame.bones.map(([name, at]) => ({ name, at }))), at = new Float32Array(16 * frame.bones.length);
+    frame.bones.forEach(([, p], i) => { at[16 * i] = at[16 * i + 5] = at[16 * i + 10] = at[16 * i + 15] = 1; at.set(p, 16 * i + 12); });
+    for (const side of [1, -1]) {
+        const p = new Float32Array(3 * w.count), n = new Float32Array(3 * w.count); w.draw(at, side, { fold: 1 }, p, n);
+        const I = Uint32Array.from(w.indices); if (side > 0) for (let t = 0; t < I.length; t += 3) [I[t + 1], I[t + 2]] = [I[t + 2], I[t + 1]];
+        scene.createMesh({ data: new Mesh({ positions: p, normals: n.map((v) => -side * v), indices: I }), ...CLAY, twoSided: true });
+    }
+}
+const mid = lo.map((v, k) => (v + hi[k]) / 2), high = hi[1] - lo[1], long = hi[2] - lo[2], h = frame.at[frame.of.head], head = [0, h[1] + 0.02, (h[2] + hi[2]) / 2];
+const VIEWS = { side: [Math.PI / 2, 0.04, mid, 0.74 * long], quarter: [0.75, 0.16, mid, 0.74 * long], front: [0, 0.06, mid, 1.45 * high], rear: [2.5, 0.25, mid, 0.74 * long], top: [Math.PI / 2, 1.45, mid, 0.74 * long], head: [1.15, 0.1, head, 0.62 * high], mouth: [0.35, 0.1, head, 0.62 * high] };
+let eye = null, lamps = [];
+vp.onView((v) => { if (eye) { Object.assign(v, { mode: 'orthographic', up: [0, 1, 0], near: 0.1, far: 100 }, eye); delete v.quaternion; } });
+for (const view of views.split(',')) {
+    const [turn, up, target, size] = VIEWS[view], D = 12, way = [Math.sin(turn) * Math.cos(up), Math.sin(up), Math.cos(turn) * Math.cos(up)];
+    eye = { position: target.map((v, k) => v + D * way[k]), target, size };
+    // (One lamp high and well to the side of the eye, so that every hollow has a shadow; a faint one across from it.)
+    for (const l of lamps) l.destroy(); const lamp = (a, e, color, intensity, castsShadow) => scene.createLight({ type: 'directional', direction: [-Math.sin(turn + a) * Math.cos(e), -Math.sin(e), -Math.cos(turn + a) * Math.cos(e)], color, intensity, castsShadow });
+    lamps = [lamp(-1.05, 0.75, [1, 0.96, 0.9], 42000, true), lamp(1.3, 0.2, [0.75, 0.85, 1], 7000, false)];
+    for (let i = 0; i < 14; i++) { advanceTime(1000 / 60); flush(); } screenshot(`${out}/clay_${view}.png`);
+}
+say('done');

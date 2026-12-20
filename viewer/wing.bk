@@ -34,6 +34,8 @@ fn veins(p_in: vec2<f32>) -> f32 {
 fn limb(p: vec2<f32>, s: f32) -> vec3<f32> { return vec3<f32>(p.x, s * look.see.y, p.y * 1.25); }
 
 fn height(p: vec2<f32>, what: f32, s: f32) -> f32 {
+    // (look.claw.w: its arm is not plated but furred, as sleek as its body: streaks along it.)
+    if (what > 0.5 && look.claw.w > 0.0) { let q = limb(p, s); return 0.0007 * grain::noise(vec3<f32>(q.x * 22.0, q.y * 190.0, q.z * 150.0)).w + 0.0004 * grain::noise(vec3<f32>(q.x * 60.0, q.y * 480.0, q.z * 420.0)).w; }
     if (what > 0.5) { let q = limb(p, s); return 0.0016 * smoothstep(0.0, 0.25, grain::plates(q * 62.0).w) + 0.0005 * grain::noise(q * 330.0).w; }
     return 0.0012 * veins(p) +0.0007 * grain::noise(vec3<f32>(p * 110.0, 5.0)).w + 0.0009 * grain::noise(vec3<f32>(p.x * 14.0, p.y * 60.0, 2.0)).w;
 }
@@ -61,10 +63,13 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
         let q = limb(p, v.v0.z - 0.5);
         let k = grain::plates(q * 62.0);
         var c = mix(look.arm.xyz, look.limb.xyz, grain::noise(q * 5.0).w) * (1.15 - 0.6 * smoothstep(0.2, 0.03, k.w)) * (0.8 + 0.4 * grain::noise(q * 22.0).w);
+        if (look.claw.w > 0.0) { c = mix(look.arm.xyz, look.limb.xyz, grain::noise(q * 5.0).w) * (0.45 + 1.1 * grain::noise(vec3<f32>(q.x * 22.0, q.y * 190.0, q.z * 150.0)).w); }
         if (what > 1.5) { c = mix(c, mix(vec3<f32>(0.02, 0.016, 0.014), look.claw.xyz, smoothstep(0.55, 1.0, u)), smoothstep(0.3, 0.4, u)); }
         o.base_color = c;
         o.subsurface = 0.1;
-        o.roughness = mix(0.55, 0.3, smoothstep(1.4, 1.6, what) * smoothstep(0.3, 0.4, u));
+        let horn = smoothstep(1.4, 1.6, what) * smoothstep(0.3, 0.4, u);
+        if (look.claw.w > 0.0) { o.specular = mix(0.45, 1.0, horn); o.subsurface = 0.0; }
+        o.roughness = mix(select(look.claw.w > 0.0, 0.74, 0.55), 0.3, horn);
     }
     let near = smoothstep(9.0, 2.5, v.cam_dist);
     // (Never within an `if`: how it rises is had from the pixels beside it, and where those take another way it is had wrong.)
