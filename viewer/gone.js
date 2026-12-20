@@ -36,7 +36,7 @@ export function gone(scene, home, name, sources, place, ride, small = 1, shine =
             const [fold, up, sweep, twist, load] = p.subarray(o + 4, o + 9), w = { fold, up, sweep, twist, load, time: t }; d.pose(p.subarray(0, 16 * nb), p.subarray(16 * nb, o), [w, w], t, meant(t, p)); if (ride) { const r = ride(t); d.put(r.at([p[o], y, p[o + 2]]), r.q); } else d.move(p[o], y, p[o + 2]);
         }, destroy() { d.destroy(); horns?.destroy?.(); if (hair) hair.destroy(); } };
     }
-    return { ...about, count: d.count + (hair ? hair.count : 0), long: d.long, where, carried, own: d.own, draw(t) { const p = at(t, 0, wide), o = 16 * nb + legs; if (hair) hair.draw(t, [p[o], 0, p[o + 2]]); d.pose(p.subarray(0, 16 * nb), p.subarray(16 * nb, o), undefined, t, meant(t, p)); d.move(...(place ? place([p[o], 0, p[o + 2]]) : [p[o], 0, p[o + 2]])); if (horns) horns.put(p.subarray(16 * head, 16 * head + 16), [p[o], 0, p[o + 2]]); }, destroy() { d.destroy(); horns?.destroy?.(); if (hair) hair.destroy(); } };
+    return { ...about, rest: d.rest, tip: d.tip, count: d.count + (hair ? hair.count : 0), long: d.long, where, carried, own: d.own, draw(t) { const p = at(t, 0, wide), o = 16 * nb + legs; if (hair) hair.draw(t, [p[o], 0, p[o + 2]]); d.pose(p.subarray(0, 16 * nb), p.subarray(16 * nb, o), undefined, t, meant(t, p)); d.move(...(place ? place([p[o], 0, p[o + 2]]) : [p[o], 0, p[o + 2]])); if (horns) horns.put(p.subarray(16 * head, 16 * head + 16), [p[o], 0, p[o + 2]]); }, destroy() { d.destroy(); horns?.destroy?.(); if (hair) hair.destroy(); } };
 }
 /** A stag's antlers, carried by his head: grooved along, dark and rough at their burrs, worn pale at their points. -> { put(bone's 4x4, moved), destroy() } */
 export function antlered(scene) {
