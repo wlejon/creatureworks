@@ -1,0 +1,52 @@
+// The tops of trees: bark with moss on what is turned up, leaves with the sun coming through them; a bough gives as it is hung on, most at its end.
+module hook;
+import mesh;
+import grain;
+
+struct Params { dip: vec4<f32>, was: vec4<f32>, time: f32, then: f32 }   // dip: how far its bough gives where it is held (m); was, then: that, and the time, as they were at the last render
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    let own = v_in.instance_index as f32;
+    let a = fract(sin(own * 12.99) * 437.5) * 9.0;
+    let t = select(v_in.before, params.then, params.time);
+    let dip = select(v_in.before, params.was.xyz, params.dip.xyz);
+    let leaf = smoothstep(0.5, 0.9, v_in.uv.y);
+    let w = v_in.color.w * leaf;
+    let p = v_in.pos;
+    let lean = sin(t * 0.8 + a + p.x * 0.4 + p.z * 0.3) * 0.03 + sin(t * 3.1 + p.x * 4.0 + p.y * 3.0 + p.z * 5.0) * 0.012;
+    v.pos = p + dip * v_in.uv.x + vec3<f32>(lean, -0.5 * abs(lean), 0.7 * lean) * w;
+    v.v0 = vec4<f32>(v_in.uv.y, a, 0.0, 0.0);
+    v.v1 = vec4<f32>(p, 0.0);
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let n = normalize(s.normal);
+    let p = v.v1.xyz;
+    if (v.v0.x > 0.5) {
+        let mid = smoothstep(1.06, 1.0, v.v0.x);
+        let soft = grain::noise(p * 4.0 + v.v0.y).w;
+        let fine = grain::noise(p * 26.0).w;
+        o.base_color = s.base_color * (0.75 + 0.5 * soft) * (0.9 + 0.2 * fine) * (1.0 + 0.5 * mid);
+        o.base_color = mix(o.base_color, vec3<f32>(0.2, 0.15, 0.03), 0.7 * smoothstep(0.68, 0.82, 0.7 * soft + 0.3 * fine));
+        o.leaf = 0.95;
+        o.roughness = 0.4;
+        o.specular = 0.5;
+    } else {
+        // (Ridges that run the way it grows, broken across; moss on it where rain lies.)
+        let long = p * vec3<f32>(5.0, 1.1, 5.0);
+        let a = grain::noise(long);
+        let b = grain::noise(p * vec3<f32>(17.0, 4.0, 17.0));
+        let c = grain::noise(p * 2.1);
+        let ridge = 1.0 - abs(2.0 * mix(a.w, b.w, 0.4) - 1.0);
+        let moss = smoothstep(0.15, 0.75, n.y + 0.55 * (c.w - 0.35) + 0.2 * b.w);
+        var k = mix(vec3<f32>(0.035, 0.028, 0.022), vec3<f32>(0.15, 0.125, 0.1), ridge * ridge);
+        k = mix(k, vec3<f32>(0.16, 0.18, 0.13), 0.6 * smoothstep(0.62, 0.72, c.w));
+        o.base_color = mix(k, vec3<f32>(0.045, 0.08, 0.012) * (0.6 + 0.9 * b.w), moss);
+        o.roughness = 0.92;
+        o.normal = grain::raised(n, v.world_pos, 0.03 * ridge + 0.02 * moss * b.w);
+    }
+    return o;
+}

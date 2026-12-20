@@ -14,10 +14,11 @@ import { REEFS } from "./reefs.js";
 import { PLANTS } from "./plants.js";
 import { DUETS } from "./duets.js";
 import { DANCED, music } from "./dances.js"; import { YAWNED } from "./yawns.js";
+import { SWUNG } from "./swings.js"; import { swung } from "./hangs.js";
 import { GROUNDS, MATTER, UNDERFOOT } from "./matter.js";
 import * as voices from "./lib/voices.js";
 import { random } from "./lib/noise.js";
-const fs = require('fs'), SCORES = { ...WRITTEN, ...UPRIGHTS, ...TEMPERS, ...RESTS, ...DANCED, ...YAWNED, ...SWUM, ...REEFS, ...PLANTS, ...DUETS };
+const fs = require('fs'), SCORES = { ...WRITTEN, ...UPRIGHTS, ...TEMPERS, ...RESTS, ...DANCED, ...YAWNED, ...SWUM, ...REEFS, ...PLANTS, ...DUETS, ...SWUNG };
 export const RATE = 48000; const TAU = 2 * Math.PI;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** Keys [t, value, over (s it takes)], or plain [t, value] points in straight lines, as a track. */
@@ -43,6 +44,7 @@ const BEDS = {
     shore: [[0.17, voice('air', 21, { low: 90, high: 700 }, 0.9), 0, -0.35], [0.05, voice('air', 22, { low: 900, high: 3800 }, 0.95), 0, 0.3], [0.1, voice('air', 23, { low: 220, high: 1300 }, 0.5), 0, 0.2]],   // (the swell on the rocks far below, and the wind over the edge)
     plain: [[0.12, voice('air', 1, { low: 220, high: 1300 }), 0, -0.3], [0.05, voice('air', 2, { low: 1400, high: 4800 }, 0.8), 0, 0.4]],
     fen: [[0.09, voice('air', 3, { low: 260, high: 1500 }), 0, -0.4], [0.11, voice('air', 4, { low: 1300, high: 4600 }, 0.8), 0, 0.35]],   // (the wind in sedge)
+    canopy: [[0.07, voice('air', 27, { low: 320, high: 2100 }), 0, -0.25], [0.1, voice('leafage', 28, {}, 0.8), 0, 0.4], [0.06, voice('leafage', 29, {}, 0.6), 0, -0.6]],
     wood: [[0.12, voice('air', 5, { low: 300, high: 2400 }), 0, 0.3], [0.07, voice('leafage', 6, {}, 0.7), 0, -0.45]],
     ash: [[0.2, voice('air', 7, { low: 90, high: 620 }, 0.7), 0, 0], [0.03, voice('crackle', 8, { ticks: 1.5 }, 0.3), 0, 0.35]],
     snow: [[0.1, voice('air', 9, { low: 260, high: 1500 }, 0.8), 0, -0.3], [0.035, voice('air', 10, { low: 1800, high: 5200 }, 0.9), 0, 0.35]],
@@ -56,7 +58,7 @@ const BEDS = {
     spires: [[0.065, voice('air', 25, { low: 160, high: 980 }, 0.65), 0, -0.35], [0.036, voice('air', 26, { low: 1250, high: 4200 }, 0.85), 0, 0.4]],
 };
 /** Who else is about by day, far off: songs of voices.js, and how far apart (s). */
-const ABOUT = { garden: [['goldfinch', 'willowWarbler'], 13], wood: [['wren', 'chaffinch', 'blackbird'], 9], fen: [['curlew', 'dipper'], 17], plain: [['willowWarbler'], 19], flats: [['curlew'], 22] };
+const ABOUT = { garden: [['goldfinch', 'willowWarbler'], 13], wood: [['wren', 'chaffinch', 'blackbird'], 9], canopy: [['blackbird', 'goldfinch', 'wren'], 8], fen: [['curlew', 'dipper'], 17], plain: [['willowWarbler'], 19], flats: [['curlew'], 22] };
 /** Low-passes a clip, as the air does to what is far off: `far` 0 near .. 1 a mile. */
 function dulled(a, far) { const k = 1 - Math.exp(-TAU * (9000 * (1 - far) ** 2 + 350) / RATE), out = new Float32Array(a.length); let y = 0, z = 0; for (let i = 0; i < a.length; i++) { y += k * (a[i] - y); z += k * (y - z); out[i] = z; } return out; }
 function added(to, a, from, gain) { const n = Math.min(a.length, to.length - from); for (let i = Math.max(0, -from); i < n; i++) to[from + i] += gain * a[i]; }
@@ -84,6 +86,7 @@ export function heardOf(name, { home, where, time, kind, marks }) {
         const pan = names.length > 1 ? (i % 2 ? 0.4 : -0.4) : 0, score = SCORES[one], creature = score?.creature ?? one.split('_')[0], less = names.length > 2 ? 0.6 : 1; if (score) all.push(...spoken(score, time, { air, throat }, pan, less)); if (creature === 'bloom') all.push(...rustled(score, time, pan)); if (creature === 'reef' && score) all.push(...waded(score, time, { air, tread }, pan));
         const path = `${home}/viewer/gone/${one}`; if (home && fs.existsSync(`${path}.json`)) {
             const raw = fs.readFileSync(`${path}.bin`), kept = { about: JSON.parse(fs.readFileSync(`${path}.json`, 'utf8')), all: new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)) };
+            if (kept.about.marks?.boughs) { all.push(...swung(kept, { air, tread }, pan)); continue; }   // (it has no feet on anything)
             if (where !== 'clouds' && where !== 'sea') all.push(...(one === 'stag_stars' ? trodden(kept, creature, () => null, ground, pan).map((e, i) => ({ ...e, graph: struck({ freq: 523.25 * [1, 1.125, 1.25, 1.5, 1.6667, 2, 2.25, 2.5][(5 * i + (i >> 2)) % 8], hard: 0.0012, modes: [[1, 1.6, 1], [2.76, 0.7, 0.4], [5.4, 0.3, 0.2], [8.9, 0.12, 0.1]] }), gain: 0.16 * e.gain, echo: 0.35 })) /* (his feet are stars) */ : trodden(kept, creature, tread, ground, pan, less))); all.push(...borne(kept, { air, struck }, { weight: THROATS[creature]?.weight ?? 0.2, pan, quieter: less }));
         }
     }
@@ -93,7 +96,7 @@ export function heardOf(name, { home, where, time, kind, marks }) {
 /** kind: the viewer's way of showing it; marks: what its motion was seen to do (marks.js). */
 export function soundtrack(name, { home, where = 'plain', light, time, kind, marks, only /* 'own': without its place; 'place': without it */ }) {
     const n = Math.ceil(time * RATE), left = new Float32Array(n), right = new Float32Array(n), clips = new Map();
-    const about = (light ?? 'day') === 'day' || light === 'left' || light === 'low' ? ABOUT[where] : null, visits = []; if (about) { const rnd = random([...name].reduce((h, c) => (31 * h + c.charCodeAt(0)) >>> 0, 7)); for (let t = about[1] * (0.3 + 0.5 * rnd()), i = 0; t < time - 3; t += about[1] * (0.6 + 0.8 * rnd()), i++) visits.push({ at: t, graph: { song: about[0][Math.floor(rnd() * about[0].length)], of: 1 + Math.floor(40 * rnd()) }, gain: 0.018 + 0.03 * rnd() ** 2, pan: 1.6 * rnd() - 0.8, far: 0.45 + 0.2 * rnd(), echo: 0.3 }); }
+    const about = (light ?? 'day') === 'day' || light === 'left' || light === 'low' || light === 'tops' ? ABOUT[where] : null, visits = []; if (about) { const rnd = random([...name].reduce((h, c) => (31 * h + c.charCodeAt(0)) >>> 0, 7)); for (let t = about[1] * (0.3 + 0.5 * rnd()), i = 0; t < time - 3; t += about[1] * (0.6 + 0.8 * rnd()), i++) visits.push({ at: t, graph: { song: about[0][Math.floor(rnd() * about[0].length)], of: 1 + Math.floor(40 * rnd()) }, gain: 0.018 + 0.03 * rnd() ** 2, pan: 1.6 * rnd() - 0.8, far: 0.45 + 0.2 * rnd(), echo: 0.3 }); }
     for (const [gain, graph, length, pan] of only === 'own' ? [] : beds(where, light)) { if (graph.voice) { breezed([left, right], graph, [gain * Math.SQRT2 * Math.cos((pan + 1) * Math.PI / 4), gain * Math.SQRT2 * Math.sin((pan + 1) * Math.PI / 4)]); continue; } const a = made(graph).render({ sampleRate: RATE, seed: 5, loop: { length, crossfade: 1.5, start: 0.5 } }).getChannelData(0); tiled(left, a, 1.8 * gain * Math.SQRT2 * Math.cos((pan + 1) * Math.PI / 4)); tiled(right, a, 1.8 * gain * Math.SQRT2 * Math.sin((pan + 1) * Math.PI / 4)); }
     for (const e of only === 'place' ? visits : [...(only === 'own' ? [] : visits), ...heardOf(name, { home, where, time, kind, marks })]) {
         const { at, graph, gain = 1, pan = 0, seed = 1, long = 100, echo = 0, far = 0, params } = e, k = `${seed} ${far} ${JSON.stringify(params ?? 0)} ${JSON.stringify(graph)}`; let a = clips.get(k); if (!a) { a = heard(graph, seed, params, long); if (!graph.matter) { let top = 0; for (const v of a) top = Math.max(top, Math.abs(v)); if (top > 1.2) { a = a.slice(); for (let i = 0; i < a.length; i++) a[i] *= 1.2 / top; } /* (a throat whose pitch meets its mouth's is many times louder than it was meant) */ } if (far) a = dulled(a, far); clips.set(k, a); }

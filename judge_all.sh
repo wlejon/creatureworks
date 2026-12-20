@@ -7,6 +7,7 @@ other() { cpu ${3:-115} $1.js $H $2 | told $2 900; }
 for c in "$@"; do case $c in
   giant_*) one judgeupright $c;;                       # on two legs, with hands
   drifter_*|coil_*) one judgeswim $c;;                 # swims, or slides
+  pendle_*) one judgehung $c;;                         # hand over hand, in trees
   reef_*|bloom_*) one judgereach $c;;                  # many-armed; a plant
   twain_*) one judgecourse $c; one judgenecks $c;;     # two heads, after their body
   dragonfly_*) other workmirror $c;; spider_counts) other workbrood $c;; centipede_thinks) other workhundred $c;; hatch_*) other workhatch $c;; bees_*) other workhive $c;; ant_*) other worksail $c;; eagle_snowed) other workrime $c;;

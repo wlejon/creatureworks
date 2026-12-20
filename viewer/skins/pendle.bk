@@ -1,0 +1,60 @@
+// The pendle, close: eyes like two lamps of amber, as wide as they go, each in its dark mask; fur in fine locks, lichen-coloured; its nose, its lips and its hands bare, dark and finely creased.
+module skin;
+import mesh;
+import grain;
+
+fn eyeball(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    var o = s;
+    let side = sign(at.p.x);
+    let d = normalize(at.p - vec3<f32>(at.eye.x * side, at.eye.yz));
+    let look = normalize(vec3<f32>(0.2 * side, 0.0, 1.0));
+    let up = normalize(vec3<f32>(0.0, 1.0, 0.0) - look * look.y);
+    let x = dot(d, cross(up, look));
+    let y = dot(d, up);
+    let r = length(vec2<f32>(x, y));
+    let ray = grain::noise(vec3<f32>(atan2(y, x) * 13.0, r * 4.0, 2.0)).w;
+    let fine = grain::noise(vec3<f32>(atan2(y, x) * 34.0, r * 9.0, 5.0)).w;
+    let hole = clamp(0.4 * at.pupil, 0.12, 0.74);
+    // (Amber, gold about its pupil, rust at its rim; it glows where the light comes in and crosses it.)
+    var c = mix(vec3<f32>(0.3, 0.075, 0.008), vec3<f32>(0.78, 0.36, 0.04), clamp(0.55 * ray + 0.25 * fine + 0.4 * smoothstep(0.5, -0.8, y), 0.0, 1.0));
+    c = mix(c, vec3<f32>(0.85, 0.55, 0.12), 0.6 * smoothstep(hole + 0.16, hole + 0.03, r));
+    c = mix(c, vec3<f32>(0.05, 0.012, 0.004), smoothstep(0.78, 0.93, r));
+    c = mix(vec3<f32>(0.002, 0.0015, 0.001), c, smoothstep(hole, hole + 0.045, r));
+    if (dot(d, look) < 0.0) { c = vec3<f32>(0.03, 0.012, 0.015); }
+    o.base_color = c;
+    o.roughness = 0.03;
+    return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+}
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    let e = p - vec3<f32>(at.eye.x * sign(p.x), at.eye.yz);
+    let away = length(e) / at.eye.w;
+    if (away < 1.06 && s.roughness < 0.2) { return eyeball(at, s); }
+    var o = s;
+    let near = smoothstep(9.0, 3.0, at.far);
+    let bare = 1.0 - smoothstep(0.02, 0.12, at.hair);
+    let a = grain::noise(p * 30.0);
+    let b = grain::noise(p * 120.0);
+    var c = s.base_color * (0.84 + 0.32 * grain::noise(p * vec3<f32>(7.0, 4.0, 7.0)).w);
+    // (Strands and locks; the lightest have the grey green of lichen at their ends.)
+    let strand = grain::strands(p, at.n, 120.0, 11.0);
+    let lock = grain::strands(p + 5.0, at.n, 36.0, 5.0);
+    c = c * mix(mix(0.45, 1.5, smoothstep(0.28, 0.74, 0.5 * strand + 0.5 * lock)), 1.0, bare);
+    let pale = smoothstep(0.12, 0.3, c.x);
+    c = mix(c, vec3<f32>(0.22, 0.3, 0.2), 0.4 * (1.0 - bare) * (1.0 - pale) * smoothstep(0.62, 0.8, strand));
+    var rise = vec3<f32>(0.0);
+    if (bare > 0.0) {
+        // Creased across, as a palm and a finger are; a little wet at its nose.
+        let k = grain::plates(p * vec3<f32>(95.0, 150.0, 95.0));
+        c = c * mix(1.0, (0.72 + 0.5 * a.w) * (0.75 + 0.25 * smoothstep(0.0, 0.12, k.w)), bare);
+        rise += (b.xyz * 0.1 + normalize(k.xyz + vec3<f32>(1e-5, 0.0, 0.0)) * 0.12 * smoothstep(0.1, 0.0, k.w)) * near * bare;
+    }
+    c = mix(c, vec3<f32>(0.012, 0.006, 0.008), 0.8 * smoothstep(1.28, 1.04, away) * step(0.2, at.n.z));
+    let wet = grain::wet(s.base_color);
+    c = mix(c, c * vec3<f32>(0.42, 0.5, 0.62) * (0.7 + 0.6 * a.w), wet);
+    o.base_color = c;
+    o.roughness = mix(mix(s.roughness, 0.42 + 0.2 * a.w, bare), 0.15, wet);
+    o.subsurface = 0.25 * bare;
+    return grain::Painted { s: o, rise: rise };
+}

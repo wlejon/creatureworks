@@ -46,7 +46,7 @@ There are two ways. **Sculpted** gives the better looks, and the glider is made 
 
 Work in plain clay until the shape is right with no colour to help it. It takes about twenty seconds a look:
 
-    bash clay.sh <name> 0.0085 0 side,quarter,head,mouth       (views: side quarter front rear top head mouth; the 0 leaves its wings off)
+    bash clay.sh <name> 0.0085 0 side,quarter,head,mouth       (views: side quarter front rear top head mouth, face and cheek for one that is tall; the 0 leaves its wings off)
 
 - Build what lies under the skin: the muscle that shuts the jaw, the brow, the cheek's bone, the shoulder blade, the knee's cap. `melt` is how softly a part runs into the rest, `flat` and `square` its section, `cut` takes away. The head is what is looked at most: give it half of the work.
 - What is finer than the cell (8.5 mm) cannot be built of parts. Lids and ears are thin sheets laid on (`app/lids.js`, `app/pinna.js`). Lids belong in the face's own fur: sunk a little, as dark and as dull as what is about them. Shiny or standing out, they are a ball stuck on.
@@ -65,6 +65,7 @@ These pictures are something to aim at, never put on the body. They also show wh
 
     bash run.sh cpu 60 viewer/blinks.js <name>                          when it blinks and looks aside: look at its eye then
     bash run.sh gpu 60 1280 800 viewer/eyes.js <name> film/eyes.png <act's first word> <at s>      how it is lit, its colours, light and dark, as numbers
+    bash run.sh cpu 60 viewer/eyesat.js . <name>                        where its eyes, lids, teeth and ears lie, against the skin there: an eye that is not seen
     bash run.sh gpu 60 2560 1440 viewer/actcost.js <name> <act's first word>                        what a frame of it costs
 
 ### From studies
@@ -109,6 +110,7 @@ Do not pose a body through a motion by hand. If the judge says a foot cannot pus
 - **Walls and slopes:** give `tilt(t)`, and stances with `up`, `lies` and `cling` (`cliffcourse.js`). The feet and the drawn ground must ask the same function where the surface is (`app/cliff.js`).
 - **Gliding:** `glide.js` finds the whole path at once, held at both ends. Shooting it forward from the start does not arrive.
 - **Wings of skin:** `app/wing.js`. **Feathers:** `app/plume.js`, with `perch.js` (on the ground), `soar.js` (flying) and `trip.js` (from place to place).
+- **Hand over hand:** `hung.js`, its scores in `swings.js` (`pendle_swings`). Say only which boughs (`ways`); when it lets go and where it flies come out of its weight on its arm. What it costs to reach each is printed: over 5, move the bough. What hangs straight down by itself is `slack` in its chain, or it stands out sideways.
 - **Many legs:** `crawl.js`. **Insects that fly:** `flight.js`.
 - **Two creatures:** judge each alone, then together: `judge_pair.sh`, `judgeduo.js`, `judgehunt.js`.
 - **Several stretches as one that goes on for ever:** `join.js` (`cliff.sh` shows how).

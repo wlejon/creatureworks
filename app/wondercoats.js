@@ -6,6 +6,7 @@ import { GIANT_MOUTH } from "./giant.js";
 import { HORSE_MOUTH, HORSE_NOSTRIL } from "./horse.js";
 import { LUME_MOUTH } from "./lume.js";
 import { mottle as noise } from "./noise.js";
+import { PENDLE_MOUTH } from "./pendle.js";
 import { SCOLD_MOUTH } from "./scold.js";
 import { SPRITE_MOUTH } from "./sprite.js";
 import { BLADE, SHELL, SINEW } from "./warden.js";
@@ -179,6 +180,22 @@ export const WONDERCOATS = {
             // (About its eyes and down its snout it is bare.)
             const e = Math.hypot((Math.abs(x) - 0.21) * 0.9, y - 0.68, z - 0.94), bare = Math.max(smooth(0.35, 0.8, nose), smooth(0.125, 0.085, e), smooth(0.93, 1.0, z) * smooth(0.75, 0.66, y) * smooth(0.19, 0.12, Math.abs(x)) * head); c = over(c, PINK, bare); c = over(c, [0.2, 0.11, 0.1], 0.5 * bare * smooth(0, 0.5, n2));
             const long = (1 - bare) * (head ? mix(0.42, 1, smooth(0.95, 0.7, z)) : 1) * (1 - 0.55 * limb) * (1 - 0.6 * foot) * (1 - 0.5 * Math.min(1, ear)); return [...c, Math.max(0, Math.min(1, long * (0.85 + 0.15 * n1)))];   // (its ears are thin: hair as long as its body's would come through them)
+        },
+    },
+    // The pendle: fur the blue green of the lichen it hangs among, darker to its back, straw at its throat; a pale heart of a face with a plum-dark mask; its long arms plum, ringed pale as a birch is.
+    pendle: {
+        hair: { length: 0.2, shells: 63, density: 330, maxDist: 60, clump: 0.035 }, hangs: 1, rough: 0.85, sunk: 0.35, parts: true,
+        at([x, y, z], [nx, ny, nz], on) {
+            const TEAL = [0.035, 0.095, 0.085], DEEP = [0.012, 0.03, 0.034], STRAW = [0.36, 0.29, 0.15], PALE = [0.6, 0.5, 0.34], PLUM = [0.055, 0.02, 0.04], DARK = [0.02, 0.011, 0.016], n1 = noise(3 * x, 3 * y, 3 * z), n2 = noise(11 * x, 11 * y, 11 * z), h = y / 4 - 0.56, f = z / 4, a = Math.abs(x) / 4;
+            const arm = on(/^(arm|fore)/), hand = on(/^(hand|[abc]1?)[+-]$/), limb = on(/^(shin|foot)/), foot = on(/^foot/), tail = on(/^tail/), far = smooth(0.4, 0.46, h), head = on(/^(head|jaw)/);
+            let c = over(TEAL, DEEP, 0.85 * smooth(0.05, -0.1, f + 0.03 * n1) + 0.3 * smooth(0.1, 0.5, n2)); c = over(c, STRAW, 0.75 * smooth(0.19, 0.13, h + 0.02 * n1) * smooth(0.0, 0.07, f)); c = over(c, [0.07, 0.16, 0.11], 0.5 * smooth(0.28, 0.36, h + 0.02 * n2) * smooth(-0.08, 0.02, f));
+            // (Its face: two lobes over its eyes that come together under its mouth.)
+            const face = smooth(0.0, 0.035, f) * Math.max(smooth(0.066, 0.05, Math.hypot(a - 0.044, (h - 0.265) * 0.95) + 0.005 * n2), smooth(0.056, 0.042, Math.hypot(a, (h - 0.215) * 0.95) + 0.004 * n2)), e = Math.hypot(a - 0.047, h - 0.264), mask = face * Math.max(smooth(0.043, 0.032, e), smooth(0.02, 0.012, Math.abs(a - 0.03 + 0.55 * (h - 0.245))) * smooth(0.222, 0.232, h) * smooth(0.262, 0.25, h));
+            c = over(c, PALE, face); c = over(c, PLUM, 0.92 * mask); const nose = smooth(0.017, 0.012, Math.hypot(a * 0.8, h - 0.236)) * smooth(0.115, 0.13, f), lips = smooth(0.009, 0.004, Math.abs(h - 0.2035 - 0.6 * a * a / 0.04)) * smooth(0.05, 0.04, a) * smooth(0.085, 0.1, f); c = over(c, DARK, Math.max(nose, 0.8 * lips));
+            // (Its arms: rings where they are longest, its hands bare and dark.)
+            const ring = smooth(0.35, 0.75, Math.sin(h * 62 + 0.5 * n2)) * smooth(0.47, 0.56, h) * smooth(1.06, 1.0, h); c = over(c, over(PLUM, STRAW, 0.7 * ring), Math.max(arm * far, limb)); c = over(c, DARK, Math.max(smooth(0.2, 0.7, hand), smooth(0.4, 0.9, foot)));
+            c = over(c, over(PLUM, STRAW, smooth(-0.12, -0.42, h)), tail); c = over(c, WET, (head ? 1 : 0) * PENDLE_MOUTH.inside([x, y, z], ny));
+            const bare = Math.max(nose, lips, smooth(0.3, 0.8, hand), smooth(0.5, 0.9, foot)), long = mix(1, 0.2, Math.max(arm * far, limb, tail)) * mix(1, 0.3, face) * mix(1, 0.35, smooth(0.04, 0.032, e) * (head ? 1 : 0)) * mix(1, 0.45, smooth(0.17, 0.4, h - 0.2) * arm); return [...c, Math.max(0, Math.min(1, (1 - bare) * long * (0.86 + 0.14 * n1)))];
         },
     },
     // The breaker: hide like wet slate, folded, dusted with the ground it goes over; its shield old bone, stained in its seams, chipped pale.
