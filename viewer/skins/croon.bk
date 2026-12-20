@@ -71,5 +71,15 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     o.roughness = mix(mix(0.3, 0.46, hill) + 0.14 * a.w, 0.2 + 0.1 * a.w, bag);
     o.roughness = mix(o.roughness, 0.85, smoothstep(0.05, 0.3, at.hair));
     o.subsurface = 0.5 * bag;
+    // (With a light inside it, its bag shines, its veins dark in it; and a little of it comes through the skin of its throat and the corners of its mouth.)
+    if (at.own.x > 0.0) {
+        let way = grain::noise(p * 9.0);
+        // (Two nets of them, one fine, each there and then gone: skin, not tiles.)
+        let wide_ = smoothstep(0.045, 0.004, grain::plates(p * 8.0 + way.xyz * 0.34).w) * smoothstep(0.36, 0.6, grain::noise(p * 7.0 + 3.0).w);
+        let thin = smoothstep(0.05, 0.004, grain::plates(p * 21.0 + grain::noise(p * 24.0).xyz * 0.3).w) * smoothstep(0.42, 0.62, grain::noise(p * 11.0 + 8.0).w);
+        let vein = max(0.8 * wide_, 0.5 * thin);
+        let under = smoothstep(0.1, 0.36, s.base_color.r) * smoothstep(0.62, 0.95, p.z) * smoothstep(1.25, 1.0, p.y);
+        o.emissive = (vec3<f32>(1.0, 0.36, 0.045) * bag * (1.0 - 0.72 * vein) * (0.75 + 0.5 * way.w) + vec3<f32>(0.6, 0.09, 0.012) * 0.16 * under) * at.own.x;
+    }
     return grain::Painted { s: o, rise: rise * (1.0 - smoothstep(0.1, 0.4, at.hair)) };
 }

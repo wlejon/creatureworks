@@ -45,7 +45,7 @@ import { STRUTTER } from "../app/strutter.js"; import { strutting, STRUTS } from
 import { unseen } from "./unseen.js";
 import { wire } from "./wire.js";
 import { casts } from "./casts.js";
-import { COLD, steam } from "./steam.js";
+import { COLD, steam } from "./steam.js"; import { wisp } from "./wisp.js";
 import { flock } from "./flock.js";
 import { bones } from "./bones.js";
 import { COURT, courted } from "../court.js";
@@ -81,6 +81,7 @@ const ALL = [
         'Laugh till it hurts': ['course', 'giant_laughs', { where: 'wood', light: 'left', from: [-0.35, 0.02], wider: 0.92, aside: [0, 0.35, 0] }], 'Boast to the hills': ['course', 'giant_boasts', { where: 'wood', light: 'left', from: [-0.3, 0.04], wider: 1.05 }], 'Grieve, with nobody by': ['course', 'giant_grieves', { where: 'wood', light: 'dusk', from: [0.75, 0.02], wider: 0.96, aside: [0, 0.25, 0] }],
         'Sit down for a moment': ['course', 'giant_sits', { where: 'wood', light: 'left', from: [-0.55, 0.02], wider: 1.3, aside: [0, -0.16, -0.2] }], 'Dance when nobody looks': ['course', 'giant_dances', { where: 'wood', light: 'low', from: [0.3, -0.02], wider: 1.2 }], 'Take fright at something small': ['course', 'giant_frights', { where: 'wood', light: 'low', from: [0.4, 0.0], wider: 1.1 }] }], ['Coil', 'coil', { 'Rise, sway and strike': ['course', 'coil_rises', { where: 'plain', light: 'low', from: [0.5, -0.03], wider: 0.62, aside: [0.1, 0.5, 0.2] }], 'Wind up and go to sleep': ['course', 'coil_rests', { where: 'plain', light: 'dusk', from: [0.5, -0.2], wider: 0.42, aside: [0, -0.6, 0] }] }]]],
     ['Of the marsh', [['Croon', 'croon', {
+        'Swallow a light': ['course', 'croon_wisp', { where: 'fen', light: 'night', from: [0.5, -0.03], wider: 1.25, aside: [0, -0.2, 0.3], eye: [[0, 1.15, 0, 0], [9, 0.95, 0.1, 4], [14.5, 0.85, 0, 2], [20, 1.0, 0.1, 2], [32, 1.05, 0.25, 2], [37, 0.85, 0.2, 3]] }],
         'Sing, and be answered': ['course', 'croon_sings', { where: 'fen', light: 'dusk', mist: 0.5, from: [0.62, -0.05], wider: 1.32, aside: [0, -0.3, 0.15], eye: [[0, 1, 0, 0], [8.0, 0.92, 0.1, 3], [18.8, 0.9, 0.05, 3], [26.5, 0.84, 0.06, 3]] }],
     }], ['Twain', 'twain', { 'Fall out, and make up': ['course', ['twain_quarrels', 'scold_quarrels_a', 'scold_quarrels_b'], { where: 'fen', light: 'low', from: [0.1, 0.0], wider: 0.74, aside: [0, 0.02, 0] }], 'Want to go two ways': ['course', ['twain_parts', 'scold_parts_a', 'scold_parts_b'], { where: 'fen', light: 'low', from: [0.25, 0.0], wider: 0.85 }], 'Be slept on': ['course', ['twain_dozes', 'scold_dozes_a', 'scold_dozes_b'], { where: 'fen', light: 'dusk', from: [0.2, 0.02], wider: 0.66, aside: [0, 0.1, 0] }] }]]],
     ['Of armour and blades', [['Warden', 'warden', { 'Wake after a long time': ['course', 'warden_wakes', { where: 'ash', light: 'low', from: [0.6, 0.02], wider: 1.1, aside: [0, -0.36, 0.1] }], 'Give one warning': ['course', 'warden_warns', { where: 'ash', light: 'left', from: [0.5, 0.04], wider: 1.2, aside: [0, -0.34, 0.3] }], 'Drill, with nobody there': ['course', 'warden_drills', { where: 'snow', light: 'low', from: [0.45, 0.03], wider: 1.25, aside: [0, -0.42, 0.2] }], 'Wait for someone': ['course', ['warden_holds', 'sprite_perches'], { where: 'plain', light: 'low', from: [0.75, 0], near: ['chest', [0, 1.55, 0.75], 2.5], rides: { bone: 'arm+2', at: [0.12, 1.9, 0.962], up: [0, 0.415, -0.91], turn: Math.PI, ahead: [0, -0.91, -0.415], scale: 0.12, sits: [[8.3, 22.25]] } }] }]]],
@@ -187,6 +188,8 @@ const MAKE = {
         for (const g of all) if (g.marks?.shell) { const s = found(scene, read, g, g.marks.shell), draw = g.draw; things.push(s); g.draw = (u) => { s.draw(u); draw(u); }; }
         // (A moth about it: marks.moth.)
         for (const g of all) if (g.marks?.moth) { const s = moth(scene, read, g, g.marks.moth), draw = g.draw; things.push(s); g.draw = (u) => { s.draw(u); draw(u); }; }
+        // (A light that goes about by itself, and may be swallowed: marks.wisp.)
+        for (const g of all) if (g.marks?.wisp) { const s = wisp(scene, read, g, g.marks.wisp, 2 ** lit.ev), draw = g.draw; things.push(s); g.draw = (u) => { s.draw(u); draw(u); }; }
         // (Its breath, where it is cold: marks.steam.)
         for (const g of all) if (g.marks?.steam) { const d = steam(scene, read, g, g.marks.steam, COLD.stag), draw = g.draw; things.push(d); g.draw = (u) => { d.draw(u); draw(u); }; }
         // (Dust that it throws: marks.casts.)
