@@ -272,7 +272,9 @@ const MAKE = {
         return { ...c, draw(u, dt) { c.draw(u, dt); place.draw(u); }, destroy() { c.destroy(); place.destroy(); ground.visible = true; scene.setAtmosphere(LAND); } };
     },
     /** One at its own cliff over the sea, round and round: on its top, off it, through the air, up its face. */
-    cliff(spec) {
+    /** (`part`: [from, to] (s): only that of it, over and over.) */
+    cliff(spec, _, { part } = {}) {
+        if (part) { const all = MAKE.cliff(spec), long = part[1] - part[0], then = (u) => part[0] + u % long; return { ...all, time: long, hears: { time: all.time, at: then }, carried: (b) => { const at = all.carried(b); return (u, ...p) => at(then(u), ...p); }, draw: (u) => all.draw(then(u)), middle: (u) => all.middle(then(u)) }; }
         const g = gone(scene, HOME, spec, FUR), place = shore(scene, read), time = g.time - 1e-3, at = (u) => g.where(((u % time) + time) % time);
         ground.visible = false; scene.setAtmosphere({ groundAlbedo: [0.012, 0.035, 0.045] }); /* (the sea, as far as there is) */
         // (What is looked at goes after it evenly: more so the faster it goes.)
@@ -410,11 +412,11 @@ let framed = false;   // (whether what is shown was framed its own way)
 /** (Made the frame after it is asked for, so that what was pressed shows at once.) */
 function making() {
     const { c, act } = wanted, [how, spec, also = {}] = c.acts[act], { light, wider = 1, aside = [0, 0, 0] } = also; wanted = null; lights(light); const t0 = Date.now(), same = shown?.of === c && shown.how === how;
-    shown?.destroy(); shown = { ...MAKE[how](spec, c.id, also), of: c, how, act, close: also.where === 'garden' && how !== 'crowd' && how !== 'flame' && how !== 'stars' /* (what is seen through is blurred as what is behind it) */, over: also.where === 'clouds' }; if (!shown.close) scene.setDepthOfField(null); shown.wide *= wider; t = 0; followed = centre(); $('time').max = String(shown.time); $('wait').style.display = 'none';
+    shown?.destroy(); shown = { ...MAKE[how](spec, c.id, also), of: c, how, act, close: also.where === 'garden' && how !== 'crowd' && how !== 'flame' && how !== 'stars' /* (what is seen through is blurred as what is behind it) */, over: also.where === 'clouds' }; if (!shown.close) scene.setDepthOfField(null); shown.wide *= wider; t = 0; { /* (the same one at something else: looked at from the same side, where it is now) */ const c = centre(); for (const k of ['pivot', 'pos']) cam[k] = cam[k].map((v, e) => v + c[e] - followed[e]); followed = c; } $('time').max = String(shown.time); $('wait').style.display = 'none';
     const own = wider !== 1 || how === 'prey'; if (!same || own || framed) vp.reframe(followed.map((v, e) => v + aside[e]), 0.4 * shown.wide / Math.tan(cam.fov * Math.PI / 360)); framed = own;
     // (Seen from its own side: `from`, [how far about it, how far down on it], rad.)
     shown.tilt = also.from?.[1]; if (also.from) { cam.rot = orbitRotation(...also.from); const [x, y, z, w] = cam.rot, d = cam.dist; cam.pos = [cam.pivot[0] + 2 * (x * z + w * y) * d, cam.pivot[1] + 2 * (y * z - w * x) * d, cam.pivot[2] + (1 - 2 * (x * x + y * y)) * d]; framed = true; }
-    sound.of([spec, also.pips?.[0] ?? []].flat().join('+'), { home: HOME, where: also.where ?? 'plain', light, kind: how, marks: marksOf(shown.motion), time: shown.time, loops: shown.loops === true });
+    sound.of([spec, also.pips?.[0] ?? []].flat().join('+'), { home: HOME, where: also.where ?? 'plain', light, kind: how, marks: marksOf(shown.motion), time: shown.hears?.time ?? shown.time, loops: shown.loops === true && !shown.hears });
     console.log(`VIEW ${c.name}, ${act}:${shown.count} vertices, made in ${Date.now() - t0} ms`);
 }
 // (By tabs: what there is in each is seen at once. A heading where there is more than one under it.)
@@ -440,7 +442,7 @@ vp.onFrame((went) => {
     if (playing) t += dt * pace;
     if (tour && playing && t >= (shown.loops === true || shown.time < 12 ? Math.max(9, Math.min(16, shown.time)) : shown.time)) { onward(); return; }
     if (!shown.loops && t >= shown.time) t = 0;
-    sound.go(t, playing, pace); const start = performance.now(); shown.draw(t, dt); viewer.spent = performance.now() - start;
+    sound.go(shown.hears?.at(t) ?? t, playing, pace); const start = performance.now(); shown.draw(t, dt); viewer.spent = performance.now() - start;
     // Those that go on the spot have the ground go by under them; the others go, and the camera with them.
     ground.setShaderUniform('slide', [0, shown.gone ? shown.gone(t) % 10000 : 0]);
     // (Something this small is seen as through a lens held close: what is far before or behind it is soft.)
