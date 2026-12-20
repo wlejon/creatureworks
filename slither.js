@@ -58,7 +58,7 @@ export function slid(body, score) {
         for (const [i, b] of spine.entries()) { const w = i === 0 ? A[0].w : unit(sub(A[i - 1].p, i + 1 < spine.length && i > 1 ? A[i].p : A[i].p)); M[b] = basis(w, A[i].u); J[b] = A[i].p; }
         M[of.head] = mul(mul(M[of.head], about(X, ch.nod(t))), mul(about(Y, 0.25 * look[0](t + 0.12) * much), about(Z, -ch.tilt(t))));
         const child = (b, own) => { const q = body.bones[b].parent; M[b] = mul(M[q], own); J[b] = add(J[q], app(M[q], sub(rest[b], rest[q]))); };
-        child(of.jaw, about(X, ch.jaw(t)));
+        child(of.jaw, about(X, ch.jaw(t))); if (of.fang !== undefined) { const u = Math.max(0, Math.min(1, ch.jaw(t) / 0.75)); child(of.fang, about(X, 1.5 * (1 - Math.sin(0.5 * Math.PI * u)))); } /* (folded back while it is shut) */
         for (const g of [1, -1]) { const o = ch.frill(t - (g > 0 ? 0.02 : 0)) + 0.03 * ch.shiver(t) * Math.sin(t * TAU * 11 + g); child(of[g > 0 ? 'ear+' : 'ear-'], mul(about(Y, -g * 1.28 * o), about(X, -0.12 * o))); }
         for (let b = 0; b < nb; b++) if (!M[b]) child(b, SAME);
         // (Where it is said to be: the middle of it all.)

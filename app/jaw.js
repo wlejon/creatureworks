@@ -5,7 +5,9 @@
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // (`trunk`: what is further ahead than its line is no lip of its, but a trunk's root.)
 // (`deep`: [x, half as wide]: behind its lips' corner the cut goes on in, that wide, to x: its throat. What lies under that is its jaw's too; without it the little there is of a mouth's back wall is drawn out to a curtain as it opens.)
-export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets = false, trunk = false, deep }) {
+export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets = false, trunk = false, deep, lips }) {
+    // (`lips`: [[x, how far out its lips are there]...], pixels, as `own.js ... lips` prints it: inside() goes no further out than that, or the rounds of its lips are painted as if they were in its mouth.)
+    const within = !lips ? () => 1 : (() => { const L = lips.map(([x, o]) => [at([x, 0])[2], o * K]); return (x, z) => { let i = 1; while (i + 1 < L.length && z < L[i][0]) i++; const [a, b] = [L[i - 1], L[i]], u = Math.max(0, Math.min(1, (z - a[0]) / (b[0] - a[0]))), o = a[1] + (b[1] - a[1]) * u; return smooth(o * 0.97, o * 0.86, Math.abs(x)); }; })();
     const P = line.map((p) => at(p)), H = at(hinge), z0 = P.at(-1)[2], front = P[0][2], g = gap * K;
     /** How high its lips meet, that far along its head. */
     const lip = (z) => { if (z >= P[0][2]) return P[0][1]; for (let i = 1; i < P.length; i++) if (z >= P[i][2]) return P[i][1] + (P[i - 1][1] - P[i][1]) * (z - P[i][2]) / (P[i - 1][2] - P[i][2]); const [a, b] = [P.at(-2), P.at(-1)]; return b[1] + (b[1] - a[1]) / (b[2] - a[2]) * (z - b[2]); };
@@ -18,7 +20,12 @@ export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets =
         /** Gives the jaw what is below its lips, its cheek sharing it out from the mouth's corner back to the hinge. */
         hang(body) {
             const { frame, skin, mesh } = body, I = mesh.indices, n = mesh.positions.length / 3, J = frame.of.jaw, head = frame.of.head, W = Float32Array.from(skin.boneWeights), B = Uint32Array.from(skin.boneIndices), Q = Float32Array.from(mesh.positions);
-            const root = Int32Array.from({ length: n }, (_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; }; for (let t = 0; t < I.length; t += 3) { root[find(I[t])] = find(I[t + 1]); root[find(I[t + 1])] = find(I[t + 2]); }
+            if (bro.app.argv?.includes('lips')) {   // (how far out its skin is at its lips' height, all along: what `lips` is to be told)
+                const px = (z) => { let i = 1; while (i + 1 < P.length && z < P[i][2]) i++; return line[i - 1][0] + (line[i][0] - line[i - 1][0]) * (z - P[i - 1][2]) / (P[i][2] - P[i - 1][2]); }, far = new Float32Array(12);
+                for (let i = 0; i < n; i++) { const [x, y, z] = [Q[3 * i], Q[3 * i + 1], Q[3 * i + 2]], u = (front - z) / (front - z0) * 10; if (u < 0 || u >= 12 || Math.abs(y - lip(z)) > 4 * g || ![head, J].includes(B[4 * i])) continue; far[Math.floor(u)] = Math.max(far[Math.floor(u)], Math.abs(x)); }
+                console.log(`LIPS out: ${JSON.stringify(Array.from(far, (v, j) => [Math.round(1e3 * px(front - (front - z0) * (j + 0.5) / 10)) / 1e3, Math.round(1e3 * v / K) / 1e3]))}`);
+            }
+            const root = Int32Array.from({ length: n }, (_, i) => i), find =(i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; }; for (let t = 0; t < I.length; t += 3) { root[find(I[t])] = find(I[t + 1]); root[find(I[t + 1])] = find(I[t + 2]); }
             const size = new Int32Array(n), pieces = new Map(); let main = 0; for (let i = 0; i < n; i++) size[find(i)]++; for (let i = 0; i < n; i++) if (size[i] > size[main]) main = i;
             // (What stands on it, a spike, a tooth, is the jaw's if it is rooted in it.)
             for (let i = 0; i < n; i++) if (find(i) !== main && (B[4 * i] === head || B[4 * i] === J)) { const r = find(i); if (!pieces.has(r)) pieces.set(r, []); pieces.get(r).push(i); }
@@ -69,7 +76,7 @@ export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets =
         /** Its tongue, lying on its jaw: from x to x (pixels), `r` thick. */
         tongue(t, horn, { from, to, r, of, color = () => [0.2, 0.035, 0.03] }) { const q = (x, up) => { const [, , z] = at([x, 0]); return [0, lip(z) - (meets ? 0 : g * 0.9) + up * K, z]; }; horn(t, [q(from, -0.4 * r), q((from + to) / 2, 0.25 * r), q(to, 0.1 * r)], r * K, { bone: of.jaw, color, flat: 2.4, sharp: 0.45, U: 10, V: 10 }); },
         /** (`ny`: how far it faces up. The roof of it faces down over its lips, its floor up under them, the back of it forward.) */
-        inside(p, ny) { const d = p[1] - lip(p[2]), far = smooth(4.2 * g, 3 * g, Math.abs(d)), back = smooth(z0 + 4 * g, z0 + 0.5 * g, p[2]); return smooth(z0 - 1.2 * g, z0 - 0.2 * g, p[2]) * far * Math.max(d > -0.6 * g ? smooth(-0.25, -0.6, ny) : 0, d < 0.8 * g ? smooth(0.25, 0.6, ny) : 0, back * smooth(2.4 * g, 1.6 * g, Math.abs(d)) * smooth(wide * 0.62 * K, wide * 0.5 * K, Math.abs(p[0]))) * smooth(front + 0.01, front - 0.015, p[2]); },
+        inside(p, ny) { const d = p[1] - lip(p[2]), far = smooth(4.2 * g, 3 * g, Math.abs(d)), back = smooth(z0 + 4 * g, z0 + 0.5 * g, p[2]); return within(p[0], p[2]) * smooth(z0 - 1.2 * g, z0 - 0.2 * g, p[2]) * far * Math.max(d > -0.6 * g ? smooth(-0.25, -0.6, ny) : 0, d < 0.8 * g ? smooth(0.25, 0.6, ny) : 0, back * smooth(2.4 * g, 1.6 * g, Math.abs(d)) * smooth(wide * 0.62 * K, wide * 0.5 * K, Math.abs(p[0]))) * smooth(front + 0.01, front - 0.015, p[2]); },
         near: (p) => smooth(z0 - 0.06, z0 - 0.02, p[2]) * smooth(0.034, 0.014, Math.abs(p[1] - lip(p[2]))),
     };
 }

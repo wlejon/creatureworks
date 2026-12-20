@@ -14,7 +14,7 @@ const m = measured({
     },
     more: [['ear+', [240, 400], 13, 'head'], ['ear-', [240, 400], -13, 'head'], ['jaw', [238, 436], 0, 'head']],
 });
-export const SPRITE_MOUTH = mouth({ at: m.at, K: m.K, line: [[158, 440], [176, 440.5], [196, 441], [212, 439], [222, 436]], hinge: [238, 436], wide: 30, gap: 1.9 });
+export const SPRITE_MOUTH = mouth({ at: m.at, K: m.K, line: [[158, 440], [176, 440.5], [196, 441], [212, 439], [222, 436]], hinge: [238, 436], wide: 30, gap: 1.9, meets: true, lips: [[161, 6], [168, 9.8], [174, 12.8], [187, 16.9], [200, 21.9], [212, 29.4], [225, 35]] });
 const { at, piece, pair, K } = m, TOES = [[-0.62, 1], [0, 1.12], [0.62, 1], [Math.PI - 0.5, 0.8]];
 export const SPRITE = m.frame;
 const FEET = [[412, 599], [649, 589]], toe = (leg, [a, long], u, h) => { const [x] = FEET[leg.fore ? 0 : 1]; return at([x - u * long * Math.cos(a), h], leg.side * (66 + u * long * Math.sin(a))); };

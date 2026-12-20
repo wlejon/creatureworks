@@ -16,7 +16,7 @@ const m = measured({
     },
     more: [['ear+', [236, 270], 12, 'head'], ['ear-', [236, 270], -12, 'head'], ['jaw', [230, 299], 0, 'head']],
 });
-export const DRAGON_MOUTH = mouth({ at: m.at, K: m.K, line: [[134, 305], [152, 304.5], [180, 303.5], [200, 301], [214, 297]], hinge: [230, 299], wide: 34, gap: 2.1 });
+export const DRAGON_MOUTH = mouth({ at: m.at, K: m.K, line: [[134, 305], [152, 304.5], [180, 303.5], [200, 301], [214, 297]], hinge: [230, 299], wide: 34, gap: 2.1, meets: true, lips: [[138, 0.1], [141, 3.5], [146, 7.5], [154, 10], [170, 12.5], [186, 16], [202, 21], [218, 25]] });
 const { at, piece, pair, K } = m;
 export const DRAGON = m.frame;
 const FLESH = (() => {
@@ -46,7 +46,7 @@ export const dragonOpts = {
         const { of, legs } = DRAGON, both = (line, r, o) => { for (const s of [1, -1]) horn(t, line.map(([x, y, out]) => at([x, y], out * s)), r * K, { color: BONE, ...o, bone: of[o.bone ?? 'head'] }); };
         for (const s of [-1, 1]) t.ball([DRAGON_EYE.at[0] * s, DRAGON_EYE.at[1], DRAGON_EYE.at[2]], [DRAGON_EYE.r, DRAGON_EYE.r, DRAGON_EYE.r], [0, 0, 0]);
         // Its teeth: a pair of fangs near its nose, then a saw of smaller ones; those below stand between.
-        DRAGON_MOUTH.teeth(t, horn, { of, color: TOOTH, r: 1.35, row: [[146, 5, 4], [150, 7.2, 8.5], [155.5, 8.4, 5], [160.5, 9.2, 5], [166, 10, 5.5], [172, 10.8, 5.5], [178, 11.8, 5], [184, 13, 4.5], [190, 14.4, 4], [196, 15.8, 3.5]], below: [[147.8, 5.4, 5], [153, 7, 7.5], [158, 7.8, 4.5], [163.5, 8.6, 4.5], [169, 9.4, 4.5], [175, 10.4, 4.5], [181, 11.6, 4], [187, 13, 3.5]] });
+        DRAGON_MOUTH.teeth(t, horn, { of, color: TOOTH, r: 1.35, /* (over its lips, as a crocodile's) */ root: 3.5, row: [[144, 6.9, 4], [149, 9.1, 8], [155.5, 10.1, 4.5], [160.5, 10.8, 5], [166, 11.6, 5.5], [172, 12.6, 5.5], [178, 14.1, 5], [184, 15.7, 4.5], [190, 17.6, 4], [196, 19.6, 3.5]], below: [[146.6, 8.2, 4.5], [152.2, 9.9, 7], [158, 10.5, 4], [163.5, 11.2, 4], [169, 12.1, 4], [175, 13.3, 4], [181, 14.8, 3.5], [187, 16.5, 3]] });
         DRAGON_MOUTH.tongue(t, horn, { of, from: 208, to: 157, r: 3.2 });
         // Its crown: two great horns swept back, and three lesser behind each; a spike at its jaw, its beard, its chin.
         both([[236, 274, 13], [254, 254, 20], [275, 236, 25], [298, 216, 27]], 9, { rings: 0.05 }); both([[242, 280, 18], [258, 270, 25], [280, 262, 30]], 6.5, {}); both([[240, 290, 22], [256, 287, 31], [274, 288, 37]], 5.5, {}); both([[230, 303, 22], [242, 308, 30], [256, 316, 35]], 5, {});

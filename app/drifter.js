@@ -13,10 +13,9 @@ const m = measured({
     },
     more: [['jaw', [232, 392], 0, 'head'], ...[['ear', [138, 407], 30], ['barb', [161, 406], 43], ['wisp', [120, 406], 17]].flatMap(([n, p, out]) => [[`${n}+`, p, out, 'jaw'], [`${n}-`, p, -out, 'jaw']]), ['gum', [150, 380], 0, 'head'], ['fluke+', [1150, 404], 34, 'tail5'], ['fluke-', [1150, 404], -34, 'tail5']],
 });
-export const DRIFTER_MOUTH = mouth({ at: m.at, K: m.K, line: [[78, 387], [100, 388.5], [130, 390], [165, 391.5], [196, 389], [214, 383]], hinge: [232, 390], wide: 92, gap: 2.6, meets: true, deep: [222, 44] });
-/** How far out its lips are at each place along its mouth: what is red, and what hangs in it, is within them. */
-const LIPS = [[78, 4], [94, 21], [110, 38], [134, 51], [187, 66], [214, 69]],lips = (x) => { let i = 0; while (i + 2 < LIPS.length && LIPS[i + 1][0] < x) i++; const [a, b] = [LIPS[i], LIPS[i + 1]], u = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * u; };
-export const behindLips = ([x, , z]) => { const px = 560 - z / m.K, d = lips(px) - Math.abs(x) / m.K, t = Math.max(0, Math.min(1, (d - 3) / 4)); return t * t * (3 - 2 * t); };
+export const DRIFTER_MOUTH = mouth({ at: m.at, K: m.K, line: [[78, 387], [100, 388.5], [130, 390], [165, 391.5], [196, 389], [214, 383]], hinge: [232, 390], wide: 92, gap: 2.6, meets: true, deep: [222, 44], lips: [[85, 24], [98, 35], [112, 43], [126, 50], [140, 56], [166, 65], [194, 72]] });
+/** How far out what hangs in its mouth may be. */
+const LIPS =[[78, 4], [94, 21], [110, 38], [134, 51], [187, 66], [214, 69]],lips = (x) => { let i = 0; while (i + 2 < LIPS.length && LIPS[i + 1][0] < x) i++; const [a, b] = [LIPS[i], LIPS[i + 1]], u = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * u; };
 const { at, pair, K } = m;
 export const DRIFTER = m.frame;
 /** A fin: down its middle, [x, y, out, half its breadth, half its thickness]. */

@@ -8,8 +8,8 @@ const GROUND = 300, LINE = 270, STEP = 46, NECKS = 12, TAILS = 21, at0 = 160 + S
 const TRUNK = drawn(THICK.map(([x, r]) => [x, LINE, r]), 66);
 const spine = { pelvis: [at0 + 2 * STEP, LINE], loin: [at0 + STEP, LINE], chest: [at0, LINE] };
 for (let i = 0; i < NECKS; i++) spine[`neck${i}`] = [at0 - STEP * (i + 1), LINE]; spine.head = [160, LINE]; for (let i = 0; i < TAILS; i++) spine[i ? `tail${i}` : 'tail'] = [at0 + STEP * (3 + i), LINE];
-const m = measured({ K: 0.005, x0: at0 + STEP, ground: GROUND, trunk: TRUNK, wide: THICK.map(([x, r]) => [x, r * 1.16]), spine, legs: {}, more: [['ear+', [166, 266], 13, 'head'], ['ear-', [166, 266], -13, 'head'], ['jaw', [158, 279], 0, 'head']] });
-export const COIL_MOUTH = mouth({ at: m.at, K: m.K, line: [[44, 280.5], [56, 279.5], [76, 278], [98, 277.5], [118, 279], [134, 281.5]], hinge: [154, 279], wide: 60, gap: 1.5 });
+const m = measured({ K: 0.005, x0: at0 + STEP, ground: GROUND, trunk: TRUNK, wide: THICK.map(([x, r]) => [x, r * 1.16]), spine, legs: {}, more: [['ear+', [166, 266], 13, 'head'], ['ear-', [166, 266], -13, 'head'], ['jaw', [158, 279], 0, 'head'], ['fang', [64, 274.5], 0, 'head']] });
+export const COIL_MOUTH = mouth({ at: m.at, K: m.K, line: [[44, 280.5], [56, 279.5], [76, 278], [98, 277.5], [118, 279], [134, 281.5]], hinge: [154, 279], wide: 60, gap: 1.5, meets: true, lips: [[48, 9.3], [58, 11.8], [75, 15.5], [93, 18.7], [102, 20.7], [112, 24.9], [121, 29.3], [139, 31.5]] });
 const { at, piece, pair, K } = m;
 export const COIL = m.frame;
 const FLESH = (() => {
@@ -34,7 +34,9 @@ export const coilOpts = {
         for (const s of [-1, 1]) t.ball([E.at[0] * s, E.at[1], E.at[2]], [E.r * 0.8, E.r, E.r * 1.1], [0, 0, 0]);
         COIL_MOUTH.tongue(t, horn, { of, from: 128, to: 64, r: 2.6, color: () => [0.2, 0.03, 0.04] });
         // (Two great fangs, hollow and curved back, and small teeth behind them; below, a row like thorns.)
-        COIL_MOUTH.teeth(t, horn, { of, r: 1.0, color: () => [0.72, 0.66, 0.5], row: [[64, 8.5, 17], [78, 13, 5], [86, 14.5, 5.5], [95, 16, 5], [104, 17.5, 4.5], [113, 19, 4]], below: [[60, 7, 7], [70, 10, 4.5], [80, 13, 5], [91, 15, 4.5], [102, 17, 4]] });
+        // (The two fangs lie folded back along the roof of its mouth while it is shut, and swing down as it opens: `fang`, slither.js.)
+        COIL_MOUTH.teeth(t, horn, { of, r: 1.15, gums: [of.fang, of.jaw], root: 4, color: () => [0.72, 0.66, 0.5], row: [[64, 8.5, 20]], below: [] });
+        COIL_MOUTH.teeth(t, horn, { of, r: 1.0, color: () => [0.72, 0.66, 0.5], row: [[78, 13, 5], [86, 14.5, 5.5], [95, 16, 5], [104, 17.5, 4.5], [113, 19, 4]], below: [[60, 7, 7], [70, 10, 4.5], [80, 13, 5], [91, 15, 4.5], [102, 17, 4]] });
         for (const s of [1, -1]) {
             const bone = of[s > 0 ? 'ear+' : 'ear-'];
             for (const { a, long } of SPINES) horn(t, [-4, long * 0.3, long * 0.68, long * 1.06].map((r) => onFrill(a, r, s)), 1.9 * K, { bone, color: (u) => [0.16 + 0.3 * u, 0.09 + 0.2 * u, 0.04 + 0.08 * u], sharp: 0.5, U: 16, V: 8 });

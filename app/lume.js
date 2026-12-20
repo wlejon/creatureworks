@@ -12,7 +12,7 @@ const m = measured({
     },
     more: [['ear+', [292, 268], 14, 'head'], ['ear-', [292, 268], -14, 'head'], ['jaw', [222, 311], 0, 'head']],
 });
-export const LUME_MOUTH = mouth({ at: m.at, K: m.K, line: [[92, 345], [112, 343], [135, 339], [160, 333.5], [184, 327], [200, 321]], hinge: [222, 311], wide: 44, gap: 1.9 });
+export const LUME_MOUTH = mouth({ at: m.at, K: m.K, line: [[92, 345], [112, 343], [135, 339], [160, 333.5], [184, 327], [200, 321]], hinge: [222, 311], wide: 44, gap: 1.9, meets: true, lips: [[97, 4.8], [108, 8.3], [119, 10.6], [141, 12.4], [162, 15.3], [184, 18.8], [195, 20.9], [205, 26]] });
 const { at, piece, pair, K } = m, FEET = { fore: [462, 567], hind: [861, 562] }, TOES = [[-0.42, 0.92], [-0.02, 1.08], [0.4, 0.94]];
 export const LUME = m.frame;
 const toe = (leg, [a, long], u, h) => { const [x] = FEET[leg.fore ? 'fore' : 'hind']; return at([x - u * long * Math.cos(a), h], leg.side * ((leg.fore ? 46 : 46) + u * long * Math.sin(a))); };
