@@ -2,7 +2,7 @@
 //   . ./env.sh; cpu 60 worst.js $H [how many]      reads film/{framing,flicks_all,stretch,lively,touch}.txt, whichever there are (framing.sh, flicks.sh, judgestretch.sh all, lively.sh, judgetouch.sh all)
 // An act's score is the sum of what is past a limit, each measure counted 3 at most, so that one odd number does not hide an act that is a little wrong in four ways.
 // The numbers do not know what was meant: a sleeper stands still, a hider's face is hidden. MEANT says so, after looking; what is in it is left out.
-const fs = require('fs'), [home, many = '25'] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`), lines = (p) => { try { return fs.readFileSync(`${home}/film/${p}.txt`, 'utf8').split('\n').filter(Boolean); } catch { say(`(no film/${p}.txt)`); return []; } };
+const fs = require('fs'), [home, many = '25'] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`), lines = (p) => { try { return fs.readFileSync(`${home}/film/${p}${p.endsWith('pairs') ? '' : '.txt'}`, 'utf8').split('\n').filter(Boolean); } catch { say(`(no film/${p}.txt)`); return []; } };
 const MEANT = {
     still: 'coil_rests giant_nests giant_yawns pendle_hangs breaker_yawns lume_hides sprite_hides sprite_comforts stag_stars scold_dozes_a twain_dozes hunter_stalks lume_unseen warden_waits warden_wakes reef_dreams bloom_wakes elephant_minds reef_frights stag_answers hind_returns',
     // (The camera is with the other one, or goes from one to the next; or it has gone under its clouds.)
@@ -31,7 +31,7 @@ for (const l of lines('lively')) {
 }
 {
     // (The deepest of a pair's meetings, once.)
-    const deepest = new Map(); let pair = null; for (const l of lines('touch')) { const h = /^== (\S+) (\S+)/.exec(l); if (h) { pair = `${h[1]} ${h[2]}`; continue; } const m = /deepest ([\d.]+) cm at ([\d.]+) s/.exec(l); if (m && pair && num(m[1]) > (deepest.get(pair)?.[0] ?? 0)) deepest.set(pair, [num(m[1]), m[2]]); }
+    const deepest = new Map(); for (const [pair, l] of lines('touch/pairs').flatMap((p) => lines(`touch/${p.replace(' ', '_')}`).map((l) => [p, l]))) { const m = /deepest ([\d.]+) cm at ([\d.]+) s/.exec(l); if (m && pair && num(m[1]) > (deepest.get(pair)?.[0] ?? 0)) deepest.set(pair, [num(m[1]), m[2]]); }
     for (const [p, [cm, at]] of deepest) acts.filter((q) => p.split(' ').every((s) => q.scores.includes(s))).forEach((q) => add(q, (cm - 2) / 1.5, `${p.replace(' ', ' and ')} ${cm} cm into each other at ${at} s`));
 }
 for (const q of acts) q.sum = q.wrong.reduce((s, [v]) => s + v, 0); acts.sort((a, b) => b.sum - a.sum);
