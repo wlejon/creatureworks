@@ -31,7 +31,7 @@ const AT = ([z, y]) => [0, y, z];
 export const SHEAR_MOUTH = mouth({
     at: AT, K: 1,
     line: [[1.015, 1.408], [0.950, 1.407], [0.875, 1.412], [0.815, 1.420]],
-    hinge: [0.77, 1.415], wide: 0.060, gap: 0.0038, shut: 1.65,
+    hinge: [0.77, 1.415], wide: 0.12, gap: 0.0058, meets: true,   // (the cut is still deeper than a cell of its clay where it comes out of its cheeks, or strands are left across its mouth)
 });
 
 /** High-aspect soaring wing (~2.42 m half-span -> ~4.84 m full span). Shut, upper arm hugs upper flank smoothly (no high elbow pipes), wrist tucks beside shoulder, long hand/fingers sweep sleekly back clear of hips. */
@@ -129,8 +129,8 @@ export function shearParts() {
         add('head', [0, a[1], a[0]], [0, b[1], b[0]], a[2], b[2], { flat: a[3] / a[2], flatb: b[3] / b[2], square: 0.18, melt: i < 8 ? 0.016 : 0.007 });
     }
     // Lower jaw: full up to the lip line so the mouth shuts in a crisp closed seam without a dark mid-jaw gap.
-    add('jaw', [0, 1.409, 0.775], [0, 1.401, 0.900], 0.032, 0.023, { flat: 1.14, flatb: 1.06, square: 0.20, melt: 0.009 });
-    add('jaw', [0, 1.401, 0.900], [0, 1.401, 1.000], 0.023, 0.013, { flat: 1.06, flatb: 0.86, square: 0.22, melt: 0.006 });
+    add('jaw', [0, 1.403, 0.775], [0, 1.392, 0.900], 0.036, 0.028, { flat: 1.5, flatb: 1.32, square: 0.20, melt: 0.009 });
+    add('jaw', [0, 1.392, 0.900], [0, 1.395, 1.000], 0.028, 0.016, { flat: 1.06, flatb: 0.86, square: 0.22, melt: 0.006 });
     // Sleek tucked pleated gular resonance keel running cleanly from beneath the mid-jaw into the upper throat.
     add('jaw', [0, 1.388, 0.905], [0, 1.368, 0.815], 0.017, 0.028, { flat: 0.68, melt: 0.015 });
     add('head', [0, 1.368, 0.815], [0, 1.350, 0.720], 0.028, 0.034, { flat: 0.65, melt: 0.018 });

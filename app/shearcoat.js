@@ -81,11 +81,11 @@ export const SHEAR_COAT = {
         const pleat = 0.5 + 0.5 * Math.sin(195 * x + 5 * n2);
         c = over(c, over(VERMILION, SAFFRON, clamp(0.32 + 0.48 * pleat + 0.20 * smooth(1.38, 1.33, y))), 0.95 * pouch);
 
-        // Wet dark-red strictly DEEP inside the mouth cavity (never near the outer lip margin, so 16x wear.js smoothing never bleeds lipstick outside!).
+        // Wet dark red all over the inside of its mouth, short of its lips' edge (wear.js evens its colours over 16 rounds: nearer, they would be painted).
         const md = y - SHEAR_MOUTH.lip(z);
-        const roof = md > 0.000 && md < 0.018 ? smooth(-0.72, -0.94, ny) : 0;
-        const floor = md < 0.000 && md > -0.018 ? smooth(0.72, 0.94, ny) : 0;
-        const mouthIn = (head > 0.15 ? 1 : 0) * Math.max(roof, floor) * smooth(0.028, 0.010, X) * smooth(0.80, 0.85, z) * smooth(0.92, 0.88, z);
+        const roof = md > -0.002 && md < 0.02 ? smooth(-0.45, -0.75, ny) : 0;
+        const floor = md < 0.002 && md > -0.02 ? smooth(0.45, 0.75, ny) : 0;
+        const mouthIn = (head > 0.15 ? 1 : 0) * Math.max(roof, floor) * smooth(0.026 - 0.12 * Math.max(0, z - 0.9), 0.014 - 0.08 * Math.max(0, z - 0.9), X) * smooth(0.79, 0.82, z) * smooth(0.99, 0.95, z);
         c = over(c, WET, mouthIn);
 
         // --- Hairiness (0..1 of 6.8 cm): lush insulating wool on chest keel & wing-root cuffs, smooth nape-to-back fleece (no lumpy nape bump!), fine nap on face; bare on crest blade, snout tip, pouch, shins, soles & tail rudder.

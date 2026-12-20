@@ -166,6 +166,8 @@ Write the thought before the keys: what it wants, what happens, what it makes of
 
 - **A hop or a pounce:** `leaps`. How high follows from how long it is in the air, by its own gravity, so a small one's hop is short: a sprite goes up 0.4 m in 0.11 s and 1.4 m in 0.2 s. Keep the push under about 4.5 g. Very short take-offs need `how: { rate: 240, quick: 0.5 }`.
 - **Flying:** `fly`, with the way as places in time (`way`) and the height (`up`). A ring flown round something is a small function that returns keys.
+- **Make it large first.** A great moment needs a way that climbs and drops by several of its own heights, a pitch that goes well past half a right angle between up and down, and wings that draw in and are flung open. Good postures on a small way still look stiff, and the judge cannot say so: look at it whole, from afar, beside the one before.
+- **Nothing hangs:** in `fly` its legs and tail swing by their own weight while it is in the air, and each wingbeat goes through its back. In a course of your own, give `dangles` (`dangle.js`) with `loose(t)`: 0 held as posed, 1 free. Let it be held again before it lands. `swing` steers with its tail.
 - Yaw keys are followed as numbers: after a full turn to the right go on from -6.28, and do not go back to 0.
 
 ### Two, or many
@@ -190,6 +192,7 @@ Most of it comes from the act by itself:
 
 - **Voice and breath:** `throat`, `jaw` and `breath` in the score. A mouth opened without `throat` is a yawn, and with it a cry. `THROATS` in `mouths.js` has each creature's voice.
 - **Feet, wings, landings:** read off the motion. Judged acts keep their steps (`mouths.js` trodden); the rest tell theirs as they are made (`marks.js`), and `goings.js` and `perched.js` turn that into sound. A creature with a new way of going needs its touches there, or it is silent.
+- **A sound you cannot place:** `listheard.js` says what is heard of an act between two times, and what made each. A judged act keeps its real footfalls (`falls`); without them they are guessed from a foot's height, and a creature pulling out of a dive is heard to land.
 - **What is touched:** `matter.js`. A footfall takes a weight, a ground and how hard; the place decides the ground (`UNDERFOOT`). There are also a bill in soil, feathers shaken, wings beaten or humming, something pulled free, something soft that falls.
 - **Its own:** what else happens in it, by its times in the score: `tellings.js`, or `voiced.js` for one written by hand.
 
@@ -231,6 +234,7 @@ Smoke, flame, paper, cloth, stones, wire, a drop, a hill, a constellation: each 
 - Before a new file is written: is there one of that name? `solid.js` was once written over, and the robin's worm was broken by it. After a file that many share is changed, `viewer/checkall.js` opens every act of every creature.
 - In `viewer/main.js` an act is written `Name: ['kind', ...` with its space: the tools read that list by pattern, and pass over one without.
 - Lips that gape at the corner of a shut mouth, or a line as straight as a cut: give `mouth()` (`app/jaw.js`) a curved `line`, and `meets: true`, which draws each lip's measured edge onto that line. Without it a jaw is swung shut about its hinge.
+- Strands from lip to lip in an open mouth: the cut is thinner than a cell of the clay somewhere, mostly at the cheeks. Make `wide` or `gap` larger, and the jaw deeper if the cut then eats it. Look at the mouth open, from the side and from the front.
 - A new creature with wings of skin: its wing's numbers go in `app/wingspecs.js`, and its name in `WING` (`app/clay.js`), `WINGS` (`viewer/furred.js`) and the list in `judgeskin.js`. Left out of one, it has no wings there, and nothing says so.
 - A leg folded into the body in the air: `cpu 60 judgeskin.js $H <act> 1 <at> <at> '' '{"fore":[[upper,lower,out,foot], ...]}'` tries poses of that leg at one moment and prints the cm² each puts through it (`[[]]` is the pose it has now, with its angles).
 - Teeth through a shut mouth: there is no room in it. Hang them on `gums` (`app/jaw.js`), which draw them back as it shuts.
