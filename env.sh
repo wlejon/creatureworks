@@ -3,6 +3,7 @@
 #   body <s> <script.js> [args...]     no GPU, with the workshop's library mounted: bodies and skins
 #   gpu  <s> <wide> <high> <script.js> [args...]       the viewer's own app, on GPU 1: pictures of acts. One at a time.
 #   draw <s> <job>...                  the image model, on GPU 0 (free: drawing must not share it)
+# (The first run of a script after it, or anything it imports, is changed is many times slower than the next: it is being compiled. One that was stopped says nothing: run it again.)
 # <s>: after how many seconds it is stopped. Run from anywhere; the working directory becomes this one.
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 H=$(pwd -W 2>/dev/null || pwd)                                          # this folder, as Windows programs want it
