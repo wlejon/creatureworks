@@ -4,6 +4,9 @@ Creatures built in code, with how they move, act and sound, and the tools an age
 
 - [GUIDE.md](GUIDE.md): how a creature is made, from a few words to the viewer
 - [AGENTS.md](AGENTS.md): what holds for any agent that works here
+- [lib/README.md](lib/README.md): the creatures in any bro app's own world, alive and going where it sends them
+
+What there is: `lib/` what other apps include; `bodies/` their shape and coat; `acts/` what they do; `motion/` what makes motion of it; `sound/` what they sound like; `pictures/` what the image model is asked; `judge/` the measuring tools; `tools/` the shell scripts; `viewer/` the app they are seen in; `tests/` the library's tests.
 
 The viewer, from this folder:
 
