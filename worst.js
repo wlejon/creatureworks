@@ -4,7 +4,7 @@
 // The numbers do not know what was meant: a sleeper stands still, a hider's face is hidden. MEANT says so, after looking; what is in it is left out.
 const fs = require('fs'), [home, many = '25'] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`), lines = (p) => { try { return fs.readFileSync(`${home}/film/${p}${p.endsWith('pairs') ? '' : '.txt'}`, 'utf8').split('\n').filter(Boolean); } catch { say(`(no film/${p}.txt)`); return []; } };
 const MEANT = {
-    still: 'tor_suns fawn_dreams croon_dozes tor_stone tor_meets tor_met tor_carries mouse_lodges coil_rests giant_nests giant_yawns pendle_hangs breaker_yawns lume_hides sprite_hides sprite_comforts stag_stars scold_dozes_a twain_dozes hunter_stalks lume_unseen warden_waits warden_wakes reef_dreams bloom_wakes elephant_minds reef_frights stag_answers hind_returns',
+    still: 'tor_suns fawn_dreams croon_dozes tor_stone tor_meets tor_met tor_carries mouse_lodges coil_rests giant_nests giant_yawns pendle_hangs breaker_yawns lume_hides sprite_hides sprite_comforts stag_stars scold_dozes_a twain_dozes lume_unseen warden_holds warden_wakes reef_dreams bloom_wakes elephant_minds reef_frights stag_answers hind_returns',
     // (The camera is with the other one, or goes from one to the next; or it has gone under its clouds.)
     out: 'giant_yawns breaker_yawns stag_answers shear_answers sprite_charmed sprite_perches elephant_minds drifter_leaps drifter_rises reef_dreams reef_frights reef_wakes reef_shell stilt_leads sprite_meets' /* (what is told as the reef's nose is the top of its mantle) */, small: 'stilt_leads', face: '',
     // (They go at one pace all the way, as one does who walks a long way in a file.)
@@ -14,12 +14,14 @@ const MEANT = {
     // (Rain, and grass that flies by.)
     blinks: 'isle_rained paper_rains mouse',
     // (Dust lies on it, or it is dark until it flashes.)
-    tones: 'horse_rolls lume_stalks lume_finds croon_wisp',
+    tones: 'horse_rolls lume_stalks lume_calls croon_wisp',
 };
 const meant = (what, name) => MEANT[what].split(' ').includes(name);
 // The viewer's list: which scores each of its acts plays.
 const main = fs.readFileSync(`${home}/viewer/main.js`, 'utf8'), list = main.slice(main.indexOf("['Invented', ["), main.indexOf('const PACES')), acts = []; let id = null;
 for (const m of list.matchAll(/\['([^']+)', '([a-z_0-9]+)', \{|(?:'([^']+)'|([A-Z][A-Za-z]*)): \['([a-z]+)', (\[[^\]]*\]|'[^']*')/g)) { if (m[2]) id = m[2]; else acts.push({ id, act: m[3] ?? m[4], kind: m[5], scores: [...m[6].matchAll(/'([^']+)'/g)].map((q) => q[1]), wrong: [] }); }
+// (A name in MEANT that is no act's is a slip, two names run together or one gone: it is said, and leaves out nothing.)
+{ const known = new Set(acts.flatMap((q) => [q.id, ...q.scores])), slips = Object.entries(MEANT).flatMap(([k, v]) => v.split(' ').filter((n) => n && !known.has(n)).map((n) => `${k}: ${n}`)); if (slips.length) say(`MEANT names what is no act's: ${slips.join(', ')}`); }
 const find = (a, b) => acts.find((q) => q.id === a && q.act === b), each = (score, f) => acts.filter((q) => q.scores.includes(score)).forEach(f), add = (q, much, what) => { if (q && much > 0) q.wrong.push([Math.min(3, much), what]); }, num = (s) => parseFloat(s);
 for (const l of lines('framing')) {
     const [who, fills, out, , face, hidden] = l.split(' | '); if (!fills || !face) continue; const at = who.indexOf(', '), q = find(who.slice(0, at), who.slice(at + 2)); if (!q) continue;
