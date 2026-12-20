@@ -37,8 +37,20 @@ function carry(at) {
 // --- places behind the skin of another part of it, near that skin: gone through ---
 let edge = 0; for (let t = 0; t < 3000; t += 3) edge += Math.hypot(...[0, 1, 2].map((a) => L.place[4 * I[t] + a] - L.place[4 * I[t + 1] + a])) / 1000;
 const R = 3.5 * edge, most = Number(to), hits = new Map(), head = new Int32Array(1 << 19), next = new Int32Array(n), key = (x, y, z) => (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) & (head.length - 1), part = (i) => W.bones[L.bone[4 * i]][0], t0 = Date.now(); let looked = 0, worst = [0, 0];
-for (let t = Number(from); t <= Math.min(most, G.time); t += 1 / Number(often)) {
-    const s = Math.min(G.steps - 1, Math.round(t * G.rate)); carry(all.subarray(G.wide * s, G.wide * s + 16 * nb)); looked++; head.fill(-1); let through = 0; const c = (v) => Math.floor(v / R);
+// (`ways`, JSON: { fore or hind: [[upper, lower, out, foot]...] }: instead of the act, its legs held so at the moment `from`, each way in turn: how far each part is swung forward of straight down its trunk, and the whole of it outward, rad. What goes through what then, its legs only; and where its foot is from its hip, [out, up, ahead], as `air` takes it.)
+const ways = bro.app.argv[6] ? JSON.parse(bro.app.argv[6]) : null, held1 = ways && Object.entries(ways).map(([k, list]) => ({ fore: k === 'fore' ? 1 : 0, list }))[0];
+function swung(at, [upper, lower, out, foot], fore) {
+    const m = Float32Array.from(at), of = (name) => W.bones.findIndex(([b]) => b === name), root = 16 * of(fore ? 'chest' : 'pelvis'), X = [0, 1, 2].map((k) => at[root + k]), Y = [0, 1, 2].map((k) => at[root + 4 + k]), Z = [0, 1, 2].map((k) => at[root + 8 + k]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], from = [];
+    const turn = (bones, about, by) => { const p = [...m.subarray(16 * bones[0] + 12, 16 * bones[0] + 15)], c = Math.cos(by), s = Math.sin(by), r = (v) => { const d = dot(v, about) * (1 - c), [x, y, z] = about; return [v[0] * c + (y * v[2] - z * v[1]) * s + x * d, v[1] * c + (z * v[0] - x * v[2]) * s + y * d, v[2] * c + (x * v[1] - y * v[0]) * s + z * d]; }; for (const b of bones) for (const o of [0, 4, 8, 12]) { const v = r([0, 1, 2].map((k) => m[16 * b + o + k] - (o === 12 ? p[k] : 0))); for (let k = 0; k < 3; k++) m[16 * b + o + k] = v[k] + (o === 12 ? p[k] : 0); } };
+    for (const leg of [fore, fore + 2]) {
+        const b = [0, 1, 2, 3].map((k) => of(`leg${leg}.${k}`)), side = leg < 2 ? 1 : -1, way = (i) => { const d = [0, 1, 2].map((k) => m[16 * b[i + 1] + 12 + k] - m[16 * b[i] + 12 + k]); return Math.atan2(dot(d, Z), -dot(d, Y)); };
+        for (const [i, to] of [upper, lower, foot].entries()) if (to !== undefined) turn(b.slice(i), X, way(i) - to);
+        if (out) turn(b, Z, side * out); if (side > 0) { from.push(...[0, 1, 2].map(way)); const d = [0, 1, 2].map((k) => m[16 * b[3] + 12 + k] - m[16 * b[0] + 12 + k]); from.push(dot(d, X), dot(d, Y), dot(d, Z)); }
+    }
+    return [m, from];
+}
+for (let w = 0, t = Number(from); ways ? w < held1.list.length : t <= Math.min(most, G.time); w++, t += ways ? 1e-6 : 1 / Number(often)) {
+    const s = Math.min(G.steps - 1, Math.round(t * G.rate)); let now = all.subarray(G.wide * s, G.wide * s + 16 * nb), foot; if (ways) [now, foot] = swung(now, held1.list[w], held1.fore); carry(now); looked++; head.fill(-1); let through = 0; const c = (v) => Math.floor(v / R);
     for (let i = 0; i < n; i++) if (L.place[4 * i + 3]) { const k = key(c(p[3 * i]), c(p[3 * i + 1]), c(p[3 * i + 2])); next[i] = head[k]; head[k] = i; }
     for (let i = 0; i < n; i += 3) if (L.place[4 * i + 3]) {
         const o = 3 * i, x = p[o], y = p[o + 1], z = p[o + 2], cx = c(x), cy = c(y), cz = c(z); let best = R * R, by = -1;
@@ -47,7 +59,9 @@ for (let t = Number(from); t <= Math.min(most, G.time); t += 1 / Number(often)) 
         through++; const pair = [part(i), part(by)].sort().join(' and '), h = hits.get(pair) ?? { most: 0, at: 0, now: 0, t: -1, seen: 0 }; if (h.t !== t) { h.t = t; h.now = 0; h.seen++; } h.now += 3; if (h.now > h.most) { h.most = h.now; h.at = t; } hits.set(pair, h);
     }
     if (through > worst[0]) worst = [through, t];
+    if (ways) { const cm = (k) => Math.round(k * edge * edge * 1e4), legs = [...hits].filter(([k, h]) => h.t === t && k.includes(`leg${held1.fore}.`) | k.includes(`leg${held1.fore + 2}.`)).sort((a, b) => b[1].now - a[1].now); say(`${JSON.stringify(held1.list[w])} held ${foot.slice(0, 3).map((v) => v.toFixed(2)).join(' ')}, foot ${foot.slice(3).map((v) => v.toFixed(2)).join(' ')}:${cm(legs.reduce((s, [, h]) => s + h.now, 0))} cm2: ${legs.slice(0, 5).map(([k, h]) => `${k} ${cm(h.now)}`).join(', ')}`); }
 }
+if (ways) bro.app.quit?.();
 // (How much: square centimetres of skin, each place being about an edge square.)
 const cm = (k) => k * edge * edge * 1e4; say(`${name}: ${looked} moments of ${n} places ${(1000 * edge).toFixed(1)} mm apart in ${Date.now() - t0} ms; most through itself at ${worst[1].toFixed(2)}: ${cm(3 * worst[0]).toFixed(0)} cm2`);
 for (const [k, h] of [...hits].sort((a, b) => b[1].most - a[1].most).slice(0, 14)) if (cm(h.most) > 2) say(`  ${k}: ${cm(h.most).toFixed(0)} cm2 at ${h.at.toFixed(2)}, in ${h.seen} of ${looked}`);

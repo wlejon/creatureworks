@@ -62,7 +62,7 @@ export const HOW = {
     shag: { pace: 1.5, loose: 0.5, lag: 0.045, gravity: 9.81 * 3.7, crouch: 0.03, jaw: 0.5, steps: { limit: [0.12, 0.12], swing: 0.2, lift: 0.075, ahead: [0.02, 0.03], aside: [0, 0] }, hang: [0, 0], bend: [[-0.7, 1.1], [1, -0.9]], hold: [[-1, 0.4], [1, -0.7]], legs: [{ lift: 0.08 }, { lift: 0.08, slide: 0.02 }],
         dangles: [1, -1].map((s) => (s > 0 ? '+' : '-')).map((s) => ({ bones: [`ear${s}`, `lobe${s}`, `flap${s}`], hz: 1.5, damp: 0.16, most: 1.25, in: 0.12 })) },
     twain: { pace: 0.9, loose: 0.5, lag: 0.05, gravity: 9.81 * 1.3, crouch: 0.03, jaw: 0, steps: { limit: [0.15, 0.15], swing: 0.34, lift: 0.09, ahead: [0.02, 0.02], aside: [0, 0] }, hang: [0, 0], bend: [[-0.7, 1.1], [1, -0.9]], hold: [[-1, 0.4], [1, -0.7]], legs: [{ lift: 0.09 }, { lift: 0.09, slide: 0.02 }] },
-    glider: { pace: 1, loose: 0.6, lag: 0.06, gravity: 9.81, crouch: 0.05, jaw: 0, steps: { limit: [0.22, 0.22], swing: 0.4, lift: 0.1, ahead: [0.06, 0.08], aside: [-0.03, -0.04] }, hang: [0.05, 0.03, 0.02, 0], bend: [[-0.8, 1.15], [1, -1.05]], hold: [[-1, 0.35], [1, -0.9]], legs: [{ lift: 0.14 }, { lift: 0.16, slide: 0.05 }] },
+    glider: { pace: 1, loose: 0.6, lag: 0.06, gravity: 9.81, crouch: 0.05, jaw: 0.42, steps: { limit: [0.22, 0.22], swing: 0.4, lift: 0.1, ahead: [0.06, 0.08], aside: [-0.03, -0.04] }, hang: [0.05, 0.03, 0.02, 0], bend: [[-0.8, 1.15], [1, -1.05]], hold: [[-1, 0.35], [1, -0.9]], legs: [{ lift: 0.14 }, { lift: 0.16, slide: 0.05 }] },
 };
 export function act(body, score) {
     const how = { ...HOW[score.creature], ...score.how }, { time, parts = {}, rears = [], stamps = [] } = score, from = -0.8, to = time + 0.8, way = { from: from - 0.5, to: to + 0.5, quick: 1, loose: how.loose }, names = body.bones.map((b) => b.name), at = (n) => body.bones[names.indexOf(n)].at;
@@ -172,7 +172,7 @@ export function act(body, score) {
         ...(F ? {
             push(t) { const k = airborne(t); if (!k) return [0, 0, 0]; const l = (s) => place(s); return [k * twice((s) => l(s)[0], t, E), k * (twice(high, t, E) + how.gravity), k * twice((s) => l(s)[1], t, E)]; },
             tipping: (t) => { const k = airborne(t); return k ? k * twice(nose, t, E) : 0; },
-            air(t) { const p = nose(t), u = F.legs(t), paddle = 0.04 * Math.sin(TAU * 0.7 * how.pace * t); return { share: Math.max(smooth(0.05, 0.35, rear(t)), airborne(t)), feet: [0, 1].map((k) => { const f = carried(u, legLong[k], p, set[k], k === 1); return [f[0], f[1], f[2] + (k ? paddle : -paddle) * legLong[k] * Math.min(1, u)]; }), toe: [0.9 * Math.max(0, 1 - u) + 0.35 + p, 0.8 * Math.max(0, 1 - u) + 0.3 + p] }; },
+            air(t) { const p = nose(t), u = F.legs(t), paddle = 0.04 * Math.sin(TAU * 0.7 * how.pace * t); return { share: Math.max(smooth(0.05, 0.35, rear(t)), airborne(t)), feet: [0, 1].map((k) => { const f = carried(u, legLong[k], p, set[k], k === 1); return [f[0], f[1], f[2] + (k ? paddle : -paddle) * legLong[k] * Math.min(1, u)]; }), toe: [0.9 * Math.max(0, 1 - u) + 0.35 + p, 0.3 + p] }; },
         } : {}),
         wings: (t) => { const b = beat(t), open = clamp(ch.open(t) - b.fold * ch.open(t), 0, 1.02), s = ch.shake(t - 0.1) * shakes(t - 0.1); return [1 - open, ch.raise(t) + b.up + 0.06 * s + 0.02 * open * drift(t, 14) * alive, ch.reach(t), ch.twist(t) + b.twist, clamp(ch.fill(t) + b.load, -0.4, 1.3)]; },
         /** What its face does on purpose (viewer/life.js's, kept for the viewer): how much its breath is meant, that breath, its throat, its lids, where it looks (its eyes ahead of its head), its pupils. */

@@ -26,6 +26,6 @@ export function flown(fly, { from, to, pace }) {
 }
 /** How its legs are carried in the air: from its hip, [out, up, ahead] for a leg `h` long that goes with its body (pitched `p`, its hip `at` from its middle). */
 export function carried(how, h, p, at, fore) {
-    const [[a, b], [c, d], [e, f]] = fore ? [[-0.5, -0.3], [-0.62, 0.0], [-0.72, 0.34]] : [[-0.52, -0.7], [-0.8, -0.12], [-0.8, 0.36]], u = clamp(how), v = clamp(how - 1), y = h * (a + (c - a) * u + (e - c) * v), z = h * (b + (d - b) * u + (f - d) * v), q = Math.cos(p), s = Math.sin(p);
+    const [[a, b], [c, d], [e, f]] = fore ? /* (folded up before its breast: drawn back, its upper arms go into its ribs) */ [[-0.56, 0.45], [-0.64, 0.36], [-0.72, 0.34]] : [[-0.52, -0.7], [-0.8, -0.12], [-0.8, 0.36]], u = clamp(how), v = clamp(how - 1), y = h * (a + (c - a) * u + (e - c) * v), z = h * (b + (d - b) * u + (f - d) * v), q = Math.cos(p), s = Math.sin(p);
     return [0.07 + 0.03 * v, q * (at[1] + y) - s * (at[2] + z) - at[1], s * (at[1] + y) + q * (at[2] + z) - at[2]];
 }
