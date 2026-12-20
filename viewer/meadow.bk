@@ -1,0 +1,43 @@
+// The short grass of the open ground (meadow.js), instanced: none where its earth is bare, less and less of it further off, till the ground's own colour does for it; wind goes over it.
+module hook;
+import mesh;
+import grain;
+import sward;
+
+// went: how far on its way its pattern is, and how far of that it has been moved (m); reach: how far out it stands (m); tall: how tall, of how it was made
+struct Params { went: f32, off: f32, reach: f32, tall: f32 }
+@binding(4, 0) var params: uniform<Params>;
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    let u = v_in.color.x;            // up its blade, 0 to 1
+    let root = v_in.instance_color.xy;
+    let on = root + vec2<f32>(0.0, params.went);
+    let out = length(vec2<f32>(root.x, root.y - params.off)) / params.reach;
+    let broad = sward::broad(on);
+    let own = sward::rand(root * 37.0 + vec2<f32>(3.0, 8.0));
+    // (Thinned a tuft at a time, each shrinking as its turn comes.)
+    let stays = smoothstep(0.0, 0.12, 1.0 - out * out - 0.75 * own);
+    let grows = smoothstep(0.7, 0.5, broad) * stays * params.tall * (0.55 + 0.6 * sward::soft(on * 1.9));
+    let gust = grain::noise(vec3<f32>(on.x * 0.3 + 0.35 * v_in.time, on.y * 0.3 + 1.1 * v_in.time, 1.0)).w;
+    let shiver = sin(v_in.time * 8.0 + root.x * 13.0 + root.y * 17.0 + v_in.color.y * 6.0) * 0.01;
+    let lean = u * u * (0.01 + 0.09 * gust + shiver * (0.4 + gust));
+    v.pos = (v_in.pos + vec3<f32>(-0.4 * lean, -0.3 * lean, -lean)) * grows;
+    v.v0 = vec4<f32>(u, v_in.color.y, broad, own);
+    return v;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let u = v.v0.x;
+    let kind = v.v0.y;
+    var c = mix(vec3<f32>(0.034, 0.052, 0.014), vec3<f32>(0.085, 0.105, 0.032), 0.35 * kind + 0.65 * v.v0.w);
+    let straw = smoothstep(0.5, 0.95, kind) * smoothstep(0.35, 0.65, v.v0.z);
+    c = mix(c, vec3<f32>(0.2, 0.165, 0.08), straw * smoothstep(0.15, 0.9, u));
+    c = c * (0.45 + 0.75 * smoothstep(0.0, 0.6, u));
+    o.base_color = c;
+    o.roughness = 0.62;
+    o.specular = 0.3;
+    o.leaf = 0.8;
+    o.normal = normalize(mix(s.normal, vec3<f32>(0.0, 1.0, 0.0), 0.7));
+    return o;
+}

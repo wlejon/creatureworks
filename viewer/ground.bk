@@ -3,23 +3,14 @@
 module hook;
 import mesh;
 import scene;
+import sward;
 
 // slide: how far the ground has been moved under its own pattern (m); burnt: how many places on it have been set alight; time: now (s); glow: how bright an ember is
 struct Params { slide: vec2<f32>, burnt: f32, time: f32, glow: f32 }
 @binding(4, 0) var params: uniform<Params>;
 @binding(4, 14) var fires: read_buffer<vec4<f32>>;   // each: where (x, z), when, how wide
 
-fn rand(p: vec2<f32>) -> f32 {
-    let q = fract(p * vec2<f32>(0.1031, 0.1173));
-    let r = q + dot(q, q.yx + vec2<f32>(19.19));
-    return fract((r.x + r.y) * (r.x + 3.1) * 5.3);
-}
-fn soft(p: vec2<f32>) -> f32 {
-    let i = floor(p);
-    let f = fract(p);
-    let u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(rand(i), rand(i + vec2<f32>(1.0, 0.0)), u.x), mix(rand(i + vec2<f32>(0.0, 1.0)), rand(i + vec2<f32>(1.0, 1.0)), u.x), u.y);
-}
+fn soft(p: vec2<f32>) -> f32 { return sward::soft(p); }
 pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     var v = v_in;
     v.v0 = vec4<f32>(v_in.pos.xz + params.slide, 0.0, 0.0);
@@ -29,7 +20,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var out = s;
     let p = v.v0.xy;
     let w = max(fwidth(p.x), fwidth(p.y));
-    let broad = soft(p * 0.7) * 0.6 + soft(p * 2.3 + vec2<f32>(7.0, 3.0)) * 0.4;
+    let broad = sward::broad(p);
     let tuft = mix(soft(p * 11.0), 0.5, smoothstep(0.03, 0.12, w));
     let blade = mix(soft(p * vec2<f32>(95.0, 60.0)), 0.5, smoothstep(0.003, 0.014, w));
     let bare = smoothstep(0.6, 0.74, broad + 0.22 * (tuft - 0.5));

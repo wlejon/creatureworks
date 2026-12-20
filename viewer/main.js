@@ -24,7 +24,7 @@ import { breaking, dusty } from "./breaks.js";
 import { riding, standing } from "./ride.js";
 import { egg } from "./egg.js";
 import { fire } from "./fire.js";
-import { place } from "./places.js"; import { starred } from "./starred.js"; import { hundred } from "../hundred.js"; import { ROCK, sitting } from "../rime.js"; import { snowfall } from "./snowfall.js"; import { smoke } from "./smoke.js"; import { heard } from "./heard.js"; import { marksOf } from "../marks.js"; import { mirrored, REED } from "../mirror.js"; import { pond } from "./pond.js"; import { brooding } from "../brood.js"; import { young } from "./brood.js"; import { hatching } from "../hatch.js"; import { shell } from "./hatch.js"; import { hive } from "./comb.js"; import { HIVE } from "../hive.js";
+import { place } from "./places.js"; import { meadow } from "./meadow.js"; import { starred } from "./starred.js"; import { hundred } from "../hundred.js"; import { ROCK, sitting } from "../rime.js"; import { snowfall } from "./snowfall.js"; import { smoke } from "./smoke.js"; import { heard } from "./heard.js"; import { marksOf } from "../marks.js"; import { mirrored, REED } from "../mirror.js"; import { pond } from "./pond.js"; import { brooding } from "../brood.js"; import { young } from "./brood.js"; import { hatching } from "../hatch.js"; import { shell } from "./hatch.js"; import { hive } from "./comb.js"; import { HIVE } from "../hive.js";
 import { cloudsea } from "./cloudsea.js";
 import { lanterns } from "./lantern.js";
 import { shore } from "./shore.js";
@@ -114,7 +114,7 @@ const PACES = [['1×', 1], ['½', 0.5], ['¼', 0.25], ['1/10', 0.1], ['1/50', 0.
 const vp = sceneViewport('#stage', { orbit: { target: [0, 0.6, 0], rot: orbitRotation(1.1, -0.14), dist: 5, fov: 28, near: 0.02, far: 40000 } }), { scene, cam } = vp;
 const sun = scene.createLight({ type: 'directional', direction: [-0.55, -0.5, -0.45], color: [1, 0.97, 0.92], intensity: 128000, castsShadow: true, name: 'sun' });
 const fill = scene.createLight({ type: 'directional', direction: [0, -0.45, -1], color: [0.8, 0.9, 1], intensity: 12000, castsShadow: false });
-const LAND = { groundAlbedo: [0.1, 0.13, 0.05] }; scene.setAtmosphere(LAND);
+const LAND = { groundAlbedo: [0.1, 0.13, 0.05], mieScattering: [0.0011, 0.00122, 0.0014], mieAbsorption: [0.00002, 0.00002, 0.00003], mieScaleHeight: 90, mieG: 0.7 }; scene.setAtmosphere(LAND);
 /** The light there is: which way the sun goes, how bright the eye takes it (ev), and against that how bright a flame is. */
 const LIGHTS = { alpine: { way: [-0.72, -0.34, -0.58], ev: 13.7, fill: 8500, bright: 0.95, shine: 1.5, color: [1, 0.99, 0.96] }, tide: { way: [-0.72, -0.18, -0.45], ev: 13.3, fill: 9500, bright: 0.65, shine: 2, color: [1, 0.96, 0.9] }, moon: { night: true, way: [0.45, -0.5, -0.55], ev: 16.1, fill: 75000, bright: 13, shine: 5, color: [0.5, 0.68, 1] }, room: { way: [0.36, -0.5, 0.79], ev: 14.6, fill: 1800, bright: 0.5, color: [0.62, 0.78, 1] }, pond: { way: [0.86, -0.17, 0.12], ev: 12.6, fill: 4200, bright: 0.5, color: [1, 0.8, 0.58] }, new: { way: [-0.72, -0.26, 0.34], ev: 13.2, fill: 5000, bright: 0.5, shine: 2 }, hive: { way: [0.8, -0.42, -0.36], ev: 13.1, fill: 5000, bright: 0.5, color: [1, 0.8, 0.56] }, dawn: { way: [-0.8, -0.14, 0.42], ev: 12.6, fill: 3500, bright: 0.4 }, wall: { way: [0.4, -0.2, -0.88], ev: 13.7, fill: 5000, bright: 0.8 }, sea: { way: [-0.4, -0.85, -0.42], ev: 12.6, fill: 2500, bright: 0.4, color: [0.3, 0.33, 0.27] }, left: { way: [0.8, -0.22, -0.42], ev: 13, fill: 5000, bright: 0.5, shine: 2 },night: { night: true, way: [0.72, -0.33, 0.5], ev: 16.4, fill: 12000, bright: 4, shine: 6, color: [0.5, 0.68, 1] }, day: { way: [-0.55, -0.5, -0.45], ev: 14, fill: 12000, bright: 1 }, low: { way: [-0.78, -0.2, -0.45], ev: 13, fill: 5000, bright: 0.5, shine: 2 }, back: { way: [-0.5, -0.3, 0.72], ev: 13.2, fill: 9000, bright: 0.6 }, snow: { way: [-0.78, -0.2, -0.45], ev: 13.9, fill: 5000, bright: 0.8 }, dusk: { way: [-0.8, -0.075, 0.5], ev: 12.4, fill: 1200, bright: 0.33, shine: 4 } };
 let lit = LIGHTS.day; const lights = (name = 'day') => { lit = LIGHTS[name]; sun.direction = lit.way; sun.color = lit.color ?? [1, 0.97, 0.92]; fill.intensity = lit.fill; scene.setExposure({ mode: 'fixed', ev: lit.ev }); }; lights(); scene.setBloom({ threshold: 1.1, intensity: 0.35 });
@@ -122,7 +122,9 @@ let lit = LIGHTS.day; const lights = (name = 'day') => { lit = LIGHTS[name]; sun
 const BREATH = { dragon: { bone: 'head', at: [0, 1.79, 1.66], way: [0, -0.14, 0.99], kindles: 2.2, how: { speed: 6.6, burns: 0.85, wide: 0.72, bright: 15000, light: 420000 } },
     sprite: { bone: 'head', at: [0, 0.765, 1.5], way: [0, -0.1, 0.99], kindles: 0.8, how: { speed: 2.0, burns: 0.36, smokes: 0.7, wide: 0.2, narrow: 0.035, rises: 0.9, rate: 75, thick: 22, bright: 15000, light: 30000, catches: false } } };
 const ground = scene.createMesh({ name: 'ground', mesh: 'plane', halfW: 500, halfD: 500, color: '#ffffff', roughness: 0.95 });
-ground.setShader({ module: read('viewer/ground.bk'), file: 'ground.bk', uniforms: { slide: [0, 0], burnt: 0, time: 0, glow: 0 } });
+ground.setShader({ module: read('viewer/ground.bk'), file: 'ground.bk', modules: { sward: read('viewer/sward.bk') }, uniforms: { slide: [0, 0], burnt: 0, time: 0, glow: 0 } });
+/** The open ground's grass; and who is so big that it is short beside them. */
+const grass = meadow(scene, read, ground), HEAVY = { elephant: 0.4, breaker: 0.35, dragon: 0.35, giant: 0.3, horse: 0.7, stag: 0.85 };
 
 /** The one shown: { draw(t), time, gone(t), middle(t), wide, destroy() }. */
 let shown = null, t = 0, pace = 1, playing = true, followed = [0, 0, 0], wanted = null;
@@ -443,7 +445,7 @@ vp.onFrame((went) => {
     if (!shown.loops && t >= shown.time) t = 0;
     sound.go(shown.hears?.at(t) ?? t, playing, pace); const start = performance.now(); shown.draw(t, dt); viewer.spent = performance.now() - start;
     // Those that go on the spot have the ground go by under them; the others go, and the camera with them.
-    ground.setShaderUniform('slide', [0, shown.gone ? shown.gone(t) % 10000 : 0]);
+    grass.show(ground.visible); if (ground.visible) { grass.tall(HEAVY[shown.of.id] ?? 1); grass.go(shown.gone ? shown.gone(t) : 0); }
     // (Something this small is seen as through a lens held close: what is far before or behind it is soft.)
     if (shown.close) { const d = Math.hypot(...cam.pos.map((v, e) => v - followed[e])); scene.setDepthOfField({ focusDistance: d, focalLength: 0.45 * d + 1.2, maxBlur: lit.night ? 1.6 : 7 });   /* (by night: its stars are to be seen) */ }
     // (`zoom`: an act that goes from something small to something big is seen from as far off as it needs; the one who looks may still go nearer.)

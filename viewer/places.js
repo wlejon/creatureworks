@@ -98,6 +98,11 @@ function fungus(seed) {
     const dome = []; for (let j = 0; j <= 8; j++) dome.push([mix(0.07, cap * 0.97, j / 8), 0.02 + 0.03 * Math.sin(Math.PI * j / 8), WHITE.map((v) => v * mix(0.5, 0.9, j / 8))]); for (let j = 0; j <= 18; j++) { const a = j / 18 * Math.PI / 2, c = mix(0.7, 1.1, j / 18); dome.push([cap * Math.cos(a) ** 0.85, 0.02 + cap * 0.62 * Math.sin(a), [0.5 * c, 0.035 * c, 0.012]]); }
     lathe(M, dome, 56, [lean * high * high, top[1] - 0.06, 0]); return finish(M);
 }
+/** Wooded hills all round, a long way off, bare rock at their tops: `from` and `to` how far (m), `tall`. */
+export function hills(scene, read, about) {
+    const node = scene.createMesh({ name: 'hills', data: range(about), roughness: 0.95, metallic: 0, castsShadow: false });
+    node.setShader({ module: read('viewer/land.bk'), file: 'land.bk', modules: { grain: read('viewer/skins/common.bk') }, uniforms: { kind: 4, time: 0, burnt: 0, glow: 0 } }); return node;
+}
 // (`night`: { moon: the way its light goes, white: how bright white is there (nits), shine: how bright its fungus is }: stars over it.)
 export function place(scene, read, kind, way, glow = 3000, night = null, open = undefined) {
     // (A fen: pools and sedge, its far side gone in the mist that lies on it.)

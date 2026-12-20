@@ -1,0 +1,16 @@
+// What the turf of the open ground is like at a place on it (m): shared by the ground itself (ground.bk) and the grass that stands on it (meadow.bk), so that one is thick where the other is green.
+module sward;
+
+pub fn rand(p: vec2<f32>) -> f32 {
+    let q = fract(p * vec2<f32>(0.1031, 0.1173));
+    let r = q + dot(q, q.yx + vec2<f32>(19.19));
+    return fract((r.x + r.y) * (r.x + 3.1) * 5.3);
+}
+pub fn soft(p: vec2<f32>) -> f32 {
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * (3.0 - 2.0 * f);
+    return mix(mix(rand(i), rand(i + vec2<f32>(1.0, 0.0)), u.x), mix(rand(i + vec2<f32>(0.0, 1.0)), rand(i + vec2<f32>(1.0, 1.0)), u.x), u.y);
+}
+// How it goes in patches, 0 to 1: past 0.6 its earth shows.
+pub fn broad(p: vec2<f32>) -> f32 { return soft(p * 0.7) * 0.6 + soft(p * 2.3 + vec2<f32>(7.0, 3.0)) * 0.4; }
