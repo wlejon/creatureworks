@@ -16,5 +16,6 @@ for c in "$@"; do case $c in
   isle_*) other workisle $c;; smoke_*) other worksmoke $c;; strut_*) other workstrut $c;; wire_*) other workwire $c;; paper_*) other workpaper $c;; cairn_*) other workcairn $c;;
   pips_*) cpu 115 workpips.js $c | told $c 500;;
   ooze_*) body 115 workooze.js $H $c | grep -v setCamera | told $c;;
+  scold_*) t=${c%_?}; t=twain_${t#scold_}; one judgecourse $t; one judgenecks $t;;   # (its heads have no score of their own: they are judged with their body)
   *) one judgecourse $c;;
 esac & done; wait
