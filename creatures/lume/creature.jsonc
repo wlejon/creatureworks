@@ -24,7 +24,6 @@
         "an invented lean long-legged night hunter",
         "a long narrow pointed head, a fan of long thin blades swept back from the back of its head, narrow eyes, a long slim neck, a high shoulder blade, a deep narrow chest, a drawn-up belly, lean hard thighs, thin dry legs with clear tendons and joints, long slender clawed toes, a very long whip-thin tail"
     ],
-    "like": "draw/lume_grey_side_framed.png",
     "shows": {
         "Stalk and flash": ["course", "lume_stalks", { "where": "garden", "light": "night", "from": [0.9, -0.04] }],
         "Find one another": ["course", ["lume_calls", "lume_answers"], { "where": "garden", "light": "night", "from": [1.45, -0.1], "wider": 1.1, "eye": [[0, 1, -0.1, 0], [7, 0.78, -0.22, 5], [21, 0.86, -0.22, 4]] }]

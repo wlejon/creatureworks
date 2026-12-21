@@ -12,7 +12,6 @@
         "an old gentle giant that stands upright on two legs",
         "a bald round skull, a heavy wrinkled brow over small deep-set kind eyes, a very large long nose that droops over a wide closed mouth, round ears, heavy jowls, hardly any neck, broad sloping shoulders, a soft chest, a great round belly, long thick arms with strong forearms, big broad hands with three thick fingers and a thumb, short stout legs with plain knees, broad flat feet with four round toes"
     ],
-    "like": { "side": "draw/giant_side_framed.png", "front": "draw/giant_a_3_framed.png", "rear": "draw/giant_side_framed.png" },
     "shows": {
         "Go by, and greet you": ["course", "giant_greets", { "where": "wood", "light": "low", "from": [0.35, 0.02], "wider": 1.15 }],
         "Laugh till it hurts": ["course", "giant_laughs", { "where": "wood", "light": "left", "from": [-0.35, 0.02], "wider": 0.92, "aside": [0, 0.35, 0] }],

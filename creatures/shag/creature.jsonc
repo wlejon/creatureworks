@@ -31,7 +31,6 @@
         "a small plump comical creature with a drooping snout",
         "a high round forehead, a long soft heavy snout that droops, large round dark eyes with soft lids, a small pouting mouth tucked behind the snout, long thick floppy ears, no neck to speak of, a round fat back and belly, short thick stubby legs with big soft flat feet with round toes, a short pointed tail"
     ],
-    "like": "draw/shag_s_11_framed.png",
     "shows": {
         "Turn over, and over": ["course", "shag_tips", { "where": "garden", "from": [0.95, -0.16], "wider": 1.1, "aside": [0, -0.1, 0] }],
         "Be glad of nothing at all": ["course", "shag_frolics", { "where": "garden", "from": [0.5, -0.03], "wider": 1.45, "aside": [0, -0.1, 0], "eye": [[0, 0.85, -0.12], [5.6, 1.1, 0, 1.2, [0.4, 0]], [14.9, 0.8, -0.1, 1.6]] }],

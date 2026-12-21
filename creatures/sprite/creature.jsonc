@@ -35,7 +35,6 @@
         "a tiny slender dragon without its wings",
         "a big rounded head with a short blunt snout, very large round eyes standing out on its sides, a wide gentle mouth, small nostrils, feathery feelers, a slim neck, a smooth supple round-bellied body with neat shoulders and haunches, thin legs with clear joints, long gripping toes, three forward and one back, a long thin smooth tail"
     ],
-    "like": "draw/small_grey_side_framed.png",
     "shows": {
         "Wonder at something": ["course", "sprite_wonders", { "where": "garden" }],
         "Ask to play": ["course", "sprite_plays", { "where": "garden" }],

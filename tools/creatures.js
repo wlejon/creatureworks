@@ -113,6 +113,8 @@ export async function check(name) {
     }
     if (m.sound) for (const w of soundWrong(m.sound)) wrong.push(`creature.jsonc's ${w}`);
     if (m.looks) for (const w of looksWrong(m.looks)) wrong.push(`creature.jsonc's ${w}`);
+    // (What is drawn is not kept in git: a picture `like` names must be drawn again on each machine, or it is not there.)
+    for (const p of new Set(typeof m.like === 'string' ? [m.like] : Object.values(m.like ?? {}))) if (!fs.existsSync(`${CREATURES}/../${p}`)) wrong.push(`its like, ${p}, is not there: draw it again, or take it out`);
     if (fs.existsSync(`${dir}/sounds.js`)) {
         try {
             const mod = await own(name, 'sounds.js');

@@ -24,7 +24,6 @@
         "a gigantic armoured beast built to break walls",
         "a face that is one great smooth curved shield of bone with a thick broken rim and a ridge down its middle, small eyes sunk behind the edge of the shield, a short heavy muzzle under it, huge tusks that end in a crescent, towering shoulders, blunt cones of bone in rows down its back, thick folds of hide heaped over the tops of its arms, enormous knotted arm muscles, pillar forearms, broad feet with stubby claws, short massive hind legs, a thin tail with a club"
     ],
-    "like": { "side": "draw/might_true_side_framed.png", "front": "draw/might_grey_side_framed.png", "rear": "draw/might_true_side_framed.png" },
     "shows": {
         "Go through a stone": ["course", "breaker_breaks", { "where": "plain", "light": "low", "wider": 1.5, "from": [1.35, -0.07] }],
         "Hold its ground": ["course", "breaker_dares", { "where": "plain" }],
