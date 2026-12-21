@@ -26,7 +26,7 @@ export function going({ home, ground, tread, air, perched, soundOf }) {
         /** Wings so light that many of their beats are not heard at all. */
         whispered: (beats, loud = 0.013) => beats.map(([t, e], i) => ({ at: t, graph: { matter: 'whisper' }, gain: loud * e * some(i, 0.414) ** 1.5, seed: 1 + (7 * i) % 13, pan: 0.15 * Math.sin(0.3 * i) })).filter((s) => s.gain > 0.0015),
         /** So small a foot is hardly ever heard: now and then one that comes down on something dry. `feet`: its sound's. */
-        pattering: (marks, feet, on = ground, less = 1) => (marks?.falls ?? []).map(([t, hard, side], i) => ({ at: t, graph: tread(feet.weight, on, { hard: hard > 0.8 ? 1 : 0.6 }), gain: less * feet.loud * (0.5 + 0.7 * hard) * 1.4 * some(i) ** 3, seed: 1 + (5 * i) % 23, pan: 0.12 * side })).filter((e) => e.gain > 0.2 * feet.loud),
+        pattering: (marks, feet, on = ground, less = 1) => (marks?.falls ?? []).map(([t, hard, side], i) => ({ at: t, graph: tread(feet.weight, on, { hard: hard > 0.8 ? 1 : 0.6, foot: feet.foot }), gain: less * feet.loud * (0.5 + 0.7 * hard) * 1.4 * some(i) ** 3, seed: 1 + (5 * i) % 23, pan: 0.12 * side })).filter((e) => e.gain > 0.2 * feet.loud),
         /** Wings too fast to be told apart (its sound's `hum`): heard as long as they go, louder as they work. */
         humming: (name, hum, marks, time) => {
             const { gain, ...how } = hum; if (!marks?.hum) return null; const films = how.matter === 'films', still = marks.hum.loud;

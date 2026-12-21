@@ -11,7 +11,7 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = (a, b, v)
  */
 export function trodden({ about, all }, sound, tread, ground, pan = 0, quieter = 1) {
     const F = sound.feet, out = [], { wide, steps, rate, names, time } = about; if (!F?.weight || !names) return out; const weighs = F.weight, loud = F.loud, fine = weighs < 0.02 /* (small feet come down quickly) */;
-    const heard = (at, leg, fell, long, n) => { const hard = clamp(0.35 + fell / 2.2, 0.35, 1.5); /* (No two steps alike, or they are heard as one thing struck again.) */ out.push({ at: Math.min(time - 0.05, at), graph: tread(weighs, ground, { hard: Math.round(5 * hard) / 5, long: Math.round(12 * long) / 12 }), gain: 0.55 * F.soft * hard * quieter * loud, pan: clamp(pan + (leg < 2 ? -0.08 : 0.08), -1, 1), seed: 1 + ((5 * leg + 3 * n) % 17) }); };
+    const heard = (at, leg, fell, long, n) => { const hard = clamp(0.35 + fell / 2.2, 0.35, 1.5); /* (No two steps alike, or they are heard as one thing struck again.) */ out.push({ at: Math.min(time - 0.05, at), graph: tread(weighs, ground, { hard: Math.round(5 * hard) / 5, long: Math.round(12 * long) / 12, foot: F.foot }), gain: 0.55 * F.soft * hard * quieter * loud, pan: clamp(pan + (leg < 2 ? -0.08 : 0.08), -1, 1), seed: 1 + ((5 * leg + 3 * n) % 17) }); };
     // (Those that keep when each foot is down are heard by that: in the air, or on a face, a foot's height says nothing of it.)
     if (about.falls) { const N = []; for (const [at, leg, fell, long] of about.falls) heard(at, leg, 0.45 * fell /* (its fastest, just before: it is set down slower) */, long, N[leg] = (N[leg] ?? -1) + 1); return out; }
     for (let leg = 0; leg < about.legs; leg++) {
