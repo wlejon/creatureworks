@@ -4,7 +4,8 @@
 // sides and only up, down, forward and back (a side view does not see its width), so what is built stays and only what the photograph
 // shows otherwise moves. Its bones, weights and triangles are as they were.
 //   posefit.js <creature> <picture.png> <out.json> [cell]
-//   -> out.json: { iou: { start, pose, shape }, turned: { <bone>: [x, y, z] rad }, moved: { <bone>: cm, the most its skin moved about it } },
+//   -> out.json: { iou: { start, pose, shape }, M (its placement over its growth), set: { M, where, K, D } (its placement as it is, the camera's
+//      metres a pixel and distance, to put it where it was fitted), joints (photograph px), turned: { <bone>: [x, y, z] rad }, moved: { <bone>: cm, the most its skin moved about it } },
 //      <out>_pose.png and <out>_shape.png (the photograph's matte grey, the fit over it: red where it is and the photograph is not, blue the
 //      other way; its joints as dots), and <out>_flesh.bin, its skin with those moves at rest (bodies/own.js's file: tools/make.sh skin uses it)
 // Run on GPU 0 with the workshop's library: CUDA_VISIBLE_DEVICES=0 bro-headless --grant files ../broworkshop/demos/menagerie pictures/posefit.js -- ...
@@ -126,5 +127,5 @@ fs.writeFileSync(`${base}_flesh.bin`, new Uint8Array(file.buffer));
 // and where its joints came to lie in the photograph's pixels.)
 const { M: Mf, where: Wf, bones: Bf } = pictures.shape, placed = (b) => [0, 1, 2].map((j) => Bf[3 * b] * Mf[j] + Bf[3 * b + 1] * Mf[3 + j] + Bf[3 * b + 2] * Mf[6 + j] + Wf[j]);
 const joints = Object.fromEntries(bones.map(([nm], b) => { const v = placed(b); return [nm, [Math.round(FW / 2 - v[2] / K0), Math.round(FH / 2 - v[1] / K0)]]; }));
-fs.writeFileSync(path(out), JSON.stringify({ picture, iou, M: Array.from(Mf, (v) => +(v / s0).toFixed(3)), joints, turned: Object.fromEntries(bones.map(([nm], b) => [nm, [0, 1, 2].map((j) => +turned[3 * b + j].toFixed(3))])), moved }, null, 1));
+fs.writeFileSync(path(out), JSON.stringify({ picture, iou, M: Array.from(Mf, (v) => +(v / s0).toFixed(3)), set: { M: Array.from(Mf), where: Array.from(Wf), K: K0, D }, joints, turned: Object.fromEntries(bones.map(([nm], b) => [nm, [0, 1, 2].map((j) => +turned[3 * b + j].toFixed(3))])), moved }, null, 1));
 say(`done: outline iou ${iou.start} as built, ${iou.pose} posed, ${iou.shape} reshaped`);
