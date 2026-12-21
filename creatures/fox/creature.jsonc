@@ -3,6 +3,7 @@
     "group": "Four legs",
     "order": 5,
     "family": "dog",
+    "skins": { "fox": 1 },
     "says": "A red fox in its winter coat: light, long-bodied and narrow-chested, on small neat feet, with a brush as long as half of it.",
     "rate": [0.7, 0.8, 0.25, 1.4],
     // (About 6 kg: as heavy as a small dog, its feet light and quick.)
