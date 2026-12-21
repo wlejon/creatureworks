@@ -32,3 +32,5 @@ These are reference pictures for creatures made in code: they are studied, never
 
 ${names.map(one).join('\n')}`);
 say(brief);
+// (What each is to be fitted back to when it is drawn, whatever shape the image model made it: its asked size, or its first picture's. tools/env.sh draw.)
+for (const n of names) say(`FIT ${n} ${JOBS[n].images.length ? `${home}/${JOBS[n].images[0]}` : `${JOBS[n].width ?? 1024}x${JOBS[n].height ?? 1024}`}`);

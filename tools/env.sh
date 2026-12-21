@@ -20,12 +20,18 @@ free0() { [ "$(nvidia-smi -i 0 --query-gpu=memory.used --format=csv,noheader,nou
 #   brief  nobody here: the brief is written and its path said, for an agent to draw with whatever image model it has, into draw/<job>.png
 #   qwen   Qwen-Image 2.1 on this machine (pictures/qwen.js): its weights, and GPU 0 free with 24 GB
 PICTURES=${PICTURES:-agy}
+# (An image model draws in the shapes it has: 4:3 for 1216 x 864. What it drew of the whole frame is stretched back to the frame asked for, so it lies over our own maps; the one drawn is kept as <job>_drawn.png.)
+fitted() { local n to wh; echo "$1" | grep "^FIT " | while read -r _ n to; do [ -f "draw/$n.png" ] || continue
+    case $to in *.png) wh=$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$to") ;; *) wh=$to ;; esac
+    [ "$(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "draw/$n.png")" = "$wh" ] && continue
+    cp "draw/$n.png" "draw/${n}_drawn.png" && ffmpeg -v error -y -i "draw/${n}_drawn.png" -vf "scale=${wh/x/:}:flags=lanczos" "draw/$n.png" < /dev/null && echo "$n: fitted to $wh"; done; }
 draw() { local s=$1 b; shift; case $PICTURES in
   qwen) free0 || { echo "FAIL: GPU 0 is in use"; return 1; }; CUDA_VISIBLE_DEVICES=0 BRO_VK_DEVICE=1 timeout "$s" "$RUN" --grant files "$BRO/tests/_smoke_app" "$H/pictures/qwen.js" -- "$H" "$@" < /dev/null 2>&1 ;;
-  agy|brief) b=$(cpu 60 pictures/ask.js "$H" "$PICTURES" "$@" | grep -o "ASK .*" | sed "s/^ASK //"); echo "$b"; case $b in FAIL*|"") return 1 ;; esac
+  agy|brief) local said; said=$(cpu 60 pictures/ask.js "$H" "$PICTURES" "$@" | grep -o "ASK .*" | sed "s/^ASK //"); b=$(echo "$said" | head -1); echo "$b"; case $b in FAIL*|"") return 1 ;; esac
     [ "$PICTURES" = brief ] && return 0
     command -v agy > /dev/null || { echo "FAIL: no agy (set PICTURES=brief, and draw the brief another way)"; return 1; }
     (( s < 300 * $# )) && s=$((300 * $#))
-    timeout "$s" agy -p "Read the brief at $b and do all that it asks, then write its manifest." --dangerously-skip-permissions --add-dir "$H" < /dev/null 2>&1 ;;
+    timeout "$s" agy -p "Read the brief at $b and do all that it asks, then write its manifest." --dangerously-skip-permissions --add-dir "$H" < /dev/null 2>&1
+    fitted "$said" ;;
   *) echo "FAIL: PICTURES=$PICTURES is not agy, brief or qwen"; return 1 ;;
 esac; }
