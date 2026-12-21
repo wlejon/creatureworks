@@ -2,7 +2,7 @@
     "title": "Horse",
     "group": "Four legs",
     "order": 0,
-    "skins": { "horse": 2, "horse_mid": 2, "horse_far": 2 },
+    "skins": { "horse": 3, "horse_mid": 3, "horse_far": 3 },
     // (A stride's length for a deer's is 1; its neck's carriage standing and grazing, by bone from its root to its head; its gallop.)
     // (m/s that each gait is well into: it trots from 1.6, gallops from 3.2.)
     "game": {
