@@ -14,6 +14,8 @@ mkdir -p film draw maps/gait viewer/worn viewer/gone
 cpu() { local s=$1 f=$2; shift 2; timeout "$s" "$RUN" --no-gpu --grant files "$BRO/tests/_smoke_app" "$H/$f" -- "$@" < /dev/null 2>&1; }
 body() { local s=$1 f=$2; shift 2; timeout "$s" "$RUN" --no-gpu --grant files "$SHOP/demos/menagerie" "$H/$f" -- "$@" < /dev/null 2>&1; }
 gpu() { local s=$1 w=$2 h=$3 f=$4; shift 4; BRO_VK_DEVICE=${DEV:-1} timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H" "$f" -- "$@" < /dev/null 2>&1; }
+#   bare <s> <wide> <high> <script.js> [args...]      an empty picture (viewer/bare), on GPU 1: a creature that has a look.js of its own. One at a time.
+bare() { local s=$1 w=$2 h=$3 f=$4; shift 4; BRO_VK_DEVICE=${DEV:-1} timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H/viewer/bare" "$H/$f" -- "$@" < /dev/null 2>&1; }
 free0() { [ "$(nvidia-smi -i 0 --query-gpu=memory.used --format=csv,noheader,nounits)" -lt 2000 ]; }
 # Who draws (pictures/ask.js writes what is asked, for any of them):
 #   agy    (the default) the agy agent, with its image model; 18 pictures in 5 hours, counted. Each job's <s> is at least 300.
