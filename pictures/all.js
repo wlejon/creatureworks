@@ -14,4 +14,5 @@ import { HORSES } from "./horses.js";
 import { PAINTS } from "./paints.js";
 import { LEAPS } from "./leaps.js";
 import { HANGERS } from "./hangers.js";
-export const JOBS = { ...DEERS, ...BREAKERS, ...GIANTS, ...HANGERS, ...PAINTS, ...LEAPS, ...HORSES, ...STUDIES, ...MOVES, ...ZOO, ...WORDS, ...WONDERS, ...BLOOMS, ...BLADES };
+import { UNDERS } from "./unders.js";
+export const JOBS = { ...UNDERS, ...DEERS, ...BREAKERS, ...GIANTS, ...HANGERS, ...PAINTS, ...LEAPS, ...HORSES, ...STUDIES, ...MOVES, ...ZOO, ...WORDS, ...WONDERS, ...BLOOMS, ...BLADES };
