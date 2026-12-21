@@ -38,9 +38,11 @@ A body may also go with no pictures fitted to it at all: the giant's moss, the s
 A creature is a folder, `creatures/<name>/`, and nothing outside it is touched to add one: every list a tool keeps is made from the folders (`lib/creatures.js`). Copy `creatures/glider/` to start. In it:
 
 - `body.js`: a frame (spine, fore, hind joints), parts (round-ended limbs, each on a bone) and what is put on it (eyes, claws), and `export const make = (cell, real) => ...`, the body made of them
-- `coat.js`: `export const coat`, its colour and hairiness at every place (from 0 to 1 of `hair.length`), its hair. What is put on its head counts as eye, and is painted black and wet, unless the coat says `parts`: then only what was made black is, and teeth and lids keep their own colours
-- `creature.jsonc` (JSON with `//` comments): `poses` (`{ "stand": {} }`); `rate`, how it breathes, blinks and looks about; `how`, its pace, its weight and its steps when it acts (`motion/act.js`); `who`, what it is and what the picture must show (for the studies); `throat`, its voice; later `skins`, `title`, `group` and `shows`
+- `coat.js`: `export const coat`, its colour and hairiness at every place (from 0 to 1 of `hair.length`), its hair. What is put on its head counts as eye, and is painted black and wet, unless the coat says `parts`: then only what was made black is, and teeth and lids keep their own colours. Without one it is coloured as its family is (below)
+- `creature.jsonc` (JSON with `//` comments): `family`; `poses` (`{ "stand": {} }`); `rate`, how it breathes, blinks and looks about; `how`, its pace, its weight and its steps when it acts (`motion/act.js`); `who`, what it is and what the picture must show (for the studies); `sound`, how it is heard, its voice too (§ Its sound); `looks`; later `skins`, `title`, `group` and `shows`
 - `skin.bk`, once it is worn: its skin's fine detail
+
+Its `family` (`lib/families.js`: hoofed, rodent, reptile, dragon, insect and the rest) stands in for whatever it does not make itself: how it is heard, the coat it is coloured with if it has no `coat.js` (`bodies/coats.js`: darker over the back, paler under, darker flecks, bare feet, spots or stripes), and whose `skin.bk` it is drawn with close up if it has none. `looks` in `creature.jsonc` changes only what it says (`{ "coat": { "back": [0.1, 0.05, 0.02] } }`), the rest still its family's. So a creature made in a hurry still looks and sounds like what it is; one that matters gets its own coat and skin. An invented creature that is like no family may have none, and then says it all itself.
 
 `bash tools/creatures.sh <name>` says what is missing or wrong in the folder, and what each field is. Many of one kind share their making: the deer (`bodies/deer.js`) and the stilts (`bodies/stilt.js`) are each one body made with other numbers, and their folders only call it.
 
@@ -96,7 +98,7 @@ Turn 0 looks it in the face, 1.57 at its left side, 3.14 from behind.
 
 Ears, lids or hooves made otherwise after that do not need new pictures: `bash tools/run.sh body 100 bodies/refit.js maps/<name>_flesh.bin <name>` keeps the fitted skin and lays the new ones on it. "Flesh ... is of another mesh" is what is said until then.
 
-Its skin's fine detail (pores, scales, lips, eyes) is `creatures/<name>/skin.bk`; `lib/look/skins/plain.bk` is used without one, and a creature that says `"kin"` uses its kin's. Long hair is shaded by `grain::strands(p, at.n, close, long)`, one sheet for each way the skin faces: noise drawn through the body instead cuts every strand on a slope into bricks. Colours in a coat use `mottle` (`bodies/noise.js`), never `noise`, whose upright boxes show.
+Its skin's fine detail (pores, scales, lips, eyes) is `creatures/<name>/skin.bk`; a creature that says `"kin"` uses its kin's, one with neither its family's kin's, and `lib/look/skins/plain.bk` is used if there is none of those (`lib/look/looks.js` skinOf). Long hair is shaded by `grain::strands(p, at.n, close, long)`, one sheet for each way the skin faces: noise drawn through the body instead cuts every strand on a slope into bricks. Colours in a coat use `mottle` (`bodies/noise.js`), never `noise`, whose upright boxes show.
 
 ## 4. Make it go
 

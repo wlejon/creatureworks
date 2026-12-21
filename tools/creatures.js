@@ -45,12 +45,25 @@ function soundWrong(s) {
     for (const [k, v] of Object.entries(s)) if (!is[k]) wrong.push(`sound says ${k}, which is not one of ${Object.keys(is).join(', ')}`); else if (!is[k](v)) wrong.push(`sound's ${k} is not as lib/families.js says`);
     return wrong;
 }
+/** What is wrong with a `looks` (creature.jsonc's, or a family's). */
+function looksWrong(l) {
+    const wrong = [], rgb = (v) => Array.isArray(v) && v.length === 3 && v.every((x) => isNum(x) && x >= 0 && x <= 1), frac = (v) => isNum(v) && v >= 0 && v <= 1;
+    const is = { back: rgb, side: rgb, belly: rgb, flecks: rgb, feet: rgb, counter: frac, fleck: frac, rough: frac, grain: (v) => isNum(v) && v > 0, feetOn: (v) => { try { return isStr(v) && !!new RegExp(v); } catch { return false; } },
+        marks: (v) => v === null || (isObj(v) && ['spots', 'stripes'].includes(v.kind) && rgb(v.c) && isNum(v.size) && (v.much === undefined || frac(v.much))), hair: (v) => v === null || isObj(v) };
+    for (const [k, v] of Object.entries(l)) {
+        if (k === 'kin') { if (v !== null && !(isStr(v) && fs.existsSync(`${CREATURES}/${v}/skin.bk`))) wrong.push(`looks' kin ${v} has no skin.bk`); }
+        else if (k === 'coat') { if (!isObj(v)) wrong.push('looks\' coat is not { ... }'); else for (const [c, x] of Object.entries(v)) if (!is[c]) wrong.push(`looks' coat says ${c}, which is not one of ${Object.keys(is).join(', ')}`); else if (!is[c](x)) wrong.push(`looks' coat's ${c} is not as lib/families.js says`); }
+        else wrong.push(`looks says ${k}, which is not kin or coat`);
+    }
+    return wrong;
+}
 export const FIELDS = {
     title: [isStr, 'its name, as people say it'],
     group: [isStr, 'the viewer group it is listed under'],
     order: [isNum, 'where in its group it comes'],
     kin: [(v) => isStr(v) && fs.existsSync(`${CREATURES}/${v}/skin.bk`), 'the creature whose skin.bk its skin is drawn with, if not its own'],
     family: [(v) => isStr(v) && !!FAMILIES[v], `the family it is taken to be of where it says nothing (lib/families.js): ${Object.keys(FAMILIES).join(', ')}`],
+    looks: [(v) => isObj(v) && looksWrong(v).length === 0, 'how it looks where it has no coat.js or skin.bk (lib/families.js says what may be in it): { kin, coat }'],
     sound: [(v) => isObj(v) && soundWrong(v).length === 0, 'how it is heard (lib/families.js says what may be in it): { weight, feet, wings, hum, small, quiet, throat }'],
     says: [isStr, 'a sentence of what it is'],
     skins: [(v) => isObj(v) && Object.values(v).every((e) => Number.isInteger(e) && e > 0), '{ skin: edition } of the skins it wears'],
@@ -99,6 +112,7 @@ export async function check(name) {
         } catch (e) { wrong.push(`acts.js: ${e.message}`); }
     }
     if (m.sound) for (const w of soundWrong(m.sound)) wrong.push(`creature.jsonc's ${w}`);
+    if (m.looks) for (const w of looksWrong(m.looks)) wrong.push(`creature.jsonc's ${w}`);
     if (fs.existsSync(`${dir}/sounds.js`)) {
         try {
             const mod = await own(name, 'sounds.js');
@@ -112,7 +126,7 @@ export async function check(name) {
 const all = names(), which = asked.length ? asked : all;
 let bad = 0;
 // (The families themselves: each of one above it that there is, and what each says of sound as a creature's would be.)
-for (const [f, F] of Object.entries(FAMILIES)) { const wrong = []; try { lineage(f); } catch (e) { wrong.push(e.message); } if (F.sound) wrong.push(...soundWrong(F.sound)); if (wrong.length) { bad++; for (const w of wrong) say(`family ${f}: ${w}`); } }
+for (const [f, F] of Object.entries(FAMILIES)) { const wrong = []; try { lineage(f); } catch (e) { wrong.push(e.message); } if (F.sound) wrong.push(...soundWrong(F.sound)); if (F.looks) wrong.push(...looksWrong(F.looks)); if (wrong.length) { bad++; for (const w of wrong) say(`family ${f}: ${w}`); } }
 for (const n of which) {
     if (!all.includes(n)) { say(`${n}: there is no such creature`); bad++; continue; }
     const wrong = await check(n);
