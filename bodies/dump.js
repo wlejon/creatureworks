@@ -1,4 +1,4 @@
-// Writes a body's bones and a coarse skin, seen from its side, for posefit.js.
+// Writes a body's bones and a coarse skin, for the motion tools and judges (motion/, judge/).
 //   bro-headless demos/menagerie bodies/dump.js -- <out.json> <creature> <cell>
 import { bodyOf } from "./load.js";
 const fs = require('fs');
