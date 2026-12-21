@@ -1,0 +1,19 @@
+{
+    "title": "Red fox",
+    "group": "Four legs",
+    "order": 5,
+    "family": "dog",
+    "says": "A red fox in its winter coat: light, long-bodied and narrow-chested, on small neat feet, with a brush as long as half of it.",
+    "rate": [0.7, 0.8, 0.25, 1.4],
+    // (About 6 kg: as heavy as a small dog, its feet light and quick.)
+    "sound": { "weight": 0.1, "feet": { "loud": 0.12, "soft": 0.6 }, "throat": { "f": 900, "up": 0.6, "tract": 1.6, "vowel": "a", "rough": 0.35, "breath": 0.3, "loud": 0.3, "air": 0.02 } },
+    "poses": { "stand": {} },
+    "shows": {
+        "Walk": ["stride", "fox_walk"],
+        "Trot": ["stride", "fox_trot"]
+    },
+    "who": [
+        "an adult red fox in its full winter coat",
+        "a narrow pointed muzzle, large upright pointed ears, a thick ruff of fur round its neck and cheeks, a narrow deep chest, a long straight back, slender legs, small neat oval paws, and a long full brush of a tail"
+    ]
+}
