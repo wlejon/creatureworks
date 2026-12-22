@@ -2,7 +2,7 @@
 // Each scale has two colours, one for when it is at rest and one for when it shows itself, and its own moment to go from one to the other.
 import { V, clamp, random, smooth } from '../../bodies/vec.js';
 import { covered } from '../../bodies/hide.js';
-import { AT, BOUGH, EYE, LEG, LIPS, NAMES, OF, TAIL, TAIL_LONG, lipAt } from './body.js';
+import { BOUGH, EYE, NAMES, TAIL_LONG, lipAt, many, toeAt } from './body.js';
 
 const hash = (x, y, z) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 const noise = (p, k, s = 0) => { const q = p.map((v) => v * k + 100 + s), i = q.map(Math.floor), f = q.map((v, e) => { const u = v - i[e]; return u * u * (3 - 2 * u); }); let sum = 0; for (let c = 0; c < 8; c++) { const o = [c & 1, (c >> 1) & 1, c >> 2]; sum += hash(i[0] + o[0], i[1] + o[1], i[2] + o[2]) * o.reduce((w, b, e) => w * (b ? f[e] : 1 - f[e]), 1); } return sum; };
@@ -33,12 +33,12 @@ export function scales(skin, { close = 1, round = 10, rings } = {}) {
     for (const s of [1, -1]) { const way = [EYE.way[0] * s, EYE.way[1], EYE.way[2]], side = V.unit(V.cross([0, 1, 0], way)), up = V.cross(way, side), root = [EYE.root[0] * s, EYE.root[1], EYE.root[2]];
         for (const [rho, many, r, high] of [[0.0108, 20, 0.0017, 0.95], [0.0141, 24, 0.0019, 0.55], [0.0178, 28, 0.0021, 0.45]]) for (let k = 0; k < many; k++) { const a = (k + 0.5 * (many % 8 ? 1 : 0)) / many * 2 * Math.PI, d = V.add(V.mul(side, Math.cos(a)), V.mul(up, Math.sin(a))), h = 0.0465 + Math.sqrt(0.0235 ** 2 - rho * rho); seeds.push({ p: V.add(root, V.add(V.mul(way, h), V.mul(d, rho))), n: V.unit(V.add(V.mul(way, h - 0.0465), V.mul(d, rho))), r, high, way: d, kind: 'lid' }); } }
     // Its claws.
-    for (const e of ['F', 'H']) for (const s of [1, -1]) for (const [side, many] of [['out', e === 'F' ? 2 : 3], ['in', e === 'F' ? 3 : 2]]) { const f = LEG[e][3], w = side === 'out' ? 1 : -1, R = BOUGH + 0.0150; for (let k = 0; k < many; k++) { const a = 2.14, z = f[2] + (k - (many - 1) / 2) * ((many === 2 ? 0.0240 : 0.0185) + 0.010 * a); seeds.push({ p: [s * (f[0] + w * R * Math.sin(a)), R * Math.cos(a), z], n: V.unit([s * w * Math.cos(a - 0.35), -Math.sin(a - 0.35), 0]), r: 0.0052, high: 3.2, point: 1, lean: 0.9, way: [-s * w, 0.2, 0], kind: 'claw' }); } }
+    for (const e of ['F', 'H']) for (const s of [1, -1]) for (const side of ['out', 'in']) { const w = side === 'out' ? 1 : -1; for (let k = 0; k < many(e, side); k++) { const a = 2.36, p = toeAt(e, side, k, a, BOUGH + 0.0150); seeds.push({ p: [s * p[0], p[1], p[2]], n: V.unit([s * w * Math.cos(a - 0.35), -Math.sin(a - 0.35), 0]), r: 0.0052, high: 3.2, point: 1, lean: 0.9, way: [-s * w, 0.2, 0], kind: 'claw' }); } }
 
     const say = (p, m, v) => {
         const k = boneAt(v), z = p[2], y = p[1], x = Math.abs(p[0]), big = noise(p, 60), g = { way: [0, -0.25, -1], kind: 'body', group: below(p), high: 0.42, flat: 0.15 };
         const eye = onTurret(p); if (eye > 0) { const { h, r, off } = eyeOf(p); if (r < 0.0195 && h > 0.05) return null; return { r: 0.0024 + 0.0013 * smooth(0.020, 0.050, r), way: off, high: 0.36, kind: 'eye', group: 0 }; }
-        if (/(out|in)$/.test(k)) return { ...g, r: 0.0034, high: 0.32, flat: 0.3, kind: 'foot' };
+        if (/(out|in)t?$/.test(k)) return { ...g, r: 0.0034, high: 0.32, flat: 0.3, kind: 'foot' };
         if (/^[FH][LR]/.test(k)) return { ...g, r: 0.0034 + 0.0016 * smooth(0.45, 0.75, big), way: [0, -1, 0], kind: 'leg' };
         if (k.startsWith('tail')) { const u = clamp((-0.455 - z) / TAIL_LONG); return { ...g, r: 0.0037 - 0.0019 * u, long: 0.9, flat: 0.35, kind: 'tail' }; }
         if (z > 0.155) { const top = smooth(0.42, 0.45, y); if (y < 0.352 || z < 0.19 && y < 0.42) return { ...g, r: 0.0031, kind: 'throat' }; return { ...g, r: 0.0036 + 0.0022 * top * smooth(0.3, 0.7, big) + 0.0012 * smooth(0.40, 0.47, z), flat: 0.35, high: 0.34, kind: 'head' }; }

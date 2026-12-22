@@ -1,7 +1,7 @@
 // The chameleon drawn: its plain skin, the scales on it, its eyes, the inside of its mouth, its tongue. All of one set of bones.
 //   chameleon(scene, { cell, round, rings }) -> { nodes, count, pose(matrices), show(how far its colours have gone over, 0..1.2), tongue(from, to, fat), destroy() }
-import { V, clamp, smooth } from '../../bodies/vec.js';
-import { AT, EYE, OF, held, lipAt, skinOf } from './body.js';
+import { ONE, V, clamp, rx, smooth, turn } from '../../bodies/vec.js';
+import { AT, EYE, NAMES, OF, held, lipAt, shutting, skinOf } from './body.js';
 import { eyeballs, joined } from '../../bodies/eyes.js';
 import { kept } from '../../bodies/kept.js';
 import { atLip, below, onTurret, painted, scales, tones } from './hide.js';
@@ -112,7 +112,7 @@ export function chameleon(scene, { cell = 0.0045, close = 1, round = 10, rings }
     make('skin', skin, SKIN, { roughness: 0.75 });
     make('scales', { mesh: new Mesh({ positions: hide.P, normals: hide.N, uvs: hide.U, indices: hide.I }), skin: held(hide.W, hide.B) }, SCALE, { roughness: 0.45, flesh: false, twoSided: true }).setShaderBuffer('tones', dyes);
     // Its eyes, on the turrets' ends.
-    const eyes = eyeballs([1, -1].map((s) => { const way = [EYE.way[0] * s, EYE.way[1], EYE.way[2]]; return { at: V.add([EYE.root[0] * s, EYE.root[1], EYE.root[2]], V.mul(way, 0.0580)), way, r: 0.0136, much: 0.55, bone: OF[s > 0 ? 'eyeL' : 'eyeR'] }; }), 28);
+    const eyes = eyeballs([1, -1].map((s) => { const way = [EYE.way[0] * s, EYE.way[1], EYE.way[2]]; return { at: V.add([EYE.root[0] * s, EYE.root[1], EYE.root[2]], V.mul(way, 0.0580)), way, r: 0.0136, much: 0.55, bone: OF[s > 0 ? 'ballL' : 'ballR'] }; }), 28);
     const wet = joined({ P: m.p, N: m.q, U: m.u, W: m.w, B: m.b, I: m.i }, eyes), dark = new Float32Array(wet.P.length / 3 * 4).map((_, i) => m.c[i] ?? (i % 4 === 3 ? 1 : 0.01));
     make('wet', { mesh: new Mesh({ positions: wet.P, normals: wet.N, colors: dark, uvs: wet.U, indices: wet.I }), skin: held(wet.W, wet.B) }, WET, { twoSided: true });
     // Its tongue: a cord with a club at its end, drawn again each time it is asked for.
@@ -122,6 +122,8 @@ export function chameleon(scene, { cell = 0.0045, close = 1, round = 10, rings }
     return { nodes, count: hide.count, pieces: hide.pieces, bones: AT.length, plain,
         pose(M) { for (const k of ['skin', 'scales', 'wet']) nodes[k].setSkinningMatrices(M); },
         show(k) { nodes.scales.setShaderUniform('shown', k); },
+        /** As it was made, its eyes shut and its mouth open so far (0 .. 1). */
+        stand({ lid = 0, jaw = 0 } = {}) { const M = new Float32Array(16 * AT.length), own = { jaw: rx(0.35 * jaw) }, off = {}; for (const [k, s] of [['L', 1], ['R', -1]]) { const q = shutting(s, lid); own[`lidup${k}`] = q.up; own[`lidlow${k}`] = q.low; off[`ball${k}`] = q.ball; } own.throat = own.jaw; NAMES.forEach((n, i) => { const m = own[n] ?? ONE, a = n === 'throat' ? AT[OF.jaw] : AT[i], d = V.add(V.sub(a, turn(m, a)), off[n] ?? [0, 0, 0]); for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) M[16 * i + 4 * c + r] = m[3 * r + c]; M[16 * i + 12 + r] = d[r]; } M[16 * i + 15] = 1; }); this.pose(M); },
         /** at(u) -> its place at u of its length, thick(u) -> how thick there; or nothing: it is in. */
         tongue(at, thick) { cord.visible = !!at; if (!at) return; let up = [1, 0, 0]; for (let i = 0; i <= L; i++) { const u = i < L * 0.6 ? i / (L * 0.6) * 0.86 : 0.86 + 0.14 * (i - L * 0.6) / (L * 0.4), p = at(u), t = V.unit(V.sub(at(Math.min(1, u + 0.01)), at(Math.max(0, u - 0.01)))), b = V.unit(V.cross(t, up)), a = V.cross(b, t), r = thick(u), slope = (thick(Math.min(1, u + 0.005)) - thick(Math.max(0, u - 0.005))) / 0.01; for (let j = 0; j <= S; j++) { const g = j / S * 2 * Math.PI, d = V.add(V.mul(a, Math.cos(g)), V.mul(b, Math.sin(g))), k = 3 * (i * (S + 1) + j); tp.set(V.add(p, V.mul(d, r)), k); tn.set(V.unit(V.sub(d, V.mul(t, clamp(slope, -3, 3)))), k); } } cord.updateMesh({ positions: tp, normals: tn, uvs: tu, colors: tc, indices: ti }); },
         destroy() { for (const k of Object.values(nodes)) k.destroy(); dyes.destroy?.(); } };
