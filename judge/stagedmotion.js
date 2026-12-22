@@ -18,6 +18,12 @@ const plain = (n) => n.replace(/^([HF])([LR])(\w+)$/, (_, h, s, k) => `${s === '
 export async function readStaged(act) {
     const A = await stagedAct(act); if (!A) return null; const { AT, UP } = A.body, muscle = new Set((A.body.MUSCLES ?? []).map(([n]) => n));
     const keep = [], names = []; A.names.forEach((n, i) => { const c = muscle.has(n) ? null : named(n); if (c && !names.includes(c)) { keep.push(i); names.push(c); } });
+    // (One that has no trunk by any of those names, an octopus, is gone by how its bones hang together: what all hangs from is its trunk; each long row of them a limb, six of it enough to see how it goes; a short one goes with the trunk.)
+    if (!names.some((n) => /^(pelvis|loin|chest)$/.test(n))) {
+        const rows = new Map(); A.names.forEach((n, i) => { if (keep.includes(i) || muscle.has(n)) return; const s = n.replace(/\.?\d+$/, ''); if (!rows.has(s)) rows.set(s, []); rows.get(s).push(i); }); const root = UP.findIndex((u) => u < 0), more = [[root, 'chest']];
+        for (const [s, l] of rows) { const row = l.filter((i) => i !== root); if (row.length >= 10) { const mid = row.reduce((v, i) => v + AT[i][0], 0) >= 0 ? '+' : '-', many = 6; for (let k = 0; k < many; k++) more.push([row[Math.round(k * (row.length - 1) / (many - 1))], `arm${mid}${s}${k}`]); } else for (const [k, i] of row.entries()) more.push([i, `loin_${s}${k}`]); }
+        const had = keep.map((i, j) => [i, names[j]]).filter(([i]) => i !== root), all = [...had, ...more].sort((p, q) => p[0] - q[0]); keep.length = names.length = 0; for (const [i, c] of all) { keep.push(i); names.push(c); }
+    }
     const to = new Map(keep.map((b, j) => [b, j])), above = (b) => { let p = UP[b]; while (p >= 0 && !to.has(p)) p = UP[p]; return p; }, up = keep.map((b) => { const p = above(b); return p < 0 ? -1 : to.get(p); }), nb = keep.length, step = A.rate / HZ, n = Math.floor((A.count - 1) / step) + 1;
     const X = new Float32Array(3 * n * nb), Q = new Float32Array(4 * n * nb), on = (F, b, p) => { const o = 16 * b, c = A.made ? p : p.map((v, e) => v - AT[b][e]); return [0, 1, 2].map((e) => F[o + e] * c[0] + F[o + 4 + e] * c[1] + F[o + 8 + e] * c[2] + F[o + 12 + e]); };
     const long = Math.hypot(...[0, 1, 2].map((e) => { const l = keep.map((b) => AT[b][e]); return Math.max(...l) - Math.min(...l); })), low = Math.min(...keep.map((b) => AT[b][1]));

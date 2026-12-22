@@ -14,6 +14,8 @@ function run(A) {
     // (Only what more than one bone holds can be drawn out at all; how each such piece lies in its own plane as it is made.)
     const two = new Uint8Array(n); for (let i = 0; i < n; i++) { let m = 0; for (let k = 0; k < 4; k++) m = Math.max(m, W[4 * i + k]); two[i] = m < 0.995 ? 1 : 0; }
     const own = []; for (let t = 0; t < T; t++) { const a = I[3 * t], b = I[3 * t + 1], c = I[3 * t + 2]; if (two[a] || two[b] || two[c] || bone[a] !== bone[b] || bone[b] !== bone[c]) own.push(t); }
+    // (A web is made to be drawn out: what its body.js says is one, MEANT.web(place, bone), is not asked.)
+    if (A.body?.MEANT?.web) { let k = 0; for (const t of own) { const i = I[3 * t]; if (!A.body.MEANT.web([P[3 * i], P[3 * i + 1], P[3 * i + 2]], names[bone[i]])) own[k++] = t; } say(`(${Math.round(100 * (1 - k / own.length))}% of what could be drawn out is web, and is let be)`); own.length = k; }
     // (Some fifty thousand of them are enough. They are asked by small patches, each of one bone, a fortieth of its height across: a sliver of a piece alone is drawn long by nothing, all day.)
     const each = Math.max(1, Math.ceil(own.length / 50000)); if (each > 1) { let k = 0; for (let j = 0; j < own.length; j += each) own[k++] = own[j]; own.length = k; }
     const size = tall / 40, cells = new Map(), cell = new Uint32Array(own.length), whose = []; own.forEach((t, k) => { const i = I[3 * t], key = `${bone[i]} ${[0, 1, 2].map((e) => Math.floor(P[3 * i + e] / size)).join(' ')} ${N[3 * i] > 0 ? 1 : 0}`; if (!cells.has(key)) { cells.set(key, cells.size); whose.push(bone[i]); } cell[k] = cells.get(key); });

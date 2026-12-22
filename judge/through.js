@@ -6,7 +6,7 @@
 // Only what is new counts: what is in another part as it stands (a horn's root, an eye) is left out, and so are parts that grow out of each other, where skin folds.
 import { standing } from '../viewer/standing.js';
 /** The part a bone is of. (The upper half of a leg lies against its flank: it is of another part than the lower.) */
-export const part = (b) => { const l = /^(leg\d+|arm[+-]?|hand[+-]?)[.]?(\d*)/.exec(b); if (l) return /^leg/.test(l[1]) ? `${l[1]} ${Number(l[2]) >= 2 ? 'low' : 'high'}` : l[1]; if (/^(pelvis|loin|chest|belly|hip|waist|spine)/.test(b)) return 'trunk'; return b.replace(/(?<=[a-z])\d+$/, '').replace(/^(neck[+-]?)\d*$/, '$1'); };
+export const part = (b) => { const l = /^(leg\d+|arm\d+(?=\.)|arm[+-]?|hand[+-]?)[.]?(\d*)/.exec(b); if (l) return /^leg/.test(l[1]) ? `${l[1]} ${Number(l[2]) >= 2 ? 'low' : 'high'}` : l[1]; if (/^(pelvis|loin|chest|belly|hip|waist|spine)/.test(b)) return 'trunk'; return b.replace(/(?<=[a-z])\d+$/, '').replace(/^(neck[+-]?)\d*$/, '$1'); };
 const MANY = 14000;
 export function skin(home, who, parents = {}) {
     const it = typeof who === 'string' ? standing(null, home, who) : who /* (made ready: judge/stagedact.js) */, { P, N, I, n, bone, names, held } = it, rest = names.map((_, b) => it.rest(b)), parts = [], of = new Map(), whose = names.map((b) => { const p = part(b); if (!of.has(p)) { of.set(p, parts.length); parts.push(p); } return of.get(p); });

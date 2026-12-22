@@ -82,7 +82,9 @@ What the tools ask of each by name. The act is worked out once for the film and 
 | `show.js` | `stage(scene, { act })` → `{ time, film: [[t, camera]...], act, it, nodes, count, middle(t), wide, eye(t, camera), draw(t), destroy() }`; `eye` gives `[from, to, fov, how far off it is sharp, how deep, how soft the rest]` |
 | `sounds.js` | `SOUNDS`: `{ <act>: (time, kit) => [{ at, graph, gain, pan, far, seed }...] }` |
 
-- What goes through what is told part by part, and a part is what its bones' names have before their number: `leg0.1` and `leg1.1` are two, but `arm0.1` and `arm1.1` are both `arm`, and are never told of going through each other. Name eight arms `limba0`, `limbb0`...
+- What is meant, and so no fault, is told to the judges by the creature itself: `MEANT` in `body.js`, `{ web: (place, bone) => is it a web, there to be drawn out, thin: /a pattern of bones/ }`; `OFF` in `motion.js`, `[[from, to]...]`, when it swims or flies and nothing bears it.
+- What goes through what is told part by part, and a part is what its bones' names have before their number: `leg0.1` and `leg1.1` are two, and so are `arm0.1` and `arm1.1`, but `tail0` and `tail1` are one. Name eight limbs `limba0`, `limbb0`...
+- A mesh with an `alphaCutoff` is cut by the fourth number of its vertex colour: keep nothing else in it.
 - In the engine's shaders `select(when, a, b)` gives `a` when it is so: the condition comes first. `sun_visibility`, given back from `light`, is a share: over 1 it is 1, so light drawn together by waves needs a brighter sun and less of it everywhere else.
 
     bash tools/still.sh <name> <view[:shown[:part]]>...       it at rest, from the sides its views.js names
