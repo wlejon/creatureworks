@@ -24,9 +24,9 @@ for (const [k, s] of [['+', 1], ['-', -1]]) {
     let up = HEAD; for (let i = 0; i < 4; i++) up = add(`feeler${k}${i}`, at(FEEL[i]), up);
 }
 /** Its fingers: where each is rooted, which way it stands, how long, how thick; before its body, how high its back is there. */
-const WIDE = keys([-0.130, 0.0004], [-0.122, 0.0040], [-0.108, 0.0082], [-0.080, 0.0158], [-0.045, 0.0222], [-0.005, 0.0232], [0.022, 0.0196], [0.042, 0.0142], [0.058, 0.0114], [0.070, 0.0106], [0.079, 0.0118], [0.086, 0.0146], [0.0925, 0.0158], [0.099, 0.0146], [0.105, 0.0119], [0.1095, 0.0092], [0.1125, 0.0072]);
-const OVER = keys([-0.130, 0.0010], [-0.122, 0.0035], [-0.108, 0.0072], [-0.080, 0.0150], [-0.045, 0.0238], [-0.010, 0.0272], [0.020, 0.0258], [0.045, 0.0232], [0.066, 0.0218], [0.078, 0.0226], [0.086, 0.0256], [0.0925, 0.0268], [0.099, 0.0244], [0.105, 0.0200], [0.1095, 0.0162], [0.1125, 0.0136]);
-const UNDER = keys([-0.130, 0], [0.026, 0], [0.046, 0.0016], [0.066, 0.0030], [0.078, 0.0024], [0.0925, 0.0014], [0.105, 0.0030], [0.1095, 0.0046], [0.1125, 0.0062]);
+const WIDE = keys([-0.130, 0.0004], [-0.122, 0.0040], [-0.108, 0.0082], [-0.080, 0.0158], [-0.045, 0.0222], [-0.005, 0.0232], [0.022, 0.0196], [0.042, 0.0142], [0.056, 0.0116], [0.064, 0.0122], [0.0705, 0.0142], [0.076, 0.0127], [0.081, 0.0126], [0.086, 0.0146], [0.0925, 0.0158], [0.099, 0.0146], [0.105, 0.0119], [0.1095, 0.0092], [0.1125, 0.0072]);
+const OVER = keys([-0.130, 0.0010], [-0.122, 0.0035], [-0.108, 0.0072], [-0.080, 0.0150], [-0.045, 0.0238], [-0.010, 0.0272], [0.020, 0.0258], [0.045, 0.0232], [0.057, 0.0220], [0.064, 0.0228], [0.0705, 0.0250], [0.0765, 0.0234], [0.081, 0.0236], [0.086, 0.0256], [0.0925, 0.0268], [0.099, 0.0244], [0.105, 0.0200], [0.1095, 0.0162], [0.1125, 0.0136]);
+const UNDER = keys([-0.130, 0], [0.026, 0], [0.046, 0.0016], [0.057, 0.0024], [0.064, 0.0016], [0.0705, -0.0008], [0.0765, 0.0014], [0.081, 0.0018], [0.0925, 0.0014], [0.105, 0.0030], [0.1095, 0.0046], [0.1125, 0.0062]);
 const HEM = keys([-0.130, 0.0016], [-0.122, 0.0080], [-0.105, 0.0135], [-0.075, 0.0185], [-0.030, 0.0215], [0.010, 0.0195], [0.036, 0.0140], [0.052, 0.0080], [0.064, 0.0030], [0.070, 0], [0.2, 0]);
 /** How much of a section is a neck's, round all the way, and not a foot's. */
 const ROUND = keys([-0.130, 0], [0.012, 0], [0.060, 1], [0.2, 1]);
@@ -73,7 +73,7 @@ function trunk(o, fine) {
     // (Half round it, from the middle of its back to the middle of its sole, more places where its hem is.)
     const curve = (z) => { const P = drawn(CORNER(z, 1), 96), D = [0]; for (let i = 1; i <= 96; i++) D.push(D[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) + 0.00012); return (f) => { const want = f / 12 * D[96]; let i = 0; while (i < 95 && D[i + 1] < want) i++; const u = (want - D[i]) / (D[i + 1] - D[i]); return [Math.max(0, mix(P[i][0], P[i + 1][0], u)), mix(P[i][1], P[i + 1][1], u)]; }; };
     // (Its lips: the upper half of them goes with one bone, the lower with the other, and at their corners with both.)
-    const lips = (z, u) => { const much = 0.96 * smooth(0.0985, 0.1095, z), down = smooth(0.42, 0.58, u); return [...carried(z).map(([b, w]) => [b, w * (1 - much)]), [OF.lipup, much * (1 - down)], [OF.lipdown, much * down]]; };
+    const lips = (z, u) => { const much = 0.96 * smooth(0.0985, 0.1095, z), down = 0.5 - 0.5 * Math.cos(Math.PI * clamp(1.24 * u - 0.12)); return [...carried(z).map(([b, w]) => [b, w * (1 - much)]), [OF.lipup, much * (1 - down)], [OF.lipdown, much * down]]; };
     for (const z of Z) ring(z, curve(z), (u) => lips(z, u));
     // (Over their edge, and in to its throat.)
     const IN = [[0.1136, 0.0067, 0.0128, 0.0071], [0.1140, 0.0061, 0.0116, 0.0082], [0.1136, 0.0056, 0.01065, 0.0092], [0.1122, 0.0054, 0.0102, 0.0096], [0.1090, 0.0058, 0.0104, 0.0094], [0.1040, 0.0058, 0.0108, 0.0092], [0.0970, 0.0046, 0.0112, 0.0092], [0.0900, 0.0030, 0.0114, 0.0098]];
@@ -101,7 +101,7 @@ function limbs(o, fine) {
         for (let i = 0; i <= M; i++) { const u = i / M, a = mix(179.5, 71, Math.min(1, u * 1.09)) * Math.PI / 180, R = EYE.r * (i <= M - 2 ? 1.13 + 0.09 * smooth(0.5, 0.95, u) : i === M - 1 ? 1.10 : 1.0); for (let j = 0; j < many; j++) { const g = TAU * j / many; put(o, V.add(e, V.mul(V.add(V.mul(w, Math.cos(a)), V.mul(V.add(V.mul(side, Math.cos(g)), V.mul(up, Math.sin(g))), Math.sin(a))), R)), [0.7 + 0.3 * u, 1, s > 0 ? 0.2 : 0.7, 0], [R * Math.sin(a), g], [[OF[`cup${k}`], 1]]); } }
         sewn(o, base, M + 1, many);
         // Its feeler.
-        const F = drawn([[0.0062, 0.0094, 0.1030], ...FEEL].map(far), 26); rod(o, F, F.map((_, i) => 0.00165 * (1 - i / 26) ** 0.75 + 0.00042), (i) => { const f = i / 26 * 5 - 1, n = OF[`feeler${k}0`]; return f < 0 ? [[HEAD, -f], [n, 1 + f]] : hinged(f, 4).map(([q, w2]) => [n + q, w2]); }, 2, Math.round(10 * fine), s > 0 ? 0.3 : 0.8);
+        const F = drawn([[0.0084, 0.0092, 0.1032], ...FEEL].map(far), 26); rod(o, F, F.map((_, i) => 0.00165 * (1 - i / 26) ** 0.75 + 0.00042), (i) => { const f = i / 26 * 5 - 1, n = OF[`feeler${k}0`]; return f < 0 ? [[HEAD, -f], [n, 1 + f]] : hinged(f, 4).map(([q, w2]) => [n + q, w2]); }, 2, Math.round(10 * fine), s > 0 ? 0.3 : 0.8);
     }
     FINGERS.forEach((f, which) => { const n = Math.round(22 * fine), at = Array.from({ length: n + 1 }, (_, i) => V.add(f.at, V.mul(f.way, f.long * (1 - (1 - i / n) ** 1.25)))), u = (i) => 1 - (1 - i / n) ** 1.25;
         rod(o, at, at.map((_, i) => f.wide * finger(u(i))), (i) => (u(i) < 0.10 ? [...carried(f.z).map(([b2, w]) => [b2, w * (1 - u(i) / 0.10)]), [f.bone, u(i) / 0.10]] : hinged(u(i) * (JOINTS - 1), JOINTS - 1).map(([q, w]) => [f.bone + q, w])), 3, Math.round(14 * fine), (which + 0.5) / 64, u); });

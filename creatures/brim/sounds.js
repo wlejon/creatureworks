@@ -34,6 +34,9 @@ const calls = (time, kit) => {
     const hum = (t, long, hz, gain) => out.push({ at: t, graph: pipe({ long, f: [[0, 0.98 * hz], [0.3 * long, hz], [long, hz]], a: [[0, 0], [0.35 * long, 1], [0.7 * long, 0.8], [long, 0]], second: 0.35, air: 0.03 }), gain, echo: 0.5, seed: 2 }); hum(24.6, 5.0, 98, 0.060); hum(24.9, 4.6, 147, 0.040); hum(31.6, 5.4, 98, 0.045); hum(31.8, 5.2, 196, 0.026);
     // What it gives.
     out.push({ at: WHEN.gives - 0.25, graph: bloop(0.10, 520, 820), gain: 0.05, echo: 0.6 }, { at: WHEN.small - 0.1, graph: bloop(0.11, 620, 1150), gain: 0.10, echo: 0.6, pan: -0.15 }, { at: WHEN.small + 0.14, graph: bloop(0.07, 480, 700), gain: 0.05, echo: 0.5, pan: -0.15 }, { at: 32.0, graph: swish(0.30, 700, 2000, 'pink', 0.9), gain: 0.035, pan: -0.15, echo: 0.3 });
-    return out.filter((e) => e.at < time);
+    // (Its mouth takes in the drop; and what it swallows goes down.)
+    out.push({ at: WHEN.sips - 0.04, graph: swish(0.30, 500, 2100, 'pink', 1.3), gain: 0.10, echo: 0.3 }, { at: WHEN.sips + 0.20, graph: bloop(0.13, 300, 720), gain: 0.16, echo: 0.4 }, { at: 23.66, graph: bloop(0.17, 330, 170), gain: 0.14, echo: 0.3 }, { at: WHEN.small + 0.30, graph: bloop(0.12, 560, 330), gain: 0.07, echo: 0.3, pan: -0.15 });
+    // (The cave is small and near: all of it is brought up, and most what is quiet before the first drop.)
+    return out.filter((e) => e.at < time).map((e) => ({ ...e, gain: e.gain * (e.at < 11 ? 2.9 : e.at < 20 ? 2.1 : 1.75) }));
 };
 export const SOUNDS = { brim: calls };
