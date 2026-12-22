@@ -1,0 +1,17 @@
+{
+    "title": "Badger",
+    "group": "Four legs",
+    "order": 6,
+    "family": "dog",
+    "says": "A European badger, heavy before the winter: a low wedge on short digging legs, in a coat of long grey hairs each pale, black and white by turns.",
+    // (Both are show.js: seen from wherever one likes, and as it was filmed.)
+    "shows": {
+        "Turn a stone over": ["staged", "badger", { "from": [1.1, -0.14] }],
+        "The same, as it was filmed": ["staged", "badger", { "filmed": true }]
+    },
+    "sound": { "weight": 0.16, "feet": { "foot": "pad", "weight": 0.16 }, "throat": { "f": 92, "up": 0.4, "tract": 0.55, "vowel": "u", "rough": 0.5, "breath": 0.9, "loud": 0.4, "air": 0.2 } },
+    "who": [
+        "a grown European badger, heavy with autumn, some twenty kilos",
+        "a long low white head with a black stripe over each eye and small white-rimmed ear, a broad nose, small dark eyes, a thick neck, a wide low back in long coarse grey hair, black throat, belly and legs, long claws on its fore feet, a short pale tail"
+    ]
+}
