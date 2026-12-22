@@ -11,7 +11,7 @@ export const stiltCoat = (D) => ({
         hair: { length: D.calf ? 0.3 : 0.2, shells: 44, density: D.calf ? 260 : 400, maxDist: 60, clump: D.calf ? 0.09 : 0.06 }, hangs: 0.4, rough: 0.66, sunk: 0.2, parts: true,
         at([x, y, z], [nx, ny, nz], on) {
             const K = 0.0055, X = 590 - z / K, Y = 1132 - y / K, O = Math.abs(x) / K, n1 = noise(0.9 * x, 0.9 * y, 0.9 * z), n2 = noise(3.4 * x, 3.4 * y, 3.4 * z), n3 = noise(11 * x, 11 * y, 11 * z), n4 = noise(27 * x, 27 * y, 27 * z);
-            const SLATE = D.calf ? [0.085, 0.135, 0.25] : [0.02, 0.052, 0.145], NIGHT = D.calf ? [0.042, 0.07, 0.15] : [0.007, 0.018, 0.064], MIST = D.calf ? [0.36, 0.39, 0.43] : [0.25, 0.295, 0.36], PALE = [0.52, 0.485, 0.42], REED = [0.36, 0.345, 0.31], HIDE = D.calf ? [0.085, 0.085, 0.11] : [0.036, 0.038, 0.055], SNOW = [0.78, 0.8, 0.83];
+            const SLATE = D.calf ? [0.092, 0.132, 0.212] : [0.02, 0.052, 0.145], NIGHT = D.calf ? [0.042, 0.07, 0.15] : [0.007, 0.018, 0.064], MIST = D.calf ? [0.36, 0.39, 0.43] : [0.25, 0.295, 0.36], PALE = [0.52, 0.485, 0.42], REED = [0.36, 0.345, 0.31], HIDE = D.calf ? [0.085, 0.085, 0.11] : [0.036, 0.038, 0.055], SNOW = [0.78, 0.8, 0.83];
             const head = on(/^head|^jaw/), leg = on(/^leg/), fore = on(/^leg[13]/) > 0.2, foot = on(/^leg\d\.3$/), tail = on(/^tail/);
             // (How low on it, 0 its back to 1 its belly: by its height, and by which way it faces. Streaked down, as rain runs.)
             const streak = noise(6 * x, 1.1 * y, 9 * z), low = smooth(150, 356, Y + 16 * n1 + 13 * streak - 22 * smooth(620, 720, X) + 34 * smooth(420, 300, X)) * 0.72 + 0.28 * smooth(0.2, -0.7, ny);
