@@ -47,7 +47,8 @@ fn k_sway(g: grid<1>, drawn: read_store<vec4<f32>, 1>, is: rw_store<vec4<f32>, 1
     let i = g.x();
     let here = at + hang::turned(turn, drawn[3 * i].xyz * scale);
     let round = is[3 * i].w;
-    if (dt <= 0.0) {
+    // (What is somewhere else at once, as when an act begins again, has not gone there: nothing here goes 40 m/s.)
+    if (dt <= 0.0 || length(here - is[3 * i + 2].xyz) > 40.0 * dt) {
         is[3 * i] = vec4<f32>(here, round);
         is[3 * i + 1] = vec4<f32>(0.0);
         is[3 * i + 2] = vec4<f32>(here, 0.0);
