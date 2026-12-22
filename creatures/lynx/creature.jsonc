@@ -1,0 +1,36 @@
+{
+    "title": "Lynx",
+    "group": "Four legs",
+    "order": 5,
+    "skins": { "lynx": 1 },
+    "family": "cat",
+    "rate": [0.38, 0.9, 0.14, 0.7],
+    // (A cat's eye: wide open, its outer corner the higher.)
+    "lids": { "up": 0.74, "down": 0.66, "wide": 1.02, "slant": 0.12, "out": 1.45 },
+    "sound": { "weight": 0.22, "feet": { "foot": "pad", "soft": 0.7, "loud": 0.02 }, "throat": { "f": 230, "up": 0.7, "tract": 0.62, "vowel": "a", "rough": 0.35, "breath": 0.5, "loud": 0.45, "air": 0.07 } },
+    "how": {
+        "pace": 1.05,
+        "loose": 0.62,
+        "lag": 0.05,
+        "gravity": 9.81,
+        "crouch": 0.03,
+        "jaw": 0,
+        "steps": { "limit": [0.13, 0.13], "swing": 0.3, "lift": 0.07, "ahead": [0.02, 0.02], "aside": [-0.015, -0.02] },
+        "hang": [0.12, 0.06, 0.02],
+        "bend": [[-0.8, 1.15], [1, -1.05]],
+        "hold": [[-1, 0.35], [1, -0.9]],
+        "legs": [{ "lift": 0.09 }, { "lift": 0.1, "slide": 0.05 }]
+    },
+    "poses": { "stand": {} },
+    "who": [
+        "a lynx in thick pale winter coat, life size",
+        "a short round cat's face with amber eyes, a ruff of long hair hanging in two points from its cheeks, tall black-backed ears ending in black tufts, a pale grey-buff coat with dark spots on long strong legs, the hind ones longer, very broad furred feet, a short tail with a black end"
+    ],
+    "shows": {
+        "Sit in the snow": ["course", "lynx_sits", { "where": "snow", "light": "snow", "from": [0.62, -0.04], "wider": 0.78, "aside": [0, -0.1, 0] }],
+        "Pounce": ["course", "lynx_pounces", { "where": "snow", "light": "snow", "from": [0.95, -0.05], "wider": 0.78, "aside": [0, -0.14, 0] }],
+        "Walk": ["stride", "lynx_walk"],
+        "Stalk": ["stride", "lynx_stalk"],
+        "Trot": ["stride", "lynx_trot"]
+    }
+}

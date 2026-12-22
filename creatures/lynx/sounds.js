@@ -1,0 +1,3 @@
+// The lynx, heard besides what it is given: as it shuts its eyes at you it purrs, out on one breath and, thinner, in on the next.
+const purr = (throat, long, low, hard) => throat({ long, f: [[0, low], [0.3 * long, low * 1.07, 0.4 * long], [0.8 * long, low * 0.97, 0.2 * long]], a: [[0, 0], [0.04, hard, 0.3 * long], [0.6 * long, 0, 0.38 * long]], f1: [[0, 330], [0.4 * long, 420, 0.3 * long]], f2: [[0, 980]], vowel: 'o', tract: 0.62, breath: 0.45, open: 0.35, jitter: 0.05 });
+export const also = (act, { throat }) => (act === 'lynx_sits' ? [12.6, 13.75, 14.9, 16.05].flatMap((t, i) => [{ at: t, graph: purr(throat, 0.68, 25, 1), gain: 0.16, seed: 61 + i }, { at: t + 0.66, graph: purr(throat, 0.46, 28, 0.6), gain: 0.12, seed: 71 + i }]) : []);

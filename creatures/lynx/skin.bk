@@ -1,0 +1,77 @@
+// The lynx, close: what is under its strands, a dense wool seen only where they part; its nose brick and pebbled; its lips and the rims of its eyes black and damp; its eye pale amber, greener
+// at its rim, round a round pupil.
+module skin;
+import mesh;
+import grain;
+
+fn eyeball(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    var o = s;
+    let side = sign(at.p.x);
+    let d = normalize(at.p - vec3<f32>(at.eye.x * side, at.eye.yz));
+    let look = normalize(vec3<f32>(0.36 * side, 0.0, 0.93));
+    let up = normalize(vec3<f32>(0.0, 1.0, 0.0) - look * look.y);
+    let x = dot(d, cross(up, look));
+    let y = dot(d, up);
+    // (By the angle from where it looks, so that its iris reaches round to the corners of its lids.)
+    let r = acos(clamp(dot(d, look), -1.0, 1.0)) * 0.74;
+    let a = atan2(y, x);
+    // (Fine spokes from its pupil out, and a few broad ones; paler low in it, where the light from above gathers.)
+    let streak = grain::noise(vec3<f32>(a * 9.0, r * 4.0, 1.0)).w * 0.45 + grain::noise(vec3<f32>(a * 31.0, r * 7.0, 4.0)).w * 0.55;
+    var iris = mix(vec3<f32>(0.17, 0.085, 0.016), vec3<f32>(0.56, 0.36, 0.085), clamp(0.15 + streak - 0.45 * y, 0.0, 1.0));
+    iris = mix(iris, vec3<f32>(0.3, 0.27, 0.085), 0.6 * smoothstep(0.5, 0.74, r));
+    iris = mix(vec3<f32>(0.2, 0.085, 0.014), iris, smoothstep(0.24, 0.42, r));
+    iris = mix(iris, vec3<f32>(0.012, 0.009, 0.006), smoothstep(0.7, 0.84, r));
+    let pupil = r / (0.27 * at.pupil);
+    var c = mix(vec3<f32>(0.0012, 0.0012, 0.0015), iris, smoothstep(0.93, 1.07, pupil));
+    c = mix(c, vec3<f32>(0.014, 0.01, 0.009), smoothstep(0.82, 0.92, r));
+    // (Its upper lid's shadow lies on it.)
+    o.base_color = c * mix(1.0, 0.35, smoothstep(0.1, 0.55, d.y));
+    o.roughness = 0.03;
+    return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+}
+
+pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
+    let p = at.p;
+    let side = sign(p.x);
+    let away = length(p - vec3<f32>(at.eye.x * side, at.eye.yz));
+    if (away < at.eye.w * 1.05 && s.roughness < 0.2) { return eyeball(at, s); }
+    var o = s;
+    let near = smoothstep(7.0, 1.5, at.far);
+    let head = smoothstep(0.46, 0.5, p.z) * smoothstep(0.58, 0.6, p.y);
+    if (head > 0.5 && grain::wet(s.base_color) > 0.5) { return grain::Painted { s: grain::mouthed(p, s, 0.35), rise: vec3<f32>(0.0) }; }
+    if (head > 0.5 && at.hair < 0.03) {
+        // Bare: its nose in low pebbles, broad above and drawn to a point below, dark round its edge, a comma of a nostril at either side and a groove down its middle; its lips and its lids' rims smooth.
+        let h = vec3<f32>(abs(p.x), p.y - 0.665, p.z - 0.452) / 1.06;
+        let wide = mix(0.0028, 0.0128, smoothstep(-0.0105, 0.0025, h.y));
+        let nose = smoothstep(0.1345, 0.1365, h.z) * smoothstep(-0.0125, -0.011, h.y) * smoothstep(0.012, 0.0105, h.y + 0.12 * h.x) * smoothstep(wide + 0.0009, wide - 0.0005, h.x);
+        let k = grain::plates(p * 780.0);
+        let v = grain::noise(p * 300.0);
+        let q = vec2<f32>(h.x - 0.0074, h.y + 0.0012);
+        let slit = length(vec2<f32>(q.x * 0.75 - 0.5 * q.y, q.y * 1.35 + 0.3 * q.x));
+        let hole = smoothstep(0.0036, 0.0022, slit) * nose;
+        let edge = smoothstep(wide - 0.0034, wide - 0.0002, h.x) + smoothstep(0.0065, 0.01, h.y);
+        var leather = mix(vec3<f32>(0.23, 0.085, 0.066), vec3<f32>(0.03, 0.016, 0.014), clamp(edge, 0.0, 1.0));
+        leather = mix(leather, vec3<f32>(0.03, 0.012, 0.01), 0.8 * smoothstep(0.0011, 0.0003, h.x) * smoothstep(0.004, 0.0, h.y));
+        leather = mix(leather, vec3<f32>(0.0015, 0.001, 0.001), hole);
+        o.base_color = mix(s.base_color, leather, nose);
+        o.base_color = o.base_color * mix(0.8 + 0.4 * v.w, 0.66 + 0.5 * smoothstep(0.0, 0.3, k.w), nose);
+        o.roughness = mix(0.4 + 0.2 * v.w, 0.3 + 0.16 * grain::noise(p * 160.0).w, nose);
+        o.specular = 0.75;
+        o.subsurface = 0.25;
+        return grain::Painted { s: o, rise: (k.xyz * 0.16 * smoothstep(0.0, 0.3, k.w) * nose + v.xyz * 0.08) * near };
+    }
+    // Wool: fine tufts drawn out the way it lies, darker between them.
+    let leg = smoothstep(0.42, 0.3, p.y);
+    let way = mix(mix(vec3<f32>(1.0, 0.8, 0.16), vec3<f32>(1.0, 0.16, 1.0), leg), vec3<f32>(0.9, 0.9, 0.24), head);
+    let bend = grain::noise(p * 22.0);
+    let q = p + bend.xyz * 0.004 * (1.0 - 0.6 * head);
+    let fine = grain::noise(q * way * mix(900.0, 1500.0, head));
+    let lock = grain::noise(q * way * mix(240.0, 480.0, head));
+    let seen = smoothstep(5.0, 1.2, at.far);
+    let tone = mix(0.5, 0.45 * fine.w + 0.55 * lock.w, 0.3 + 0.7 * seen);
+    o.base_color = s.base_color * (0.4 + 0.75 * tone);
+    o.roughness = 0.74 + 0.14 * tone;
+    o.specular = 0.3;
+    o.subsurface = 0.2;
+    return grain::Painted { s: o, rise: (fine.xyz * 0.2 * seen + lock.xyz * 0.22 * seen) * way };
+}

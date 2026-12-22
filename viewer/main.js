@@ -150,7 +150,7 @@ const MAKE = {
         // (A light that goes about by itself, and may be swallowed: marks.wisp.)
         for (const g of all) if (g.marks?.wisp) { const s = wisp(scene, read, g, g.marks.wisp, 2 ** lit.ev), draw = g.draw; things.push(s); g.draw = (u) => { s.draw(u); draw(u); }; }
         // (Its breath, where it is cold: marks.steam.)
-        for (const g of all) if (g.marks?.steam) { const d = steam(scene, read, g, g.marks.steam, COLD.stag), draw = g.draw; things.push(d); g.draw = (u) => { d.draw(u); draw(u); }; }
+        for (const g of all) if (g.marks?.steam) { const d = steam(scene, read, g, g.marks.steam, COLD[g.breathes] ?? COLD.stag), draw = g.draw; things.push(d); g.draw = (u) => { d.draw(u); draw(u); }; }
         // (Dust that it throws: marks.casts.)
         for (const g of all) if (g.marks?.casts) { const d = casts(scene, read, g, g.marks.casts, ...(g.marks.dust ?? [])), draw = g.draw; things.push(d); g.draw = (u) => { d.draw(u); draw(u); }; }
         // (A stone in its way, marks.breaks, that its head and shoulders go through.)
