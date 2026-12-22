@@ -53,16 +53,16 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
         let big = mix(grain::plates(p * vec3<f32>(19.0, 17.0, 15.0) + 0.07 * c.xyz), grain::plates(p * vec3<f32>(14.0, 26.0, 14.0) + 0.07 * c.xyz), limb);
         let small = mix(grain::plates(p * vec3<f32>(56.0, 50.0, 46.0)), grain::plates(p * vec3<f32>(44.0, 72.0, 44.0)), limb);
         // (Cracked deep where it is thickest, over its shoulders and rump; hardly at all where it bends and wears smooth.)
-        let hard = 0.25 + 0.75 * smoothstep(0.36, 0.62, grain::noise(p * 3.1 + vec3<f32>(9.0, 2.0, 4.0)).w + 0.16 * smoothstep(0.1, 0.8, at.n.y) - 0.1 * limb);
+        let hard = 0.42 + 0.58 * smoothstep(0.36, 0.62, grain::noise(p * 3.1 + vec3<f32>(9.0, 2.0, 4.0)).w + 0.16 * smoothstep(0.1, 0.8, at.n.y) - 0.1 * limb);
         let deep = smoothstep(0.16, 0.015, big.w) * hard;
         let thin = smoothstep(0.2, 0.02, small.w) * (0.45 + 0.55 * hard);
         // Folds across, loose and uneven, where it bends.
-        let w = p.y * 48.0 + 2.6 * grain::noise(p * 6.0).w + 0.8 * c.w;
+        let w = p.y * 105.0 + 9.0 * grain::noise(p * 5.0).w + 1.6 * c.w;
         let some = smoothstep(0.42, 0.68, grain::noise(p * 4.5 + vec3<f32>(5.0, 0.0, 0.0)).w);
         rise += (big.xyz * hard * smoothstep(0.0, 0.2, big.w) + small.xyz * 0.55 * (0.5 + 0.5 * hard) * smoothstep(0.0, 0.16, small.w)) * 0.7 * near;
-        rise += vec3<f32>(0.0, 1.0, 0.18) * cos(w) * 0.42 * some * near;
+        rise += vec3<f32>(0.0, 1.0, 0.18) * cos(w) * smoothstep(0.35, -0.75, sin(w)) * 0.55 * some * near;
         rise += (a.xyz * 0.16 + c.xyz * 0.12) * fine;
-        shade = mix(1.0, (1.12 - 0.72 * deep - 0.34 * thin) * (0.72 + 0.56 * broad) * (1.0 - 0.3 * some * smoothstep(0.3, -0.9, sin(w))), near);
+        shade = mix(1.0, (1.12 - 0.72 * deep - 0.34 * thin) * (0.72 + 0.56 * broad) * (1.0 - 0.4 * some * smoothstep(-0.6, -0.98, sin(w))), near);
         // (Dust lies on what faces up, and in no crack.)
         let dust = smoothstep(0.25, 0.85, at.n.y + 0.5 * (c.w - 0.5)) * (1.0 - deep) * 0.5;
         o.base_color = mix(s.base_color * shade, vec3<f32>(0.2, 0.15, 0.1), dust * near);
