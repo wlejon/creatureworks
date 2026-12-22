@@ -8,6 +8,7 @@ for (const { name, kind, where, light, time: long, creature } of those) {
     try {
     const marks = marked({ name, kind }), time = Math.min(80, marks?.round ? 24 : marks?.time ?? lasts({ name, kind }) ?? long ?? 24), how = { home, where, light, time, kind, marks, creature }, sounds = await heardIn(name, how), S = await soundtrack(name, how), m = S.left.map((v, i) => 0.5 * (v + S.right[i])), wrong = [], power = (a, b) => { let s = 0; const i0 = Math.max(0, Math.round(a * RATE)), i1 = Math.min(m.length, Math.round(b * RATE)); for (let i = i0; i < i1; i++) s += m[i] * m[i]; return s / Math.max(1, i1 - i0); };
     const it = soundOf(creature), alone = !name.includes('+') && !['hunt', 'prey', 'sail', 'mirror'].includes(kind) /* (its prey's feet, its hawk and the wind are not its own) */, ground = placeOf(where).ground;
+    if (kind === 'staged' && !(long > 0)) wrong.push(`how long it is is not known (its "time" in creature.jsonc): only its first ${time} s were judged`);
     // (The place by itself: the quietest tenth of it.)
     const bits = []; for (let t = 0; t + 0.1 < time; t += 0.1) bits.push(power(t, t + 0.1)); bits.sort((a, b) => a - b); const still = bits[Math.floor(0.1 * bits.length)], most = Math.max(...bits);
     const steps = sounds.filter((e) => e.graph.matter === 'footfall' && e.graph.weight > 0.015 && e.at < time - 0.2).sort((a, b) => a.at - b.at), over = steps.map((e) => dB(power(e.at, e.at + 0.03 + 0.12 * e.graph.weight)) - dB(still)).sort((a, b) => a - b), mid = over[over.length >> 1];
