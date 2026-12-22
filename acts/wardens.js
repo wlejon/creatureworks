@@ -16,6 +16,8 @@ export const WARDS = {
             put(`arm${S}0`, -c(0) + 0.02 * still * drift(0.8 * t, 60 + s), 0, s * (c(1) + 0.015 * still * drift(0.7 * t, 63 + s)));
             put(`arm${S}1`, c(2, 0.03) + 0.02 * still * drift(0.9 * t, 66 + s) + 0.01 * quiver(5 + s), 0, -s * c(4, 0.03));
             put(`arm${S}2`, c(3, 0.06) + 0.025 * still * drift(t, 69 + s) + 0.02 * quiver(8 + s), 0, -0.35 * s * c(4, 0.06));
+            // (The vanes behind its helm stand up and out as its plates do, a little before them, and flick when it looks at something.)
+            put(`ear${S}`, 0.5 * ch.flare(t + 0.06) + 0.03 * still * drift(1.7 * t, 72 + s) + 0.1 * rat * Math.sin(TAU * 16 * t + s), s * (0.45 * ch.flare(t + 0.06) + 0.25 * Math.max(0, ch.slant(t))), 0);
         }
     },
     own(t, ch, { drift, look }) {
@@ -24,9 +26,10 @@ export const WARDS = {
     },
 };
 /** Its arms from pose to pose: [[t, [forward, out, elbow, blade, leaned out], over, wind]...] -> its channels. `side`: 'l', 'r', or both alike. */
-const arms = (side, keys) => Object.fromEntries((side === 'lr' ? ['l', 'r'] : [side]).flatMap((s) => [0, 1, 2, 3, 4].map((k) => [`${s}${k}`, keys.map(([t, p, over, wind]) => [t, p[k], over, wind])])));
-// Poses: its blades up at its shoulders; let down; put out level before it; flung wide; crossed before its helm; drawn back to strike; struck.
-const GUARD = [0, 0, 0, 0, 0.05], DOWN = [-0.25, 0.04, 0.35, 1.35, 0.05], LEVEL = [0.45, 0.02, 0.25, 1.42, 0.0], WIDE = [0.35, 0.55, 0.1, 0.1, 0.95], CROSS = [0.4, 0.1, -0.35, 0.1, -0.42], BACK = [0.2, 0.35, -0.75, -0.65, 0.35], STRUCK = [0.75, 0.1, 0.75, 1.35, -0.3];
+// (As it is built its forearms are 0.28 rad lower and its blades 0.35 further over than a pose of nothing but 0 has them: `BUILT`.)
+const BUILT = [0, 0, 0.28, 0.35, 0]; export const arms = (side, keys) => Object.fromEntries((side === 'lr' ? ['l', 'r'] : [side]).flatMap((s) => [0, 1, 2, 3, 4].map((k) => [`${s}${k}`, keys.map(([t, p, over, wind]) => [t, (k === 2 ? Math.max(-0.05, p[k]) /* (shut further, its forearm is in its upper arm) */ : p[k]) - BUILT[k], over, wind])])));
+// Poses: its blades poised before its breast; let down; put out level before it; flung wide; crossed before its helm; drawn back to strike; struck.
+export const GUARD = [0, 0.06, 0.28, 0.35, 0.05], DOWN = [-0.25, 0.04, 0.35, 1.35, 0.05], LEVEL = [0.45, 0.02, 0.25, 1.42, 0.0], WIDE = [0.3, 1.05, 0.15, 0.35, 0.6], CROSS = [0.4, 0.1, -0.35, 0.1, -0.42], BACK = [0.75, 0.5, -0.05, -0.8, 0.45], STRUCK = [0.75, 0.1, 0.75, 1.35, -0.3];
 const SHUT = [[0, 0, 0.1]];
 export const WARDENS = {
     // It has stood so long it is taken for a thing that was made. Then a spark in its glass; that goes out. Again; it stays. It tries itself, a piece at a time, as one would who does not know how long it has been: its plates, all down its back; its neck; one blade, and it has a look at the edge of that; the other.
@@ -51,7 +54,7 @@ export const WARDENS = {
             glow: [[0, 0.7, 0.1], [2.1, 1, 0.1], [4.2, 1.5, 0.8], [10.3, 2.6, 0.1], [11.4, 1.4, 0.4], [17, 0.8, 1.8], [25.6, 1.2, 0.3], [27.2, 0.7, 0.8]], eyes: [[0, 0.55, 0.1], [2.1, 1.1, 0.07], [2.9, 0.5, 0.2], [4.2, 0.3, 0.4], [10.3, 0.6, 0.08], [11.3, 0.12, 0.3], [16.6, 0.45, 1.2], [25.5, 0.3, 0.2], [27.4, 0.55, 0.8]], slant: [[0, 0, 0.1], [2.9, 0.5, 0.3], [4.2, 1.1, 0.5], [17, 0.3, 1.6], [25.5, 0.9, 0.2], [27.4, 0.1, 0.8]], dart: [[0.6, 0.5, 0.14], [1.4, -0.3, 0.14], [2.05, 0, 0.07]],
             look: [[0, 0.5, 0.1, 0.1], [2.15, 0, 0, 0.16], [12, 0, -0.02, 0.4], [20.4, -0.5, 0, 0.6], [23.4, 0, 0.05, 0.7], [25.2, 1.0, 0, 0.35], [27.6, 0.1, 0.05, 0.9]], tilt: [[3.0, 0.18, 0.2], [4.0, 0, 0.3], [12.6, 0.22, 0.9], [16.8, 0, 1]], bow: [[2.2, -0.2, 0.2], [4.4, 0.35, 0.7], [9.4, 0.15, 0.5], [10.2, 0.45, 0.12], [12, 0.3, 0.5], [17.5, 0, 1.4], [25.3, -0.15, 0.3], [27.6, 0.1, 0.9]], crook: [[2.2, 0.3, 0.2], [4.4, 0.55, 0.7], [10.2, 0.1, 0.12], [12, 0.4, 0.5], [17.5, 0.15, 1.4]], nod: [[4.4, 0.15, 0.7], [17.5, 0, 1.4]],
             flare: [[0, 0.02, 0.1], [2.15, 0.35, 0.12], [4.1, 1, 0.7], [10.25, 0.65, 0.15], [11.3, 1, 0.35], [16.4, 0.6, 1], [17.8, 0.3, 0.8], [19.4, 0, 0.9], [25.4, 0.45, 0.2], [27.2, 0, 0.8]], flank: [[2.2, 0.2, 0.2], [4.2, 1, 0.7], [16.8, 0.4, 1], [19, 0, 1], [25.4, 0.3, 0.2], [27.4, 0, 0.8]], rattle: [[4.6, 0.8, 0.5], [5.6, 0.2, 0.4], [8.6, 1, 0.4], [9.6, 0, 0.3], [11.4, 0.25, 0.2], [12.2, 0, 0.5], [25.5, 0.4, 0.15], [26.2, 0, 0.4]],
-            ...arms('l', [[0, GUARD, 0.1], [4.3, WIDE, 0.6, 0.25], [9.5, BACK, 0.5], [10.16, STRUCK, 0.13, 0.15], [10.75, [0.25, 0.6, 0.35, 0.9, 0.6], 0.15], [11.6, [0.15, 0.2, -0.3, -0.2, 0.3], 0.5], [17.6, DOWN, 1.7], [20.5, GUARD, 1.4]]),
+            ...arms('l', [[0, GUARD, 0.1], [4.3, WIDE, 0.6, 0.25], [9.5, BACK, 0.5], [10.16, STRUCK, 0.13, 0.15], [10.75, [0.25, 0.6, 0.35, 0.9, 0.6], 0.15], [11.6, [0.15, 0.2, -0.3, -0.2, 0.3], 0.5], [17.6, DOWN, 1.7], [20.5, [0.2, 0.24, 0.28, 0.35, 0.15], 1.4], [24, GUARD, 1]]),
             ...arms('r', [[0, GUARD, 0.1], [4.35, WIDE, 0.6, 0.25], [9.6, BACK, 0.5], [10.5, [0.7, 0.15, 0.7, 1.3, -0.25], 0.13, 0.15], [11.2, [0.75, 0.06, 0.62, 1.42, 0.02], 0.35], [17.2, DOWN, 1.7], [20.2, GUARD, 1.4]]),
             sink: [[2.15, -0.02, 0.15], [4.4, 0.08, 0.6], [9.5, 0.1, 0.5], [10.2, 0.04, 0.15], [11.2, 0.12, 0.3], [17.4, 0.02, 1.6], [21, 0, 1]], tip: [[4.4, 0.05, 0.6], [10.2, 0.08, 0.15], [17.4, 0, 1.4]], lean: [[9.5, -0.06, 0.5], [10.2, 0.08, 0.15], [11.4, 0.04, 0.5], [17.4, 0, 1.4]], bend: [[10.18, -0.12, 0.13], [10.5, 0.12, 0.13], [11.3, 0, 0.4]], lift: [[2.2, 0.3, 0.2], [4.3, 1, 0.7], [17.6, 0.1, 1.6]], curl: [[4.3, 1.2, 0.7], [10.2, 0.2, 0.15], [11.4, 1.1, 0.4], [17.6, 0, 1.6]], lash: [[0, 0.08, 0.1], [4.4, 0.3, 0.7], [11.2, 0.02, 0.4], [18, 0.12, 1.2]],
             breath: [[2.15, 0.8, 0.15], [4.2, 1.4, 0.7], [10.2, -0.8, 0.12], [11.6, 0.3, 0.6], [17, 1, 1.2], [18.8, -0.8, 1.4]], holds: [[2.1, 1, 0.1], [20, 0, 1]], tremble: [[4.6, 0.25, 0.5], [9.4, 0, 0.3]],
@@ -60,7 +63,7 @@ export const WARDENS = {
     // Nobody is there. It salutes all the same. What it does then it has done every evening for longer than anyone has lived near: slow, round, each blade going on from where the other leaves off; three cuts, too quick to see; a turn, all the way about.
     // It comes out of the turn a step wide. It stops dead. It looks at its foot. Back it goes, sets itself, and does that turn again; and that was right. It stands a moment in how right it was. It salutes.
     warden_drills: {
-        creature: 'warden', time: 41, marks: {}, steps: { limit: [0.15, 0.15], swing: 0.3 },
+        creature: 'warden', time: 41, marks: {}, steps: { limit: [0.15, 0.15], swing: 0.3, aside: [0.025, 0.02] },
         place: [[0, 0, 0, 0], [5.4, 0, 0, 0], [7.4, 0.35, 0.3, 0.35], [9.6, 0.35, 0.35, 0.35], [11.8, -0.2, 0.55, -0.25], [13.4, -0.2, 0.55, -0.25], [14.9, -0.05, 1.0, -0.1], [16.4, 0, 1.0, 0], [18.6, 0.1, 1.1, Math.PI], [20.5, 0.45, 1.2, TAU + 0.35], [24.4, 0.45, 1.2, TAU + 0.35], [26.8, 0, 1.0, TAU], [28.2, 0, 1.0, TAU], [30.3, 0, 1.05, TAU + Math.PI], [32.3, 0, 1.0, 2 * TAU], [41, 0, 1.0, 2 * TAU]],
         parts: {
             glow: [[0, 0.8, 0.1], [13.9, 1.8, 0.1], [15.4, 1, 0.4], [20.9, 0.5, 0.2], [26.6, 0.9, 0.8], [33, 1.6, 0.5], [36, 1, 1]], eyes: [[0, 0.55, 0.1], [2.6, 0.12, 0.6], [4.8, 0.5, 0.5], [13.6, 0.35, 0.2], [20.9, 1.0, 0.08], [22.2, 0.18, 0.25], [24.8, 0.5, 0.4], [27.4, 0.28, 0.4], [33.2, 0.9, 0.4], [37.2, 0.1, 0.6], [39.6, 0.55, 0.6]], slant: [[0, 0, 0.1], [13.4, 0.6, 0.3], [16, 0.15, 0.6], [20.9, -0.6, 0.12], [22.2, 0.8, 0.2], [25.2, 0.3, 0.5], [33.2, -0.3, 0.5]], pupil: [[0, 1, 0.1], [33.2, 1.6, 0.4], [37, 1, 0.5]], dart: [[21.2, 0.8, 0.12], [22.0, 0, 0.14]],

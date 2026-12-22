@@ -1,127 +1,170 @@
-// The warden: from words alone (blades.js), a thing of armour and blades. Its pictures from the side (warden_side_7, its plates from warden_side_3) and of its head are this body.
-// Under it all a lean dark body of sinew; over that, plates, each on a bone of its own so that it can lift; four legs like stilts that end in points; two arms that are scythes; a helm with no face but a band of glass.
-// Places are pixels of its side picture (draw/warden_side_7.png).
+// The warden: a thing of armour and blades that was set to stand guard, and nobody has told it to stop.
+// Under it all a lean dark body of sinew, deep in the chest and narrow in the loin; over that, plates of glazed shell lined with gilt (armour.js), those of its back and its flanks each on a bone of its own so that they lift;
+// four long legs in greaves, that stand on points of black glass; two arms that are sickles; a tail with a glaive at its end; a helm with no face but a band of glass (skin.bk).
+// Places are pixels of a drawing from its left side, 2.6 mm each: x back from its nose, y down.
 import { drawn, horn, measured, table } from "../../bodies/measured.js";
 import { skinned, GREY } from "../../bodies/body.js";
-const K = 0.0026, mix = (a, b, t) => a + (b - a) * t, ease = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, TAU = 2 * Math.PI;
-const TRUNK = [...drawn([[352, 238, 13], [372, 256, 13], [396, 276, 15], [422, 296, 22], [452, 318, 36], [490, 338, 45], [530, 350, 44], [580, 360, 36], [640, 366, 29], [700, 365, 27], [750, 357, 29], [790, 350, 30], [820, 347, 22]], 30), ...drawn([[836, 346, 13], [880, 350, 9.5], [930, 372, 8], [975, 410, 7], [1010, 460, 6], [1035, 520, 5]], 14)];
-const WIDE = [[352, 13], [396, 15], [422, 22], [452, 34], [490, 42], [530, 40], [580, 31], [640, 24], [700, 23], [750, 29], [790, 32], [820, 22], [836, 13], [880, 9], [1035, 4.5]];
+import { slab, blade, lay, rooted, ease, SHELL, SMOKE, BLADE } from "./armour.js";
+const K = 0.0026, mix = (a, b, t) => a + (b - a) * t, TAU = 2 * Math.PI, { sin, cos, max, min, abs, PI } = Math;
+const TRUNK = [...drawn([[356, 240, 15], [374, 256, 16], [398, 275, 18], [424, 293, 25], [450, 314, 39], [486, 339, 54], [527, 354, 57], [577, 362, 46], [632, 366, 32], [692, 364, 27], [747, 356, 31], [790, 350, 35], [820, 347, 25]], 32), ...drawn([[836, 346, 14], [880, 350, 10.5], [930, 372, 8.5], [975, 410, 7.5], [1010, 460, 6.5], [1035, 520, 5]], 14)];
+const WIDE = [[356, 14], [398, 16], [424, 23], [450, 36], [486, 46], [527, 46], [577, 36], [632, 25], [692, 22], [747, 29], [790, 33], [820, 23], [836, 14], [880, 10], [1035, 5]];
+/** How its trunk lies at x: its middle, half its height and its breadth there, and the way up from it. (That turns evenly from place to place: where it jumped, a plate laid by it had a step in it.) */
+const UP = TRUNK.map((_, i) => { const a = TRUNK[max(0, i - 1)], b = TRUNK[min(TRUNK.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; });
+const top = (x) => { let i = 0; while (i < TRUNK.length - 2 && TRUNK[i + 1][0] < x) i++; const [a, b] = [TRUNK[i], TRUNK[i + 1]], t = max(0, min(1, (x - a[0]) / (b[0] - a[0]))); return { y: mix(a[1], b[1], t), r: mix(a[2], b[2], t), w: table(WIDE, x), up: UP[i].map((v, k) => mix(v, UP[i + 1][k], t)) }; };
+
 export const PLATES = 11, FLANKS = 4;
-/** Its plates down its back: [x of its hinge, how long, how far up it stands at rest, how far round]. */
-const BACK = [[424, 62, 1.0, 1.15], [456, 80, 1.15, 1.3], [496, 84, 1.1, 1.42], [538, 80, 1.0, 1.42], [578, 74, 0.95, 1.36], [616, 70, 0.9, 1.3], [653, 68, 0.9, 1.28], [690, 68, 0.95, 1.3], [727, 70, 1, 1.34], [764, 72, 1.1, 1.38], [800, 78, 1.15, 1.3]];
-/** Its flanks' pairs: [x, y of its hinge, how long down and back, wide]. */
-const SIDE = [[470, 330, 88, 62], [520, 350, 74, 50], [570, 362, 58, 44], [776, 352, 92, 62]];
-const top = (x) => { let i = 0; while (i < TRUNK.length - 2 && TRUNK[i + 1][0] < x) i++; const [a, b] = [TRUNK[i], TRUNK[i + 1]], t = Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))), l = Math.hypot(b[0] - a[0], b[1] - a[1]); return { y: mix(a[1], b[1], t), r: mix(a[2], b[2], t), w: table(WIDE, x), up: [(b[1] - a[1]) / l, -(b[0] - a[0]) / l], way: [(b[0] - a[0]) / l, (b[1] - a[1]) / l] }; };
+/** Its plates down its back: [x of its hinge, how long, how far round it goes (rad), how high its blade stands]. */
+const BACK = [[430, 74, 1.12, 26], [464, 88, 1.2, 46], [506, 88, 1.2, 62], [549, 80, 1.22, 58], [588, 72, 1.25, 46], [624, 68, 1.28, 35], [659, 66, 1.3, 28], [693, 66, 1.3, 25], [727, 68, 1.3, 25], [761, 70, 1.28, 24], [796, 66, 1.2, 19]];
+/** Its flanks' bones, where each hinges: its pauldron, two of its ribs, the guard of its hip. */
+const SIDE = [[492, 330], [552, 336], [592, 340], [782, 338]];
 const holder = (x) => (x < 440 ? 'neck0' : x < 625 ? 'chest' : x < 735 ? 'loin' : 'pelvis');
-const ARM = [[448, 336, 40], [476, 474, 54], [352, 338, 50], [300, 258, 47]];
+const ARM = [[448, 340, 44], [474, 470, 62], [350, 392, 60]];
+const FORE = { joints: [[520, 372], [548, 490], [500, 668], [479, 852], [456, 936]], out: [36, 50, 52, 52, 52] }, HIND = { joints: [[796, 366], [770, 496], [884, 664], [870, 852], [848, 936]], out: [32, 48, 50, 50, 50] };
 const m = measured({
-    K, x0: 660, ground: 938, trunk: TRUNK, wide: WIDE,
+    K, x0: 660, ground: 938, trunk: TRUNK, wide: WIDE, melts: 0.03,
     spine: { pelvis: [790, 350], loin: [690, 365], chest: [560, 356], neck0: [440, 310], neck1: [412, 288], neck2: [382, 264], head: [352, 236], tail: [836, 346], tail1: [884, 352], tail2: [932, 373], tail3: [975, 410], tail4: [1010, 460] },
+    // (What of its legs is seen between its armour: cords, and a knuckle at each joint. Its shins and feet are the armour's.)
     legs: {
-        fore: { joints: [[520, 372], [548, 490], [500, 668], [479, 852], [456, 936]], out: [36, 50, 52, 52, 52], flat: [0.75, 0.85, 0.9, 1], rows: drawn([[520, 372, 30], [532, 420, 27], [544, 468, 17], [549, 492, 14], [540, 530, 17], [522, 590, 13], [505, 645, 9], [499, 668, 12], [496, 692, 9.5], [488, 760, 7.5], [482, 820, 6.5], [479, 850, 9], [474, 880, 7.5], [466, 912, 4.5], [456, 936, 1.6]], 30) },
-        hind: { joints: [[796, 366], [770, 496], [884, 664], [870, 852], [848, 936]], out: [32, 48, 50, 50, 50], flat: [0.75, 0.85, 0.9, 1], rows: drawn([[796, 366, 36], [786, 420, 32], [773, 476, 19], [772, 498, 15], [796, 534, 18], [838, 598, 14], [874, 648, 9.5], [885, 666, 12.5], [883, 694, 9.5], [878, 760, 7.5], [872, 820, 6.5], [870, 850, 9], [865, 880, 7.5], [858, 912, 4.5], [848, 936, 1.6]], 30) },
+        fore: { ...FORE, flat: [0.75, 0.9, 0.95, 1], rows: drawn([[520, 372, 32], [533, 420, 27], [545, 466, 16], [549, 492, 15], [540, 530, 13], [522, 590, 10], [506, 645, 9], [499, 668, 11.5], [496, 692, 8], [488, 760, 6], [482, 820, 5.5], [479, 850, 8], [474, 874, 5], [470, 892, 3]], 28) },
+        hind: { ...HIND, flat: [0.75, 0.9, 0.95, 1], rows: drawn([[796, 366, 36], [786, 420, 31], [774, 474, 18], [772, 498, 16], [796, 534, 15], [838, 598, 11], [874, 648, 9], [885, 666, 12], [883, 694, 8], [878, 760, 6], [872, 820, 5.5], [870, 850, 8], [865, 874, 5], [861, 892, 3]], 28) },
     },
-    more: [['ear+', [372, 206], 30, 'head'], ['ear-', [372, 206], -30, 'head'],
+    more: [['ear+', [378, 216], 30, 'head'], ['ear-', [378, 216], -30, 'head'],
         ...[1, -1].flatMap((s) => [0, 1, 2].map((k) => [`arm${s > 0 ? '+' : '-'}${k}`, ARM[k], ARM[k][2] * s, k ? `arm${s > 0 ? '+' : '-'}${k - 1}` : 'chest'])),
         ...BACK.map(([x], k) => { const o = top(x); return [`plate${k}`, [x + o.up[0] * o.r, o.y + o.up[1] * o.r], 0, holder(x)]; }),
-        ...[1, -1].flatMap((s) => SIDE.map(([x, y], k) => [`flank${s > 0 ? '+' : '-'}${k}`, [x, y - 22], (table(WIDE, x) + 8) * s, holder(x)]))],
+        ...[1, -1].flatMap((s) => SIDE.map(([x, y], k) => [`flank${s > 0 ? '+' : '-'}${k}`, [x, y - 16], (table(WIDE, x) + 6) * s, holder(x)]))],
 });
 const { at, piece, pair } = m;
 export const WARDEN = m.frame;
 const FLESH = (() => {
-    // Its arms, under their shell; the cords at its neck; what stands behind its helm.
-    for (const s of [1, -1]) { const n = (k) => `arm${s > 0 ? '+' : '-'}${k}`, L = drawn([[448, 336, 25, 40], [462, 400, 20, 46], [474, 456, 12, 53], [477, 476, 13, 54]], 8), F = drawn([[476, 474, 13, 54], [462, 452, 16, 54], [420, 405, 12.5, 53], [372, 358, 8.5, 51], [352, 338, 11, 50]], 10); for (const [R, k] of [[L, 0], [F, 1]]) for (let i = 0; i + 1 < R.length; i++) piece(n(k), R[i], R[i + 1], R[i][2], R[i + 1][2], [R[i][3] * s, R[i + 1][3] * s], { melt: 0.006, run: 20 + 2 * k + (s > 0 ? 1 : 0) }); }
-    piece('head', [352, 236], [346, 226], 20, 24, undefined, { melt: 0.01 }); pair('neck1', [372, 262], [430, 320], 5, 7, [11, 20], { melt: 0.006 });
-    pair('pelvis', [776, 345], [800, 372], 26, 28, [20, 28], { melt: 0.03 }); pair('chest', [500, 344], [524, 372], 24, 26, [26, 32], { melt: 0.03 });
+    // Its arms under their shell; the cords at its neck; its haunches, and the muscles its arms and its fore legs hang from.
+    for (const s of [1, -1]) {
+        const n = (k) => `arm${s > 0 ? '+' : '-'}${k}`, L = drawn([[448, 340, 27, 42], [460, 400, 19, 52], [471, 452, 12, 60], [474, 472, 14, 62]], 8), F = drawn([[474, 470, 14, 62], [452, 446, 15, 62], [410, 422, 11, 61], [368, 402, 8.5, 60], [350, 392, 12, 60]], 10);
+        for (const [R, k] of [[L, 0], [F, 1]]) for (let i = 0; i + 1 < R.length; i++) piece(n(k), R[i], R[i + 1], R[i][2], R[i + 1][2], [R[i][3] * s, R[i + 1][3] * s], { melt: 0.006, run: 20 + 2 * k + (s > 0 ? 1 : 0) });
+    }
+    piece('head', [352, 236], [346, 226], 20, 24, undefined, { melt: 0.01 });
+    pair('neck1', [366, 262], [432, 328], 5, 8, [10, 24], { melt: 0.006 }); pair('neck1', [366, 240], [440, 292], 4, 6, [12, 20], { melt: 0.006 });
+    pair('pelvis', [770, 345], [802, 376], 27, 29, [18, 28], { melt: 0.03 }); pair('chest', [498, 344], [524, 376], 28, 28, [26, 32], { melt: 0.03 });
     return m.parts;
 })();
 export const wardenParts = () => FLESH;
 
-const sub = (a, b) => a.map((v, i) => v - b[i]), unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-/** The materials of it, as its skin knows them by their colour: shell, blade, sinew. */
-export const SHELL = [0.4, 0.36, 0.3], BLADE = [0.012, 0.013, 0.02], SINEW = [0.03, 0.017, 0.014];
-/** A plate: at(s, u) its outer face (s from its hinge 0 to its edge 1, u -1..1 across), `thick` in its middle and sharp all round its edge; `out`: a place it is seen from outside of. */
-function plate({ vertex, sheet }, { at: f, bone, thick = 0.007, rows = 12, cols = 14, color = SHELL, inner = SINEW, from }) {
-    const e = 0.01, way = (s, u) => { const n = unit(cross(sub(f(s, Math.min(1, u + e)), f(s, Math.max(-1, u - e))), sub(f(Math.min(1, s + e), u), f(Math.max(0, s - e), u)))), p = f(s, u); return (p[0] - from[0]) * n[0] + (p[1] - from[1]) * n[1] + (p[2] - from[2]) * n[2] < 0 ? n.map((v) => -v) : n; };
-    // (Which way round its triangles go: by its middle.)
-    const a = f(0.5, 0), b = f(0.5, 0.1), c = f(0.6, 0), right = (() => { const n = cross(sub(b, a), sub(c, a)), w = way(0.5, 0); return n[0] * w[0] + n[1] * w[1] + n[2] * w[2] > 0; })();
-    // (Its places stand closest toward its edges: an outline of few straight bits is what is seen first of a plate.)
-    const R = 2 * rows, C = 2 * cols;
-    for (const face of [1, -1]) sheet(Array.from({ length: R + 1 }, (_, j) => Array.from({ length: C + 1 }, (_, i) => {
-        const s = 1 - (1 - j / R) ** 1.5, u = Math.sin((i / C - 0.5) * Math.PI), q = f(s, u), n = way(s, u), edge = Math.max(Math.abs(u) ** 6, s ** 8), t = thick * (1 - edge);
-        // (It has grown out line by line, as horn does, and a low bead runs along inside its edge.)
-        const bead = ease(0.12, 0.35, edge) * ease(0.75, 0.45, edge), line = Math.sin(34 * s + 5 * u * u) * ease(0.1, 0.3, s) * (1 - ease(0.1, 0.3, edge)), p = face > 0 ? q.map((v, k) => v + n[k] * 0.3 * thick * bead) : q, along = sub(f(Math.min(1, s + e), u), f(Math.max(0, s - e), u)), long = Math.hypot(...along) || 1;
-        // (It turns over at its edge: that is what catches the light.)
-        const lip = unit(n.map((v, k) => v * face + (face > 0 ? 0.11 * line * along[k] / long : 0) + 0.9 * ease(0.55, 1, edge) * (along[k] / 0.02 * (s ** 8 > Math.abs(u) ** 6 ? 0.1 : 0))));
-        // (Dim where it goes in under the one before it, pale at its worn edge.)
-        const worn = mix(mix(0.42, 1, ease(0.05, 0.5, s)), 1.3, ease(0.75, 1, edge)) * (1 + 0.07 * line);
-        return vertex(face > 0 ? p : p.map((v, k) => v - n[k] * t), lip, face > 0 ? color.map((v) => v * worn) : inner, 0, bone);
-    })), face > 0 ? !right : right);
-}
-// Its helm, in its own measure (m from its middle, up and ahead): [up, half as wide, how far ahead, how far behind].
-const HELM = drawn([[0.1285, 0, 0, 0], [0.12, 0.04, 0.04, 0.066], [0.095, 0.07, 0.076, 0.09], [0.06, 0.088, 0.1, 0.097], [0.02, 0.092, 0.114, 0.088], [-0.02, 0.086, 0.112, 0.07], [-0.06, 0.07, 0.104, 0.05], [-0.1, 0.05, 0.094, 0.026], [-0.14, 0.028, 0.083, -0.012], [-0.172, 0, 0.06, -0.06]], 60);
+// Its helm, in its own measure (m from its middle, up and ahead): [up, half as wide, how far ahead, how far behind]. Long, its brow over its glass, drawn down to a prow.
+const HELM = drawn([[0.132, 0, 0, 0.02], [0.122, 0.036, 0.034, 0.084], [0.098, 0.062, 0.078, 0.112], [0.062, 0.081, 0.108, 0.12], [0.02, 0.087, 0.121, 0.108], [-0.022, 0.084, 0.126, 0.086], [-0.066, 0.07, 0.129, 0.054], [-0.112, 0.052, 0.128, 0.012], [-0.158, 0.034, 0.12, -0.036], [-0.2, 0.017, 0.106, -0.072], [-0.232, 0.004, 0.088, -0.082], [-0.24, 0, 0.082, -0.081]], 84), ROWS = 84;
 export const HEAD = at([340, 226]);
-/** A place on its helm: `u` round it from straight ahead (0) to its left (+), row j. Its glass lies back in it. */
-const helm = (j, u, deep = 0) => {
-    const i = Math.max(0, Math.min(60, j)), k = Math.floor(Math.min(59, i)), [y, w, f, b] = HELM[k].map((v, e) => mix(v, HELM[k + 1][e], i - k)), c = Math.cos(u), s = Math.sin(u), keel = 0.06 * Math.max(0, c) ** 12, q = visor(y, u) * 0.012 + deep;
-    return [(w - q) * Math.sign(s) * Math.abs(s) ** 0.9, HEAD[1] + y, HEAD[2] + (c > 0 ? (f - q) * (c ** 0.85 + keel) : (b - q) * c)];
-};
 /** How far into its band of glass a place on its helm is: low in front, rising round its sides. */
-function visor(y, u) { const a = Math.abs(u), mid = 0.012 + 0.024 * Math.min(1.3, a) ** 1.4, half = 0.031 * (1 - ease(0.95, 1.42, a) * 0.85); return ease(half + 0.003, half - 0.011, Math.abs(y - mid)) * ease(1.5, 1.3, a); }
+const visor = (y, u) => { const a = abs(u), mid = 0.012 + 0.024 * min(1.3, a) ** 1.4, half = 0.031 * (1 - ease(0.95, 1.42, a) * 0.85); return ease(half + 0.003, half - 0.011, abs(y - mid)) * ease(1.5, 1.3, a); };
+/** A place on its helm: `u` round it from straight ahead (0) to its left (+), row j. Its glass lies back in it, and a keel runs down before it. */
+const helm = (j, u, out = 0) => {
+    const i = max(0, min(ROWS, j)), k = Math.floor(min(ROWS - 1, i)), [y, w, f, b] = HELM[k].map((v, e) => mix(v, HELM[k + 1][e], i - k)), c = cos(u), s = sin(u), low = ease(0, -0.09, y), keel = (0.07 + 0.16 * low) * max(0, c) ** (12 - 5 * low), q = visor(y, u) * 0.013 - out;
+    // (Hollow at its cheeks, under its glass.)
+    const hollow = 0.014 * low * ease(-0.21, -0.12, y) * max(0, sin(2 * min(PI / 2, abs(u)))) ** 2;
+    // (Down its chin its back lies forward of its middle: what it goes round goes forward with it.)
+    const z = max(0, min((f - b) / 2, 0.05 - b));
+    return [(w - q - hollow) * Math.sign(s) * abs(s) ** 0.9, HEAD[1] + y, HEAD[2] + z + (c > 0 ? (f - z - q) * (c ** 0.85 * (1 - 0.06 * low) + keel) - hollow : (b + z - q) * c)];
+};
+const rowAt = (y) => { let j = 0; while (j < ROWS && HELM[j][0] > y) j++; return j - 1 + (HELM[max(0, j - 1)][0] - y) / max(1e-6, HELM[max(0, j - 1)][0] - HELM[j][0]); };
+
+/** A plate that lies round its trunk: `where(s, u)` -> [x, how far round from its back (rad), how far off its flesh (px)]. */
+const wrapped = (where) => (s, u) => { const [x, a, off] = where(s, u), o = top(x); return at([x + o.up[0] * cos(a) * (o.r + off), o.y + o.up[1] * cos(a) * (o.r + off)], sin(a) * (o.w + off)); };
+/** A shell round a stretch of limb from a to b ([x, y, out]), r(v) thick, `round` (rad) to each side of its front; a ridge down its front. `lip(v, u)`: how much further along it its ends run there. */
+function shell(t, { a, b, r, bone, s, round = 2.7, ridge = 0.3, deep = 1.15, lip = 0, front = 1, turn = 0, ...rest }) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = [-(b[1] - a[1]) / l * front, (b[0] - a[0]) / l * front], d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    slab(t, {
+        bone, from: at([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], (a[2] + b[2]) / 2 * s), rows: 14, cols: 20, ...rest,
+        at: (v, u) => {
+            const q = round * u + turn, c = cos(q), g = v * l + lip * (max(0, c) ** 3) * (v * 2 - 1), k = r(v), f = k * deep * (c + ridge * max(0, c) ** 9), o = mix(a[2], b[2], v) + k * sin(q);
+            return at([a[0] + d[0] * g + w[0] * f, a[1] + d[1] * g + w[1] * f], o * s);
+        },
+    });
+}
+/** A blade in the plane of its side: rows of [x, y, out, half its breadth], px. Its edge is to the left of the way it goes, or to its right (`turned`). */
+function sickle(t, rows, { s = 1, turned = false, M = 44, thick = 3.2, ...rest }) {
+    const B = drawn(rows, M), way = (j) => { const a = B[max(0, j - 1)], b = B[min(M, j + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = turned ? -1 : 1; return [0, (b[0] - a[0]) / l * k, (a[1] - b[1]) / l * k]; };
+    blade(t, { line: B.map(([x, y, o, w]) => [at([x, y], o * s), max(0.3, w) * K]), across: way, flat: [1, 0, 0], thick: thick * K, ...rest });
+}
+
 export const wardenOpts = {
     melt: 0.008, share: 0.05,
     more: (t) => {
-        const { of, legs } = WARDEN;
-        // Its back.
-        for (const [k, [x, long, high, round]] of BACK.entries()) {
-            plate(t, {
-                bone: of[`plate${k}`], from: at([x + 30, top(x + 30).y + 60]), rows: 14, cols: 18, at: (s, u) => {
-                    // (Longest in its middle, where it runs out to a point; its sides swept back.)
-                    const a = u * round, run = long * (s * (1 - 0.42 * Math.abs(u) ** 1.3) + 0.34 * Math.abs(u) ** 1.5) + 16 * s ** 3 * Math.max(0, 1 - 5 * u * u), X = x + run - 6, o = top(X), off = 4 + 5 * high + high * (13 * s * s + 4 * s) * (1 - 0.5 * Math.abs(u)) - 5 * (1 - s) ** 3 + 2.4 * Math.max(0, 1 - 30 * u * u);
-                    return at([X + o.up[0] * Math.cos(a) * (o.r + off), o.y + o.up[1] * Math.cos(a) * (o.r + off)], Math.sin(a) * (o.w + off + 2));
+        const { of, legs } = WARDEN, black = () => BLADE, pale = () => SHELL, smoked = { color: SMOKE, dim: 0.75, worn: 1.7 };
+        // Down its back, each over the next: longest in its middle, its hinge deep under the one before; a blade out of the ridge of each.
+        for (const [k, [x, long, round, high]] of BACK.entries()) {
+            const lies = (s, u) => [x + long * (s * (1 - 0.3 * abs(u) ** 1.6) + 0.22 * abs(u) ** 1.6) + 13 * s ** 4 * max(0, 1 - 3 * abs(u)), u * round, 3 + 16 * s + 3 * max(0, 1 - 7 * abs(u)) + 3 * abs(u) ** 3];
+            slab(t, { bone: of[`plate${k}`], from: at([x + 30, top(x + 30).y + 60]), rows: 14, cols: 22, thick: 0.009, edge: 0.004, at: wrapped(lies) });
+            const [b0, b1] = [x + long * 0.3, x + long * 0.82], foot = (x, off) => { const o = top(x); return [x + o.up[0] * (o.r + off), o.y + o.up[1] * (o.r + off)]; }, [p, q] = [foot(b0, 5), foot(b1, 11)], mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], base = Math.hypot(q[0] - p[0], q[1] - p[1]) / 2;
+            sickle(t, [[...mid, 0, base], [mid[0] + 0.12 * high, mid[1] - 0.36 * high, 0, base * 0.78], [mid[0] + 0.42 * high, mid[1] - 0.72 * high, 0, base * 0.46], [mid[0] + 0.95 * high, mid[1] - high, 0, 0.4]], { bone: of[`plate${k}`], M: 18, thick: 4, ridge: 0.1, both: true });
+        }
+        // Its breast: three plates one over the next, keeled as a ship is, from the root of its neck in under it.
+        const keel = drawn([[428, 338], [441, 366], [463, 393], [497, 409], [540, 411], [590, 399]], 40), along = (v) => { const f = max(0, min(39.999, v * 40)), i = Math.floor(f); return keel[i].map((x, c) => mix(x, keel[i + 1][c], f - i)); };
+        for (const [v0, v1, w0, w1] of [[0.52, 1, 25, 13], [0.26, 0.64, 34, 27], [0, 0.38, 29, 36]]) slab(t, {
+            bone: of.chest, from: at([510, 350]), rows: 12, cols: 18, thick: 0.009, edge: 0.004, ...(v0 ? smoked : {}),
+            at: (s, u) => { const v = v0 + (v1 - v0) * (s * (1 - 0.32 * abs(u) ** 1.5)), [x, y] = along(v), a = along(v - 0.02), b = along(v + 0.02), l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], w = mix(w0, w1, s), off = 4 + 6 * s - 0.62 * w * abs(u) ** 1.7 + 5 * max(0, 1 - 5 * abs(u)); return at([x + n[0] * off, y + n[1] * off], w * sin(1.25 * u)); },
+        });
+        for (const s of [1, -1]) {
+            const S = s > 0 ? '+' : '-', L = (P) => P.map(([x, y, o]) => at([x, y], o * s));
+            // Its ribs: long narrow plates that hang round it from under its back's, swept back, each over the next.
+            for (const [bone, x, from, to, wide] of [['loin', 648, 1.0, 1.9, 24], ['chest', 622, 0.98, 2.1, 26], [`flank${S}2`, 592, 0.96, 2.25, 28], [`flank${S}1`, 558, 0.95, 2.35, 30]]) slab(t, {
+                bone: of[bone], from: at([x, top(x).y]), rows: 16, cols: 8, thick: 0.007, ...smoked,
+                at: wrapped((v, u) => [x + 20 * v + wide * 0.62 * u * (1 - 0.86 * v ** 3), s * mix(from, to, v), 1 + 7 * ease(0.1, 0.45, v) - 2 * u * u + 3.5 * (0.5 - u * 0.5) * ease(0.1, 0.45, v)]),
+            });
+            // Its pauldron, and the guard of its hip: lames, the upper over the lower, the last run out to a point.
+            for (const [bone, X, Y, W, O, n] of [[`flank${S}0`, 505, 322, 46, 57, 3], [`flank${S}3`, 792, 324, 43, 55, 3]]) for (let k = n - 1; k >= 0; k--) slab(t, {
+                bone: of[bone], from: at([X, Y + 60], 0), rows: 12, cols: 18, thick: 0.009, edge: 0.004, under: k ? 0.6 : 0.1, dim: k ? 0.3 : 0.7, ...(k === 1 ? smoked : {}),
+                at: (v, u) => {
+                    const last = k === n - 1, w = (W - 4 * k) * (last ? 1 - 0.55 * v ** 2.4 : 1 - 0.1 * v * v), y = Y + 25 * k + (last ? 52 : 40) * v - (13 - 5 * v) * u * u + (last ? 14 : 9) * v ** 3 * max(0, 1 - 2.2 * abs(u)), bulge = sin(PI * min(1, 0.12 + 0.36 * (v * 0.8 + k * 0.62)));
+                    return at([X + 5 * k + w * u + 6 * v, y], s * (O + 19 * bulge - 5 * k + 4 * v - 20 * abs(u) ** 2.4 + 4 * max(0, 1 - 6 * abs(u))));
                 },
             });
+            // Its horns: ringed, laid back in one long curve. Its ears are two pairs of vanes.
+            const horned = (u) => (u > 0.8 ? BLADE : SHELL.map((v) => v * mix(0.55, 1, ease(0, 0.4, u))));
+            horn(t, L([[350, 196, 21], [348, 160, 33], [368, 122, 47], [412, 94, 58], [466, 88, 63], [518, 106, 60], [556, 138, 52]]), 12.5 * K, { bone: of.head, color: horned, flat: 0.72, sharp: 0.6, rings: 0.05, U: 96, V: 18 });
+            const ear = of[`ear${S}`];
+            sickle(t, [[372, 214, 27, 7], [402, 202, 40, 11], [440, 200, 54, 9], [492, 214, 68, 0.4]], { s, bone: ear, color: (v) => (v > 0.75 ? BLADE : SHELL), M: 22, thick: 2.2, both: true, ridge: 0 });
+            sickle(t, [[372, 226, 27, 5], [396, 224, 38, 8], [426, 230, 48, 6.5], [462, 246, 57, 0.4]], { s, bone: ear, color: (v) => (v > 0.75 ? BLADE : SHELL), M: 18, thick: 2, both: true, ridge: 0 });
+            // Its helm's cheeks: a plate each side, from under its glass, swept back past its jaw.
+            slab(t, {
+                bone: of.head, from: HEAD, rows: 14, cols: 12, thick: 0.006, dim: 0.75,
+                // (A leaf: round before, broadest a third of the way back, then drawn out down and back to a point.)
+                at: (v, u) => { const a = 0.52 + 1.25 * v, half = 0.056 * (0.34 + 0.66 * sin(PI * min(0.5, 1.5 * v + 0.02))) * (1 - v ** 2.2) + 0.002, y = -0.082 + 0.05 * v - 0.075 * v ** 3 - half * u, p = helm(rowAt(-0.07 + 0.045 * v - half * u), s * a, 0.007 + 0.01 * v); return [p[0] + s * 0.01 * v * v, HEAD[1] + y, p[2] - 0.05 * v ** 3]; },
+            });
+            // Its arms: a shell on each half, a boss at the elbow and at the wrist, a spur behind the elbow; and its sickles.
+            const n = (k) => of[`arm${S}${k}`];
+            shell(t, { a: [450, 352, 45], b: [472, 452, 61], r: (v) => 25 - 8 * v + 5 * v ** 4, bone: n(0), s, round: 2.1, turn: -0.35, lip: 9, ...smoked });
+            // (A cap on its shoulder, drawn out to a point over that.)
+            slab(t, { bone: n(0), from: at([448, 344], 36 * s), rows: 12, cols: 14, thick: 0.008, dim: 0.9, at: (v, u) => { const a = 1.35 * u * (1 - 0.55 * v ** 3), b = -1.15 + 1.75 * v, R = 32 + 2 * v; return at([448 + R * sin(a) * cos(b), 341 + R * sin(b) + 26 * v ** 4 * max(0, 1 - abs(u))], s * (42 + R * cos(a) * cos(b) + 9 * v ** 2 + 3 * max(0, 1 - 6 * abs(u)))); } });
+            shell(t, { a: [462, 462, 62], b: [362, 398, 60], r: (v) => 16 + 7 * sin(PI * min(1, v * 1.7)) ** 2 * (v < 0.59 ? 1 : 0) - 5 * v + 6 * v ** 5, bone: n(1), s, round: 2.4, lip: 9, front: -1, dim: 0.6 });
+            sickle(t, [[466, 474, 62, 9], [498, 488, 62, 9], [532, 488, 62, 6], [570, 466, 62, 0.4]], { s, bone: n(1), M: 18, thick: 4.5, both: true, ridge: 0 });
+            shell(t, { a: [362, 404, 60], b: [338, 376, 60], r: (v) => 17 - 4 * v, bone: n(2), s, round: 2.9, ridge: 0.1, lip: 0, rows: 6, dim: 0.8 });
+            sickle(t, [[352, 394, 60, 8], [318, 356, 64, 16], [276, 304, 70, 21], [226, 254, 74, 20], [166, 218, 74, 14], [96, 206, 70, 0.4]], { s, bone: n(2), M: 90, thick: 4.4, ridge: 0.5, turned: true, chips: 0.09, seed: 3 + s });
         }
-        // Its flanks and the great plates at its shoulders and hips.
-        for (const s of [1, -1]) for (const [k, [x, y, long, wide]] of SIDE.entries()) plate(t, {
-            bone: of[`flank${s > 0 ? '+' : '-'}${k}`], from: at([x + 20, y + 20], 0), rows: 14, cols: 12, at: (v, u) => {
-                const w = wide * 0.5 * (1 - 0.15 * v - 0.75 * v ** 3), X = x + 10 + w * u + long * 0.42 * v + 5, Y = y - 30 + long * v * (1 - 0.1 * u), r = table(WIDE, Math.min(820, X));
-                return at([X, Y], s * (r + 14 + (k === 0 || k === 3 ? 18 : 6) * Math.sin(Math.PI * Math.min(1, 0.25 + 0.8 * v)) - 12 * u * u + 8 * v));
-            },
-        });
-        // Rings on its neck, one under the next.
-        for (const [n, x, r] of [['neck2', 366, 20], ['neck2', 383, 21.5], ['neck1', 399, 23], ['neck1', 415, 26]]) plate(t, { bone: of[n], from: at([x + 8, top(x + 8).y]), rows: 6, cols: 24, thick: 0.004, at: (s, u) => { const a = 2.75 * u, X = x + 20 * s + 5 * s * Math.cos(a), o = top(X), q = r - 3 + 7 * s; return at([X + o.up[0] * Math.cos(a) * q, o.y + o.up[1] * Math.cos(a) * q], Math.sin(a) * q); } });
-        // Its tail's, and the blade at its end.
-        for (const [n, i] of [['tail', 0], ['tail', 1], ['tail1', 2], ['tail1', 3], ['tail2', 4], ['tail2', 5], ['tail3', 6], ['tail3', 7], ['tail4', 8], ['tail4', 9]]) { const x = 832 + 19.5 * i; plate(t, { bone: of[n], from: at([x + 8, top(x + 8).y]), rows: 6, cols: 18, thick: 0.004, at: (s, u) => { const a = 2.6 * u, X = x + 27 * s * (1 + 0.3 * Math.cos(a)), o = top(X), q = o.r + 2 + 5 * s; return at([X + o.up[0] * Math.cos(a) * q, o.y + o.up[1] * Math.cos(a) * q], Math.sin(a) * q); } }); }
-        horn(t, [at([1026, 500]), at([1046, 560]), at([1052, 630]), at([1030, 706])], 9 * K, { bone: of.tail4, color: () => BLADE, flat: 0.34, sharp: 0.7, U: 18, V: 12 });
-        // Its helm, its horns, the fins at its cheeks.
-        const R = 60, V = 48; t.sheet(Array.from({ length: R + 1 }, (_, j) => Array.from({ length: V + 1 }, (_, i) => {
-            const u = (i / V * 2 - 1) * Math.PI, p = helm(j, u), q = unit(cross(sub(helm(j, u + 0.02), helm(j, u - 0.02)), sub(helm(j + 0.5, u), helm(j - 0.5, u)))), o = sub(p, HEAD), n = q[0] * o[0] + q[1] * o[1] + q[2] * o[2] < 0 ? q.map((v) => -v) : q, y = p[1] - HEAD[1]; return t.vertex(p, n, SHELL, 0, of.head);   // (Where it is glass, its skin says: finer than it is built.)
-        })), true);
-        for (const s of [1, -1]) {
-            const L = (P) => P.map(([x, y, o]) => at([x, y], o * s)), ivory = (u) => (u > 0.72 ? BLADE : SHELL);
-            horn(t, L([[338, 196, 20], [338, 160, 34], [362, 120, 46], [412, 92, 50], [470, 92, 42]]), 10.5 * K, { bone: of.head, color: ivory, flat: 0.75, sharp: 0.62, U: 24, V: 12 });
-            horn(t, L([[350, 214, 22], [374, 203, 31], [400, 196, 42], [436, 196, 54], [482, 214, 62]]), 9.5 * K, { bone: of[s > 0 ? 'ear+' : 'ear-'], color: () => SHELL, flat: 0.3, across: [1, 0, 0], sharp: 0.6, U: 18, V: 12 });
-            horn(t, L([[352, 250, 24], [370, 262, 33], [394, 270, 37]]), 6.5 * K, { bone: of.head, color: () => SHELL, flat: 0.4, sharp: 0.7, U: 10, V: 10 });
-            // Its scythes: long, curved, flat as a leaf, their edge turned down and back; their root in a socket of shell.
-            const n = (k) => of[`arm${s > 0 ? '+' : '-'}${k}`], B = drawn([[358, 346, 50, 10], [330, 306, 49, 15], [290, 240, 47, 17], [258, 170, 44, 14], [250, 96, 40, 8], [266, 34, 36, 0.5]], 40), M = 40;
-            for (const face of [1, -1]) t.sheet(Array.from({ length: M + 1 }, (_, j) => Array.from({ length: 9 }, (_, i) => {
-                const v = i / 4 - 1, [x, y, o, w] = B[j], a = B[Math.max(0, j - 1)], b = B[Math.min(M, j + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), across = [-(b[1] - a[1]) / l, (b[0] - a[0]) / l], k = 3.4 * (1 - Math.abs(v) ** 1.6) * Math.min(1, w / 8), p = at([x + across[0] * w * v, y + across[1] * w * v], s * (o + face * k));
-                return t.vertex(p, unit([s * face, -across[1] * v * 0.75, -across[0] * v * 0.75]), BLADE, 0, n(2));
-            })), s * face < 0);
-            // (The shell over its upper arm and its forearm, and the spur at its elbow.)
-            plate(t, { bone: n(0), from: at([462, 400], 46 * s), rows: 10, cols: 10, at: (v, u) => at([444 + 30 * v + (24 - 8 * v) * (1 - 0.9 * v ** 4) * u, 322 + 128 * v], s * (46 + 6 * v + 24 * Math.sqrt(Math.max(0, 1 - 0.8 * u * u)) * (1 - 0.35 * v))) });
-            plate(t, { bone: n(1), from: at([420, 405], 53 * s), rows: 10, cols: 8, at: (v, u) => at([470 - 118 * v + (13 - 4 * v) * (1 - 0.9 * v ** 4) * u * 0.75, 462 - 118 * v - (13 - 4 * v) * (1 - 0.9 * v ** 4) * u * 0.75], s * (54 - 3 * v + 17 * Math.sqrt(Math.max(0, 1 - 0.8 * u * u)) * (1 - 0.4 * v))) });
-            horn(t, L([[474, 470, 54], [496, 500, 56], [528, 516, 56]]), 8 * K, { bone: n(1), color: () => SHELL, flat: 0.6, U: 10, V: 10 });
-        }
-        // Spurs at its knees and its hocks; a guard down the front of each shin.
+        // Rings on its neck, open at its throat, each under the next toward its head.
+        for (const [k, [n, x, long]] of [['neck0', 426, 32], ['neck1', 409, 30], ['neck1', 393, 28], ['neck2', 378, 27], ['neck2', 363, 26]].entries()) slab(t, { bone: of[n], from: at([x + 10, top(x + 10).y]), rows: 7, cols: 26, thick: 0.006, ...(k % 2 ? smoked : {}), at: wrapped((v, u) => [x + long * v * (1 - 0.3 * abs(u)) + 4 * v * max(0, 1 - 5 * abs(u)), 2.35 * u, 6 + 7 * v + 2.5 * max(0, 1 - 6 * abs(u))]) });
+        // Its tail's rings, each into the next; and the glaive at its end.
+        const T = 11; for (let i = 0; i < T; i++) { const x = 830 + 18.6 * i, n = x < 876 ? 'tail' : x < 926 ? 'tail1' : x < 968 ? 'tail2' : x < 1003 ? 'tail3' : 'tail4'; slab(t, { bone: of[n], from: at([x + 8, top(x + 8).y]), rows: 6, cols: 18, thick: 0.004, edge: 0.0025, ...(i % 2 ? smoked : {}), at: wrapped((v, u) => [x + 25 * v * (1 - 0.25 * abs(u)) + 7 * v ** 3 * max(0, 1 - 3 * abs(u)), 2.75 * u, 3 + 5.5 * v + 3 * max(0, 1 - 4 * abs(u)) * v]) }); }
+        sickle(t, [[1026, 500, 0, 7], [1042, 544, 0, 15], [1054, 596, 0, 17], [1052, 656, 0, 13], [1026, 730, 0, 0.4]], { bone: of.tail4, M: 40, thick: 4, ridge: 0.3, turned: true, chips: 0.06 });
+
+        // Its helm, its brow, and the crest down the middle of it.
+        const V = 108; lay(t, Array.from({ length: ROWS + 1 }, (_, j) => Array.from({ length: V + 1 }, (_, i) => helm(j, (i / V * 2 - 1) * PI))), { bone: of.head, round: true, color: pale, out: (j, i) => { const p = helm(j, (i / V * 2 - 1) * PI); return [p[0], j < 3 ? 0.1 : j > ROWS - 3 ? -0.1 : 0, p[2] - HEAD[2]]; } });
+        slab(t, { bone: of.head, from: HEAD, rows: 8, cols: 36, thick: 0.007, edge: 0.003, dim: 1, at: (v, u) => { const a = 1.62 * u, low = 0.041 + 0.024 * min(1.3, abs(a)) ** 1.4 - 0.007 * max(0, 1 - 3 * abs(u)), y = mix(0.094 + 0.012 * u * u, low, v), p = helm(rowAt(y), a, 0.004 + 0.015 * v ** 2.2 * (1 - 0.6 * u ** 4)); return p; } });
+        sickle(t, [[318, 188, 0, 5], [340, 174, 0, 11], [368, 170, 0, 13], [394, 180, 0, 9], [416, 196, 0, 0.4]], { bone: of.head, M: 18, thick: 4, both: true, ridge: 0 });
+
+        // Its legs. Each half has a shell that closes round it; a cap on each knee; a blade behind each hock and elbow; and it stands on glass.
         for (const [n, leg] of legs.entries()) {
-            const s = leg.side, g = (P, r, k, flat = 0.6) => horn(t, P.map(([x, y, o]) => at([x, y], o * s)), r * K, { bone: of[`leg${n}.${k}`], color: () => SHELL, flat, U: 12, V: 10 });
-            if (leg.fore) { g([[500, 660, 52], [482, 640, 52], [474, 606, 52]], 8, 2); g([[548, 488, 50], [572, 500, 52], [604, 496, 53]], 9, 1); g([[480, 850, 52], [496, 836, 52], [504, 806, 52]], 5.5, 3); }
-            else { g([[884, 662, 50], [908, 650, 50], [934, 612, 50]], 9, 2); g([[770, 492, 48], [748, 484, 50], [734, 456, 51]], 10, 1); g([[870, 850, 50], [886, 836, 50], [894, 806, 50]], 5.5, 3); }
-            const [a, b] = leg.fore ? [[546, 500], [508, 640]] : [[778, 506], [868, 640]], O = leg.fore ? 51 : 49, l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l];
-            plate(t, { bone: of[`leg${n}.1`], from: at([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], O * s), rows: 10, cols: 10, thick: 0.005, at: (v, u) => { const r = 22 - 11 * v, q = 1.5 * u; return at([mix(a[0], b[0], v) - w[0] * r * Math.cos(q), mix(a[1], b[1], v) - w[1] * r * Math.cos(q)], s * O + r * Math.sin(q)); } });
+            const s = leg.side, J = leg.fore ? FORE : HIND, O = J.out, on = (k) => of[`leg${n}.${k}`], P = J.joints, lerp = (k, v) => [mix(P[k][0], P[k + 1][0], v), mix(P[k][1], P[k + 1][1], v), mix(O[k], O[k + 1], v)];
+            const held = (k, make) => { const [x, y, o] = lerp(k, k === 3 ? 0.35 : 0.5); rooted(t, at([x, y], o * s), on(k), make); };
+            held(0, (t) => shell(t, { a: lerp(0, 0.3), b: lerp(0, 0.93), r: (v) => (leg.fore ? 31 : 34) - 14 * v + 4 * v ** 6, bone: on(0), s, round: 2.2, ridge: 0.16, deep: 1.05, lip: 9, turn: leg.fore ? -0.2 : 0.2, thick: 0.009, ...smoked }));
+            const shin = leg.fore ? 21 : 23;
+            // (Full below its knee, as a calf is, then fine, and flared where it sits over the next.)
+            held(1, (t) => shell(t, { a: lerp(1, 0.09), b: lerp(1, 0.9), r: (v) => shin * (0.86 + 0.3 * sin(PI * min(1, v / 0.62)) ** 1.5 * (v < 0.62 ? 1 : 0) - 0.42 * ease(0.2, 0.85, v)) + 5 * v ** 7, bone: on(1), s, round: 2.6, ridge: 0.45, lip: 15, rows: 20, cols: 28, dim: 0.6, under: 0.3 }));
+            held(2, (t) => shell(t, { a: lerp(2, 0.1), b: lerp(2, 0.92), r: (v) => 7.8 + 6 * (1 - v) ** 4 + 4.5 * v ** 6, bone: on(2), s, round: 2.7, ridge: 0.5, lip: 14, rows: 20, cols: 22, thick: 0.005, ...smoked }));
+            held(3, (t) => shell(t, { a: lerp(3, 0.1), b: lerp(3, 0.4), r: (v) => 9 + 2.5 * v, bone: on(3), s, round: 2.9, ridge: 0.3, lip: 6, rows: 8, thick: 0.004, edge: 0.0025 }));
+            const [x, y] = P[4], o = O[4] * s; held(3, (t) => horn(t, [at([mix(P[3][0], x, 0.2), mix(P[3][1], y, 0.2)], o), at([mix(P[3][0], x, 0.5) - 2, mix(P[3][1], y, 0.5)], o), at([mix(P[3][0], x, 0.8) - 2, mix(P[3][1], y, 0.8)], o), at([x, y + 1], o)], 8.6 * K, { bone: on(3), color: black, flat: 0.72, sharp: 0.55, U: 26, V: 12 }));
+            const fin = (rows, k) => held(k, (t) => sickle(t, rows.map(([x, y, w]) => [x, y, O[2], w]), { s, bone: on(k), M: 18, thick: 4, both: true, ridge: 0 }));
+            if (leg.fore) { fin([[552, 512, 13], [576, 502, 12], [604, 482, 8], [634, 446, 0.4]], 1); fin([[494, 700, 9], [512, 690, 9], [528, 668, 6], [538, 632, 0.4]], 2); fin([[482, 866, 5], [496, 858, 5], [508, 842, 3], [514, 818, 0.4]], 3); }
+            else { fin([[888, 690, 12], [914, 676, 12], [938, 646, 8], [954, 596, 0.4]], 2); fin([[872, 866, 5], [886, 858, 5], [898, 842, 3], [904, 818, 0.4]], 3); }
+            // (The caps of its knees and stifles: a pointed boss, before the joint.)
+            for (const [k, r, up] of leg.fore ? [[2, 17, 26]] : [[1, 22, 34], [2, 13, 22]]) { const [cx, cy] = P[k], c = at([cx, cy], O[k] * s), front = (v, u) => { const y = (v * 2 - 1) * up, w = r * max(0.04, 1 - abs(v * 2 - 1) ** 2.6), q = 1.35 * u; return [c[0] + w * sin(q) * K, c[1] - y * K, c[2] + K * (4 + r * 0.95 * cos(q) * (1 - 0.35 * (v * 2 - 1) ** 2) + 3.5 * max(0, 1 - 4 * abs(u)))]; }; held(k, (t) => slab(t, { bone: on(k), from: at([cx + 30, cy], O[k] * s), rows: 12, cols: 14, thick: 0.007, dim: 1, at: front })); }
         }
     },
 };
-export const make = (cell = 0.0125, real = false) => ({ frame: WARDEN, ...skinned(WARDEN, wardenParts(), { ...wardenOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0, tips: {}, look: [1.1, 0] });
+export const make = (cell = 0.0125, real = false) => ({ frame: WARDEN, ...skinned(WARDEN, wardenParts(), { ...wardenOpts, more: (t) => wardenOpts.more({ ...t, coarse: cell >= 0.03 }), cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0, tips: {}, look: [1.1, 0] });
