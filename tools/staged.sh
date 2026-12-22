@@ -1,4 +1,4 @@
-# A creature that stages itself (creatures/<name>/show.js):
+# A creature that stages itself (creatures/<name>/show.js); one with several acts is asked for by the act, <name>_<act>, which its stage(scene, { act }) is given:
 #   tools/staged.sh <creature> look <sheet> <t[:camera[:part]],...>      stills on one sheet, film/<sheet>.jpg     (W, T: each picture's size; C: how many across; S: how wide each is on the sheet)
 #   tools/staged.sh <creature> film                                     film/<creature>_4k.webm, and film/<creature>.mp4 brought down to 1080 lines     (one at a time: the card is shared)
 . "$(dirname "$0")/env.sh"; a=$1; say() { grep -E "STAGE|FILM|rror|    at|\.bk" | grep -v permissions | cut -c1-400 | head -20; }

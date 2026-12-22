@@ -1,7 +1,9 @@
 // A creature that stages itself (creatures/<name>/show.js), filmed or looked at:
 //   film.js -- <creature> film <out.webm> [first] [frames]          straight from the card to its video encoder, 60 a second (tools/staged.sh)
 //   film.js -- <creature> stills <out> <t[:camera][:part]>,...      out_0.png ...; a camera is its show's (film, slow ...), or side|top|back|front|three (tools/staged.sh)
-const [creature, how, out, a1, a2] = scriptArgs, scene = document.querySelector('canvas').getContext('scene'), { stage } = await import(`../creatures/${creature}/${'show'}.js`), T0 = Date.now(), s = stage(scene, {});
+// (One with several acts is asked for by the act: <creature>_<act>, which its stage() is given.)
+import { whoActs } from '../acts/load.js';
+const [act, how, out, a1, a2] = scriptArgs, creature = whoActs(act), scene = document.querySelector('canvas').getContext('scene'), { stage } = await import(`../creatures/${creature}/${'show'}.js`), T0 = Date.now(), s = stage(scene, { act });
 const SIDES = { side: [1, 0.12, 0], top: [0.02, 1, 0], back: [0.35, 0.35, -1], front: [0.25, 0.15, 1], three: [0.7, 0.35, 0.7], right: [-1, 0.12, 0], low: [0.7, -0.25, 0.5] }, near = innerHeight / 1080;
 const aim = (t, camera) => { const from = SIDES[camera] ? s.middle(t).map((v, k) => v + SIDES[camera][k] / Math.hypot(...SIDES[camera]) * 1.9 * s.wide) : s.eye(t, camera)[0]; s.seen?.(from); if (SIDES[camera]) { const m = s.middle(t), d = SIDES[camera], l = Math.hypot(...d), far = 1.9 * s.wide; scene.setCamera({ eye: m.map((v, k) => v + d[k] / l * far), target: m, fov: 30, near: 0.03, far: 900 }); scene.setDepthOfField({}); return; }
     const [eye, target, fov, sharp, deep = 1, blur = 9] = s.eye(t, camera); scene.setCamera({ eye, target, fov, near: 0.03, far: 900 }); scene.setDepthOfField(blur ? { focusDistance: sharp, focalLength: deep * 0.9 * sharp, maxBlur: blur * near } : {}); };
