@@ -95,7 +95,7 @@ Its `show.js` stages it, told where to go as the time comes. `"<act>": ["steered
 
 Work in plain clay until the shape is right with no colour to help it. It takes about twenty seconds a look:
 
-    bash tools/clay.sh <name> 0.0085 0 side,quarter,head,mouth       (views: side quarter front rear top head mouth, face and cheek for one that is tall; the 0 leaves its wings off)
+    bash tools/clay.sh <name> 0.0085 0 side,quarter,head,mouth       (views: side quarter front rear top head mouth, face and cheek for one that is tall, skull skullside skullfront its head alone as large as the picture; the 0 leaves its wings off)
 
 - Build what lies under the skin: the muscle that shuts the jaw, the brow, the cheek's bone, the shoulder blade, the knee's cap. `melt` is how softly a part runs into the rest, `flat` and `square` its section, `cut` takes away. The head is what is looked at most: give it half of the work.
 - What is finer than the cell (8.5 mm) cannot be built of parts. Ears are thin sheets laid on (`bodies/pinna.js`). Lids are grown over its eyes as it is drawn, of its own skin, and shut over them (`lib/look/lids.js`): `lids` in `creature.jsonc` says how far open they are and how they slant. A body with lids of its own (`bodies/lids.js`) keeps those unless it says `lids`.

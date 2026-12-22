@@ -1,6 +1,6 @@
 // A body as it is built, in plain clay under a low lamp, from all round and close at its head: its shape and nothing else, to sculpt by.
 //   bro-headless demos/menagerie bodies/clay.js -- <out dir> <creature> [cell] [wings: 1, shut | 0] [views, comma between]
-// Writes <out>/clay_<view>.png. views: side quarter front rear top head mouth (mouth: its head from before) face cheek (close at its head's bone, for one that is tall).
+// Writes <out>/clay_<view>.png. views: side quarter front rear top head mouth (mouth: its head from before) face cheek (close at its head's bone, for one that is tall) skull skullside skullfront (its head alone, as large as the picture).
 import { bent } from "./body.js";
 import { bodyOf } from "./load.js";
 import { GLIDER_WING, winged } from "../lib/look/wing.js";
@@ -28,6 +28,13 @@ if (WING && wings === '1') {
 }
 const mid = lo.map((v, k) => (v + hi[k]) / 2), high = hi[1] - lo[1], long = hi[2] - lo[2], h = frame.at[frame.of.head], head = [0, h[1] + 0.02, (h[2] + hi[2]) / 2];
 const whole = Math.max(0.74 * long, 1.12 * high), VIEWS = { side: [Math.PI / 2, 0.04, mid, whole], quarter: [0.75, 0.16, mid, whole], front: [0, 0.06, mid, 1.15 * high], rear: [2.5, 0.25, mid, whole], top: [Math.PI / 2, 1.45, mid, 0.74 * long], head: [1.15, 0.1, head, 0.62 * high], mouth: [0.35, 0.1, head, 0.62 * high], face: [0.3, 0.05, [0, h[1], mid[2]], 0.62 * long], cheek: [1.0, 0.08, [0, h[1], mid[2]], 0.62 * long] };
+// (Its skull's own box, whatever size the rest of it is: what goes with its head's bone and its jaw's.)
+{
+    const { boneWeights: W, boneIndices: B } = body.skin, own = [frame.of.head, frame.of.jaw], a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < P.length / 3; i++) { let w = 0; for (let k = 0; k < 4; k++) if (own.includes(B[4 * i + k])) w += W[4 * i + k]; if (w > 0.6) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], P[3 * i + k]); b[k] = Math.max(b[k], P[3 * i + k]); } }
+    const c = a.map((v, k) => (v + b[k]) / 2), size = 1.25 * Math.max(b[1] - a[1], (b[2] - a[2]) / 1.4, (b[0] - a[0]) / 1.4);
+    Object.assign(VIEWS, { skull: [0.75, 0.12, c, size], skullside: [Math.PI / 2, 0.02, c, size], skullfront: [0, 0.03, c, size] });
+}
 let eye = null, lamps = [];
 vp.onView((v) => { if (eye) { Object.assign(v, { mode: 'orthographic', up: [0, 1, 0], near: 0.1, far: 100 }, eye); delete v.quaternion; } });
 for (const view of views.split(',')) {

@@ -1,7 +1,7 @@
 // What each animal is covered in: the colour of every place on it (linear) and how hairy it is there,
 // its coat of hair, and, of one with bare hide, how its hide is creased.
 //   await dress(creature, body, P, N, whole) -> { colors (4n), hair?, crease? (n, m out), eye (which vertices), rough }
-// Each creature's coat is its own: creatures/<name>/coat.js's `coat`, { at(place, normal, on, deep, laid) -> [r, g, b, hair], hair?, hangs?, rough?, parts?, crease?, laid?, sunk? }.
+// Each creature's coat is its own: creatures/<name>/coat.js's `coat`, { at(place, normal, on, deep, laid) -> [r, g, b, hair], hair?, hangs?, rough?, parts?, crease?, laid?, sunk?, blurs? (how many times over its colours are evened, 4) }.
 import { FURRED, HAIRY } from "./eared.js";
 import { bodyOf, coatOf } from "./load.js";
 
@@ -33,5 +33,5 @@ export async function dress(creature, body, P, N, whole) {
     const uvs = new Float32Array(2 * n);
     // (Its first axis is the way its hair lies: along it, or down it if it hangs.)
     for (let i = 0; i < n; i++) { const along = P[3 * i + 2] + 0.35 * P[3 * i], down = P[3 * i + 1] - Math.abs(P[3 * i]); uvs.set(coat.hangs ? [down, along] : [along, down], 2 * i); }
-    return { colors, uvs, hangs: coat.hangs, hair: coat.hair, crease, eye, rough: coat.rough, parts: coat.parts, sunk: coat.sunk };
+    return { colors, uvs, hangs: coat.hangs, hair: coat.hair, crease, eye, rough: coat.rough, parts: coat.parts, sunk: coat.sunk, blurs: coat.blurs };
 }

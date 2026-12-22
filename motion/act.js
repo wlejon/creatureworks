@@ -200,8 +200,8 @@ export function act(body, score) {
             air: (t) => { const f = couch.feet(t); return { share: couch.held(t), feet: turns ? turns.feet(t, f) : f, toe: turns ? turns.toe(t, couch.toe(t)) : couch.toe(t), over: couch.over }; },
             ...(turns && { roll: turns.angle }),
         } : {}),
-        // (One that sits: the ground bears the most of it by its rump, but for about a leap.)
-        ...(how.sits && !couch && !F ? (() => { const k = (t) => { let k = how.sits; for (const l of leaps) k *= 1 - smooth(l.t - 0.75, l.t - 0.35, t) * (1 - smooth(l.lands + 0.2, l.lands + 0.6, t)); return k; }, go = (e) => (t) => place(t)[e];
+        // (One that sits: the ground bears the most of it by its rump, but for about a leap. `how.sits`: that share, or [[t, share]...] of one that sits down and gets up.)
+        ...(how.sits && !couch && !F ? (() => { const sat = Array.isArray(how.sits) ? keyed([[-99, how.sits[0][1]], ...how.sits, [999, how.sits.at(-1)[1]]]) : () => how.sits, k = (t) => { let k = sat(t); for (const l of leaps) k *= 1 - smooth(l.t - 0.75, l.t - 0.35, t) * (1 - smooth(l.lands + 0.2, l.lands + 0.6, t)); return k; }, go = (e) => (t) => place(t)[e];
             return { weigh: { path: 20, tip: 12, fall: 20 }, push: (t) => { const s = k(t); return [s * twice(go(0), t, E), s * (twice(high, t, E) + how.gravity), s * twice(go(1), t, E)]; }, tipping: (t) => k(t) * twice(nose, t, E) }; })() : {}),
         ...(F ? {
             push(t) { const k = airborne(t); if (!k) return [0, 0, 0]; const l = (s) => place(s); return [k * twice((s) => l(s)[0], t, E), k * (twice(high, t, E) + how.gravity), k * twice((s) => l(s)[1], t, E)]; },
