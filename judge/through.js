@@ -9,7 +9,7 @@ import { standing } from '../viewer/standing.js';
 export const part = (b) => { const l = /^(leg\d+|arm[+-]?|hand[+-]?)[.]?(\d*)/.exec(b); if (l) return /^leg/.test(l[1]) ? `${l[1]} ${Number(l[2]) >= 2 ? 'low' : 'high'}` : l[1]; if (/^(pelvis|loin|chest|belly|hip|waist|spine)/.test(b)) return 'trunk'; return b.replace(/(?<=[a-z])\d+$/, '').replace(/^(neck[+-]?)\d*$/, '$1'); };
 const MANY = 14000;
 export function skin(home, who, parents = {}) {
-    const it = standing(null, home, who), { P, N, I, n, bone, names, held } = it, rest = names.map((_, b) => it.rest(b)), parts = [], of = new Map(), whose = names.map((b) => { const p = part(b); if (!of.has(p)) { of.set(p, parts.length); parts.push(p); } return of.get(p); });
+    const it = typeof who === 'string' ? standing(null, home, who) : who /* (made ready: judge/stagedact.js) */, { P, N, I, n, bone, names, held } = it, rest = names.map((_, b) => it.rest(b)), parts = [], of = new Map(), whose = names.map((b) => { const p = part(b); if (!of.has(p)) { of.set(p, parts.length); parts.push(p); } return of.get(p); });
     // (What each place stands for, of its skin: a third of each triangle about it.)
     const area = new Float64Array(n); for (let i = 0; i < I.length; i += 3) { const a = I[i], b = I[i + 1], c = I[i + 2], ux = P[3 * b] - P[3 * a], uy = P[3 * b + 1] - P[3 * a + 1], uz = P[3 * b + 2] - P[3 * a + 2], vx = P[3 * c] - P[3 * a], vy = P[3 * c + 1] - P[3 * a + 1], vz = P[3 * c + 2] - P[3 * a + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, s = Math.sqrt(x * x + y * y + z * z) / 6; area[a] += s; area[b] += s; area[c] += s; }
     // (As many places of each part as its skin is large, but never fewer than some: an ear is small and goes through things.)
@@ -66,15 +66,17 @@ export function skin(home, who, parents = {}) {
     const own = pairs.map(() => null), stand = new Float32Array(16 * names.length); rest.forEach((r, i) => { for (const e of [0, 5, 10, 15]) stand[16 * i + e] = 1; stand.set(r, 16 * i + 12); });
     put(stand, names); pairs.forEach(([a, b], k) => { const s = new Map(); for (let j = first[a]; j < first[a + 1]; j++) { const d = under(p[3 * j], p[3 * j + 1], p[3 * j + 2], b); if (d > 0) s.set(j, d); } own[k] = s; });
     const LEAST = 0.004 * tall;
+    // (Which places of an ear are inside its head as it is made: nobody sees those, whatever else they are in as its head goes. An ear in its neck by nothing else is in it by its root only.)
+    const inside = new Map(), skull = parts.indexOf('head'); parts.forEach((q, k) => { if (!/^ear[+-]?$/.test(q) || skull < 0) return; const s = new Set(); for (let j = first[k]; j < first[k + 1]; j++) if (under(p[3 * j], p[3 * j + 1], p[3 * j + 2], skull) > 0) s.add(j); inside.set(k, s); });
     function moment(bones, order) {
         put(bones, order); const out = [];
         for (const [k, [a, b]] of pairs.entries()) {
             const A = lo[a], B = hi[a], C = lo[b], D = hi[b]; if (A[0] > D[0] || B[0] < C[0] || A[1] > D[1] || B[1] < C[1] || A[2] > D[2] || B[2] < C[2]) continue;
-            let deep = 0, which = -1, wide = 0, least = 9e9, rim = -1;
+            let deep = 0, which = -1, wide = 0, least = 9e9, rim = -1, open = 0; const root = /^neck/.test(parts[b]) ? inside.get(a) : null;
             // (A third of its places first, and the rest only if one of those is in it.)
-            for (let of = 0; of < 3 && (!of || which >= 0); of++) for (let j = first[a] + of; j < first[a + 1]; j += 3) { const d = under(p[3 * j], p[3 * j + 1], p[3 * j + 2], b) - (own[k].get(j) ?? 0) * 1.3; if (d < LEAST) continue; wide += stands[j]; if (d < least) { least = d; rim = j; } if (d > deep) { deep = d; which = j; } }
+            for (let of = 0; of < 3 && (!of || which >= 0); of++) for (let j = first[a] + of; j < first[a + 1]; j += 3) { const d = under(p[3 * j], p[3 * j + 1], p[3 * j + 2], b) - (own[k].get(j) ?? 0) * 1.3; if (d < LEAST) continue; if (root && !root.has(j)) open += stands[j]; wide += stands[j]; if (d < least) { least = d; rim = j; } if (d > deep) { deep = d; which = j; } }
             if (which < 0) continue; const i = at[which]; under(p[3 * rim], p[3 * rim + 1], p[3 * rim + 2], b); const g = nearest();
-            out.push({ a: parts[a], b: parts[b], deep, wide, at: [0, 1, 2].map((e) => p[3 * rim + e]), out: [0, 1, 2].map((e) => q[3 * g + e]), bone: names[bone[i]], spot: [0, 1, 2].map((e) => P[3 * i + e]) });
+            out.push({ a: parts[a], b: parts[b], deep, wide, ...(root ? { open, ...(open < 0.2 * wide ? { root: true } : {}) } : {}), at: [0, 1, 2].map((e) => p[3 * rim + e]), out: [0, 1, 2].map((e) => q[3 * g + e]), bone: names[bone[i]], spot: [0, 1, 2].map((e) => P[3 * i + e]) });
         }
         return out;
     }
@@ -90,9 +92,9 @@ export function between(A, B, [one, two] = [1, 1]) {
     } };
     return (a, b, first, second) => { const out = []; into(A, a, B, b, one, out, first, second); into(B, b, A, a, two, out, second, first); return out; };
 }
-/** What was found moment by moment, each two parts once, at their worst: `of(s)` gives a moment's. */
+/** What was found moment by moment, each two parts once, at their worst: `of(s)` gives a moment's. (An ear that is in its neck by its root only is told by itself, `root`: or an ear that lies through the neck for a second would be hidden behind a root that is in it all along.) */
 export function gathered(of, S, time) {
         const found = new Map();
-        for (let s = 0; s < S; s++) for (const h of of(s)) { const k = h.a < h.b ? `${h.a}|${h.b}` : `${h.b}|${h.a}`, t = time(s), f = found.get(k) ?? { score: 0, last: -9, many: 0, spell: t }; if (t - f.last > 0.35) f.spell = t; if (t !== f.last) f.many++; f.last = t; if (h.deep > (f.deep ?? 0)) { Object.assign(f, h, { t, from: f.spell, to: t }); } if (f.from === f.spell) f.to = t; found.set(k, f); }
+        for (let s = 0; s < S; s++) for (const h of of(s)) { const k = (h.a < h.b ? `${h.a}|${h.b}` : `${h.b}|${h.a}`) + (h.root ? ' root' : ''), t = time(s), f = found.get(k) ?? { score: 0, last: -9, many: 0, spell: t }; if (t - f.last > 0.35) f.spell = t; if (t !== f.last) f.many++; f.last = t; if (h.deep > (f.deep ?? 0)) { Object.assign(f, h, { t, from: f.spell, to: t }); } if (f.from === f.spell) f.to = t; found.set(k, f); }
         return [...found.values()].map((f) => ({ ...f, share: f.many / S })).sort((x, y) => y.deep * Math.sqrt(y.wide) - x.deep * Math.sqrt(x.wide));
 }
