@@ -133,12 +133,19 @@ function bristles({ P, N, W, B }) {
         for (let i = 0; i <= 2; i++) { const u = i / 2, q = V.add(V.add(at, V.mul(way, long * u)), [0, -0.12 * long * u * u, 0]); for (const s of i < 2 ? [1, -1] : [0]) { out.P.push(...V.add(q, V.mul(side, s * wide * (1 - 0.4 * u)))); out.N.push(...d); out.U.push(u, own); for (let e = 0; e < 4; e++) { out.W.push(W[4 * v + e]); out.B.push(B[4 * v + e]); } } } out.I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
     return { mesh: new Mesh({ positions: new Float32Array(out.P), normals: new Float32Array(out.N), uvs: new Float32Array(out.U), indices: new Uint32Array(out.I) }), skin: held(new Float32Array(out.W), new Uint32Array(out.B)) };
 }
+/** How far each place of its skin lies under its plates (0..1): it is dark and horny there, between them too. */
+function horned({ P }, { holds, count, size }) {
+    const n = P.length / 3, out = new Float32Array(n), CELL = 0.02, cells = new Map(), key = (x, y, z) => (Math.floor(x / CELL) + 64) * 65536 + (Math.floor(y / CELL) + 64) * 256 + Math.floor(z / CELL) + 64; // (Told by the four places on the skin each is laid by.)
+    for (let i = 0; i < 4 * count; i++) { const k = key(holds[11 * i], holds[11 * i + 1], holds[11 * i + 2]); if (!cells.has(k)) cells.set(k, []); cells.get(k).push(i); }
+    for (let v = 0; v < n; v++) { const x = P[3 * v], y = P[3 * v + 1], z = P[3 * v + 2]; let most = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) for (const i of cells.get(key(x + a * CELL, y + b * CELL, z + c * CELL)) ?? []) { const d = Math.hypot(holds[11 * i] - x, holds[11 * i + 1] - y, holds[11 * i + 2] - z) / size[i >> 2]; if (d < 0.75) most = Math.max(most, 1 - smooth01((d - 0.40) / 0.35)); } out[v] = most; }
+    return out;
+}
 const FROM = ['creatures/pangolin/body.js', 'creatures/pangolin/hide.js', 'bodies/hide.js', 'bodies/vec.js'];
 
 export function pangolin(scene, { cell = 0.0034 } = {}) {
     const { plain, on } = kept('pangolin_hide', FROM, () => { const { P, N, I, W, B } = skinOf(cell), plain = { P, N, I, W, B }; return { plain, on: plates(plain) }; }, String(cell)), nodes = {}, lay = layer(on), n = plain.P.length / 3;
     const put = (name, part, module, more) => { const node = scene.createSkinnedMesh({ name: `pangolin ${name}`, ...part, metallic: 0, color: [1, 1, 1], vertexColorTint: true, ...more }); node.setShader({ module, file: `pangolin_${name.replace(/\d+$/, '')}.bk` }); node.frustumCulled = false; nodes[name] = node; return node; };
-    const C = new Float32Array(4 * n); for (let v = 0; v < n; v++) C.set(bare([plain.P[3 * v], plain.P[3 * v + 1], plain.P[3 * v + 2]]), 4 * v);
+    const C = new Float32Array(4 * n), under = horned(plain, on); for (let v = 0; v < n; v++) { const c = bare([plain.P[3 * v], plain.P[3 * v + 1], plain.P[3 * v + 2]]); C.set([...V.mix(c.slice(0, 3), [0.050, 0.034, 0.023], 0.85 * under[v]), c[3]], 4 * v); }
     put('skin', { mesh: new Mesh({ positions: plain.P, normals: plain.N, colors: C, indices: plain.I }), skin: held(plain.W, plain.B) }, SKIN, { roughness: 0.6, flesh: true, subsurface: 0.3 });
     const same = (many) => { const b = new Float32Array(16 * many); for (let i = 0; i < 16 * many; i++) b[i] = i % 16 % 5 === 0 ? 1 : 0; return b; };
     on.sets.forEach((s, k) => { const m = new Mesh({ positions: s.P, normals: s.N, uvs: s.U, colors: s.C, indices: s.I, tangents: tangents(s) }); put(`plates${k}`, { mesh: m, skin: new bro.rigging.SkinData({ boneWeights: s.W, boneIndices: s.B, inverseBindMatrices: same(s.count), boneCount: s.count }) }, PLATE, { roughness: 0.5, twoSided: true }); });

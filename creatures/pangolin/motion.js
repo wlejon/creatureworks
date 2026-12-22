@@ -10,6 +10,8 @@ import { AT, LEG, NAMES, OF, TAILS, UP, lineAt } from './body.js';
 export const FROM = ['creatures/pangolin/motion.js', 'creatures/pangolin/body.js', 'motion/grip.js', 'bodies/vec.js'];
 export const LONG = 32, RATE = 120;
 export const TIMES = { DIG: [[7.70, 8], [10.30, 6]], EAT: [11.95, 15.45], HIT: 15.60, BALL: 16.55, OUT: 21.2, UP: 23.7, SHAKE: 25.55, GO: 26.9 };
+/** While it is a ball, and nothing soft of it is to be seen (tools/platesmove.sh). */
+export const SHUT = [[TIMES.BALL + 0.05, TIMES.OUT]];
 const TAU = 2 * Math.PI, bump = (t, at, wide) => Math.exp(-(((t - at) / wide) ** 2)), span = (a, b, c, d, t) => smooth(a, b, t) * (1 - smooth(c, d, t));
 
 // ── Its way: how fast it goes, which way it faces, and its steps ─────────────
