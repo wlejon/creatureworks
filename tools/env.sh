@@ -3,7 +3,7 @@
 #   body <s> <script.js> [args...]     no GPU, with the workshop's library mounted: bodies and skins
 #   gpu  <s> <wide> <high> <script.js> [args...]       the viewer's own app, on GPU 1: pictures of acts
 #   bare <s> <wide> <high> <script.js> [args...]       an empty picture (viewer/bare), on GPU 1: a creature that has a look.js of its own
-# They wait their turn, whoever else is at work here: one GPU run at a time on this machine (several at once have made its driver reset), and CPUS of the others (8). Anything else that takes the GPU is begun with
+# They wait their turn, whoever else is at work here: one GPU run at a time on this machine (several at once have made its driver reset), and CPUS of the others (4; each keeps one to three cores busy, and gives way to whatever else the machine is used for). Anything else that takes the GPU is begun with
 #   turn gpu 1 <command...>
 # (The first run of a script after it, or anything it imports, is changed is many times slower than the next: it is being compiled. One that was stopped says nothing: run it again.)
 # <s>: after how many seconds it is stopped, its waiting not counted. Run from anywhere; the working directory becomes creatureworks, the folder above this one.
@@ -21,7 +21,7 @@ turn() { perl -MFcntl=:flock -MTime::HiRes=time -e '$^F = 255; my ($what, $n) = 
     TRY: while (1) { if (before() < $n) { for my $i (1 .. $n) { if (flock $f[$i], LOCK_EX | LOCK_NB) { for my $j (1 .. $n) { close $f[$j] if $j != $i; } last TRY; } } } select undef, undef, undef, 0.15 + rand 0.1; }
     close $ticket; unlink $mine; exec @ARGV or die "turn: $!";' "$@"; }
 export -f turn; export H BRO SHOP RUN
-cpu() { local s=$1 f=$2; shift 2; turn cpu "${CPUS:-8}" timeout "$s" "$RUN" --no-gpu --grant files "$BRO/tests/_smoke_app" "$H/$f" -- "$@" < /dev/null 2>&1; }
-body() { local s=$1 f=$2; shift 2; turn cpu "${CPUS:-8}" timeout "$s" "$RUN" --no-gpu --grant files "$SHOP/demos/menagerie" "$H/$f" -- "$@" < /dev/null 2>&1; }
+cpu() { local s=$1 f=$2; shift 2; turn cpu "${CPUS:-4}" nice -n 10 timeout "$s" "$RUN" --no-gpu --grant files "$BRO/tests/_smoke_app" "$H/$f" -- "$@" < /dev/null 2>&1; }
+body() { local s=$1 f=$2; shift 2; turn cpu "${CPUS:-4}" nice -n 10 timeout "$s" "$RUN" --no-gpu --grant files "$SHOP/demos/menagerie" "$H/$f" -- "$@" < /dev/null 2>&1; }
 gpu() { local s=$1 w=$2 h=$3 f=$4; shift 4; BRO_VK_DEVICE=${DEV:-1} turn gpu 1 timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H" "$f" -- "$@" < /dev/null 2>&1; }
 bare() { local s=$1 w=$2 h=$3 f=$4; shift 4; BRO_VK_DEVICE=${DEV:-1} turn gpu 1 timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H/viewer/bare" "$H/$f" -- "$@" < /dev/null 2>&1; }
