@@ -11,10 +11,17 @@ import { HAIRED, swinging } from './mane.js';
 import { BUG, KIND } from '../bodies/bugs.js';
 import { FLIER } from '../bodies/flies.js';
 import { BIRD } from '../bodies/birds.js';
+import { trip } from '../motion/trip.js';
+import { TRIP } from '../acts/tripspecs.js';
+import { perch } from '../motion/perch.js';
+import { soar } from '../motion/soar.js';
+import { PERCH, SOAR } from '../acts/birdspecs.js';
 const fs = require('fs'), LISTS = { Float32Array, Uint32Array, Int32Array };
 
 /** A scene that keeps what is made in it. */
 const keeping = (scene, made) => new Proxy(scene, { get: (t, k) => { const f = t[k]; return typeof f !== 'function' ? f : (...a) => { const o = f.apply(t, a); if (/^create(Mesh|SkinnedMesh|InstancedMesh)$/.test(k)) made.push(o); return o; }; } });
+/** How a bird would fly that only stands (motion/trip.js wants to be told). */
+const STILL = { cruise: 6, rate: [3, 4], amp: [40, 50], mid: [10, 12], fold: [0.4, 0.4], wrist: [20, 30], pitch: [8, -6], bend: 20, hold: { flap: 0, bend: 10 }, soft: 0.2, tuck: 0.3 }, N0 = (body, i, a) => body.normals[3 * i + a];
 /** A list of `m` numbers a place out of one of `wide`. */
 const pick = (A, wide, m, n) => { const o = new Float32Array(m * n); for (let i = 0; i < n; i++) for (let a = 0; a < m; a++) o[m * i + a] = A[wide * i + a]; return o; };
 
@@ -40,7 +47,13 @@ export function standing(scene, home, name) {
     } else {
         const make = BUG[name] ?? FLIER[name] ?? BIRD[name]; if (!make) throw new Error(`NEAR: nothing is known of "${name}": it has no skin in viewer/worn and is no insect, spider or bird`);
         const body = make(), names = body.bones.map((b) => b.name), rest = body.bones.map((b) => b.at), at = new Float32Array(16 * names.length), bird = !!BIRD[name];
-        // (A bird is made with its eyes shut and its wings apart from it: those are left out.)
+        // (A bird is made with its eyes shut, its legs level and its wings apart from it. Drawn, it is stood as its acts stand it, its wings shut; gone over by its shape alone, it is as it was made, and those are left out.)
+        if (scene && bird) {
+            const lean = TRIP[name]?.perches[0].lean ?? (PERCH[name] ? 0 : -30), air = !TRIP[name] && !PERCH[name] && SOAR[name] /* (one that is only ever seen in the air: as it hangs there) */, stands = (lid) => (air ? soar(body, air) : !body.rig.middle ? perch(body, { time: 1, gravity: 9.81, air: 0.1, breath: 0, moves: { blink: [[-1, lid, 0.1]] } }) : trip(body, { time: 1, gravity: 9.81, breath: 0, perches: [{ at: [0, 0], lean }], flights: [], fly: STILL, moves: { blink: [[-1, lid, 0.1]] } })).at(0.5), now = stands(0), drawn = drawnPieces(on, body, fs.readFileSync(`${home}/viewer/piece.bk`, 'utf8')), n = body.positions.length / 3, P = new Float32Array(3 * n), N = body.normals && new Float32Array(3 * n);
+            for (let i = 0; i < n; i++) { const w = body.blend[i] ?? 0; for (const [b, k] of w ? [[body.bone[i], 1 - w], [body.bone2[i], w]] : [[body.bone[i], 1]]) { const o = 16 * b, d = [0, 1, 2].map((a) => body.positions[3 * i + a] - rest[b][a]); for (let a = 0; a < 3; a++) { P[3 * i + a] += k * (now[o + a] * d[0] + now[o + 4 + a] * d[1] + now[o + 8 + a] * d[2] + now[o + 12 + a]); if (N) N[3 * i + a] += k * (now[o + a] * N0(body, i, 0) + now[o + 4 + a] * N0(body, i, 1) + now[o + 8 + a] * N0(body, i, 2)); } } }
+            return pieced(name, nodes, { names, rest: rest.map((_, b) => Array.from(now.subarray(16 * b + 12, 16 * b + 15))), P, N, I: Uint32Array.from(body.indices), C: body.colors, n, bone: Uint32Array.from(body.bone), kind: (i) => KIND[body.kind[i]] ?? 'hair', eye: ballOf({ ...body, positions: P }, names), jaw: false, lids: !air,
+                pose: ({ lid = 0 } = {}) => drawn.pose(stands(lid), { shut: air ? [0, 0] : [1, 1] }), destroy: () => drawn.destroy() });
+        }
         const under = (i, test) => { for (let b = i; b >= 0; b = body.bones[b].parent) if (test.test(names[b])) return true; return false; }, lid = names.map((_, i) => bird && under(i, /^(lid|under)[+-]/)), wing = names.map((_, i) => bird && under(i, /wing|^(upper|fore|hand|arm|cover)|^f[+-]/));
         const drawn = scene && drawnPieces(on, body, fs.readFileSync(`${home}/viewer/piece.bk`, 'utf8')), gone = (i) => wing[i], n = body.positions.length / 3;
         it = { names, rest, P: Float32Array.from(body.positions), N: body.normals ?? null, I: Uint32Array.from(body.indices), C: body.colors, n, bone: Uint32Array.from(body.bone), kind: (i) => KIND[body.kind[i]] ?? 'hair', gone, eye: ballOf(body, names), jaw: false, lids: false,
