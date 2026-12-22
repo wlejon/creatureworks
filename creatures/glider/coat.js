@@ -1,6 +1,6 @@
 // The glider's coat: sleek oily blue-black fur so short that its muscles show through it; a deep ruff of cream, dark at its roots and tawny where it thins, which comes
 // forward over its cheeks; a furred face, dark over its crown and in a stripe through its eye, silver along its muzzle. Furred to its toes: what is bare is its nose, its lips, its soles.
-import { GLIDER_MOUTH } from "./body.js";
+import { GLIDER_MOUTH, GLIDER_NOSE } from "./body.js";
 import { mottle as noise } from "../../bodies/noise.js";
 const mix = (a, b, t) => a + (b - a) * t, clamp = (t) => Math.max(0, Math.min(1, t)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const over = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
@@ -25,7 +25,7 @@ export const GLIDER_COAT = {
         const stripe = face * Math.exp(-(((y - 1.197 + (ez > 0 ? 0.25 * ez : 0.5 * ez)) / (0.06 - 0.2 * Math.max(0, ez) + 0.012 * n3)) ** 4)) * smooth(0.93, 1.0, z) * smooth(1.28, 1.2, z) * smooth(0.02, 0.04, X);
         c = over(c, over(TAWNY, STRAW, clamp(0.35 + 0.5 * n3)), 0.65 * face * smooth(1.02, 1.1, z) * (1 - muzzle)); c = over(c, over(SILVER, CREAM, 0.35 * smooth(0.0, -0.7, ny)), muzzle);
         c = over(c, over(SLATE, INK, clamp(0.45 + 0.4 * n3)), clamp(Math.max(crown, face * smooth(0.034, 0.016, X - 0.02 * n3) * smooth(1.15, 1.17, y)))); c = over(c, INK, stripe); // (All of it: what is left of a pale colour, however little, shows in a black one.)
-        const tip = Math.hypot(0.8 * X, y - 1.16, z - 1.315), nose = smooth(0.043, 0.036, tip), gape = Math.abs(y - GLIDER_MOUTH.lip(z)) , lip = smooth(0.0085, 0.0045, gape) * smooth(1.1, 1.12, z);
+        const nose = GLIDER_NOSE.on([x, y, z]), gape = Math.abs(y - GLIDER_MOUTH.lip(z)) , lip = smooth(0.0085, 0.0045, gape) * smooth(1.1, 1.12, z);
         // (In its mouth, well back from its lips' edge, flesh.)
         const wet = smooth(0.004, 0.001, gape) * smooth(0.046, 0.032, X) * smooth(1.1, 1.12, z) * smooth(0.4, 0.8, Math.abs(ny)) * smooth(1.3, 1.28, z);
         c = over(over(c, NOSE, Math.max(nose, 0.95 * lip)), [0.13, 0.032, 0.032], wet);

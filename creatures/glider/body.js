@@ -4,6 +4,7 @@
 // spread are made apart (wing.js) and come out from under its mane.
 import { frameOf } from "/lib/nature/beast.js";
 import { mouth } from "../../bodies/jaw.js";
+import { nose } from "../../bodies/nose.js";
 import { horn } from "../../bodies/measured.js";
 import { pinna } from "../../bodies/pinna.js";
 import { skinned, GREY } from "../../bodies/body.js";
@@ -24,6 +25,8 @@ export const GLIDER = frameOf({
 });
 /** Its mouth, in twos of millimetres back from before its nose, and metres up: under its nose, down round what its whiskers stand in, and back level to its corner, before its eye. */
 export const GLIDER_MOUTH = mouth({ at: ([x, y]) => [0, y, 1.34 - 0.002 * x], K: 0.002, line: [[-8, 1.107], [8, 1.107], [22, 1.102], [38, 1.093], [56, 1.088], [76, 1.0885], [96, 1.0905], [112, 1.0885]], hinge: [170, 1.115], wide: 95, gap: 4.4, meets: true });
+/** Its nose: a hunter's, broad above, drawn in to the groove that runs down to its lip; its nostrils commas, their tails turned out and back. */
+export const GLIDER_NOSE = nose({ from: [0, 1.146, 1.272], bone: GLIDER.of.head, lip: GLIDER_MOUTH.lip, close: GLIDER_MOUTH.drawn, edge: [[-42, 5], [-28, 7], [-17, 16], [-7, 35], [4, 48], [15, 50], [26, 41], [35, 22], [40, 5]], holes: [[15, 6, 6.5], [23, 2, 6], [33, 3, 4], [42, 8, 1.8]], deep: 0.013, rim: 0.0028, proud: 0.0025, groove: 0.0022 });
 export function gliderParts() {
     const p = [], of = GLIDER.of, add = (bone, a, b, ra, rb, more = {}) => p.push({ bone: of[bone] ?? 0, a, b, ra, rb, melt: 0.02, ...more });
     // Its trunk and neck: [z, top, bottom, half width]. Deep and broad at its ribs, drawn up and narrow at its loins, its rump lower than its shoulders.
@@ -98,6 +101,7 @@ export function gliderParts() {
             add(n, at(0.02, 0.026), at(0.06, 0.022), 0.028, 0.022, { melt: 0.008 });
         }
     }
+    for (const s of [1, -1]) for (const [a, b, r] of GLIDER_NOSE.cuts([0.025, 0.07])) add('head', [a[0] * s, a[1], a[2]], [b[0] * s, b[1], b[2]], r, r, { cut: true, melt: 0.004 });
     p.push(...GLIDER_MOUTH.cuts);
     return p;
 }
@@ -117,6 +121,7 @@ export const gliderOpts = {
     melt: 0.016, share: 0.055,
     more: (tools) => {
         const { ball, sheet, vertex } = tools, ear = pinna(tools, GLIDER);
+        GLIDER_NOSE.lay(tools, gliderParts().filter((p) => p.bone === GLIDER.of.head && !p.cut && Math.max(p.a[2], p.b[2]) > 1.14), { melt: 0.012, share: 0.06 });
         for (const s of [-1, 1]) {
             ball([EYE.at[0] * s, EYE.at[1], EYE.at[2]], [EYE.r, EYE.r, EYE.r], [0, 0, 0]); lids(tools, s);
             // Its ears: large, upright, a little out, cupped forward, their ends round.
