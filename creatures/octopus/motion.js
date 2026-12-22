@@ -19,11 +19,16 @@ const G = WHEN.gone;
 /** Each push of its mantle as it flees: when, how hard. */
 export const PUSHES = [[G, 1], [G + 0.72, 0.72], [G + 1.38, 0.42]];
 // ── Its trunk ────────────────────────────────────────────────────────────────
-const along = keys([-9, 0], [WHEN.goes - 0.5, 0], [9.2, 0.075], [10.6, 0.27], [12.0, 0.50], [13.3, 0.70], [14.6, 0.90], [WHEN.there + 0.4, 1], [G - 0.02, 1]), fled = keys([G, 0], [G + 0.18, 0.10], [G + 0.45, 0.33], [G + 0.72, 0.47], [G + 1.0, 0.66], [G + 1.38, 0.80], [G + 1.8, 0.93], [G + 2.6, 1]);
+/** Its walk goes by pushes, no two alike: when each begins, how much it gives. Between them it all but stands, while arms are laid out ahead. */
+const SURGES = [[8.05, 0.08], [9.20, 0.14], [10.45, 0.17], [11.50, 0.14], [12.75, 0.19], [13.80, 0.15], [14.85, 0.11]], surge = (t) => { let v = 0; for (const [at, much] of SURGES) { const u = t - at; if (u > 0 && u < 1.25) v += much * smooth(0, 0.34, u) * (1 - smooth(0.38, 1.25, u)); } return v; };
+/** Which arms go now: those ahead as it is pushed on (1), those behind when that is done (-1). */
+const favour = (t) => { let f = 0; for (const [at] of SURGES) { const u = t - at; f += smooth(-0.45, 0, u) * (1 - smooth(0.3, 0.5, u)) - smooth(0.3, 0.5, u) * (1 - smooth(0.75, 1.0, u)); } return clamp(f, -1, 1); };
+const along = (() => { const s = [0], n = Math.round((WHEN.there + 1 - 7.6) * 120); for (let i = 1; i <= n; i++) { const t = 7.6 + i / 120; s.push(s[i - 1] + surge(t) + 0.030 * smooth(7.8, 8.6, t) * (1 - smooth(15.2, WHEN.there + 0.4, t))); } return (t) => { const u = clamp((t - 7.6) * 120, 0, n - 0.001), i = Math.floor(u); return (s[i] + (s[i + 1] - s[i]) * (u - i)) / s[n]; }; })(), walks = (t) => smooth(8.0, 9.0, t) * (1 - smooth(WHEN.there - 0.2, WHEN.there + 0.8, t));
+const fled = keys([G, 0], [G + 0.18, 0.10], [G + 0.45, 0.33], [G + 0.72, 0.47], [G + 1.0, 0.66], [G + 1.38, 0.80], [G + 1.8, 0.93], [G + 2.6, 1]);
 const aim = keys([-9, 1.30], [6.3, 1.30], [8.2, 1.42], [11.5, 1.62], [15, 1.50], [19, 1.62], [G, 1.60], [G + 1.0, 1.45], [G + 2.6, 1.20], [LONG, 1.12]);
 const lean = keys([-9, 0], [WHEN.there, 0], [18.0, 0.10], [19.6, 0.55], [21.6, 1], [22.6, 1], [22.95, 0.55], [G, 0]);
 /** How high its crown is over the ground under it. */
-const high = keys([-9, 0.020], [3, 0.020], [WHEN.rise, 0.021], [7.5, 0.060], [8.6, 0.064], [15.6, 0.062], [18, 0.066], [20.5, 0.082], [22.6, 0.080], [22.95, 0.050], [G - 0.05, 0.042], [G + 0.3, 0.12], [G + 0.9, 0.30], [G + 1.4, 0.285], [G + 2.0, 0.13], [G + 2.6, 0.058], [27.0, 0.038], [29.0, 0.020], [LONG, 0.020]);
+const high = keys([-9, 0.020], [3, 0.020], [WHEN.rise, 0.021], [7.5, 0.056], [8.6, 0.058], [10, 0.055], [14.8, 0.055], [16.0, 0.061], [18, 0.066], [20.5, 0.082], [22.6, 0.080], [22.95, 0.050], [G - 0.05, 0.042], [G + 0.3, 0.12], [G + 0.9, 0.30], [G + 1.4, 0.285], [G + 2.0, 0.13], [G + 2.6, 0.058], [27.0, 0.038], [29.0, 0.020], [LONG, 0.020]);
 /** How far it lies back into its flight: its arms trail then where it stood on them. */
 const flat = keys([G - 0.12, 0], [G + 0.22, 1], [G + 1.35, 0.95], [G + 1.95, 0.30], [G + 2.5, 0]);
 /** How far its mantle hangs back from its head: over a right angle as it goes, lower as it sits. */
@@ -41,8 +46,8 @@ const deeper = new Map(), under = (t) => { const k = Math.round(t * 120); if (!d
 /** Its crown at t: where, and how it is turned. */
 function crown(t) {
     // (Carried on arms, it is never carried evenly: it is drawn this way and that, sinks and is lifted, and what it looks at stays where it is a little longer.)
-    const [x, z] = spot(t), k = flat(t), w = smooth(WHEN.rise, 8.6, t) * (1 - 0.65 * smooth(15.2, 16.6, t)) * (1 - smooth(G - 0.5, G, t)), a = aim(t), s = (f, p) => Math.sin(2 * Math.PI * f * t + p), side = w * (0.0085 * s(0.61, 0.4) + 0.0045 * s(1.07, 2.1)), on = w * (0.0070 * s(0.83, 1.2) + 0.0035 * s(1.31, 0.2)), up = w * (0.0075 * s(0.83, 2.8) + 0.0045 * s(0.47, 0.9));
-    return { P: [x + on * Math.sin(a) + side * Math.cos(a), under(t) + high(t) + up, z + on * Math.cos(a) - side * Math.sin(a)], R: mul(ry(a + w * (0.11 * s(0.37, 0.6) + 0.05 * s(0.71, 1.9))), mul(rx(-1.42 * k + bow(t) * (1 - k) + w * (0.07 * s(0.83, 0.3) + 0.03 * s(0.53, 2.2))), about([0, 0, 1], roll(t) + w * 0.07 * s(0.61, 1.3)))) };
+    const [x, z] = spot(t), k = flat(t), w = smooth(WHEN.rise, 8.6, t) * (1 - 0.65 * smooth(15.2, 16.6, t)) * (1 - smooth(G - 0.5, G, t)), a = aim(t), s = (f, p) => Math.sin(2 * Math.PI * f * t + p), side = w * (0.0085 * s(0.61, 0.4) + 0.0045 * s(1.07, 2.1)), on = w * (0.0070 * s(0.83, 1.2) + 0.0035 * s(1.31, 0.2)), push = surge(t - 0.08) / 0.17, up = w * (0.0045 * s(0.83, 2.8) + 0.0040 * s(0.47, 0.9)) + walks(t) * (0.011 * push - 0.004);
+    return { P: [x + on * Math.sin(a) + side * Math.cos(a), under(t) + high(t) + up, z + on * Math.cos(a) - side * Math.sin(a)], R: mul(ry(a + w * (0.11 * s(0.37, 0.6) + 0.05 * s(0.71, 1.9))), mul(rx(-1.42 * k + bow(t) * (1 - k) + 0.10 * walks(t) * push +w * (0.07 * s(0.83, 0.3) + 0.03 * s(0.53, 2.2))), about([0, 0, 1], roll(t) + w * 0.07 * s(0.61, 1.3)))) };
 }
 const SHARE = [0, 0.16, 0.32, 0.27, 0.12, 0.07, 0.04, 0.02];
 
@@ -57,7 +62,7 @@ const across = (m) => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]];
 
 // ── What its arms are told ───────────────────────────────────────────────────
 const key = (...K) => keys(...K), SAT = 6.6, GOES = 8.2, reach = key([-9, 0.050], [SAT - 0.4, 0.050], [SAT + 0.4, 0.118], [WHEN.there - 1, 0.122], [WHEN.there + 1, 0.110], [25.9, 0.105], [26.7, 0.052]), coil = key([-9, 13], [SAT - 0.4, 13], [SAT + 0.4, 3.0], [WHEN.there, 3.4], [25.6, 4], [26.7, 13]), ends = key([-9, 2.5], [SAT, 2.5], [GOES, 1.5], [25.8, 1.6], [26.8, 2.8]), arched = key([-9, 0.004], [SAT, 0.004], [GOES, 0.018], [26, 0.018], [27.5, 0.004]);
-const how = (t) => { const still = t < SAT || t > 28.8, goes = t > GOES && t < WHEN.there + 0.6; return { reach: reach(t), spread: 1 - 0.10 * smooth(SAT, GOES, t) * (1 - smooth(16, 17, t)), coil: coil(t), tuck: t < SAT - 0.2 || t > 26.2 ? 1.14 : 0, anew: t > 26.2 ? 26.2 : t > SAT ? SAT : undefined, end: ends(t), arch: arched(t), most: goes ? 4 : t > 26 ? 3 : t < GOES ? 4 : 2, step: goes ? 0.062 : 0.046, takes: goes ? 0.80 : t > 25.5 ? 0.85 : 1.25, lift: goes ? 0.042 : t > 26 ? 0.062 : 0.030, tip: t < SAT || t > 26.2 ? 0.16 : 0.30, rest: still ? false : t < WHEN.shadow || t > 26.2 }; };
+const how = (t) => { const still = t < SAT || t > 28.8, goes = t > GOES && t < WHEN.there + 0.6; return { reach: reach(t), spread: 1 - 0.10 * smooth(SAT, GOES, t) * (1 - smooth(16, 17, t)), coil: coil(t), tuck: t < SAT - 0.2 || t > 26.2 ? 1.14 : 0, anew: t > 26.2 ? 26.2 : t > SAT ? SAT : undefined, end: ends(t), arch: arched(t), most: goes ? 4 : t > 26 ? 3 : t < GOES ? 4 : 2, step: goes ? 0.060 : 0.046, takes: goes ? 1.45 : t > 25.5 ? 0.85 : 1.25, lift: goes ? 0.034 : t > 26 ? 0.062 : 0.030, tip: t < SAT || t > 26.2 ? 0.16 : 0.30 + 0.12 * walks(t), unroll: goes ? 0.62 : 0, low: 0.9 * walks(t), creep: goes ? 0.55 : 0, favour: goes ? favour(t) : 0, rest: still ? false : t < WHEN.shadow || t > 26.2 }; };
 const H = HOLE.at, shelf = (x, z, up = 0.006) => [x, GROUND(x, z) + up, z], lip = GROUND(H[0] - 1.7 * HOLE.r, H[1]);
 /** The arm that feels: over the shelf, round the hole's lip, and down it; once a little way back out, for something moved. */
 const deep = key([18.9, 0], [19.7, 0.030], [20.1, 0.022], [20.9, 0.075], [21.25, 0.060], [22.0, 0.105], [22.5, 0.108]), over = key([16.2, 0], [17.7, 1]), ring = key([17.4, 0], [18.9, 1]), about7 = (t) => { const a = -1.9 + 5.2 * ring(t), r = HOLE.r * (1.55 - 0.1 * Math.sin(9 * t)) * (1 - smooth(18.8, 19.5, t)); return [H[0] + r * Math.sin(a), H[1] + r * Math.cos(a)]; };
@@ -73,7 +78,7 @@ const BALLS = [[1, 0.0335], [2, 0.0325], [3, 0.0350], [4, 0.0430], [5, 0.0485], 
 
 export function bake() {
     const N = LONG * RATE + 1, B = AT.length, all = new Float32Array(16 * B * N), soles = ALONG.map((s) => 0.74 * thick(s) + 0.62 * sucker(Math.min(s, 0.98 * ARM))), matter = limbs({ limbs: Array.from({ length: ARMS }, () => ({ lengths: LINK, thick: ALONG.map(thick), sole: soles })), ground: { high: GROUND, way: WAY } }), plan = arms({ limbs: matter.list, many: ARMS, way, ground: { high: GROUND, way: WAY }, seed: 12, how, tasks: TASKS, matter });
-    const poseAt = (t) => { const c = crown(t); return { crown: c, yaw: aim(t), root: (i) => V.add(c.P, turn(c.R, V.sub(V.mul(outward(i), ROOT), AT[0]))), out: (i) => turn(c.R, V.unit(V.add(outward(i), [0, 0.10, 0]))) }; }, bodyAt = (t) => { const p = poseAt(t), a = spot(t - 0.1), b = spot(t + 0.1); return { ...p, soon: (s) => poseAt(t + s), moving: Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2 }; };
+    const poseAt = (t) => { const c = crown(t); return { crown: c, yaw: aim(t), root: (i) => V.add(c.P, turn(c.R, V.sub(V.mul(outward(i), ROOT), AT[0]))), out: (i) => turn(c.R, V.unit(V.add(outward(i), [0, 0.10 - 0.26 * walks(t), 0]))) }; }, bodyAt = (t) => { const p = poseAt(t), a = spot(t - 0.1), b = spot(t + 0.1); return { ...p, soon: (s) => poseAt(t + s), moving: Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2 }; };
     const twist = Array.from({ length: ARMS }, () => new Float64Array(LINKS)), sway = [0, 0, 0], fast = [0, 0], chest = new Float32Array(3 * N), eyes = new Float32Array(3 * N), blow = new Float32Array(6 * N), judge = { slid: 0 }; let was = null, fell = null;
     const go = (t, f) => {
         const body = bodyAt(t), dt = 1 / RATE;
