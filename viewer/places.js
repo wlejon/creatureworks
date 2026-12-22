@@ -106,6 +106,20 @@ export function hills(scene, read, about) {
     const node = scene.createMesh({ name: 'hills', data: range(about), roughness: 0.95, metallic: 0, castsShadow: false });
     node.setShader({ module: read('viewer/land.bk'), file: 'land.bk', modules: { grain: read('lib/look/skins/common.bk') }, uniforms: { kind: 4, time: 0, burnt: 0, glow: 0 } }); return node;
 }
+/** How far a place is from the nearest of many: `of` [[x, z]...] -> (x, z) => m. It is asked a million times for one ground: those that lie together are passed over together, when all of them are further off than the nearest so far, and the one nearest to the last place asked of is tried first. */
+function farFrom(of, wide = 3) {
+    const cells = new Map(); for (const p of of) { const k = `${Math.floor(p[0] / wide)},${Math.floor(p[1] / wide)}`; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(p); }
+    const all = [...cells.values()], m = all.length, at = new Float64Array(2 * of.length), box = new Float64Array(4 * m), ends = new Int32Array(m + 1); let n = 0, last = 0;
+    all.forEach((c, i) => { const xs = c.map((p) => p[0]), zs = c.map((p) => p[1]); box.set([Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)], 4 * i); for (const p of c) { at[2 * n] = p[0]; at[2 * n + 1] = p[1]; n++; } ends[i + 1] = n; });
+    return (x, z) => {
+        if (!n) return Infinity; let u = at[2 * last] - x, v = at[2 * last + 1] - z, d = u * u + v * v;
+        for (let i = 0; i < m; i++) {
+            const o = 4 * i; u = x < box[o] ? box[o] - x : x > box[o + 1] ? x - box[o + 1] : 0; v = z < box[o + 2] ? box[o + 2] - z : z > box[o + 3] ? z - box[o + 3] : 0; if (u * u + v * v >= d) continue;
+            for (let k = ends[i]; k < ends[i + 1]; k++) { u = at[2 * k] - x; v = at[2 * k + 1] - z; const e = u * u + v * v; if (e < d) { d = e; last = k; } }
+        }
+        return Math.sqrt(d);
+    };
+}
 // (`night`: { moon: the way its light goes, white: how bright white is there (nits), shine: how bright its fungus is }: stars over it.)
 export function place(scene, read, kind, way, glow = 3000, night = null, open = undefined) {
     // (A fen: pools and sedge, its far side gone in the mist that lies on it.)
@@ -114,7 +128,7 @@ export function place(scene, read, kind, way, glow = 3000, night = null, open = 
     if (kind === 'spires') return spires(scene, read, way);
     const K = KIND[kind], modules = { grain: read('lib/look/skins/common.bk') }, random = seeded(11), xs = way.map((p) => p[0]), zs = way.map((p) => p[1]), box = [Math.min(...xs) - 9, Math.max(...xs) + 9, Math.min(...zs) - 9, Math.max(...zs) + 9], nodes = [], winds = [];
     const thin = []; for (const p of way) if (!thin.some((q) => (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 < 0.02)) thin.push(p);   // (one of those that lie together)
-    const off = (x, z) => { let d = Infinity; for (const p of thin) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
+    const off = farFrom(thin);
     const high = (x, z, d = off(x, z)) => {
         const out = smooth(K.close, K.close + 4.5, d), far = smooth(K.hills[0], K.hills[1], d);
         return (kind === 'garden' && d < 24 ? 0.12 * mossy(x, z, d) * smooth(0.7, 2, d) : 0) + K.dips * out * (fine([x, 3, z], 0.42) + 0.45 * fine([x, 9, z], 1.1)) + (far ? K.hills[2] * far * (0.35 + 0.65 * Math.max(0, ridged(x, z, 0.8 / K.hills[1]))) : 0);
