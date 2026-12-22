@@ -39,7 +39,8 @@ for (let t = +from; t <= Math.min(+to, time); t += +every) {
     // (Patches: bare ones that share a corner.)
     const by = new Map(); for (const q of bare) for (let k = 0; k < 3; k++) { const v = skin.I[3 * q + k]; if (!by.has(v)) by.set(v, []); by.get(v).push(q); }
     const seen = new Set(), found = []; for (const q of bare) { if (seen.has(q)) continue; seen.add(q); const heap = [q]; for (let i = 0; i < heap.length; i++) for (let k = 0; k < 3; k++) for (const o of by.get(skin.I[3 * heap[i] + k])) if (!seen.has(o)) { seen.add(o); heap.push(o); } const area = heap.reduce((s, i) => s + now[i].area, 0), was = heap.reduce((s, i) => s + rest[i].area, 0); if (area < LEAST) continue; const mid = (L, e) => heap.reduce((s, i) => V.add(s, V.mul(L[i][e], L[i].area / (L === now ? area : was))), [0, 0, 0]), c = mid(rest, 'c'), g = heap.reduce((s, i) => { const d = coat(rest[i].c, V.mul(rest[i].n, out)); return s + (d ? rest[i].area : 0); }, 0) / was; found.push({ area, was, c, g, n: V.mul(mid(rest, 'n'), out) }); }
-    found.sort((a, b) => b.area - a.area); if (found[0]) worst = Math.max(worst, found[0].area);
+    // (What was never asked to grow any, a shank, a bill, is bare as it is meant to be: told, not judged.)
+    for (const f of found) f.asked = f.g > 0.1 ? f.area * f.g : 0; found.sort((a, b) => b.asked - a.asked || b.area - a.area); if (found[0]) worst = Math.max(worst, found[0].asked);
     for (const f of found.slice(0, 3)) console.log(`BALD ${t.toFixed(2)} s: ${(1e4 * f.area).toFixed(1)} cm2 bare, ${(1e4 * f.was).toFixed(1)} at rest (drawn out ${(f.area / f.was).toFixed(1)} times), at rest at ${f.c.map((v) => v.toFixed(3))} facing ${f.n.map((v) => v.toFixed(1))}, ${Math.round(100 * f.g)}% of it asked to grow some`);
 }
 console.log(`BALD ${name}: ${worst < LEAST ? 'no bare skin' : `FAIL: ${(1e4 * worst).toFixed(1)} cm2 bare at the worst`}`);

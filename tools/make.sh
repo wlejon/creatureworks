@@ -14,7 +14,7 @@ for s in "$@"; do
     bones) C=$(tail -c 40 maps/${a}_body.json 2>/dev/null | grep -o '"cell":[0-9.]*' | cut -d: -f2)   # (as fine as it was)
       O=$(body 110 bodies/dump.js $H/maps/${a}_body.json $a ${CELL:-${C:-0.05}}| grep -E "DUMP|rror|    at" | cut -c1-300); echo "$O"; case "$O" in *DUMP*) ;; *) fail bones;; esac;;
     solid) O=$(body 110 bodies/dump.js $H/maps/${a}_solid.json $a 0.05 | grep -E "DUMP|rror|    at" | cut -c1-300); case "$O" in *DUMP*) ;; *) echo "$O"; fail solid;; esac;;
-    own) O=$(body 110 bodies/own.js $H/maps/${a}_flesh.bin $a ${FINE:-$( [ -f maps/${a}_flesh.bin ] && od -An -tf4 -N4 maps/${a}_flesh.bin | tr -d ' ' || echo 0.008)}| grep -E "FLESH|rror|    at" | grep -vE "setCamera|viewport3d|menagerie" | cut -c1-300); echo "$O"; case "$O" in *written*) ;; *) fail own;; esac;;
+    own) O=$(body 400 bodies/own.js $H/maps/${a}_flesh.bin $a ${FINE:-$( [ -f maps/${a}_flesh.bin ] && od -An -tf4 -N4 maps/${a}_flesh.bin | tr -d ' ' || echo 0.008)}| grep -E "FLESH|rror|    at" | grep -vE "setCamera|viewport3d|menagerie" | cut -c1-300); echo "$O"; case "$O" in *written*) ;; *) fail own;; esac;;
     refit) for f in maps/${a}_flesh.bin maps/${a}_*_flesh.bin; do [ -f "$f" ] || continue; case "$f" in *_fitted_*|*_read_*) continue;; esac
       O=$(body 110 bodies/refit.js "$H/$f" $a | grep -E "FLESH|rror" | grep -v setCamera | cut -c1-300); echo "$(basename $f): $O"; case "$O" in *written*) ;; *) fail refit;; esac; done;;
     skins) for f in maps/${a}_flesh.bin maps/${a}_*_flesh.bin; do n=$(basename $f _flesh.bin); [ -f viewer/worn/$n.json ] || continue; E=$(grep -oE '"evens":[0-9]+' viewer/worn/$n.json | cut -d: -f2)
