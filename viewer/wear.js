@@ -21,7 +21,8 @@ if (body.eased) {
     // (`evens(p, on)`, a body's own too: 0..1, how much a place is drawn to the middle of those about it, where its skin was left ragged: a cut's edge, that steps with the cells it was cut from.)
     if (body.evens) {
         const sum = new Float32Array(3 * n), many = new Uint16Array(n), much = new Float32Array(n); for (let i = 0; i < n; i++) much[i] = body.evens([all[1 + 3 * i], all[2 + 3 * i], all[3 + 3 * i]], (t) => { let s = 0; for (let k = 0; k < 4; k++) if (W[4 * i + k] && t.test(names[B[4 * i + k]])) s += W[4 * i + k]; return s; });
-        for (let r = 0; r < 12; r++) { sum.fill(0); many.fill(0); for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const i = I[t + e], j = I[t + (e + 1) % 3]; if (!much[i] && !much[j]) continue; for (let k = 0; k < 3; k++) { sum[3 * i + k] += P[3 * j + k]; sum[3 * j + k] += P[3 * i + k]; } many[i]++; many[j]++; }
+        // (As far on a coarse skin as on a fine one, not as often: or a lip further off is worn away from its teeth.)
+        const rounds = Math.max(1, Math.round(12 * (0.008 / cell) ** 2)); for (let r = 0; r < rounds; r++) { sum.fill(0); many.fill(0); for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const i = I[t + e], j = I[t + (e + 1) % 3]; if (!much[i] && !much[j]) continue; for (let k = 0; k < 3; k++) { sum[3 * i + k] += P[3 * j + k]; sum[3 * j + k] += P[3 * i + k]; } many[i]++; many[j]++; }
             for (let i = 0; i < n; i++) if (much[i] && many[i]) for (let k = 0; k < 3; k++) P[3 * i + k] += 0.6 * much[i] * (sum[3 * i + k] / many[i] - P[3 * i + k]); }
     }
     const now = faced(); for (const F of [Fl, Fh]) for (let i = 0; i < 3 * n; i += 3) { const v = [0, 1, 2].map((k) => F[i + k] + now[i + k] - was[i + k]), l = Math.hypot(...v) || 1; for (let k = 0; k < 3; k++) F[i + k] = v[k] / l; }
