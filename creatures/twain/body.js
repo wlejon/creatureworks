@@ -1,31 +1,57 @@
-// The twain: from words alone (wonders.js: twin_front, twin_side), a stout old beast of the marshes with two heads that do not agree. This is all of it but those: they are scold.js, worn twice.
-// Places are pixels of its side picture (draw/twin_side.png). Built about as big as a small pony, its heads as high as a man's.
+// The twain: a stout old beast of the marshes with two heads that do not agree. This is all of it but those: they are creatures/scold, worn twice (motion/yoke.js).
+// A deep-chested thing, high at its shoulders, where two necks have to be carried, and falling away to its hips; knees and hocks of its own; long hooves that part as they are set down, as a marsh deer's do; a tail with a tassel.
+// Places are pixels, K metres each: x back from before its breast, y down to the ground. About as big as a small ox, its heads as high as a man's.
 import { drawn, horn, measured } from "../../bodies/measured.js";
 import { skinned, GREY } from "../../bodies/body.js";
-const TRUNK = drawn([[262, 625, 60], [285, 628, 120], [320, 630, 168], [370, 634, 200], [430, 648, 213], [510, 664, 213], [590, 674, 206], [660, 680, 194], [715, 688, 166], [758, 690, 116], [784, 686, 52]], 34);
+import { SEATS } from "./seats.js";
+const TRUNK = drawn([[306, 610, 50], [322, 614, 92], [350, 618, 128], [388, 622, 152], [436, 624, 160], [510, 628, 150], [590, 626, 142], [660, 616, 136], [715, 610, 122], [756, 602, 94], [784, 594, 50]], 44);
 const m = measured({
-    K: 0.00185, x0: 520, ground: 985, trunk: TRUNK, wide: [[262, 70], [285, 130], [320, 172], [370, 196], [430, 206], [510, 212], [590, 214], [660, 202], [715, 170], [758, 118], [784, 54]],
-    spine: { pelvis: [690, 640], loin: [560, 620], chest: [420, 610], neck0: [340, 560], head: [300, 540], tail: [762, 585], tail1: [788, 622] },
+    K: 0.00185, x0: 520, ground: 1030, trunk: TRUNK, wide: [[306, 56], [322, 96], [350, 126], [388, 142], [436, 152], [510, 166], [590, 172], [660, 154], [715, 134], [756, 94], [784, 46]], melts: 0.04,
+    spine: { pelvis: [690, 610], loin: [560, 600], chest: [420, 600], neck0: [340, 560], head: [300, 540], tail: [772, 556], tail1: [808, 604], tail2: [820, 672], tail3: [820, 742] },
     legs: {
-        fore: { joints: [[404, 680], [430, 786], [414, 890], [410, 942], [352, 985]], out: [118, 136, 140, 140, 141], flat: [0.9, 1, 1.05, 1.1], rows: drawn([[404, 680, 84], [420, 760, 70], [420, 820, 58], [414, 890, 48], [412, 936, 48]], 12) },
-        hind: { joints: [[668, 690], [632, 792], [684, 888], [676, 942], [616, 985]], out: [112, 132, 136, 136, 137], flat: [0.9, 1, 1.05, 1.1], rows: drawn([[668, 690, 92], [652, 766, 76], [668, 830, 60], [680, 888, 50], [678, 936, 49]], 12) },
+        fore: { joints: [[392, 690], [442, 778], [418, 902], [416, 982], [362, 1030]], out: [104, 116, 110, 110, 112], flat: [0.85, 0.95, 1, 1.1], rows: drawn([[392, 690, 78], [424, 744, 76], [441, 786, 60], [432, 832, 45], [420, 878, 36], [417, 902, 38], [417, 930, 29], [416, 958, 25], [416, 980, 31], [404, 1000, 27]], 24) },
+        hind: { joints: [[668, 690], [626, 794], [700, 908], [692, 984], [640, 1030]], out: [96, 116, 106, 106, 108], flat: [0.8, 0.85, 0.9, 1.1], rows: drawn([[668, 690, 102], [644, 752, 92], [636, 802, 70], [662, 852, 47], [690, 890, 35], [700, 912, 35], [696, 940, 27], [693, 964, 25], [692, 984, 30], [680, 1002, 26]], 24) },
     },
 });
-const { at, piece, pair, K } = m, FEET = { fore: 400, hind: 664 }, TOES = [[-0.52, 0.96], [0, 1.08], [0.52, 0.96]];
+const { at, piece, pair, K } = m;
 export const TWAIN = m.frame;
-/** Where each neck is seated, as it is made, and the way it sets out: [x, y, z] m, +1 its left. */
-export const SEATS = [1, -1].map((s) => ({ at: at([352, 515], 96 * s), way: [0.34 * s, 0.8, 0.5] }));
-const toe = (leg, [a, long], u, h) => at([FEET[leg.fore ? 'fore' : 'hind'] - u * long * Math.cos(a), h], leg.side * (leg.fore ? 140 : 136) + leg.side * u * long * Math.sin(a));
+/** The ground under each foot: how far back its pastern comes down (pixels), and how far out. */
+const foot = (leg) => (leg.fore ? [400, 111] : [676, 107]);
+/** A place on one of a foot's two claws, c (-1, 1): u ahead of its pastern, h the pixel's height, o out to the claw's own side. They part, more toward their ends. */
+const SPLAY = 0.2;
+const claw = (leg, c, u, h, o = 0) => { const [x, out] = foot(leg), a = c * SPLAY, ahead = u * Math.cos(a) - o * Math.sin(a), side = c * 17 + u * Math.sin(a) + o * Math.cos(a); return at([x - ahead, h], leg.side * out + side); };
 const FLESH = (() => {
-    // The two mounds its necks stand up out of; its breast, its haunches.
-    pair('chest', [384, 560], [348, 506], 118, 84, [86, 98], { melt: 0.06 }); pair('chest', [390, 650], [430, 700], 100, 92, [96, 112], { melt: 0.06 }); pair('pelvis', [660, 650], [690, 710], 112, 100, [90, 104], { melt: 0.06 });
-    piece('tail', [752, 570], [778, 596], 24, 20, undefined, { melt: 0.03 }); piece('tail1', [778, 596], [800, 636], 20, 9, undefined, { melt: 0.02 });
-    for (const [n, leg] of TWAIN.legs.entries()) { const x = FEET[leg.fore ? 'fore' : 'hind'], s = leg.side * (leg.fore ? 140 : 136); piece(`leg${n}.3`, [x + 16, 948], [x - 14, 956], 36, 30, [s, s], { flat: 1.45, melt: 0.02 }); for (const t of TOES) m.add(`leg${n}.3`, toe(leg, t, 22, 960), toe(leg, t, 52, 966), 23, 18, { melt: 0.006 }); }
+    // Its withers; the two great roots its necks stand up out of, each in its own sleeve of muscle; the dip between them.
+    pair('chest', [470, 512], [400, 500], 34, 40, [30, 40], { melt: 0.04 }); pair('chest', [420, 590], [356, 520], 84, 62, [78, 95], { melt: 0.04 }); pair('chest', [354, 520], [338, 478], 62, 57, [96, 106], { melt: 0.03 });
+    // Its breast, two rounds with a furrow between them; its shoulder blades; what is behind its upper arms; its ribs; the hollow before its haunches.
+    pair('chest', [346, 640], [366, 712], 56, 50, [50, 66], { melt: 0.03, mid: 0.112 }); pair('chest', [440, 520], [394, 664], 40, 50, [104, 122], { flat: 0.6, melt: 0.03, mid: 0.11 }); pair('chest', [472, 640], [446, 740], 52, 44, [112, 114], { flat: 0.7, melt: 0.03 });
+    pair('pelvis', [662, 520], [716, 536], 24, 24, [84, 70], { melt: 0.035 }); pair('pelvis', [712, 580], [668, 706], 70, 66, [74, 98], { flat: 0.85, melt: 0.035, mid: 0.14 }); pair('pelvis', [752, 596], [712, 740], 48, 46, [58, 80], { flat: 0.85, melt: 0.035 });
+    const T = drawn([[752, 536, 32], [790, 552, 25], [816, 596, 18], [828, 664, 13], [830, 742, 10], [828, 800, 7]], 15); for (let i = 0; i < 15; i++) piece(i < 5 ? 'tail' : i < 8 ? 'tail1' : i < 11 ? 'tail2' : 'tail3', T[i], T[i + 1], T[i][2], T[i + 1][2], undefined, { melt: 0.016, run: 21 });
+    // Each foot: the bone at its elbow or its hock's point, its pastern parting to its two claws.
+    for (const [n, leg] of TWAIN.legs.entries()) {
+        const x = leg.fore ? 0 : 1, s = leg.side; piece(`leg${n}.${x ? 1 : 0}`, x ? [712, 886] : [470, 768], x ? [718, 896] : [476, 758], x ? 21 : 34, x ? 18 : 24, [s * (x ? 106 : 114), s * (x ? 106 : 114)], { melt: 0.02 });
+        for (const c of [-1, 1]) { m.add(`leg${n}.3`, claw(leg, c, -4, 994), claw(leg, c, 26, 1010), 22, 19, { melt: 0.009 }); m.add(`leg${n}.3`, claw(leg, c, -16, 1004), claw(leg, c, -26, 1012), 18, 14, { melt: 0.009 }); }
+    }
     return m.parts;
 })();
 export const twainParts = () => FLESH;
+/** One claw's hoof: a long slipper of horn, a ridge down its front, flat under. [height, its toe, its heel (ahead of its pastern), half as wide]. */
+const HOOF = [[994, 34, -30, 17], [997, 40, -33, 22], [1006, 58, -36, 25], [1016, 82, -37, 27], [1025, 104, -37, 27], [1029, 110, -36, 26], [1030, 107, -34, 24], [1029, 60, -10, 9]];
+function hoof({ vertex, sheet }, leg, n, c) {
+    const U = 30, bone = TWAIN.of[`leg${n}.3`], sub = (a, b) => a.map((v, k) => v - b[k]), mine = claw(leg, c, 20, 1014);
+    const P = HOOF.map(([h, toe, heel, wide]) => Array.from({ length: U + 1 }, (_, i) => { const a = i / U * 2 * Math.PI, x = Math.cos(a), mid = (toe + heel) / 2, half = (toe - heel) / 2; return claw(leg, c, mid + half * Math.sign(x) * Math.abs(x) ** (x > 0 ? 1.1 : 0.75), h, wide * Math.sin(a) * (1 - 0.42 * Math.max(0, x) ** 2)); }));
+    sheet(P.map((row, j) => row.map((p, i) => {
+        const r = sub(row[i === U ? 1 : i + 1], row[i === 0 ? U - 1 : i - 1]), d = sub(P[Math.min(P.length - 1, j + 1)][i], P[Math.max(0, j - 1)][i]); let v = [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]]; const l = Math.hypot(...v) || 1, f = sub(p, mine), way = Math.sign(v[0] * f[0] + v[1] * f[1] + v[2] * f[2]) || 1;
+        const t = Math.max(0, (HOOF[j][0] - 994) / 36), k = 0.6 + 0.9 * t; return vertex(p, v.map((e) => way * e / l), [0.055 * k, 0.043 * k, 0.033 * k], 0, bone);
+    })), leg.side > 0 ? true : true);
+}
 export const twainOpts = {
     melt: 0.02, share: 0.08,
-    more: (t) => { for (const [n, leg] of TWAIN.legs.entries()) for (const d of TOES) horn(t, [toe(leg, d, 56, 960), toe(leg, d, 72, 962), toe(leg, d, 84, 974)], 15 * K, { bone: TWAIN.of[`leg${n}.3`], color: (u) => [0.1 + 0.12 * u, 0.085 + 0.09 * u, 0.07 + 0.06 * u], flat: 1.25, sharp: 0.35 }); },
+    more: (t) => { for (const [n, leg] of TWAIN.legs.entries()) for (const c of [-1, 1]) {
+        hoof(t, leg, n, c);
+        // (The small one high behind each, that comes down only in mud.)
+        const q = (u, h, o) => claw(leg, c, u, h, o); horn(t, [q(-34, 962, 6), q(-46, 972, 9), q(-52, 988, 11)], 10 * K, { bone: TWAIN.of[`leg${n}.3`], color: (u) => [0.05, 0.04, 0.03].map((v) => v * (0.7 + 0.5 * u)), sharp: 0.45, U: 9, V: 12 });
+    } },
 };
-export const make = (cell= 0.0125, real = false) => ({ frame: TWAIN, ...skinned(TWAIN, twainParts(), { ...twainOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0, tips: {}, look: [0.6, 0] });
+export { SEATS };
+export const make = (cell = 0.0125, real = false) => ({ frame: TWAIN, ...skinned(TWAIN, twainParts(), { ...twainOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0, tips: {}, look: [0.6, 0] });

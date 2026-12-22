@@ -1,42 +1,63 @@
-// One of the twain's two heads, and the neck it is on: from words alone (wonders.js: twin_head). It is a creature of its own, worn twice, its neck's root inside the twain's shoulders (yoke.js).
-// Places are pixels of its side picture (draw/twin_head_7.png, cut at 100, 40); its neck stands straight up as it is made. Half again as big as life.
+// One of the twain's two heads, and the neck it is on. It is a creature of its own, worn twice, its neck's root inside the twain's shoulders (motion/yoke.js).
+// A long, grave, heavy-lipped face: a high nose that comes down over its mouth, open comma-shaped nostrils, a split upper lip that hangs over the lower, brows of bone over eyes set out to the sides, a jaw that has chewed all its life; under it a loose throat, down a neck as strong as an ox's leg.
+// Places are pixels, K metres each: x back from before its lips, y down; its neck stands straight up as it is made. Half again as big as life.
 import { mouth } from "../../bodies/jaw.js";
 import { drawn, horn, measured } from "../../bodies/measured.js";
 import { pinna } from "../../bodies/pinna.js";
 import { skinned, GREY } from "../../bodies/body.js";
 export const NECKS = 9, ROOT = 1450, TOP = 400;
-const K = 0.0008, up = (k) => ROOT + (TOP - ROOT) * k / NECKS;
+const K = 0.0008, up = (k) => ROOT + (TOP - ROOT) * k / NECKS, HINGE = [462, 318];
 const m = measured({
     K, x0: 515, ground: ROOT, trunk: [], wide: [], legs: {},
     spine: { pelvis: [515, ROOT + 5], ...Object.fromEntries(Array.from({ length: NECKS }, (_, k) => [`neck${k}`, [515, up(k)]])), head: [522, 345] },
-    more: [['jaw', [470, 300], 0, 'head'], ['ear+', [556, 222], 84, 'head'], ['ear-', [556, 222], -84, 'head'], ['brow+', [405, 190], 70, 'head'], ['brow-', [405, 190], -70, 'head']],
+    more: [['jaw', HINGE, 0, 'head'], ['ear+', [512, 212], 66, 'head'], ['ear-', [512, 212], -66, 'head'], ['brow+', [405, 190], 70, 'head'], ['brow-', [405, 190], -70, 'head']],
 });
 export const SCOLD = m.frame;
-const { piece, pair } = m;
-export const SCOLD_MOUTH = mouth({ at: m.at, K, line: [[42, 384], [70, 385], [100, 381], [150, 358], [200, 331], [240, 312], [300, 301], [345, 304]], hinge: [470, 300], wide: 108, gap: 6.5 });
-// Its head from its lip's end back: [x, y, half its height, half its width].
-const HEAD = drawn([[70, 364, 24, 44], [96, 352, 50, 64], [148, 334, 88, 76], [200, 303, 94, 72], [268, 278, 95, 66], [335, 272, 106, 78], [400, 272, 128, 96], [460, 268, 142, 106], [520, 264, 138, 98], [565, 272, 108, 78]], 30);
-for (let i = 0; i + 1 < HEAD.length; i++) { const [a, b] = [HEAD[i], HEAD[i + 1]]; piece('head', a, b, a[2], b[2], undefined, { flat: a[3] / a[2], flatb: b[3] / b[2], melt: 0.014, run: 1 }); }
-// Its cheeks; its chin, slack; the corners of its great loose lips; the mounds about its eyes, the bags beneath them.
-pair('head', [500, 338], [470, 330], 70, 62, [46, 50], { melt: 0.022 }); piece('head', [112, 400], [172, 396], 24, 26, undefined, { flat: 2.4, flatb: 2.2, melt: 0.014 }); pair('head', [120, 330], [170, 322], 34, 30, [38, 44], { melt: 0.016 });
-pair('head', [372, 238], [434, 236], 52, 52, [52, 54], { melt: 0.014 }); pair('head', [366, 288], [440, 290], 13, 14, [96, 100], { melt: 0.012 });
+const { piece, pair, at } = m;
+export const SCOLD_MOUTH = mouth({ at, K, line: [[44, 402], [72, 400], [104, 394], [150, 383], [200, 371], [250, 360], [296, 354], [326, 354]], hinge: HINGE, wide: 96, gap: 6, meets: true, groove: 5, lips: [[44, 38], [58, 44], [86, 58], [114, 66], [143, 66], [171, 62], [199, 56], [227, 50], [255, 44], [284, 48], [312, 54], [330, 58]] });
+/** Rows of [x, y, half its height, half its width], drawn out and laid end to end. */
+const along = (bone, rows, N, also) => { const L = drawn(rows, N); for (let i = 0; i + 1 < L.length; i++) { const [a, b] = [L[i], L[i + 1]]; piece(typeof bone === 'string' ? bone : bone(a, b), a, b, a[2], b[2], undefined, { flat: a[3] / a[2], flatb: b[3] / b[2], melt: 0.012, ...also }); } };
+// Its skull and its long nose, from its lip's end back; its lower jaw, its chin slack.
+along('head', [[92, 346, 40, 44], [116, 330, 58, 56], [164, 310, 69, 56], [220, 288, 72, 50], [290, 268, 78, 54], [355, 254, 88, 68], [420, 250, 94, 82], [480, 258, 94, 82], [528, 278, 78, 68], [556, 300, 58, 52]], 30, { run: 1 });
+along('head', [[470, 350, 46, 50], [390, 370, 40, 50], [290, 390, 33, 46], [200, 405, 29, 44], [130, 418, 28, 50], [88, 418, 21, 43]], 16, { run: 3 });
+pair('head', [316, 338], [404, 346], 26, 40, [32, 40], { melt: 0.014 });                                                                                 // the slack of its cheeks, over its mouth's corner
+// Its upper lip: two loose halves, a split between them, that hang over the lower.
+pair('head', [84, 366], [128, 350], 24, 34, [18, 34], { melt: 0.01 }); pair('head', [128, 350], [196, 334], 32, 24, [38, 38], { melt: 0.012 });
+// The wings of its nostrils; the hollows over its nose; the bone of its cheeks, down along its face; what shuts its jaw.
+pair('head', [96, 312], [138, 284], 13, 15, [32, 42], { melt: 0.008 }); pair('head', [92, 330], [104, 340], 11, 10, [38, 42], { melt: 0.008 });
+pair('head', [430, 288], [270, 302], 12, 8, [73, 46], { melt: 0.016 }); pair('head', [492, 316], [430, 366], 56, 38, [38, 42], { flat: 0.8, melt: 0.016 });
+// Round its eyes: the bone behind and over them, the bags under them.
+pair('head', [444, 214], [462, 252], 18, 20, [68, 74], { melt: 0.01 }); pair('head', [368, 282], [424, 284], 8, 9, [72, 78], { melt: 0.01 });
 // Its brows: each a ridge of its own that can be drawn down or up.
-pair('brow±', [350, 192], [404, 170], 17, 21, [84, 96], { melt: 0.014 }); pair('brow±', [404, 170], [458, 186], 21, 15, [96, 100], { melt: 0.014 });
-for (const s of [1, -1]) m.parts.push({ cut: true, bone: 0, a: m.at([128, 262], 34 * s), b: m.at([164, 250], 40 * s), ra: 11 * K, rb: 8 * K, flat: 1, melt: 0.006 });
-// Its neck, from under its cheeks down, wider at its root.
-const NECK = drawn([[530, 320, 92, 84], [528, 410, 88, 72], [524, 480, 80, 62], [518, 600, 73, 60], [515, 800, 74, 62], [515, 1000, 82, 70], [515, 1200, 100, 88], [515, 1330, 124, 112], [515, 1450, 150, 138]], 44);
-for (let i = 0; i + 1 < NECK.length; i++) { const [a, b] = [NECK[i], NECK[i + 1]], y = (a[1] + b[1]) / 2, k = Math.floor((ROOT - y) / (ROOT - TOP) * NECKS); piece(k >= NECKS ? 'head' : `neck${Math.max(0, k)}`, a, b, a[2], b[2], undefined, { flat: a[3] / a[2], flatb: b[3] / b[2], melt: 0.02, run: 2 }); }
+pair('brow±', [344, 200], [398, 180], 13, 18, [58, 76], { melt: 0.011 }); pair('brow±', [398, 180], [452, 194], 18, 13, [76, 80], { melt: 0.011 });
+// (A crown of bone between its ears, for its forelock to stand on.)
+piece('head', [430, 172], [510, 196], 26, 32, undefined, { flat: 1.3, melt: 0.02 });
+for (const s of [1, -1]) {
+    const cut = (a, oa, b, ob, ra, rb, melt = 0.004, flat = 1) => m.parts.push({ cut: true, bone: 0, a: at(a, oa * s), b: at(b, ob * s), ra: ra * K, rb: rb * K, flat, melt });
+    cut([102, 326], 56, [128, 304], 63, 13, 9); cut([128, 304], 63, [154, 300], 66, 9, 5); cut([104, 325], 50, [128, 318], 26, 12, 9);      // a comma: its hole, and its tail back and up
+    cut([318, 236], 74, [240, 252], 62, 20, 12, 0.02);                                                                                             // the hollow before its eye
+    cut([398, 236], 96, [400, 236], 84, 32, 30, 0.012);                                                                                            // and the eye's own
+}
+m.parts.push({ cut: true, bone: 0, a: at([58, 376]), b: at([84, 330]), ra: 5 * K, rb: 2.5 * K, flat: 1, melt: 0.006 });                               // the split
+// Its neck, from under its cheeks down, wider at its root; its windpipe down the front of it; the loose skin of its throat.
+const neckBone = (a, b) => { const y = (a[1] + b[1]) / 2, k = Math.floor((ROOT - y) / (ROOT - TOP) * NECKS); return k >= NECKS ? 'head' : `neck${Math.max(0, k)}`; };
+along(neckBone, [[520, 316, 78, 66], [534, 400, 84, 66], [534, 480, 80, 60], [528, 600, 80, 62], [521, 760, 88, 69], [516, 920, 97, 78], [515, 1080, 108, 90], [515, 1220, 120, 104], [515, 1340, 132, 120], [515, 1450, 138, 128]], 44, { melt: 0.02, run: 2 });
+along(neckBone, [[470, 400, 26, 26], [456, 520, 24, 24], [446, 700, 25, 26], [430, 900, 28, 30], [414, 1100, 30, 34]], 20, { melt: 0.02, run: 4 });
+along(neckBone, [[436, 416, 34, 13], [422, 490, 38, 12], [418, 580, 36, 12], [424, 700, 32, 12], [430, 860, 26, 12], [430, 1040, 24, 14]], 20, { melt: 0.016, run: 5 });
 const PARTS = [...m.parts, ...SCOLD_MOUTH.cuts];
 export const scoldParts = () => PARTS;
-export const SCOLD_EYE = { at: m.at([398, 234], 74), r: 43 * K };
+export const SCOLD_EYE = { at: at([399, 236], 63), r: 34 * K };
 export const scoldOpts = {
-    melt: 0.014, share: 0.045,
+    melt: 0.012, share: 0.045,
     more: (t) => {
-        const of = SCOLD.of, ear = pinna(t, SCOLD), E = SCOLD_EYE; for (const s of [-1, 1]) { t.ball([E.at[0] * s, E.at[1], E.at[2]], [E.r * 0.92, E.r, E.r], [0, 0, 0]); ear({ side: s, way: [0.82 * s, 0.42, -0.42], wide: [0.1 * s, -0.75, -0.6], long: 0.135, half: 0.044, cup: 0.03, point: 0.7, inner: (u) => [0.36 - 0.1 * u * u, 0.2 - 0.08 * u * u, 0.17 - 0.07 * u * u], outer: [0.2, 0.12, 0.1] }); }
+        const of = SCOLD.of, ear = pinna(t, SCOLD), E = SCOLD_EYE; for (const s of [-1, 1]) {
+            t.ball([E.at[0] * s, E.at[1], E.at[2]], [E.r, E.r, E.r], [0, 0, 0]);
+            ear({ side: s, way: [0.9 * s, 0.26, -0.34], wide: [0.2 * s, -0.75, -0.6], long: 0.165, half: 0.04, cup: 0.03, point: 0.55, stem: 0.1, root: 0.16, curl: 0.06, inner: (u) => [0.24 - 0.06 * u * u, 0.15 - 0.05 * u * u, 0.115 - 0.04 * u * u], outer: 'coat' });
+        }
         // Its teeth: great flat yellow pegs, those below longest, as one that chews all day; its tongue.
-        const TOOTH = (u) => [0.62 - 0.22 * (1 - u), 0.5 - 0.22 * (1 - u), 0.27 - 0.14 * (1 - u)], lip = SCOLD_MOUTH.lip, px = (z) => 515 - z / K;
-        for (const [bone, sign, long, row] of [['jaw', 1, 24, [[84, 7], [86, 22], [94, 37]]], ['head', -1, 16, [[78, 7], [80, 22], [88, 37]]]]) for (const [x, out] of row) for (const s of [1, -1]) { const z = m.at([x, 0])[2], y = lip(z) - sign * 5 * K; horn(t, [[s * out * K, y - sign * 9 * K, z], [s * out * K, y + sign * 0.5 * long * K, z + 2 * K], [s * out * K, y + sign * long * 0.92 * K, z + 2 * K]], 8.2 * K, { bone: of[bone], color: TOOTH, sharp: 0.22, U: 8, V: 10 }); }
-        SCOLD_MOUTH.tongue(t, horn, { from: 320, to: 112, r: 20, of });
+        const TOOTH = (u) => [0.55 - 0.26 * (1 - u), 0.44 - 0.24 * (1 - u), 0.24 - 0.14 * (1 - u)], lip = SCOLD_MOUTH.lip;
+        for (const [bone, sign, long, row] of [['jaw', 1, 17, [[96, 6.5], [99, 20], [108, 32]]], ['head', -1, 13, [[102, 7], [105, 21], [114, 33]]]]) for (const [x, out] of row) for (const s of [1, -1]) { const z = at([x, 0])[2], y = lip(z) - sign * 9 * K; horn(t, [[s * out * K, y - sign * 9 * K, z], [s * out * K, y + sign * 0.5 * long * K, z + 2 * K], [s * out * K, y + sign * long * 0.92 * K, z + 2 * K]], 7.4 * K, { bone: of[bone], color: TOOTH, sharp: 0.22, U: 8, V: 10 }); }
+        SCOLD_MOUTH.tongue(t, horn, { from: 330, to: 122, r: 17, of });
     },
 };
 export const make = (cell = 0.006, real = false) => ({ ...SCOLD_MOUTH.hang({ frame: SCOLD, ...skinned(SCOLD, scoldParts(), { ...scoldOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: SCOLD_MOUTH, mid: 0, tips: {}, look: [0.6, 0] });

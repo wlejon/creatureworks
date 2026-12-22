@@ -41,5 +41,6 @@ export const acted = (score) => (body, change = {}) => act(body, { ...score, ...
 /** What course.js makes act `name`'s motion from: its creature's course for it, or its score, acted. */
 export async function ownCourse(name) {
     const course = await ownAct('COURSES', name); if (course) return course;
-    const score = await ownAct('SCORES', name); if (score) return acted(score);
+    const score = await ownAct('SCORES', name) ?? await ownAct('DUETS', name);   // (a duet's body is a score like any other: its heads are judge/judgenecks.js's)
+    if (score) return acted(score);
 }

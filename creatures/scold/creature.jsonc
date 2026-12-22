@@ -2,5 +2,6 @@
     "skins": { "scold": 2 },
     "rate": [0.24, 1, 0.2, 0.9],
     "sound": { "weight": 0, "throat": { "f": 900, "up": 0.6, "tract": 2.6, "vowel": "a", "rough": 0.2, "breath": 0.2, "loud": 0.3, "air": 0 } },
+    "lids": { "up": 0.6, "down": 0.55, "slant": 0.02, "out": 1.7 },
     "poses": { "stand": {} }
 }

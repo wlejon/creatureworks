@@ -20,6 +20,7 @@
     },
     "poses": { "stand": {} },
     "shows": {
+        "Go home over the marsh": ["course", ["twain_wades", "scold_wades_a", "scold_wades_b"], { "where": "fen", "light": "low", "from": [0.55, 0], "wider": 0.8 }],
         "Fall out, and make up": ["course", ["twain_quarrels", "scold_quarrels_a", "scold_quarrels_b"], { "where": "fen", "light": "low", "from": [0.1, 0], "wider": 0.74, "aside": [0, 0.02, 0] }],
         "Want to go two ways": ["course", ["twain_parts", "scold_parts_a", "scold_parts_b"], { "where": "fen", "light": "low", "from": [0.25, 0], "wider": 0.85 }],
         "Be slept on": ["course", ["twain_dozes", "scold_dozes_a", "scold_dozes_b"], { "where": "fen", "light": "dusk", "from": [0.2, 0.02], "wider": 0.66, "aside": [0, 0.1, 0] }]

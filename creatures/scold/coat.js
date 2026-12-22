@@ -1,15 +1,30 @@
 import { mottle as noise } from "../../bodies/noise.js";
 import { SCOLD_MOUTH } from "./body.js";
+import { CHESTNUT, UMBER, DEEP, STRAW, BUFF } from "../twain/coat.js";
 const mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, over = (a, b, t) => a.map((v, i) => mix(v, b[i], Math.max(0, Math.min(1, t))));
-// One of its heads: bare skin, dusky rose going to slate behind, wrinkled; a cream muzzle; red hair standing on its crown, down its nape, in a beard under its jaw and on its brows.
+// One of its heads, in the coat of the body it is on: short and close over its face, darker down its nose, straw about its eyes and on its cheeks, its muzzle all but bare; longer down its neck, till at its root it is as its shoulders are; a dark mane from its forelock down its nape; a beard down the loose of its throat.
 export const coat = {
-        hair: { length: 0.13, shells: 48, density: 420, maxDist: 20, clump: 0.018 }, rough: 0.6, sunk: 0.1, parts: true,
-        at([x, y, z], [nx, ny, nz], on) {
-            const ROSE = [0.29, 0.135, 0.115], SLATE = [0.11, 0.085, 0.09], CREAM = [0.56, 0.4, 0.27], RUST = [0.42, 0.115, 0.022], PINK = [0.42, 0.18, 0.16], n1 = noise(7 * x, 7 * y, 7 * z), n2 = noise(26 * x, 26 * y, 26 * z), head = on(/^head|^jaw|^brow/), neck = on(/^neck|^pelvis/), a = Math.abs(x);
-            let c = over(ROSE, SLATE, smooth(-0.35, 0.55, n1 * 0.8 - nz * 0.6)); c = over(c, CREAM, head * smooth(0.1, 0.24, z + 0.04 * n1 + 0.25 * (0.93 - y))); c = over(c, PINK, 0.6 * smooth(0.3, 0.37, z)); c = over(c, [0.2, 0.09, 0.09], 0.6 * smooth(0.055, 0.04, Math.abs(Math.hypot(a - 0.065, y - 0.973, z - 0.09) - 0.02)));
-            const mouth = (head ? 1 : 0) * smooth(0.5, 0.9, Math.abs(ny)) * SCOLD_MOUTH.inside([x, y, z], ny); c = over(c, [0.26, 0.035, 0.035], mouth);
-            // (Hair: its crown, its nape all the way down, its beard, its brows.)
-            const crown = head * smooth(1.015, 1.045, y + 0.1 * n2) * smooth(0.055, 0.03, a) * smooth(0.06, 0.02, z), nape = smooth(0.045, 0.02, a) * smooth(-0.35, -0.75, nz) * smooth(0.0, -0.03, z) * smooth(1.04, 0.98, y), beard = smooth(0.86, 0.83, y) * smooth(0.7, 0.78, y) * smooth(0.0, 0.5, nz) * smooth(0.055, 0.025, a) * smooth(0.16, 0.1, z), brow = on(/^brow/) * smooth(0.45, 0.8, on(/^brow/)) * smooth(0.0, 0.5, ny), long = Math.max(crown, 0.5 * nape, 0.75 * beard * (1 - mouth), 0.17 * brow);
-            c = over(c, over(RUST, [0.2, 0.04, 0.012], smooth(0, 0.5, n2)), smooth(0.04, 0.12, long)); return [...c, Math.max(0, Math.min(1, Math.max(0.028 * (1 - mouth), long * (0.85 + 0.3 * n2))))];
-        },
-    };
+    hair: { length: 0.12, shells: 40, density: 420, maxDist: 60, strands: 330000, falls: 0.75, lift: 0.22, tick: 0.12, mess: 0.6, locks: 0.7,
+        // Its forelock, fallen forward and to either side; what stands out of its ears; the bristles of its lip and its chin.
+        combs: [{ at: [0, 1.03, 0.035], r: 0.075, way: [0.12, 0.1, 1] }],
+        tufts: [{ at: [0.01, 1.035, 0.055], r: 0.022, many: 420, long: 0.12, way: [0.1, 0.02, 1], spread: 0.22, wide: 0.0007, color: [0.012, 0.008, 0.006], tip: [0.07, 0.034, 0.016] },
+            { at: [0.105, 1.0, 0.0], r: 0.02, many: 130, long: 0.035, way: [0.9, 0.1, 0.4], spread: 0.25, wide: 0.0005, color: [0.3, 0.2, 0.11] }],
+        whiskers: { at: [0.045, 0.862, 0.335], wide: [0.03, 0.05], many: 12, long: 0.045, way: [0.8, -0.4, 0.6], thick: 0.0011, color: [0.05, 0.035, 0.025] } }, rough: 0.62, sunk: 0.1, parts: true,
+    at([x, y, z], [nx, ny, nz], on) {
+        const n1 = noise(6 * x, 6 * y, 6 * z), n2 = noise(24 * x, 24 * y, 24 * z), head = Math.min(1, on(/^head|^jaw|^brow|^ear/)), ear = on(/^ear/), a = Math.abs(x), e = Math.hypot(a - 0.0504, y - 0.971, z - 0.093);
+        const LIP = [0.12, 0.085, 0.07], down = smooth(0.8, 0.1, y);
+        let c = over(CHESTNUT, UMBER, 0.45 * smooth(0.0, 0.5, n1) + 0.25 * down); c = over(c, STRAW, 0.45 * (1 - head) * smooth(0.1, 0.8, nz) * smooth(0.55, 0.8, y + 0.05 * n1));
+        // (Its face.)
+        const nose = head * smooth(0.034, 0.014, a + 0.006 * n2) * smooth(0.1, 0.6, ny) * smooth(0.05, 0.12, z), cheek = head * smooth(0.95, 0.89, y + 0.02 * n1) * smooth(0.0, 0.06, z), muzzle = head * smooth(0.225, 0.29, z + 0.02 * n1 + 0.3 * (0.9 - y));
+        c = over(c, UMBER, 0.85 * nose); c = over(c, STRAW, 0.6 * cheek); c = over(c, BUFF, 0.7 * head * smooth(0.068, 0.052, e + 0.008 * n2)); c = over(c, DEEP, 0.75 * smooth(0.044, 0.035, e + 0.004 * n2)); c = over(c, over(BUFF, [0.24, 0.16, 0.11], 0.5 + 0.5 * n2), 0.9 * muzzle);
+        // (The bare damp skin of its nose: about its nostrils, and down between them to its lip.)
+        const nostril = smooth(0.042, 0.028, Math.hypot(a - 0.044, 1.1 * (y - 0.908), 0.8 * (z - 0.308)) + 0.003 * n2), pad = head * Math.max(nostril, smooth(0.318, 0.336, z + 0.004 * n2) * smooth(0.95, 0.925, y)); c = over(c, [0.055, 0.04, 0.036], 0.92 * pad);
+        const lips = head * smooth(0.02, 0.006, Math.abs(y - SCOLD_MOUTH.lip(z))) * smooth(0.13, 0.17, z), mouth = (head ? 1 : 0) * smooth(0.5, 0.9, Math.abs(ny)) * SCOLD_MOUTH.inside([x, y, z], ny) * smooth(0.004, 0.014, Math.abs(y - SCOLD_MOUTH.lip(z))); c = over(c, LIP, 0.85 * lips); c = over(c, [0.26, 0.035, 0.035], mouth);
+        // How long it is; its forelock and its mane, its beard.
+        const crown = head * (1 - ear) * smooth(0.042, 0.022, a) * smooth(0.985, 1.005, y) * smooth(0.085, 0.05, z), nape = (1 - ear) * smooth(0.05, 0.022, a) * smooth(-0.3, -0.75, nz) * smooth(0.02, -0.02, z) * smooth(0.1, 0.3, y), mane = Math.max(crown, 0.85 * nape);
+        const beard = smooth(0.03, 0.012, a) * smooth(0.1, 0.6, nz) * smooth(0.87, 0.82, y) * smooth(0.42, 0.66, y) * smooth(0.2, 0.14, z);
+        let l = mix(0.34 + 0.3 * smooth(0.55, 0.15, y) + 0.05 * n1, 0.075, head * smooth(-0.04, 0.05, z)); l = mix(l, 0.028, Math.max(muzzle * 0.9, smooth(0.045, 0.034, e))); l = mix(l, 0.008, Math.max(lips, pad)); l = mix(l, 0.16, ear);
+        c = over(c, over(DEEP, CHESTNUT, 0.25 + 0.4 * n2), smooth(0.1, 0.5, mane)); c = over(c, UMBER, 0.6 * beard); l = Math.max(l, mane * (0.85 + 0.2 * n2), 0.62 * beard * (0.9 + 0.3 * n2));
+        return [...c, Math.max(0, Math.min(1, l * (1 - mouth)))];
+    },
+};

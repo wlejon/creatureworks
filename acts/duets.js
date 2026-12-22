@@ -1,5 +1,5 @@
 // What the twain does: what its body does is a score like any other (act.js), what its two heads do is yoke.js's. heads[0] is the one on its left, prim and easily hurt; heads[1] the one on its right, who cannot leave anything alone.
-const SEATS = [1, -1].map((s) => ({ at: [0.1776 * s, 0.8695, 0.3108], way: [0.34 * s, 0.8, 0.5] }));
+import { SEATS } from "../creatures/twain/seats.js";
 /** Keys that go from `a` to `b` and back as it breathes asleep: every `each` s from `from` to `to`. */
 const breathed = (from, to, each, a, b) => { const k = []; for (let t = from; t < to; t += each) k.push([t, b, 0.42 * each], [t + 0.46 * each, a, 0.5 * each]); return k; };
 export const DUETS = {
