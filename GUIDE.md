@@ -265,6 +265,7 @@ What makes motion look alive, as the user has judged it: muscles work hardest wh
     cpu 60 judge/worst.js $H [how many]       what to mend next: everything the tools above last said of every act, put together and ranked. What turns out to be meant goes into its `MEANT`
     cpu 60 judge/limbs.js $H <act> <leg> <from s> <to s> [moments a second]      one leg's knee, hock, swing and foot, moment by moment: for when a judge says that it flops, folds or snaps. Numbers that turn back on themselves are a shake
     bash tools/poses.sh [creature | acts and gaits,]      how it carries itself: how far each joint of its legs is bent as its foot bears it and as it pushes off, how its trunk pitches through a leap and its fore legs give after it, against what the others do. With nothing named, a line for each creature. Knees that stay folded under load are often built so: it says how far, as it stands
+    bash tools/walks.sh [creatures or acts,]      how it goes, stride by stride: how far its trunk rises and rocks, whether its pace surges, whether its feet hang; or whether it is STIFF, drawn along over its legs. Against the others; those that stage themselves too
 
 ## 5. Make it act
 
