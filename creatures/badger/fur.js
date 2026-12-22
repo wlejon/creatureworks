@@ -9,7 +9,7 @@ import { BLACK, BROWN, CREAM, WHITE, groom, inMouth } from './groom.js';
 /** skin: skinOf()'s -> its strands */
 export const strands = (skin, { hairs = 1, seed = 7 } = {}) => pelt(skin, (p, n, bone, rnd) => {
     // How many to a square millimetre: most on its face, where they are short.
-    const [, y, z] = p, name = NAMES[bone], many = 0.92 + 3.4 * smooth(0.235, 0.320, z) + 2.2 * smooth(0.330, 0.365, z) + (name.startsWith('leg') ? 1.3 * smooth(0.13, 0.08, y) : 0);
+    const [, y, z] = p, name = NAMES[bone], many = 0.92 + 3.4 * smooth(0.235, 0.320, z) + 2.2 * smooth(0.330, 0.365, z) + (name.startsWith('leg') ? 2.4 * smooth(0.13, 0.08, y) : 0);
     if (Math.hypot(p[0] / 0.0122, (y - NOSE[1]) / 0.0088, (z - NOSE[2]) / 0.0132) < 1 || (z > 0.29 && inMouth(p, n, name) > 0.3) || (y < 0.006 && n[1] < -0.6) || Math.hypot(Math.abs(p[0]) - EYE.at[0], y - EYE.at[1], z - EYE.at[2]) < 1.20 * EYE.r) return { many };
     return { ...groom(p, n, name, 2 * rnd() - 1), many };
 }, { hairs, seed, more: (rnd) => [...lids(rnd, hairs), ...ears(rnd, hairs)] });
@@ -21,8 +21,8 @@ function lids(rnd, hairs) {
 /** On its ears: black behind and at their feet, a white rim, a dusky thin fringe inside. */
 function ears(rnd, hairs) {
     const all = []; for (const s of [1, -1]) { const f = earAt(s), bone = s > 0 ? OF.earL : OF.earR; for (let h = 0; h < 11000 * hairs; h++) {
-        const kind = rnd(), rim = kind < 0.42, inside = !rim && kind < 0.62, u = rim ? 0.30 + 0.698 * rnd() ** 0.6 : 0.98 * rnd(), v = rim ? (rnd() < 0.5 ? -1 : 1) * (1 - 0.10 * rnd()) : 2 * rnd() - 1, n0 = earWay(s, u, v), up = V.unit(V.sub(f(Math.min(1, u + 0.04), v), f(Math.max(0, u - 0.02), v))), out = V.unit(V.sub(f(u, v), f(u, 0.6 * v))), n = rim ? V.unit(V.add(V.add(V.mul(out, 0.9), V.mul(up, 0.9 * smooth(0.55, 0.95, u))), V.mul(n0, 1.8 * (rnd() - 0.5)))) : inside ? n0 : V.mul(n0, -1), white = rim ? smooth(0.42, 0.62, u) : smooth(0.80, 0.95, u) * 0.8, tip = V.mix(BLACK, WHITE, white);
-        all.push({ p: V.add(f(u, v), V.mul(n, 0.0010)), n, bone, long: (rim ? 0.0062 : inside ? 0.0055 : 0.0068) * (0.8 + 0.4 * rnd()), way: V.add(up, V.mul(out, rim ? 0.35 : inside ? -0.5 : 0.1)), lift: rim ? 0.32 : 0.24, tip: inside ? V.mix(BROWN, CREAM, 0.4 * rnd()) : tip, root: V.mul(tip, 0.75), wide: 0.36, draw: 0.25, mess: 0.5, under: 0 }); } }
+        const kind = rnd(), rim = kind < 0.42, inside = !rim && kind < 0.62, u = rim ? 0.30 + 0.698 * rnd() ** 0.6 : 0.98 * rnd(), v = rim ? (rnd() < 0.5 ? -1 : 1) * (1 - 0.34 * rnd() ** 1.6) : 2 * rnd() - 1, n0 = earWay(s, u, v), up = V.unit(V.sub(f(Math.min(1, u + 0.04), v), f(Math.max(0, u - 0.02), v))), out = V.unit(V.sub(f(u, v), f(u, 0.6 * v))), n = rim ? V.unit(V.add(V.add(V.mul(out, 0.9), V.mul(up, 0.9 * smooth(0.55, 0.95, u))), V.mul(n0, 2.6 * (rnd() - 0.5)))) : inside ? n0 : V.mul(n0, -1), own = rnd(), white = rim ? smooth(0.42, 0.66, u) * (own < 0.22 ? 0.25 : 0.62 + 0.38 * own) : smooth(0.74, 0.97, u) * 0.7 * own, tip = V.mix(BLACK, V.mix(WHITE, CREAM, 0.5 * rnd()), white);    // (its rim: white hairs with some dusky ones among them, of every length: no wire)
+        all.push({ p: V.add(f(u, v), V.mul(n, 0.0010)), n, bone, long: rim ? 0.0035 + 0.0085 * rnd() ** 1.7 : (inside ? 0.0075 : 0.0068) * (0.7 + 0.6 * rnd()), way: V.add(up, V.mul(out, rim ? 0.9 * rnd() - 0.1 : inside ? -0.5 : 0.1)), lift: rim ? 0.20 + 0.35 * rnd() : 0.24, tip: inside ? V.mix(BROWN, CREAM, 0.4 * rnd()) : tip, root: V.mul(tip, 0.75), wide: 0.36, draw: 0.25, mess: 0.5, under: 0 }); } }
     return all;
 }
 /** What colour its skin is, seen only between the hairs, in its mouth and on its soles. */
