@@ -21,7 +21,9 @@ turn() { perl -MFcntl=:flock -MTime::HiRes=time -e '$^F = 255; my ($what, $n) = 
     TRY: while (1) { if (before() < $n) { for my $i (1 .. $n) { if (flock $f[$i], LOCK_EX | LOCK_NB) { for my $j (1 .. $n) { close $f[$j] if $j != $i; } last TRY; } } } select undef, undef, undef, 0.15 + rand 0.1; }
     close $ticket; unlink $mine; my ($came) = $mine =~ /\.(\d+\.\d+)\.\d+$/; if (open my $l, ">>", "film/turns/log") { my @t = localtime; printf $l "%02d:%02d:%02d %s waited %d s: %s\n", @t[2, 1, 0], $what, time - $came, substr(join(" ", @ARGV) =~ s/^.*?--grant files (\S+ )?//sr =~ s/\s+/ /gr, 0, 300); } exec @ARGV or die "turn: $!";' "$@"; }
 export -f turn; export H BRO SHOP RUN
-cpu() { local s=$1 f=$2; shift 2; turn cpu "${CPUS:-4}" nice -n 10 timeout "$s" "$RUN" --no-gpu --grant files "$BRO/tests/_smoke_app" "$H/$f" -- "$@" < /dev/null 2>&1; }
-body() { local s=$1 f=$2; shift 2; turn cpu "${CPUS:-4}" nice -n 10 timeout "$s" "$RUN" --no-gpu --grant files "$SHOP/demos/menagerie" "$H/$f" -- "$@" < /dev/null 2>&1; }
-gpu() { local s=$1 w=$2 h=$3 f=$4; shift 4; BRO_VK_DEVICE=${DEV:-1} turn gpu 1 timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H" "$f" -- "$@" < /dev/null 2>&1; }
-bare() { local s=$1 w=$2 h=$3 f=$4; shift 4; BRO_VK_DEVICE=${DEV:-1} turn gpu 1 timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H/viewer/bare" "$H/$f" -- "$@" < /dev/null 2>&1; }
+# (A run that did not come to its end says so, past whatever its tool picks out of what it said: ended <how it ended> <after how long it is stopped> <what>.)
+ended() { case $1 in 0|1) ;; 124) echo "FAIL $3: stopped, it had not finished in $2 s" >&2;; 126|127) echo "FAIL $3: the engine could not be started ($RUN): is it being built?" >&2;; *) echo "FAIL $3: it broke off ($1)" >&2;; esac; return $1; }
+cpu() { local s=$1 f=$2; shift 2; turn cpu "${CPUS:-4}" nice -n 10 timeout "$s" "$RUN" --no-gpu --grant files "$BRO/tests/_smoke_app" "$H/$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }
+body() { local s=$1 f=$2; shift 2; turn cpu "${CPUS:-4}" nice -n 10 timeout "$s" "$RUN" --no-gpu --grant files "$SHOP/demos/menagerie" "$H/$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }
+gpu() { local s=$1 w=$2 h=$3 f=$4; shift 4; BRO_VK_DEVICE=${DEV:-1} turn gpu 1 timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H" "$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }
+bare() { local s=$1 w=$2 h=$3 f=$4; shift 4; BRO_VK_DEVICE=${DEV:-1} turn gpu 1 timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H/viewer/bare" "$H/$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }
