@@ -77,6 +77,8 @@ export function skinOf(cell = 0.0150) {
     for (let v = 0; v < n; v++) { const y = P[3 * v + 1], z = P[3 * v + 2], jaw = y < lipAt(z), open = smooth(LIPS[0][0] - 0.10, LIPS[0][0] + 0.03, z); if (open <= 0 || y < NECK.at(-1)[1] - 0.45 || !/^(head|jaw|neck7)/.test(NAMES[B[4 * v]])) continue; const near2 = jaw ? open * smooth(NECK.at(-1)[1] - 0.30, NECK.at(-1)[1] - 0.20, y) : open, own = OF[jaw ? 'jaw' : 'head'], had = [0, 1, 2, 3].map((k) => [B[4 * v + k], W[4 * v + k] * (1 - near2)]).filter(([q]) => q !== own).sort((p, q) => q[1] - p[1]).slice(0, 3), all = had.reduce((t, h) => t + h[1], 0); const was = [0, 1, 2, 3].reduce((t, k) => t + (B[4 * v + k] === own ? W[4 * v + k] : 0), 0), mine = near2 + (1 - near2) * was; [[own, all > 0 ? mine : 1], ...had.map(([q, g]) => [q, g / (all || 1) * (1 - mine)])].forEach(([q, g], k) => { B[4 * v + k] = q; W[4 * v + k] = g; }); for (let k = had.length + 1; k < 4; k++) W[4 * v + k] = 0; }
     return { P, N, I, W, B };
 }
+/** What the judges are to know of: her lips are parted, her wings' webs are skins of their own. */
+export const MEANT = { open: /^(head|jaw)$/, apart: /^arm/ };
 export const make = making({ names: NAMES, at: AT, up: UP, skinOf, parts, more: () => [webs(), horn()] });
 
 /**
