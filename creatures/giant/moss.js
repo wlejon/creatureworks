@@ -4,14 +4,16 @@ const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l
 /** A leaf seen from either side: rows of places, each row across it. */
 const leaf = (t, rows, color, bone) => { for (const face of [1, -1]) t.sheet(rows.map((row, j) => row.map((p, i) => { const a = sub(rows[Math.min(rows.length - 1, j + 1)][i], rows[Math.max(0, j - 1)][i]), b = sub(row[Math.min(row.length - 1, i + 1)], row[Math.max(0, i - 1)]), n = unit(cross(b, a)).map((v) => v * face); return t.vertex(add(p, n, 0.0006), n, color(j, i, face), 0, bone); })), face < 0); };
 /** A fern: fronds out of one root, each bent over by its own weight, its leaflets longest low down and shorter to its tip. */
-export function fern(t, { at, up = [0, 1, 0], long = 0.3, fronds = 8, bone, seed = 1 }) {
+// (`under`: whether a place is down in what it grows on: it has no leaves there.)
+export function fern(t, { at, up = [0, 1, 0], long = 0.3, fronds = 8, bone, seed = 1, under = () => false }) {
     const side = unit(cross(up, [0.3, 0, 1])), fore = cross(side, up), GREEN = [0.06, 0.15, 0.018], YOUNG = [0.17, 0.29, 0.04], OLD = [0.03, 0.07, 0.012], N = 15;
     for (let f = 0; f < fronds; f++) {
         const r = (k) => one(31 * seed + 7.3 * f + k), a = TAU * (f + 0.6 * r(1)) / fronds, out = add(side.map((v) => v * Math.cos(a)), fore, Math.sin(a)), L = long * mix(0.65, 1.05, r(2)), rise = mix(0.75, 1.15, r(3)), droop = mix(1.5, 2.3, r(4)), across = cross(up, out), P = [at];
         for (let k = 1; k <= N; k++) { const e = rise - droop * (k / N) ** 1.4; P.push(add(add(P[k - 1], up, Math.sin(e) * L / N), out, Math.cos(e) * L / N)); }
         leaf(t, P.map((p, k) => { const w = 0.0034 * (1 - 0.75 * k / N); return [add(p, across, -w), add(p, across, w)]; }), () => [0.07, 0.06, 0.02], bone);
-        for (let k = 2; k <= N; k++) for (const s of [1, -1]) {
+        for (let k = 4; k <= N; k++)   /* (none near its root: they are down in the moss) */ for (const s of [1, -1]) {
             const u = k / N, go = unit(sub(P[k], P[k - 1])), over1 = cross(go, across), l = 0.34 * L * Math.min(1, 3.2 * u) * (1 - u) ** 0.75 + 0.006, w = 0.36 * L / N * 1.25, way = unit(add(add(across.map((v) => v * s), go, 0.45), over1, -0.12)), hue = over(over(GREEN, YOUNG, 0.9 * u * r(5) + 0.25 * r(6)), OLD, 0.5 * one(f + k + seed));
+            if (under(P[k]) || under(add(P[k], way, 0.6 * l))) continue;
             leaf(t, [0, 0.4, 0.8, 1].map((v) => { const c = add(add(P[k], way, l * v), up, -0.22 * l * v * v), h = w * [0.8, 1, 0.6, 0.06][Math.round(v * 3.01)] ?? w; return [add(c, go, -h), add(c, go, h)]; }), (j) => over(hue, YOUNG, 0.12 * j), bone);
         }
     }

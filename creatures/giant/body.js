@@ -4,6 +4,8 @@ import { drawn, horn, measured } from "../../bodies/measured.js";
 import { HEAD_BONES, gianthead } from "./head.js";
 import { fern, mushroom } from "./moss.js";
 import { skinned, GREY } from "../../bodies/body.js";
+import { freed } from "../../bodies/parted.js";
+import { deep, solid } from "../../motion/solid.js";
 // (Its arms are held further out than they hang, clear of its thighs: what touches as it is made is one skin.)
 const away = (y, out) => { const t = Math.max(0, Math.min(1, (y - 380) / 300)); return out + 52 * t * t * (3 - 2 * t); };
 const SIDES = [1, -1], both = (name, p, out, from) => SIDES.map((s) => [`${name}${s > 0 ? '+' : '-'}`, p, away(p[1], out) * s, /^(chest|head)$/.test(from) ? from : `${from}${s > 0 ? '+' : '-'}`]);
@@ -48,13 +50,14 @@ const FLESH = (() => {
     return m.parts;
 })();
 export const giantParts = () => FLESH;
-export const GIANT_EYE = HEAD.eye, GIANT_HAIR = HEAD.hair(GIANT.of);
+export const GIANT_EYE = HEAD.eye;
 const NAIL = [0.16, 0.13, 0.09];
 export const giantOpts = {
     melt: 0.016, share: 0.07,
     more: (t) => {
         // Its shoulders' own garden: what has seeded itself where it is green and it never reaches.
-        const grown = (f, ...all) => all.forEach(([bone, at, up, also], i) => f(t, { bone: GIANT.of[bone], at, up, seed: i + 1, ...also }));
+        const S = solid({ bones: GIANT.bones, parts: FLESH.filter((p) => !p.cut) }), same = [1, 0, 0, 0, 1, 0, 0, 0, 1], here = S.of((b) => /^(chest|neck0|head|arm[+-])$/.test(b)).map((p) => S.put(p, GIANT.bones.map(() => same), GIANT.bones.map(([, p]) => p))), under = (p) => here.some((o) => deep(o, ...p, 0.012));
+        const grown = (f, ...all) => all.forEach(([bone, at, up, also], i) => f(t, { bone: GIANT.of[bone], at, up, seed: i + 1, under, ...also }));
         grown(fern, ['chest', [0.232, 2.09, -0.04], [0.45, 0.85, -0.3], { long: 0.36, fronds: 9 }], ['chest', [0.13, 2.065, -0.15], [0.1, 0.75, -0.65], { long: 0.27, fronds: 8 }], ['arm+', [0.4, 2.08, -0.03], [0.1, 1, 0], { long: 0.25, fronds: 8 }], ['chest', [-0.2, 2.075, -0.12], [-0.35, 0.8, -0.5], { long: 0.3, fronds: 8 }]);
         grown(mushroom, ...[['arm+', [0.47, 2.07, 0.03], [0.3, 0.95, 0.1], { tall: 0.13, wide: 0.05 }], ['arm+', [0.5, 2.06, -0.02], [0.4, 0.9, 0], { tall: 0.1, wide: 0.035 }], ['arm+', [0.46, 2.075, 0.08], [0.2, 0.9, 0.35], { tall: 0.09, wide: 0.03 }], ['chest', [-0.24, 2.07, -0.1], [-0.4, 0.8, -0.4], { tall: 0.14, wide: 0.055 }], ['chest', [-0.29, 2.04, -0.14], [-0.4, 0.75, -0.5], { tall: 0.11, wide: 0.038 }], ['chest', [-0.25, 2.04, -0.17], [-0.3, 0.7, -0.6], { tall: 0.1, wide: 0.032 }], ['chest', [0.31, 2.03, -0.14], [0.3, 0.7, -0.6], { tall: 0.11, wide: 0.04 }]]);
         const { of } = GIANT; HEAD.stands(t, of);
@@ -62,4 +65,5 @@ export const giantOpts = {
         for (const [n, leg] of GIANT.legs.entries()) for (const [a, x, r] of [[96, 352, 25], [128, 350, 22], [156, 360, 20], [180, 376, 18]]) horn(t, [at([x + 26, 1046 - r * 2.0], a * leg.side), at([x + 10, 1046 - r * 1.92], a * leg.side), at([x - 8, 1046 - r * 1.2], (a - 1) * leg.side)], r * 0.62 * K, { bone: of[`leg${n}.3`], color: () => NAIL, flat: 1.15, sharp: 0.14, U: 6, V: 10 });
     },
 };
-export const make = (cell = 0.0125, real = false) => ({ ...GIANT_MOUTH.hang({ frame: GIANT, ...skinned(GIANT, giantParts(), { ...giantOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: GIANT_MOUTH, mid: 0, tips: {}, look: [1.15, 0] });
+// (freed: its ears lie over its shoulders, and would take the skin there with them.)
+export const make = (cell = 0.0125, real = false) => ({ ...freed(GIANT_MOUTH.hang({ frame: GIANT, ...skinned(GIANT, giantParts(), { ...giantOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) })), mouth: GIANT_MOUTH, mid: 0, tips: {}, look: [1.15, 0] });

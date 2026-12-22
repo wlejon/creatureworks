@@ -7,8 +7,8 @@
 // kept: maps/<creature>_solid.json's: bones, parts and `hair`: { sets: [{ name, hairs, locks, spread, uneven?: how much shorter its shortest lock is (0.34), tapers?: how much closer it is at its end (0..1), falls?: { many, ragged, point, drawn } the greater locks its locks fall in: how many, how much shorter the shortest is, how much shorter one's outer hairs are than its middle ones, how far they are drawn to that (0..1), guides: [{ bones: [a, b, how much b], at, way, long, out, off }] }], meets: { set: bones' names }, colour, tip,
 //     fine?: how wide a hair is (1), dull?: how much less it shines, loose?: how much less its locks draw together toward their ends (0..1) }
 import { deep, solid } from "../motion/solid.js";
-/** Who has such hair. */
-export const HAIRED = ['horse', 'giant'];
+/** Who has such hair. (What else is long-haired wears it in its coat: lib/look/strands.js.) */
+export const HAIRED = ['horse'];
 const N = 10, RATE = 60, SUB = 2, TAU = 2 * Math.PI, STILL = [0, 0, 0];
 /** Its guides, let hang: where they are (x: three numbers a place, N places a guide, in the world), and what moves them on. */
 function hanging(kept) {

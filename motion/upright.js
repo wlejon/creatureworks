@@ -26,11 +26,11 @@ const basis = (a, b) => { const u = unit(a), w = unit(cross(u, b)), v = cross(w,
 const twistOf = (m, u) => { const w = Math.sqrt(Math.max(0, 1 + m[0] + m[4] + m[8])) / 2; if (w < 1e-4) return Math.PI; const q = [(m[7] - m[5]) / (4 * w), (m[2] - m[6]) / (4 * w), (m[3] - m[1]) / (4 * w)]; return 2 * Math.atan2(dot(q, u), w); };
 export const STANDS = {
     giant: {
-        loose: 0.5, quick: 0.8, rate: 60, beat: 1.0, takes: 0.62, lift: 0.11, hz: 1.9, lids: 0.3 /* (how far shut its eyes are when it thinks nothing of it) */, broad: 0.5, palm: [-0.8, 0, -0.6],
+        loose: 0.5, quick: 0.8, rate: 60, beat: 1.0, takes: 0.62, lift: 0.12, gives: 0.05, hz: 1.9, lids: 0.3 /* (how far shut its eyes are when it thinks nothing of it) */, broad: 0.5, palm: [-0.8, 0, -0.6],
         mass: { pelvis: 0.24, loin: 0.2, chest: 0.26, head: 0.08, 'arm+': 0.04, 'arm-': 0.04, 'fore+': 0.035, 'fore-': 0.035, 'hand+': 0.02, 'hand-': 0.02, 'leg0.1': 0.05, 'leg1.1': 0.05 },
         // (For its judge: what its sole covers, about its middle (m: out, ahead); how thick it is: [bone, a place, how far round it].)
         sole: [[0.17, -0.14], [0.4, -0.12], [0.18, 0.38], [0.44, 0.3]], round: [['belly', [0, 1.16, 0.19], 0.35], ['chest', [0, 1.7, 0.06], 0.34], ['head', [0, 2.08, 0.26], 0.17], ['head', [0, 1.94, 0.38], 0.13], ['pelvis', [0, 0.95, 0], 0.32]],
-        chains: [{ bones: ['nose', 'nose1'], hz: 5, damp: 0.7, most: 0.07, in: 0.05 }, { bones: ['ear+'], hz: 3, damp: 0.5, most: 0.35, in: 0.15 }, { bones: ['ear-'], hz: 3, damp: 0.5, most: 0.35, in: 0.15 }, { bones: ['belly'], hz: 4, damp: 0.6, most: 0.05, in: 0.04 }], /* (heavy as it is, it is firm: its nose is gristle, its belly muscle) */
+        chains: [{ bones: ['nose', 'nose1'], hz: 5, damp: 0.7, most: 0.07, in: 0.05 }, { bones: ['ear+'], hz: 3, damp: 0.5, most: 0.35, in: 0.15 }, { bones: ['ear-'], hz: 3, damp: 0.5, most: 0.35, in: 0.15 }, { bones: ['belly'], hz: 4, damp: 0.6, most: 0.07, in: 0.05 }], /* (heavy as it is, it is firm: its nose is gristle, its belly muscle) */
     },
 };
 const CHANNELS = 'sink back tip roll twist arch bend turn nod tilt shift shrug fist.l fist.r point.l point.r spread.l spread.r swing jaw throat breath holds lid pupil glow ears brow sorry smile'.split(' ');
@@ -57,11 +57,13 @@ export function stood(body, score) {
         let p = q.first, up = 0, heel = 0, air = 0; const big = (f) => clamp(f.far / (0.5 * tall));
         for (const f of q.falls) {
             if (t >= f.on) { p = f.at; continue; }
-            if (t > f.off) { const u = (t - f.off) / (f.on - f.off), s = u * u * u * (10 - 15 * u + 6 * u * u); p = [mix(f.was[0], f.at[0], s), mix(f.was[1], f.at[1], s), mix(f.was[2], f.at[2], s)]; up = how.lift * (0.6 + 0.6 * big(f)) * 16 * (s * (1 - s)) ** 2 + 0.0; heel = 0.5 * big(f) * (1 - smooth(0, 0.55, u)) - 0.16 * big(f) * smooth(0.45, 0.75, u) * (1 - smooth(0.75, 1, u)); air = 1; return { p, up, heel, air }; }
+            if (t > f.off) { const u = (t - f.off) / (f.on - f.off), s = u * u * u * (10 - 15 * u + 6 * u * u); p = [mix(f.was[0], f.at[0], s), mix(f.was[1], f.at[1], s), mix(f.was[2], f.at[2], s)]; const even = 16 * (s * (1 - s)) ** 2, slow = how.gives ? smooth(0.42, 0.6, f.on - f.off) : 0; up = how.lift * (0.6 + 0.6 * big(f)) * (slow ? mix(even, smooth(0, 0.5, u) * (1 - (0.12 * clamp((u - 0.55) / 0.45) ** 2 + 0.88 * smooth(0.55, 1, u))), slow) /* (heaved up, held, and let fall: it is still going down when it meets the ground; a quick step, in a dance, has no time for that) */ : even); heel = 0.5 * big(f) * (1 - smooth(0, 0.55, u)) - 0.16 * big(f) * smooth(0.45, 0.75, u) * (1 - smooth(0.75, 1, u)); air = 1; return { p, up, heel, air }; }
             heel = 0.5 * big(f) * smooth(f.off - 0.3 * beat, f.off, t); break;
         }
         return { p, up, heel, air };
     };
+    /** How far it goes down into its knees as each foot takes its weight (m): quickly, and up again slowly (`how.gives`: how far for a long step). */
+    const gives = (t) => { let s = 0; if (how.gives) for (const f of falls) { const x = (t - f.on) / (0.19 * beat); if (x > 0 && x < 12) s += how.gives * (0.35 + 0.65 * clamp(f.far / (0.5 * tall))) * x * x * Math.exp(2 - 2 * x); } return s; };
     // Its weight: where its feet press, and from that the way its middle goes (the one way that neither topples nor runs away: what stands on a point falls from it as cosh).
     const F = { l: [], r: [] }, raw = new Float64Array(n); for (let i = 0; i < n; i++) { const t = t0 + i / rate; for (const k of 'lr') F[k].push(foot(SIDES[k], t)); raw[i] = F.l[i].air ? 0.06 : F.r[i].air ? 0.94 : clamp(0.5 + 0.5 * ch.shift(t), 0.06, 0.94); }
     const evened = (a, w) => { const R = Math.ceil(3 * w), K = []; let s = 0; for (let k = -R; k <= R; k++) { K.push(Math.exp(-(k * k) / (2 * w * w))); s += K.at(-1); } return Float64Array.from(a, (_, i) => { let v = 0; for (let k = -R; k <= R; k++) v += K[k + R] * a[clamp(i + k, 0, n - 1)]; return v / s; }); };
@@ -100,7 +102,7 @@ export function stood(body, score) {
     const off = []; for (let i = 0; i < n; i++) { const t = t0 + i / rate, { M, J } = trunk(i, t, tall, [0, 0]); let w = 0; const c = [0, 0, 0]; for (const [b, m] of Object.entries(how.mass)) { if (/^(arm|fore|hand)/.test(b)) { const q = SIDES[b.at(-1) === '+' ? 'l' : 'r']; const p = add(J[of.chest], app(M[of.chest], sub(rest[of[b]], rest[of.chest]))); w += m; for (let e = 0; e < 3; e++) c[e] += m * p[e]; continue; } if (!J[of[b]]) continue; w += m; const up = b === 'chest' ? [0, 0.12 * tall, 0] : [0, 0, 0], p = add(J[of[b]], app(M[of[b]], up)); for (let e = 0; e < 3; e++) c[e] += m * p[e]; } off.push([c[0] / w - middle[0][i], c[2] / w - middle[1][i]]); }
     const offs = [0, 1].map((e) => evened(off.map((o) => o[e]), 0.08 * rate)), stand = new Float64Array(n);
     down = true;
-    for (let i = 0; i < n; i++) { const t = t0 + i / rate, y = tall - ch.sink(t), { M, J } = trunk(i, t, y, [offs[0][i], offs[1][i]]); let far = 0; for (const k of 'lr') { const q = SIDES[k]; J[q.hip] = add(J[of.pelvis], app(M[of.pelvis], sub(rest[q.hip], rest[of.pelvis]))); far = Math.max(far, reach(i, t, q, M, J, y)); } stand[i] = far; }
+    for (let i = 0; i < n; i++) { const t = t0 + i / rate, y = tall - ch.sink(t) - gives(t), { M, J } = trunk(i, t, y, [offs[0][i], offs[1][i]]); let far = 0; for (const k of 'lr') { const q = SIDES[k]; J[q.hip] = add(J[of.pelvis], app(M[of.pelvis], sub(rest[q.hip], rest[of.pelvis]))); far = Math.max(far, reach(i, t, q, M, J, y)); } stand[i] = far; }
     { const R = Math.round(0.1 * rate), most = Float64Array.from(stand, (_, i) => { let v = 0; for (let k = -R; k <= R; k++) v = Math.max(v, stand[clamp(i + k, 0, n - 1)]); return v; }); drop = evened(most, 0.05 * rate); }
     let worst = { leg: 0, arm: 0, legT: 0, armT: 0 };
     // --- nothing of it goes through it: each arm is put out of what it is in (solid.js), and it is all gone through again until it is ---
@@ -124,7 +126,7 @@ export function stood(body, score) {
     };
     const eased = (P, D) => { const R = Math.round(0.12 * rate), big = D.map((_, i) => { let v = D[i], l = len(v); for (let j = Math.max(0, i - R); j <= Math.min(n - 1, i + R); j++) { const e = len(D[j]); if (e > l) { l = e; v = D[j]; } } return v; }); for (const e of [0, 1, 2]) evened(Float64Array.from(big, (v) => v[e]), 0.1 * rate).forEach((v, i) => { P[i][e] += v; }); for (const p of P) { const l = len(p); if (l > 0.3) for (const e of [0, 1, 2]) p[e] *= 0.3 / l; } };
     const play = () => { steps.length = 0; said.length = 0; worst = { leg: 0, arm: 0, legT: 0, armT: 0 }; for (const k of "lr") Object.assign(limbs[k], { state: null, blade: undefined }); for (let i = 0; i < n; i++) {
-        const t = t0 + i / rate, T = trunk(i, t, tall - ch.sink(t) - drop[i], [offs[0][i], offs[1][i]]), { M, J, child, a } = T;
+        const t = t0 + i / rate, T = trunk(i, t, tall - ch.sink(t) - gives(t) - drop[i], [offs[0][i], offs[1][i]]), { M, J, child, a } = T;
         for (const k of 'lr') { // its legs
             const q = SIDES[k], A = ankle(i, q), h = add(J[of.pelvis], app(M[of.pelvis], sub(rest[q.hip], rest[of.pelvis]))), away = sub(A.at, h), L = len(away), d = Math.min(L, 0.999 * (q.L1 + q.L2)); if (L - d > worst.leg) worst = { ...worst, leg: L - d, legT: t };
             const u = unit(away), fwd = app(mul(about(Y, 0.5 * (a + F[k][i].p[2]) + q.g * 0.12), SAME), Z), pole = unit(add(fwd, u, -dot(fwd, u))), c = clamp((q.L1 ** 2 + d * d - q.L2 ** 2) / (2 * q.L1 * d), -1, 1), knee = add(add(h, u, q.L1 * c), pole, q.L1 * Math.sqrt(1 - c * c)), foot = add(h, u, d), hinge = unit(cross(pole, u));

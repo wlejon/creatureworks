@@ -12,6 +12,6 @@ fs.writeFileSync(out, JSON.stringify({
 }));
 // (What its flesh is made of, for solid.js; and its long hair's guides, for viewer/mane.js.)
 const flesh = (parts, hair) => fs.writeFileSync(out.replace('_body', '_solid'), JSON.stringify({ bones: frame.bones.map(([name, at]) => [name, round(at)]), parts: parts.filter((p) => !p.cut).map(({ bone, a, b, ra, rb, flat, flatb }) => ({ bone, a: round(a), b: round(b), ra, rb, flat, flatb })), hair }));
-if (creature === 'giant') { const { giantParts, GIANT_HAIR } = await import('../creatures/giant/body.js'); flesh(giantParts(), GIANT_HAIR); }
+if (creature === 'giant') { const { giantParts } = await import('../creatures/giant/body.js'); flesh(giantParts()); }
 if (creature === 'horse') { const { horseParts, HORSE_HAIR } = await import('../creatures/horse/body.js'); flesh(horseParts(), HORSE_HAIR); }
 console.log(`DUMP${n} vertices, ${frame.bones.length} bones: ${frame.bones.map(([b]) => b).join(' ')}`);
