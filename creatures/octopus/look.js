@@ -73,11 +73,11 @@ fn laid(i: i32, n0: vec3<f32>, rest: vec3<f32>, back: f32, before: bool) -> Laid
     if (f > 0.0 && who.w >= 0.0) {
         let b = spot_b[i]; let g = holds(kind, who.w as i32, who.z, before); let q = put(g, b.xyz); let way = q - p; let d = length(way); let long = length(b.xyz - a.xyz); n = normalize(mix(n, normalize(turned(g, n0)), f)); x = mix(h.x, g.x, f); y = mix(h.y, g.y, f);
         // (Past where it goes from arm to arm it is a hem along each, and is drawn out no wider than it was made, however far the next one is.)
-        let much = d / max(long, 0.0004); let joined = smoothstep(WEB_IN + 0.040, WEB_IN, length(a.xz) - ROOT_AT); let wide = mix(1.15, much, joined); let part = f * min(1.0, wide / max(much, 0.01)); p = mix(p, q, part);
+        let much = d / max(long, 0.0004); let joined = smoothstep(WEB_IN + 0.085, WEB_IN, length(a.xz) - ROOT_AT); let wide = mix(1.15, much, joined); let part = f * min(1.0, wide / max(much, 0.01)); p = mix(p, q, part);
         if (long > 0.0005) {
             // (What of it is too long between its arms hangs in one bag and in folds that run out along them, the more in folds the nearer they are to each other; none is drawn alike. Drawn out, its edge is pulled in toward the crown in a hollow. And it comes after its arms: it bellies to where they were a moment ago.)
-            let pi = 3.14159; let t = way / max(d, 1e-5); let soft = smoothstep(0.0, 0.10, f); let over = select(back > 0.2, 1.0, -1.0); let high = turned(h, vec3<f32>(0.0, 1.0, 0.0)) * (1.0 - f) + turned(g, vec3<f32>(0.0, 1.0, 0.0)) * f + vec3<f32>(0.0, 0.02, 0.0); let face = normalize(high - t * dot(high, t) + vec3<f32>(0.0, 1e-5, 0.0)); /* (which way its upper side is, by its two arms, the same for both its sides and its hem) */ n = normalize(mix(n - t * dot(n, t) * soft, face * over, soft)); let s1 = sin(pi * f); let s3 = sin(3.0 * pi * f); let s5 = sin(5.0 * pi * f);
-            let spare = 0.44 * sqrt(max(long * long - d * d, 0.0)); let gathered = smoothstep(0.10, 0.55, 1.0 - d / long); let v3 = sea::n3(rest * 34.0 + vec3<f32>(3.0)) - 0.42; let v5 = sea::n3(rest * 52.0 + vec3<f32>(60.0)) - 0.35; let bag = spare * mix(0.62, 0.30, gathered); let c3 = spare * mix(0.20, 0.42, gathered) * v3; let c5 = spare * mix(0.16, 0.34, gathered) * v5;
+            let pi = 3.14159; let t = way / max(d, 1e-5); let soft = smoothstep(0.0, 0.10, f); let over = select(back > 0.2, 1.0, -1.0); let high = turned(h, vec3<f32>(0.0, 1.0, 0.0)) * (1.0 - f) + turned(g, vec3<f32>(0.0, 1.0, 0.0)) * f + vec3<f32>(0.0, 0.35, 0.0) /* (water under it bears it up) */; let face = normalize(high - t * dot(high, t) + vec3<f32>(0.0, 1e-5, 0.0)); /* (which way its upper side is, by its two arms, the same for both its sides and its hem) */ n = normalize(mix(n - t * dot(n, t) * soft, face * over, soft)); let s1 = sin(pi * f); let s3 = sin(3.0 * pi * f); let s5 = sin(5.0 * pi * f);
+            let spare = 0.44 * sqrt(max(long * long - d * d, 0.0)); let gathered = smoothstep(0.10, 0.55, 1.0 - d / long); let v3 = sea::n3(rest * 34.0 + vec3<f32>(3.0)) - 0.42; let v5 = sea::n3(rest * 52.0 + vec3<f32>(60.0)) - 0.35; let bag = spare * mix(0.80, 0.52, gathered); let c3 = spare * mix(0.20, 0.42, gathered) * v3; let c5 = spare * mix(0.16, 0.34, gathered) * v5;
             p = p + face * (bag * s1 + c3 * s3 + c5 * s5 + over * 0.0011 * soft); /* (and its two sides are held apart, however its arms are rolled: or the lower one comes up through the upper) */ let steep = pi * (bag * cos(pi * f) + 3.0 * c3 * cos(3.0 * pi * f) + 5.0 * c5 * cos(5.0 * pi * f)); n = normalize(n * max(d, 0.004) - t * (over * steep * soft));
             let out = smoothstep(0.045, 0.13, length(rest.xz)); let drawn = max(d / long - 1.0, 0.0); let crown = put(bone(0, before), vec3<f32>(0.0, 0.010, 0.0)); p = p + (crown - p) * (s1 * s1 * out * joined * min(0.34, 0.40 * drawn));
             let was = mix(behind(who.y as i32, who.z, a.xyz), behind(who.w as i32, who.z, b.xyz), f); let far = length(was); let most = 0.10 * long + 0.45 * spare; p = p + was * (0.55 * s1 * out * most / (most + far));
@@ -87,7 +87,7 @@ fn laid(i: i32, n0: vec3<f32>, rest: vec3<f32>, back: f32, before: bool) -> Laid
     var up = 0.0; if (kind < 2) { let l = lift_of[i]; let e = clamp(params.stand * (0.75 + 0.7 * sea::n3(rest * 46.0)), 0.0, 1.25); up = l.x * e; p = p + n * up; n = normalize(n - (h.x * l.y + h.y * l.z + h.z * l.w) * (0.9 * e)); }
     if (kind == 0) { let edge = smoothstep(0.0892, 0.0912, rest.y) * smoothstep(0.112, 0.093, rest.y) * smoothstep(0.012, -0.012, rest.z); p = p + n * (edge * 0.0042 * params.gape); }
     // (In the web, how far it is drawn out instead, less than nothing: its bags of colour are not to be seen as streaks.)
-    if (f > 0.0 && who.w >= 0.0) { let b = spot_b[i]; let g = holds(kind, who.w as i32, who.z, before); let much = length(put(g, b.xyz) - put(h, a.xyz)) / max(length(b.xyz - a.xyz), 0.0004); up = up - max(min(much, mix(1.15, much, smoothstep(WEB_IN + 0.040, WEB_IN, length(a.xz) - ROOT_AT))) - 1.0, 0.0) * smoothstep(0.0, 0.10, f); }
+    if (f > 0.0 && who.w >= 0.0) { let b = spot_b[i]; let g = holds(kind, who.w as i32, who.z, before); let much = length(put(g, b.xyz) - put(h, a.xyz)) / max(length(b.xyz - a.xyz), 0.0004); up = up - max(min(much, mix(1.15, much, smoothstep(WEB_IN + 0.085, WEB_IN, length(a.xz) - ROOT_AT))) - 1.0, 0.0) * smoothstep(0.0, 0.10, f); }
     return Laid(p, n, x, y, up);
 }`.replace(/LIMB/g, '12').replace(/LINKS/g, '26').replace(/(EYE|WAY)_([XYZ])\b/g, (_, of, k) => (of === 'EYE' ? EYE.at : EYE.way)['XYZ'.indexOf(k)].toFixed(5)).replace(/WEB_IN/g, WEB[0].toFixed(5)).replace(/ROOT_AT/g, ROOT.toFixed(5)).replace(/WIDE_X/g, LIDS[0].toFixed(5)).replace(/WIDE_Y/g, LIDS[1].toFixed(5));
 const VERTEX = `
@@ -116,7 +116,7 @@ fn bags(p: vec3<f32>, how: f32, seed: f32, px: f32) -> f32 {
     return mix(best, mean, far);
 }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s; let p = v.v0.xyz; let up = max(v.v0.w, 0.0); let drawn = 1.0 + 1.2 * max(-v.v0.w, 0.0); let along = v.v1.y; let web = v.v1.z; let back = select(v.v1.x > 0.2, mix(v.v1.x, 0.92, web), v.v1.x); let e = -normalize(v.world_pos); let t = params.time;
+    var o = s; let p = v.v0.xyz; let up = max(v.v0.w, 0.0); let drawn = 1.0 + 1.2 * max(-v.v0.w, 0.0); let along = v.v1.y; let web = v.v1.z; let back = select(v.v1.x > 0.2, mix(v.v1.x, 0.92, web), mix(v.v1.x, 0.60, web)) /* (its web is so thin that its colour shows beneath too) */; let e = -normalize(v.world_pos); let t = params.time;
     let px = v.cam_dist * 0.0011 / max(abs(scene::camera.proj[1][1]), 0.5) * 1080.0 / 1080.0;
     // How far from its eyes, along it: what changes begins there.
     let eye = length(vec3<f32>(abs(p.x), p.y, p.z) - EYE_AT); let far = clamp(length(p - vec3<f32>(0.0, 0.055, 0.0)) / 0.34, 0.0, 1.0) + 0.30 * (sea::fbm(p * 38.0) - 0.5) + 0.10 * (sea::n3(p * 300.0) - 0.5);
@@ -160,7 +160,9 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     if (params.look.w > 0.5) { c = vec3<f32>(0.42, 0.40, 0.38); }
     // (Between its arms it is thin, and what sun falls on the other side of it is seen through it, red, its vessels dark in it.)
     if (web > 0.05) { let seen = o.normal * sign(dot(o.normal, e)); let through = web * smoothstep(0.05, -0.55, dot(seen, params.sun)) * (1.0 - 0.6 * vein) * (1.0 - 0.9 * stone) * params.shade * (1.0 - params.plain); o.emissive = o.emissive + sqrt(max(c, vec3<f32>(0.0))) * vec3<f32>(1.0, 0.42, 0.24) * (5200.0 * through * (0.35 + sea::net(v.world_pos + scene::camera.eye_world.xyz, params.sun, t))); o.glint = 1.0; }
-    o.base_color = c; o.roughness = mix(0.36, 0.62, max(stone, params.stand * 0.7)) + 0.10 * (m3 - 0.5); o.specular = 0.75; o.metallic = 0.0; o.subsurface = mix(0.34, 0.55, web); return o;
+    // (Under its web it is not dark and blue: the sun comes through so thin a skin, and is red-gold by it.)
+    let under = web * smoothstep(0.2, 0.0, v.v1.x) * (1.0 - params.plain) * (1.0 - stone); o.emissive = o.emissive + c * vec3<f32>(7000.0, 4300.0, 2300.0) * under * params.shade; c = c * mix(vec3<f32>(1.0), vec3<f32>(1.0, 0.76, 0.52), max(under, 0.55 * web * (1.0 - params.plain) * (1.0 - stone)));
+    o.base_color = c; o.roughness = mix(0.36, 0.62, max(stone, params.stand * 0.7)) + 0.10 * (m3 - 0.5) + 0.25 * web; o.specular = 0.75 - 0.5 * web; o.metallic = 0.0; o.subsurface = mix(0.34, 0.55, web); return o;
 }${LIGHT}`;
 
 // Its suckers: pale, a rim that takes the light, dark down in the cup. Set down, each spreads and is pressed flat (color.w: its own number).

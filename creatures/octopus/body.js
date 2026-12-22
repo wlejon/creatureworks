@@ -38,7 +38,7 @@ export function carried(kind, which, q) {
 }
 
 // ── Its trunk: how wide it is, up it and round it ────────────────────────────
-const WIDE = keys([0.030, 0.0300], [0.044, 0.0316], [0.060, 0.0318], [0.074, 0.0300], [0.084, 0.0296], [0.096, 0.0350], [0.115, 0.0405], [0.140, 0.0465], [0.162, 0.0450], [0.184, 0.0350], [0.200, 0.0215], [0.2100, 0.0110], [0.2145, 0.0030], [0.2150, 0]);
+const WIDE = keys([0.030, 0.0300], [0.044, 0.0316], [0.060, 0.0318], [0.074, 0.0322], [0.084, 0.0330], [0.096, 0.0370], [0.115, 0.0415], [0.140, 0.0465], [0.162, 0.0450], [0.184, 0.0350], [0.200, 0.0215], [0.2100, 0.0110], [0.2145, 0.0030], [0.2150, 0]);
 /** Round it, a from ahead to its left: where its mantle is free of its neck (all but over its back). */
 const free = (a) => smooth(0.15, -0.55, Math.cos(a));
 const soft = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k); return b + (a - b) * h - k * h * (1 - h); };
@@ -51,7 +51,7 @@ function trunkAt(a, y) {
 
 // ── Its arms and the web between them ────────────────────────────────────────
 /** Its web: as wide as from arm to arm to here, then drawn back to them in a hollow edge. How much of the way to the next arm it goes, s along (0.5: to where they meet). */
-export const WEB = [0.068, 0.185], webbed = (s) => (s <= WEB[0] ? 0.5 : s >= WEB[1] ? 0 : 0.5 * (1 - Math.sqrt(1 - ((WEB[1] - s) / (WEB[1] - WEB[0])) ** 2)) ** 1.0);
+export const WEB = [0.098, 0.240], webbed = (s) => (s <= WEB[0] ? 0.5 : s >= WEB[1] ? 0 : 0.5 * (1 - Math.sqrt(1 - ((WEB[1] - s) / (WEB[1] - WEB[0])) ** 2)) ** 1.0);
 /** What of it is no fault, for the judges: skin that is a web, and is there to be drawn out (as it is made its arms lie straight out from it). */
 export const MEANT = { thin: /^limb/, seen: /^eye[LR]$/ /* (through the opening of its lids, which its look cuts) */, apart: /^eye[LR]$/ /* (the lip of its lids, a ring laid in that opening) */, web: ([x, y, z]) => { const far = Math.hypot(x, z), a = Math.atan2(x, z) * ARMS / TAU - 0.5, off = Math.abs(a - Math.round(a)) * TAU / ARMS, s = far * Math.cos(off) - ROOT; return y < 0.03 && s > -0.01 && s < WEB[1] && far * Math.sin(off) > 0.85 * thick(Math.max(0, s)); } };
 const SIDE = 1.92, UNDER = 0.74, OUT = 30, ACROSS = 10, BELOW = 14, HEM = 0.0006, ROOTED = 0.0030;      // (ROOTED: how much thicker it is where it goes into an arm) (how far round from its top the web is set on (rad); how flat it is beneath; how many places round its back, across half a web, under it)
