@@ -5,6 +5,8 @@
     "skins": { "mouse": 2 },
     "rate": [2.4, 0.8, 0.3, 1.2],
     "family": "rodent",
+    // (A round bead of an eye, bare of lids but for a narrow rim.)
+    "lids": { "up": 1.08, "down": 1.0, "wide": 1.06, "slant": 0.03, "out": 1.22 },
     // (Bounding, its feet come down many times a second: each a little quieter than the rodent's own, so that so small a thing stays under the garden.)
     "sound": { "feet": { "loud": 0.017 }, "throat": { "f": 2400, "up": 0.3, "tract": 5, "vowel": "i", "breath": 0.2, "loud": 0.1, "air": 0.012 } },
     "poses": { "stand": {} },

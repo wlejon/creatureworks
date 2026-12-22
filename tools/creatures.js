@@ -76,6 +76,7 @@ export const FIELDS = {
     skins: [(v) => isObj(v) && Object.values(v).every((e) => Number.isInteger(e) && e > 0), '{ skin: edition } of the skins it wears'],
     game: [(v) => isObj(v) && isStr(v.says) && isStr(v.goes) && Array.isArray(v.skins) && isNum(v.high) && isNum(v.weight), 'what the library is told: { says, goes, skins: [[skin, out to m]...], high, weight, ... }'],
     rate: [(v) => Array.isArray(v) && v.length === 4 && v.every(isNum), '[breaths a second, how deep, blinks a second, how restless its eyes are]'],
+    lids: [(v) => v === false || (isObj(v) && Object.values(v).every(isNum)), 'how its eyelids lie: { up, down, wide, slant, out } in radii of its eye (lib/look/lids.js), or false: it has none, or its body.js made its own'],
     heavy: [isNum, 'how tall the viewer grass is beside it (1 as tall as it is)'],
     breath: [(v) => isObj(v) && isStr(v.bone), 'what fire it breathes: { bone, at, way, kindles, how }'],
     how: [isObj, 'how it carries itself in act.js: its feet, weight and parts'],

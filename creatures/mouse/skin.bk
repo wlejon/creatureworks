@@ -26,6 +26,14 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
         o.roughness = 0.52 + 0.12 * f.w;
         o.specular = 0.5;
         o.subsurface = 0.35;
+        if (p.z > 0.74) {
+            // Its nose: two commas opening to its sides, a cleft down between them to its lip.
+            let q = vec2<f32>(abs(p.x) - 0.0135 - 0.35 * max(p.y - 0.452, 0.0), p.y - 0.455);
+            let hole = smoothstep(1.15, 0.75, length(q / vec2<f32>(0.0052, 0.0075)));
+            let cleft = smoothstep(0.0022, 0.0008, abs(p.x)) * smoothstep(0.456, 0.448, p.y);
+            o.base_color = mix(o.base_color * vec3<f32>(1.0, 0.86, 0.84), vec3<f32>(0.03, 0.010, 0.008), max(hole, 0.8 * cleft));
+            o.roughness = 0.34 + 0.15 * f.w;
+        }
         return grain::Painted { s: o, rise: (f.xyz * 0.16 + vec3<f32>(0.0, 0.0, 0.35 * cos(p.z * 460.0)) * tail) * near };
     }
     let head = smoothstep(0.42, 0.52, p.z);

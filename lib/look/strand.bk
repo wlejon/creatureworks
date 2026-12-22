@@ -8,7 +8,7 @@ import grain;
 struct Params { near: f32, short: f32, stir: f32, uneven: f32, deep: f32 }
 @binding(4, 0) var params: uniform<Params>;
 @binding(4, 14) var drawn: read_buffer<vec4<f32>>;        // three a vertex of its skin (carry.bk)
-@binding(4, 15) var roots: read_buffer<vec4<f32>>;        // two a card: its triangle's three places and how far it is to the second; how far to the third, two numbers of its own, how banded
+@binding(4, 15) var roots: read_buffer<vec4<f32>>;        // two a card: its triangle's three places and how far it is to the second; how far to the third, two numbers of its own, how banded (2: a whisker)
 @binding(4, 16) var drawn_then: read_buffer<vec4<f32>>;   // drawn, as the last render had it (the engine's own)
 
 const HAIRS: f32 = 7.0;   // to a card
@@ -85,6 +85,9 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     c = mix(c, pale, 0.65 * banded * smoothstep(0.46, 0.62, q) * (1.0 - smoothstep(0.8, 0.92, q)));
     c = mix(c, c * 0.25, 0.8 * banded * smoothstep(0.84, 0.96, q));
     let short = 1.0 - smoothstep(0.3 * params.short, 1.2 * params.short, v.v1.y);
+    // (A whisker is one hair, not seven.)
+    let whisker = v.v1.x > 1.5;
+    if (whisker) { o.alpha = 1.0; c = v.color.rgb; }
     o.base_color = c * mix(mix(1.0, mix(0.55, 0.9, short), params.deep), 1.0, smoothstep(0.0, 0.6, u));
     o.roughness = 0.55;
     o.specular = 0.45 * smoothstep(0.3, 0.9, u);
