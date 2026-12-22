@@ -98,7 +98,7 @@ export function bake() {
         // Its hips: over the foot that bears it, highest as it passes over that; let down and forward to its work.
         const head = ry(here.yaw), sway = 0.020 * going * Math.cos(w), high = 0.181 + going * (0.0045 * Math.cos(2 * w) - 0.003) - 0.016 * bow * (1 - c) + 0.004 * startled - 0.030 * smooth(0, 0.5, c) * st - 0.012 * hunch(t) - 0.012 * settles(t);
         const wag = shake * Math.sin(TAU * 6.4 * t), root = mul(head, euler(0.10 * bow * (1 - c) + 0.012 * Math.sin(2 * w) * going + 0.10 * c - 0.50 * hunch(t), 0.11 * going * Math.sin(w) + 0.03 * jolt, -0.075 * going * Math.cos(w) + 0.10 * wag + over(t)));
-        set('pelvis', root, [here.x + Math.cos(here.yaw) * sway, high, here.z - Math.sin(here.yaw) * sway - 0.110]);
+        set('pelvis', root, V.add([here.x, high, here.z], turn(head, [sway, 0, -0.110])));
         // Its back, from joint to joint: turned against its hips as it walks; hollowed or rolled up.
         const back = (bend) => { spine.forEach((n, i) => { const u = i / 7, neck = i >= 5, k = neck ? tk : c, late = 0.35 * i, gaze = look(t);
             const pitch = BALLED[i] * k + (1 - k) * ((neck ? 0.04 : 0.020) * bow + (neck ? bend * 0.40 : 0) + 0.010 * Math.sin(2 * w - late) * going + (n === 'head' ? 0.06 * sniff(t) : 0) - (neck ? 0.02 : 0)), yaw = -0.030 * going * Math.sin(w - 0.2 * i) * (neck ? 0.4 : 1) + (neck ? 0.36 * gaze * (1 - 0.75 * k * (1 - smooth(OUT, OUT + 0.5, t))) : 0) + 0.02 * jolt * (neck ? -0.8 : 1), roll = 0.014 * going * Math.cos(w - late) + 0.05 * shake * Math.sin(TAU * 6.4 * t - 0.55 * (i + 1)) * (1 + u);
@@ -117,7 +117,7 @@ export function bake() {
 
         // Its hind legs: to where its feet are set down; rolled up, folded in against its belly.
         for (const [l, s] of [[0, 1], [2, -1]]) {
-            const at = foot(s, t), J = LEG.hind.map(([x, y, z]) => [x * s, y, z]), pel = OF.pelvis, hip = place(pel, J[0]), slip = 0; let ball = [at.x, J[3][1] + at.y, at.z - 0.030], R2 = mul(ry(at.yaw), rx(at.heel)), R3 = ry(at.yaw); if (at.heel < 0) R3 = R2;
+            const at = foot(s, t), J = LEG.hind.map(([x, y, z]) => [x * s, y, z]), pel = OF.pelvis, hip = place(pel, J[0]), slip = 0; let ball = V.add([at.x, J[3][1] + at.y, at.z], turn(head, [0, 0, -0.030])), R2 = mul(ry(at.yaw), rx(at.heel)), R3 = ry(at.yaw); if (at.heel < 0) R3 = R2;
             const set_ = steps(t); if (set_ < 1) { const inn = place(pel, [0.046 * s, 0.092, 0.024]), fold = mul(R[pel], rx(-0.35)); ball = V.mix(inn, ball, set_); ball[1] = Math.max(ball[1], 0.017); R2 = blend(fold, R2, set_); R3 = blend(fold, R3, set_); }
             const ankle = V.add(ball, turn(R2, V.sub(J[2], J[3]))), it = limb(J, { from: hip, to: ankle, held: R[pel], pole: turn(R[pel], [0.35 * s, 0, 1]), slack: 0.03 }); if (st > 0.99 && it.short > judge.short) { judge.short = it.short; judge.when = t; judge.whose = `leg${l}`; }
             set(`leg${l}.0`, it.upper, hip); set(`leg${l}.1`, it.lower, it.knee); set(`leg${l}.2`, R2, it.ankle); hang(`leg${l}.3`, R3);
@@ -125,12 +125,13 @@ export function bake() {
         // Its fore legs: held up together before its breast as it goes; one and then the other at the ants' crust; folded in as it rolls up.
         for (const [l, s] of [[1, 1], [3, -1]]) {
             const J = LEG.fore.map(([x, y, z]) => [x * s, y, z]), ch = OF.chest, sh = place(ch, J[0]), fidget = 0.006 * Math.sin(2 * w + s) * going + 0.004 * Math.sin(1.7 * t + 2 * s);
-            let to = place(ch, [0.031 * s, 0.075 + fidget, 0.212]), hand = mul(R[ch], euler(0.95 + 2 * fidget, -0.25 * s, 0.15 * s)), claws = 0.55; const rest = place(ch, [0.054 * s, 0.056, 0.205]), stood = [rest[0], 0.034, rest[2] + 0.012];
+            let to = place(ch, [0.031 * s, 0.075 + fidget, 0.212]), hand = mul(R[ch], euler(0.95 + 2 * fidget, -0.25 * s, 0.15 * s)), claws = 0.55; const rest = place(ch, [0.082 * s, 0.056, 0.190]), stood = [rest[0], 0.034, rest[2] + 0.012];
             const leans = t > HIT && t < BALL ? 1 - smooth(HIT + 0.58, HIT + 0.80, t) : smooth(0.5, 0.75, bow) * (1 - dig); // (Frightened, its hands go from where they stand straight in under it.)
             if (leans > 0) { to = V.mix(to, stood, leans); hand = blend(hand, mul(head, rx(0.15)), leans); claws *= 1 - leans; }
             if (dig > 0) { let k = 0.72; for (const q of STROKES) if (q.side === s) { const d = (t - q.t) / STROKE; if (d > -1 && d <= 1) k = (d + 1) / 2; } // (0 as it goes forward, a half as it strikes, 1 drawn back under it.)
-                const [hx, , hz] = HOLE, A = [hx + 0.030 * s, 0.082, hz - 0.112], S = [hx + 0.020 * s, 0.056, hz - 0.082], E = [hx + 0.050 * s, 0.040, hz - 0.175], g = k < 0.5 ? smooth(0.05, 0.5, k) : 0, path = k < 0.32 ? V.mix(E, A, smooth(0, 0.32, k)) : k < 0.5 ? V.mix(A, S, smooth(0.32, 0.5, k)) : V.mix(S, E, smooth(0.5, 1, k)); if (k < 0.32) path[1] += 0.030 * Math.sin(Math.PI * k / 0.32);
-                to = V.mix(to, path, dig); hand = blend(hand, mul(head, rx(-0.55 + 1.55 * smooth(0.36, 1, k) * (k > 0.3 ? 1 : 0) + 1.0 * (1 - smooth(0, 0.3, k)))), dig); claws = claws * (1 - dig) + dig * 0.35 * smooth(0.45, 0.8, k); }
+                // (Each hand goes by outside of its neck, and is turned in to the hole.)
+                const [hx, , hz] = HOLE, A = [hx + 0.080 * s, 0.082, hz - 0.112], S = [hx + 0.068 * s, 0.056, hz - 0.082], E = [hx + 0.088 * s, 0.040, hz - 0.175], g = k < 0.5 ? smooth(0.05, 0.5, k) : 0, path = k < 0.32 ? V.mix(E, A, smooth(0, 0.32, k)) : k < 0.5 ? V.mix(A, S, smooth(0.32, 0.5, k)) : V.mix(S, E, smooth(0.5, 1, k)); if (k < 0.32) path[1] += 0.030 * Math.sin(Math.PI * k / 0.32);
+                to = V.mix(to, path, dig); hand = blend(hand, mul(mul(head, ry(-0.42 * s)), rx(-0.55 + 1.55 * smooth(0.36, 1, k) * (k > 0.3 ? 1 : 0) + 1.0 * (1 - smooth(0, 0.3, k)))), dig); claws = claws * (1 - dig) + dig * 0.35 * smooth(0.45, 0.8, k); }
             const inward = folded(t); if (inward > 0) { to = V.mix(to, place(ch, [0.034 * s, 0.092, 0.150]), inward); hand = blend(hand, mul(R[ch], rx(1.3)), inward); to[1] = Math.max(to[1], 0.034); }
             const it = limb(J, { from: sh, to, held: R[ch], pole: turn(R[ch], [0.75 * s, 0.15, -1]), slack: 0.03 }); set(`leg${l}.0`, it.upper, sh); set(`leg${l}.1`, it.lower, it.knee); set(`leg${l}.2`, hand, it.ankle); hang(`leg${l}.3`, mul(hand, rx(claws)));
             if (dig > 0.9 && it.short > (judge.dig ?? 0)) judge.dig = it.short;
