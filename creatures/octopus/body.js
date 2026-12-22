@@ -51,7 +51,7 @@ function trunkAt(a, y) {
 /** Its web: as wide as from arm to arm to here, then drawn back to them in a hollow edge. How much of the way to the next arm it goes, s along (0.5: to where they meet). */
 export const WEB = [0.062, 0.150], webbed = (s) => (s <= WEB[0] ? 0.5 : s >= WEB[1] ? 0 : 0.5 * (1 - Math.sqrt(1 - ((WEB[1] - s) / (WEB[1] - WEB[0])) ** 2)) ** 1.0);
 /** What of it is no fault, for the judges: skin that is a web, and is there to be drawn out (as it is made its arms lie straight out from it). */
-export const MEANT = { thin: /^limb/, web: ([x, y, z]) => { const far = Math.hypot(x, z), a = Math.atan2(x, z) * ARMS / TAU - 0.5, off = Math.abs(a - Math.round(a)) * TAU / ARMS, s = far * Math.cos(off) - ROOT; return y < 0.03 && s > -0.01 && s < WEB[1] && far * Math.sin(off) > 0.85 * thick(Math.max(0, s)); } };
+export const MEANT = { thin: /^limb/, seen: /^eye[LR]$/ /* (through the opening of its lids, which its look cuts) */, web: ([x, y, z]) => { const far = Math.hypot(x, z), a = Math.atan2(x, z) * ARMS / TAU - 0.5, off = Math.abs(a - Math.round(a)) * TAU / ARMS, s = far * Math.cos(off) - ROOT; return y < 0.03 && s > -0.01 && s < WEB[1] && far * Math.sin(off) > 0.85 * thick(Math.max(0, s)); } };
 const SIDE = 1.92, UNDER = 0.74, OUT = 22, ACROSS = 5, BELOW = 12, HEM = 0.0007;      // (how far round from its top the web is set on (rad); how flat it is beneath; how many places round its back, across half a web, under it)
 /** A place on an arm: s along it, a round it from its top to its left (rad). */
 const onArm = (i, s, a) => { const r = thick(s), c = Math.cos(a), low = c < 0 ? UNDER : 1; return V.add(V.mul(outward(i), ROOT + s), V.add(V.mul(aside(i), r * Math.sin(a)), [0, r * c * low, 0])); };
