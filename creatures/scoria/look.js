@@ -1,7 +1,8 @@
 // Scoria drawn: her plain skin, the scales on it, the skin of her wings, her horns, claws and teeth, her eyes, the inside of her mouth. All of one set of bones.
 //   scoria(scene, { cell, close, round }) -> { nodes, count, bones, plain, pose(matrices, { blink, loads: how full of air each wing is, left and right: -1 .. 1 }), tell(name, value), show(k), destroy() }
 //     tell: glow (how hot her throat is: 0 .. 1), wave (how far up it the heat has come: 0 her belly .. 1 her chin), ash (how much lies on her: 0 .. 1), time (s), white (what is as bright as white paper here)
-import { LID, eyeballs, joined, lidAxis, lids, rims } from '../../bodies/eyes.js';
+import { LID, eyeballs, joined, lidAxis, lids } from '../../bodies/eyes.js';
+import { HANGS, sockets } from './eyelid.js';
 import { kept } from '../../bodies/kept.js';
 import { V, about, mul as times, smooth } from '../../bodies/vec.js';
 import { AT, EYE, LARGE, LIPS, NAMES, NECK, OF, horn, lipAt, skinOf, webs } from './body.js';
@@ -78,7 +79,9 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     c = mix(c, vec3<f32>(0.138, 0.127, 0.121) * (0.62 + 0.55 * grit(p * 70.0) + 0.25 * grit(p * 900.0)), (0.62 + 0.36 * smoothstep(0.30, 0.70, grit(p * 34.0 + vec3<f32>(5.0)))) * lies); o.roughness = mix(o.roughness, 0.95, lies); o.specular = o.specular * (1.0 - 0.9 * lies);
     // (From a hand's breadth off: pits, and wrinkles that run out from its middle.)
     let pits = smoothstep(0.66, 0.80, grit(p * 640.0)) * smoothstep(0.92, 0.70, f) * close; c = c * (1.0 - 0.16 * pits);
-    o.base_color = c; o.subsurface = 0.05; let high = 0.00042 * grit(p * 330.0) + 0.00016 * grit(p * 1100.0) * close - 0.00012 * pits + 0.00004 * ring + 0.0009 * grit(p * 90.0);
+    // (And cracks, fine and few, that come in from its edge.)
+    let crack = smoothstep(0.034, 0.004, abs(n3(p * 74.0 + 0.9 * vec3<f32>(grain, g, grain)) - 0.5)) * smoothstep(0.50, 0.66, n3(p * 37.0 + vec3<f32>(13.0))) * smoothstep(0.30, 0.80, f) * close * (1.0 - scute); c = c * (1.0 - 0.34 * crack);
+    o.base_color = c; o.subsurface = 0.05; let high = -0.0005 * crack +0.00042 * grit(p * 330.0) + 0.00016 * grit(p * 1100.0) * close - 0.00012 * pits + 0.00004 * ring + 0.0009 * grit(p * 90.0);
     o.normal = mix(s.normal, raised(s.normal, v.world_pos, high * (0.8 + 0.7 * lies)), near);
     // (A scale's rim that turns from us before the sun is thinner than a dot of the picture, and would be a white spark in one and nothing in the next: the more of a scale one dot holds, the duller it is, and its rim before all.)
     let dot_ = max(length(dpdx(v.world_pos)), length(dpdy(v.world_pos))); let small = smoothstep(0.0012, 0.0090, dot_); let brink = smoothstep(0.45, 0.10, ne);
@@ -148,12 +151,13 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s; let uv = v.v1.xy * select(v.v1.x > 1.5, 1.0, 0.74); let p = v.v2.xyz; let k = n3(p * 90.0);
     o.base_color = v.v0.xyz * (0.7 + 0.6 * k); o.roughness = 0.30; o.specular = 0.8; o.subsurface = 0.5;
     // (What stands out of each, worked out for all of it first: what is asked of its neighbours has to be asked in every pixel.)
-    let inner = step(5.0, uv.x); let what = uv.y; let lid_ = step(1.5, uv.x) * (1.0 - inner); let q = vec2<f32>((uv.x - 2.0) * 2.5, uv.y); let rim = step(abs(uv.y), 0.00001) * lid_;
+    let inner = step(5.0, uv.x); let what = uv.y; let lid_ = step(1.5, uv.x) * (1.0 - inner); let q = vec2<f32>((uv.x - 2.0) * 2.5, uv.y); let rim = step(2.9, uv.x) * lid_; let out_ = clamp(uv.x - 3.0, 0.0, 1.0);
     // Her palate has ridges across it, bowed forward; her gullet, cheeks and tongue are fine-grained and wet.
     let far = v.v0.w; let ridge = 0.5 + 0.5 * sin(p.z * 170.0 + 1900.0 * p.x * p.x + 9.0 * n3(vec3<f32>(abs(p.x) * 24.0, 0.0, p.z * 26.0))); let palate = step(what, 0.5); let flesh = palate * (0.0004 + 0.0018 * n3(p * 31.0)) * ridge * ridge + 0.0010 * grit(p * 120.0) + step(1.5, what) * step(what, 2.5) * 0.0011 * grit(p * 420.0);
     // A lid: small scales, and folds that lie one under the other from where it is drawn up; both end before its wet edge.
-    let b = pebble(p * 330.0); let dome = smoothstep(0.62, 0.10, b.w); let deep = length(q - vec2<f32>(0.0, 1.10)); let t = (deep + 0.05 * n3(p * 210.0)) / 0.24; let fold = pow(abs(sin(3.1416 * t)), 0.55); let folds_ = (1.0 - rim) * smoothstep(1.72, 1.45, deep); let edge = max(smoothstep(0.90, 1.0, q.x) * rim, (1.0 - rim) * smoothstep(0.915, 0.945, length(q)));
-    let skin = (0.00075 * dome + 0.0019 * fold * folds_) * (1.0 - edge); let stands = raised(s.normal, v.world_pos, inner * flesh + lid_ * skin);
+    let b = pebble(p * 235.0 + 0.35 * vec3<f32>(n3(p * 160.0), n3(p * 160.0 + vec3<f32>(7.0)), 0.0)); let dome = smoothstep(0.80, 0.40, b.w); let deep = length(q + vec2<f32>(0.0, 1.10)); let t = (deep + 0.05 * n3(p * 210.0)) / 0.24; let fold = pow(abs(sin(3.1416 * t)), 0.55); let folds_ = (1.0 - rim) * smoothstep(1.72, 1.45, deep); /* (wet only where the two lids meet, not where the upper comes out from under her brow: a dark line all round made a ball in a ring of it) */ let above = rim * smoothstep(0.0, -0.10, uv.y) * smoothstep(-1.0, -0.90, uv.y);
+    let edge = max(smoothstep(0.088, 0.050, out_) * rim * (1.0 - above), (1.0 - rim) * smoothstep(0.915, 0.945, length(q)) * smoothstep(-0.30, 0.05, q.y)); /* (q.y grows toward the lid's free edge) */
+    let skin = (0.00062 * dome + 0.0003 * grit(p * 420.0) + 0.0019 * fold * folds_) * (1.0 - edge); let stands = raised(s.normal, v.world_pos, inner * flesh + lid_ * skin);
     if (uv.x > 5.0) {
         o.base_color = v.v0.xyz * (0.55 + 0.70 * grit(p * 42.0)) * mix(1.0, 0.88 + 0.12 * ridge, palate); o.roughness = 0.24 + 0.2 * k; o.normal = stands;
         // (Lit from down her throat when she is hot: her gullet is what burns, and all before it is flesh that its light falls on.)
@@ -161,10 +165,11 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
         o.emissive = (coal(1.7 * fire * exp(-far * far / 0.0230)) + o.base_color * vec3<f32>(1.0, 0.50, 0.15) * fire * 0.22 / (0.016 + far * far)) * params.white; return o;
     }
     if (uv.x > 1.5) {
-        o.base_color = vec3<f32>(0.088, 0.060, 0.050) * (0.55 + 0.75 * grit(p * 260.0)) * (0.30 + 0.80 * dome) * mix(1.0, 0.25 + 0.75 * fold, folds_); o.roughness = 0.52; o.subsurface = 0.1; o.normal = stands;
-        let lies = params.ash * smoothstep(0.35, 0.75, grit(p * 60.0)) * 0.55 * (1.0 - edge); o.base_color = mix(o.base_color, vec3<f32>(0.130, 0.118, 0.112) * (0.5 + 0.6 * dome), lies);
+        // (Of the colour of her face's scales, and the ash on it as on them.)
+        o.base_color = mix(vec3<f32>(0.062, 0.044, 0.040), vec3<f32>(0.115, 0.066, 0.046), grit(p * 48.0)) * (0.55 + 0.75 * grit(p * 260.0)) * (0.50 + 0.52 * dome) * mix(1.0, 0.25 + 0.75 * fold, folds_); o.roughness = 0.55; o.specular = 0.7; o.subsurface = 0.1; o.normal = stands;
+        let lies = params.ash * smoothstep(0.15, 0.60, grit(p * 60.0)) * 0.80 * (1.0 - edge); o.base_color = mix(o.base_color, vec3<f32>(0.138, 0.127, 0.121) * (0.55 + 0.47 * dome) * (0.75 + 0.5 * grit(p * 500.0)) * mix(1.0, 0.45 + 0.55 * fold, folds_), lies); o.roughness = mix(o.roughness, 0.92, lies); o.specular = o.specular * (1.0 - 0.8 * lies);
         // (Where it meets the ball it is wet, and bare of scales.)
-        o.base_color = mix(o.base_color, vec3<f32>(0.040, 0.012, 0.011), edge); o.roughness = mix(o.roughness, 0.10, edge); o.specular = mix(o.specular, 1.0, edge); return o;
+        o.base_color = mix(o.base_color, vec3<f32>(0.020, 0.0085, 0.0075), edge); o.roughness = mix(o.roughness, 0.10, edge); o.specular = mix(o.specular, 1.0, edge); return o;
     }
     // An eye: molten gold, streaked; a slit; and it gives back the sky.
     let r = length(uv); let a = atan2(uv.y, uv.x); let streak = 0.55 * n3(vec3<f32>(a * 9.0, r * 5.0, 1.0)) + 0.45 * n3(vec3<f32>(a * 30.0, r * 12.0, 4.0));
@@ -172,14 +177,14 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     // (It lies in a bowl behind a clear front: dark under the lid, light gathered in its lower half, a dark ring where the front ends, folds standing round the slit.)
     let slit = length(vec2<f32>(uv.x / 0.085, uv.y / 0.52)); let folds = 0.55 + 0.9 * n3(vec3<f32>(a * 15.0, r * 3.0, 8.0)); let bowl = mix(1.35, 0.16, smoothstep(-0.42, 0.42, uv.y)) * (1.0 - 0.8 * smoothstep(0.42, 0.66, r));
     // (Her upper lid shades it, the more the nearer it hangs; and along both lids the wet stands up against the ball, dark under, a bright thread on it. How far a place is from each lid's edge, in turns about the ball's middle.)
-    let ball = vec3<f32>(v.v1.xy, sqrt(max(0.0, 1.0 - dot(v.v1.xy, v.v1.xy)))); let up_ = ${LID.toFixed(3)} * (1.0 - params.lid); let under = acos(clamp(dot(ball, vec3<f32>(0.0, sin(up_), cos(up_))), -1.0, 1.0)) - ${(0.40 * Math.PI).toFixed(4)}; let low = 0.873 + 0.28 * pow(abs(ball.x) / max(length(v.v1.xy), 0.001), 1.5) - acos(ball.z); let lids_ = min(under, low);
+    let ball = vec3<f32>(v.v1.xy, sqrt(max(0.0, 1.0 - dot(v.v1.xy, v.v1.xy)))); let up_ = ${LID.toFixed(3)} * (1.0 - params.lid); let under = acos(clamp(dot(ball, vec3<f32>(0.0, sin(up_), cos(up_))), -1.0, 1.0)) - ${(0.40 * Math.PI).toFixed(4)}; let low = 0.838 + 0.370 * pow(abs(cos(atan2(ball.y, -sign(p.x) * ball.x) + ${HANGS})), 2.2) - acos(ball.z); let lids_ = min(under, low);
     let shaded = mix(0.10, 1.0, smoothstep(0.0, 0.46, under)) * mix(0.35, 1.0, smoothstep(0.0, 0.13, low)); let tear = smoothstep(0.012, 0.030, lids_) * smoothstep(0.062, 0.036, lids_);
     let c = mix(vec3<f32>(0.002), iris * folds, smoothstep(0.80, 1.10, slit)) * bowl * shaded;
     o.base_color = c * 0.66; o.roughness = 0.035; o.specular = 1.0; o.subsurface = 0.3; o.emissive = c * params.white * (0.010 + 0.24 * params.glow);
     // What it gives back: the light sky over a dark edge of land, bent small in it, and the sun.
     let e = -normalize(v.world_pos); let n = normalize(v.normal); let ne = max(dot(n, e), 0.0); let back = n * (2.0 * dot(n, e)) - e; let mirror = 0.10 + 0.6 * pow(1.0 - ne, 4.0); let across = normalize(vec3<f32>(e.z, 0.0, -e.x)); let gleam = vec2<f32>(dot(back, across) - 0.34, back.y - e.y + 0.14);
     let sky = mix(vec3<f32>(0.030, 0.022, 0.024), mix(vec3<f32>(1.10, 0.66, 0.42), vec3<f32>(0.20, 0.30, 0.55), smoothstep(0.05, 0.60, back.y)), smoothstep(-0.03, 0.05, back.y + 0.05 * (n3(back * 9.0) - 0.5)));
-    o.emissive = o.emissive + (sky * mirror * mix(0.25, 1.0, smoothstep(0.0, 0.30, under)) + vec3<f32>(1.0, 0.80, 0.62) * tear * (0.03 + 0.24 * smoothstep(0.42, 0.72, n3(vec3<f32>(a * 5.0, 2.0, 3.0)))) + vec3<f32>(1.0, 0.84, 0.66) * 3.5 * smoothstep(0.13, 0.06, length(gleam * vec2<f32>(1.0, 0.7)))) * params.white;
+    o.emissive = o.emissive + (sky * mirror * mix(0.25, 1.0, smoothstep(0.0, 0.30, under)) + vec3<f32>(1.0, 0.80, 0.62) * tear * (0.006 + 0.05 * smoothstep(0.42, 0.72, n3(vec3<f32>(a * 5.0, 2.0, 3.0)))) + vec3<f32>(1.0, 0.80, 0.58) * (1.5 * pow(smoothstep(0.17, 0.0, length(gleam * vec2<f32>(1.0, 0.75) + 0.02 * vec2<f32>(n3(back * 23.0), n3(back * 23.0 + vec3<f32>(5.0))))), 2.0) + 0.10 * smoothstep(0.55, 0.0, length(gleam)))) * params.white; /* (the low sun through the haze: no hard spot, but one that runs out into the wet) */
     return o;
 }`;
 
@@ -193,11 +198,11 @@ function parted({ P, N, I, W, B }) {
     // Teeth: a row in each lip, those behind her nose and at her jaw's end long, set just inside the scales; the lower ones between the upper.
     const T = { P: [], N: [], U: [], W: [], B: [], I: [] }, S = 8, cone = (root, way, long, r, bone) => { const from = T.P.length / 3, side = V.unit(V.cross(way, [0, 0, 1])), fore = V.cross(side, way), Q = 7; for (let i = 0; i <= Q; i++) for (let j = 0; j <= S; j++) { const u = i / Q, a = 2 * Math.PI * j / S, w = r * (1 - u) ** 0.75, d = V.add(V.mul(side, Math.cos(a)), V.mul(fore, Math.sin(a))), c = V.add(root, V.add(V.mul(way, long * u), [0, 0, -0.35 * long * u * u])); T.P.push(...V.add(c, V.mul(d, Math.max(w, 0.0003)))); T.N.push(...V.unit(V.add(d, V.mul(way, 0.35)))); T.U.push(u, 2); T.W.push(1, 0, 0, 0); T.B.push(bone, 0, 0, 0); if (i < Q && j < S) { const g = from + i * (S + 1) + j, h = g + S + 1; T.I.push(g, g + 1, h, g + 1, h + 1, h); } } };
     const at2 = (z) => { let i = 0; while (i < Z.length - 2 && z > Z[i + 1][0]) i++; const u = (z - Z[i][0]) / (Z[i + 1][0] - Z[i][0]); return Z[i][1] + (Z[i + 1][1] - Z[i][1]) * Math.min(1, u); };
-    for (const s of [1, -1]) for (const up of [1, -1]) for (let z = CORNER + 0.13 + (up > 0 ? 0 : 0.014), k = 0; z < END - 0.012; k++) { const f = (z - CORNER) / (END - CORNER), long = (0.020 + 0.014 * Math.abs(Math.sin(2.4 * k + 1)) + 0.034 * Math.exp(-(((f - 0.86) / 0.07) ** 2)) + 0.016 * Math.exp(-(((f - 0.55) / 0.08) ** 2))) * (up > 0 ? 1 : 0.85), x = at2(z) - 0.007; cone([s * x, lipAt(z) + 0.010 * up, z], V.unit([0.10 * s, -up, 0.05]), long + 0.010, 0.0052 + 0.09 * long, up > 0 ? OF.head : OF.jaw); z += 0.021 + 0.25 * long; }
+    for (const s of [1, -1]) for (const up of [1, -1]) for (let z = CORNER + 0.13 + (up > 0 ? 0 : 0.014), k = 0; z < END - 0.012; k++) { const f = (z - CORNER) / (END - CORNER), long = (0.020 + 0.014 * Math.abs(Math.sin(2.4 * k + 1)) + 0.019 * Math.exp(-(((f - 0.86) / 0.07) ** 2)) + 0.016 * Math.exp(-(((f - 0.55) / 0.08) ** 2))) * (up > 0 ? 1 : 0.85), x = at2(z) - 0.007; cone([s * x, lipAt(z) + 0.010 * up, z], V.unit([0.10 * s, -up, 0.05]), long + 0.010, 0.0052 + 0.09 * long, up > 0 ? OF.head : OF.jaw); z += 0.021 + 0.25 * long; }
     return { skin: { P, N, C, U, I: new Uint32Array(J), W, B }, mouth: mouthOf(Z, lipAt, CORNER, END), teeth: T };
 }
 const typed = (E) => ({ P: new Float32Array(E.P), N: new Float32Array(E.N), U: new Float32Array(E.U), W: new Float32Array(E.W), B: new Uint32Array(E.B), I: new Uint32Array(E.I) });
-export const FROM = ['creatures/scoria/body.js', 'creatures/scoria/hide.js', 'bodies/hide.js', 'bodies/vec.js'];
+export const FROM = ['creatures/scoria/body.js', 'creatures/scoria/hide.js', 'creatures/scoria/eyelid.js', 'bodies/hide.js', 'bodies/vec.js'];
 
 /** Her skin and her scales, kept: made anew they take a minute and more. */
 export const covering = ({ cell = 0.0120, close = 0.8, round = 22 } = {}) => kept('scoria_hide', FROM, () => { const t = Date.now(), plain = skinOf(cell), s = Date.now(), h = scales(plain, { close, round }); console.log(`SCORIA her skin was made in ${s - t} ms, her scales in ${Date.now() - s} ms`); return { plain, hide: { count: h.count, P: h.P, N: h.N, U: h.U, I: h.I, W: h.W, B: h.B, pieces: h.pieces.map(({ p, n, r, kind }) => ({ p, n, r, kind })) } }; }, JSON.stringify([cell, close, round]));
@@ -209,7 +214,7 @@ export function scoria(scene, how) {
     put('skin', skin, SKIN); put('scales', hide, SCALE).setShaderBuffer('tones', dyes);
     const web = webs(), ribs = bro.kernel.createBuffer(web.fold(ONE)); { const n = nodes.web = scene.createMesh({ name: 'scoria web', positions: web.P, normals: web.N, uvs: web.U, colors: web.C, indices: web.I, metallic: 0, roughness: 0.6, color: [1, 1, 1], vertexColorTint: true, subsurface: 0.1, twoSided: true }); n.setShader({ module: WEB, file: 'scoria_web.bk', uniforms: NOW }); n.setShaderBuffer('ribs', ribs); n.cullMargin = 300; }
     put('horn', joined(typed(horn()), typed(teeth)), HORN);
-    const E = [1, -1].map((s) => ({ at: [EYE.at[0] * s, EYE.at[1], EYE.at[2]], way: [EYE.way[0] * s, EYE.way[1], EYE.way[2]], r: EYE.r, much: 0.60, bone: OF.head })), wet = joined(joined(joined(typed(mouth), eyeballs(E, 60)), rims(E, { K: 96 })), lids(E.map((e, i) => ({ ...e, reach: 0.40, bone: OF[i ? 'lidR' : 'lidL'] })), 48));
+    const E = [1, -1].map((s) => ({ at: [EYE.at[0] * s, EYE.at[1], EYE.at[2]], way: [EYE.way[0] * s, EYE.way[1], EYE.way[2]], r: EYE.r, much: 0.60, bone: OF.head })), wet = joined(joined(joined(typed(mouth), eyeballs(E, 60)), sockets(plain, OF.head)), lids(E.map((e, i) => ({ ...e, reach: 0.40, bone: OF[i ? 'lidR' : 'lidL'] })), 48));
     put('wet', { ...wet, C: new Float32Array(wet.P.length / 3 * 4).map((_, i) => mouth.C[i] ?? 1) }, WET, { flesh: true, subsurface: 0.4 });
     const axes = E.map((e) => lidAxis(e.way)), M = new Float32Array(16 * NAMES.length), all = Object.values(nodes); let shown = 0;
     return {

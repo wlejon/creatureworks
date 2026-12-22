@@ -21,7 +21,7 @@ export function stage(scene, opts = {}) {
         [10.2, (t) => { const on = V.mix(eyeAt, spot(t - 0.05, 'head', right(EYE.at)), 0.86); return [V.add(on, V.add(V.mul(eyeOut, 0.62 - 0.02 * (t - 6.6)), [0.10, 0.05, 0.22])), V.add(on, [0.02, -0.02, 0.05]), 24]; }, 'eye'],
         [17.3, (t) => { const c = soft(act.chest, t, 1.2), h = soft(act.head, t, 1.2), u = smooth(10.4, 17.3, t); return [V.add(at3(act.chest, 12), [5.2 - 0.6 * u, 0.55, 0.3 + 0.7 * u]), V.mix(c, h, 0.45), 40]; }],
         [21.1, (t) => { const c = soft(act.chest, t, 1), h = soft(act.hips, t, 1); return [V.add(at3(act.chest, 19), [3.6, -0.55, -4.5]), V.add(V.mix(c, h, 0.35), [-0.5, 0.36, -0.4]), 50]; }],
-        [23.7, (t) => { const c = soft(act.chest, 22, 1), h = soft(act.head, t, 0.8); return [V.add(c, [-3.0, 0.45, -3.4]), V.add(V.mix(c, h, 0.45), [0, 0.1, 0]), 44]; }],
+        [23.7, (t) => { const c = soft(act.chest, 22, 1), h = soft(act.head, t, 0.8); /* (from before her and to her right: her head goes first, and is seen to) */ return [V.add(c, [1.3, 0.2, 5.0]), V.add(V.mix(c, h, 0.35), [0, 0.0, -0.2]), 42]; }],
         // Along with her, low, the sun beyond.
         [29.0, (t) => { const c = soft(act.chest, t, 1.5), u = smooth(23.7, 29, t); return [V.add(c, [-4.6 + 0.6 * u, -0.55, -0.4 - 1.7 * u]), V.add(c, [0.3, 0.18, 0.35]), 44]; }],
         [31.75, (t) => { const c = soft(act.chest, t, 1), u = smooth(29, 31.75, t); return [[-4.3 - 0.7 * u, 0.80 - 0.1 * u, -7.0 - 0.4 * u], V.add(c, [0.2 * u, 0.55, 0]), 46 + 6 * u]; }],
@@ -29,7 +29,7 @@ export function stage(scene, opts = {}) {
         // She goes; and is seen going, out over the cloud.
         [37.55, (t) => { const c = soft(act.chest, t, 0.4), u = smooth(LEAP - 0.2, 37.5, t); return [[-3.6, 1.5 + 0.2 * u, -4.2], V.mix(V.add(c, [0, 0.35, 0.4]), c, u), 50 - 14 * u]; }],
         // (Along with her till it is behind her; then it is left behind, slower and slower, and she grows small before the sun.)
-        [99, (t) => { const s = Math.min(t, LEFT) + (t > LEFT ? (1 - Math.exp(-0.7 * (t - LEFT))) / 0.7 : 0), c = soft(act.chest, t, 0.5), b = soft(act.chest, s, 0.5), u = smooth(37.55, 43.5, t); return [V.add(b, [7.6 - 5.6 * u, 1.6 + 1.9 * Math.sin(Math.PI * u) + 0.3 * u, 7.5 - 15.5 * u]), V.add(c, [0, -0.1 + 0.5 * u, -0.5 + 1.2 * u]), 44]; }],
+        [99, (t) => { const s = Math.min(t, LEFT) + (t > LEFT ? (1 - Math.exp(-0.7 * (t - LEFT))) / 0.7 : 0), c = soft(act.chest, t, 0.5), b = soft(act.chest, s, 0.5), u = smooth(37.55, 43.5, t); return [V.add(b, [6.6 - 4.6 * u, 1.5 + 1.9 * Math.sin(Math.PI * u) + 0.4 * u, -5.2 - 2.8 * u]) /* (never from ahead of her: the red cliff would be behind her, and she is as red) */, V.add(c, [0, -0.1 + 0.5 * u, -0.5 + 1.2 * u]), 44]; }],
     ];
     const film = []; for (let f = 0; f < LONG * 60; f++) film.push([f / 60, 'film']);
     return { time: LONG, film, act, it, nodes: it.nodes, count: it.count, middle: (t) => V.mix(at3(act.chest, t), at3(act.hips, t), 0.45), wide: 6.2,

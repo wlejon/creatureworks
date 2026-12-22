@@ -3,6 +3,7 @@
 //   scales(plain skin) -> as bodies/hide.js's covered();  painted(hide) -> eight numbers each: its colour, its own number (0..1); its heat (0..1), how far up her throat it is (0 her belly .. 1 her chin), how much ash lies on it, its kind
 import { V, clamp, drawn, random, smooth } from '../../bodies/vec.js';
 import { covered } from '../../bodies/hide.js';
+import { aboutEye, rimAt } from './eyelid.js';
 import { EYE, FORE, HIND, LARGE, LIPS, NAMES, NECK, hd, lipAt, tailAt } from './body.js';
 
 const hash = (x, y, z) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -40,7 +41,14 @@ function lapped({ P, N, W, B }) {
     }
     return o;
 }
-/** What was made two ways, as one: the plates' numbers after the scales'. */
+/** The scales of her face tilted, each low at its front and standing at its hinder edge, which is drawn out over the front of the next. */
+function slanted(hide) {
+    const { P, N, pieces, each } = hide;
+    pieces.forEach((g, i) => { if (g.kind !== 'head') return; const long = g.r * (g.long ?? 1), T = 0.34;
+        for (let k = i * each; k < (i + 1) * each; k++) { const at = 3 * k, u = clamp(V.dot(V.sub([P[at], P[at + 1], P[at + 2]], g.p), g.t) / long, -1.2, 1.2), back = Math.max(0, u), up = T * g.r * (u > 0 ? u : 0.45 * u), on = 0.30 * g.r * back * back, m = V.unit(V.sub([N[at], N[at + 1], N[at + 2]], V.mul(g.t, T * (u > 0 ? 1 : 0.45) / (g.long ?? 1)))); for (let e = 0; e < 3; e++) { P[at + e] += g.n[e] * up + g.t[e] * on; N[at + e] = m[e]; } } });
+    return hide;
+}
+/** What was made two ways, as one:the plates' numbers after the scales'. */
 const together = (a, b) => { const n = a.P.length / 3, put = (k, T, more = () => 0) => { const o = new T(a[k].length + b[k].length); o.set(a[k]); b[k].forEach((v, i) => { o[a[k].length + i] = v + more(i); }); return o; }; return { count: a.count + b.pieces.length, pieces: [...a.pieces, ...b.pieces], P: put('P', Float32Array), N: put('N', Float32Array), U: put('U', Float32Array, (i) => (i % 2 ? 0 : a.count)), W: put('W', Float32Array), B: put('B', Uint32Array), I: put('I', Uint32Array, () => n) }; };
 
 export function scales(skin,{ close = 0.8, round = 9, rings } = {}) {
@@ -55,9 +63,9 @@ export function scales(skin,{ close = 0.8, round = 9, rings } = {}) {
     // Her lips: a row along each.
     const outer = (y, z, s) => { let best = -1, x = -1; for (let v = 0; v < n; v++) if (Math.abs(P[3 * v + 1] - y) < 0.010 && Math.abs(P[3 * v + 2] - z) < 0.010 && P[3 * v] * s > x && /^(head|jaw)/.test(boneAt(v))) { x = P[3 * v] * s; best = v; } return best < 0 ? null : { p: [P[3 * best], y, z], n: [N[3 * best], N[3 * best + 1], N[3 * best + 2]] }; };
     for (const s of [1, -1]) for (const up of [1, -1]) for (let z = CORNER + 0.012, k = 0; z < LIPS.at(-1)[0] - 0.006; k++) { const r = 0.0125 - 0.003 * smooth(LIPS[2][0], LIPS.at(-1)[0], z), q = outer(lipAt(z) + up * 0.0125, z, s); if (q && Math.abs(q.p[0]) > 0.012) seeds.push({ ...q, r, high: 0.42, flat: 0.35, way: [0, 0, -1], long: 1.15, group: up > 0 ? 0 : 1, kind: 'lip' }); z += 2.1 * r; }
-    // Round the opening of each eye, two rings of small ones.
-    for (const s of [1, -1]) { const way = [EYE.way[0] * s, EYE.way[1], EYE.way[2]], side = V.unit(V.cross([0, 1, 0], way)), up = V.cross(way, side), at = [EYE.at[0] * s, EYE.at[1], EYE.at[2]];
-        for (const [far, many, r] of [[1.22, 30, 0.0040], [1.42, 30, 0.0048], [1.66, 29, 0.0058]]) for (let k = 0; k < many; k++) { const a = (k + 0.5 * (many % 2)) / many * 2 * Math.PI, d = V.add(V.mul(side, Math.cos(a)), V.mul(up, Math.sin(a))), c = V.add(at, V.add(V.mul(d, far * EYE.r), V.mul(way, 0.25 * EYE.r))); let best = -1, h = 0.03; for (let v = 0; v < n; v++) { const l = Math.hypot(P[3 * v] - c[0], P[3 * v + 1] - c[1], P[3 * v + 2] - c[2]); if (l < h && V.dot([N[3 * v], N[3 * v + 1], N[3 * v + 2]], way) > 0.1) { h = l; best = v; } } if (best >= 0) seeds.push({ p: [P[3 * best], P[3 * best + 1], P[3 * best + 2]], n: [N[3 * best], N[3 * best + 1], N[3 * best + 2]], r, high: 0.6, flat: 0.2, long: 1.15, way: d, kind: 'head' }); } }
+    // Round the skin of each eye, along its almond, three rows of small ones.
+    for (const s of [1, -1]) { const way = [EYE.way[0] * s, EYE.way[1], EYE.way[2]], at =[EYE.at[0] * s, EYE.at[1], EYE.at[2]];
+        for (const [far, r, first] of [[1.05, 0.0042, 0], [1.29, 0.0050, 0.13], [1.56, 0.0060, 0]]) for (let a = first; a < 2 * Math.PI + first - 0.05;) { const flat = aboutEye(s, a, far), next = aboutEye(s, a + 0.02, far), d = V.unit(V.sub(flat, at)), c = V.add(flat, V.mul(way, 0.25 * EYE.r)); a += 2.05 * r * 0.02 / V.len(V.sub(next, flat)); let best = -1, h = 0.03; for (let v = 0; v < n; v++) { const l = Math.hypot(P[3 * v] - c[0], P[3 * v + 1] - c[1], P[3 * v + 2] - c[2]); if (l < h && V.dot([N[3 * v], N[3 * v + 1], N[3 * v + 2]], way) > 0.1) { h = l; best = v; } } if (best >= 0) seeds.push({ p: [P[3 * best], P[3 * best + 1], P[3 * best + 2]], n: [N[3 * best], N[3 * best + 1], N[3 * best + 2]], r, high: 0.6, flat: 0.2, long: 1.15, way: d, kind: 'head' }); } }
     // Her brows: a ridge of large ones, jutting over each eye and running on down to her nose.
     for (const s of [1, -1]) for (const [a, b, many, r0, r1] of [[[0.088, 2.766, 1.495], [0.077, 2.750, 1.672], 7, 0.0150, 0.0125], [[0.074, 2.746, 1.690], [0.030, 2.672, 1.890], 10, 0.0115, 0.0075]]) for (let k = 0; k <= many; k++) { const c = V.mix(hd(a), hd(b), k / many); let best = -1, h = -1e9; for (let v = 0; v < n; v++) { const d = [P[3 * v] * s - c[0], P[3 * v + 1] - c[1], P[3 * v + 2] - c[2]]; if (Math.abs(d[2]) > 0.012 || V.len(d) > 0.06) continue; const q = 0.72 * d[0] + 0.70 * d[1]; if (q > h) { h = q; best = v; } } if (best >= 0) seeds.push({ p: [P[3 * best], P[3 * best + 1], P[3 * best + 2]], n: V.unit([N[3 * best] + 0.4 * s, N[3 * best + 1], N[3 * best + 2]]), r: LARGE * (r0 + (r1 - r0) * k / many) * 0.8, high: many === 7 ? 0.95 : 0.65, flat: 0.1, point: 0.35, lean: 0.8, long: 1.3, way: [0.35 * s, 0.1, -1], kind: 'brow' }); }
     const NOSE = hd([0.0330, 2.654, 1.988]), nose = (p) => V.len(V.sub([Math.abs(p[0]), p[1], p[2]], NOSE)), eye = (p) => V.len(V.sub([Math.abs(p[0]), p[1], p[2]], EYE.at));
@@ -69,11 +77,11 @@ export function scales(skin,{ close = 0.8, round = 9, rings } = {}) {
         if (/^upper/.test(k)) return { ...g, r: 0.0150, way: [Math.sign(p[0]), 0, -0.3], kind: 'wing' };
         if (/^toe/.test(k)) return { ...g, r: 0.0125, high: 0.5, flat: 0.3, point: 0, lean: 0.2, way: [0, -0.4, 1], long: 1, kind: 'foot' };
         if (/^[FH][LR]/.test(k)) { const h = p[1]; return { ...g, r: 0.0105 + 0.0125 * smooth(0.30, 1.05, h) * (0.75 + 0.5 * big), way: [0, -1, k[0] === 'H' && h < 0.9 && h > 0.44 ? -0.8 : 0.1], kind: 'leg' }; }
-        if (/^(head|jaw)/.test(k)) { const e = eye(p); if (e < 1.02 * EYE.r || nose(p) < 0.025) return null; if (under(p)) return null; const r = Math.min(0.0044 + 0.16 * Math.max(0, e - 1.5 * EYE.r),0.0060 + 0.22 * Math.max(0, nose(p) - 0.025), 0.0105 + 0.0085 * smooth(LIPS[4][0], LIPS[0][0], p[2]) * (0.6 + 0.8 * big)); return { ...g, r, high: 0.28, flat: 0.36, point: 0.10, lean: 0.24, long: 1.22, way: [0, 0.15, -1], kind: 'head' }; }
+        if (/^(head|jaw)/.test(k)) { const e = eye(p); if (e < 1.02 * EYE.r || rimAt(p) < 0.99 || nose(p) < 0.025) return null; if (under(p)) return null; const r = Math.min(0.0044 + 0.16 * Math.max(0, e - 1.5 * EYE.r),0.0060 + 0.22 * Math.max(0, nose(p) - 0.025), 0.0105 + 0.0085 * smooth(LIPS[4][0], LIPS[0][0], p[2]) * (0.6 + 0.8 * big)); return { ...g, r, /* (low before, high behind: each stands over the front of the next) */ high: 0.34, flat: 0.50, point: 0.22, lean: 0.80, long: 1.38, way: [0, 0.15, -1], kind: 'head' }; }
         if (under(p)) return null; const a = along(p), low =smooth(-0.1, 0.75, a.under), neck = smooth(S.root + 0.2, S.root - 0.3, a.s), tail = smooth(S.hip, LONG, a.s);
         return { ...g, r: (0.0215 - 0.0060 * neck - 0.0130 * tail) * (0.80 + 0.45 * big) * (1 - 0.22 * low), way: V.add(a.t, V.mul(a.out, 0.18)), high: 0.44 + 0.22 * (1 - low), long: 1.25 + 0.25 * (1 - low), lean: 0.35 + 0.65 * (1 - low), point: 0.40 * (1 - low), kind: 'body' };
     };
-    return together(covered(skin, { say, seeds, close, round, rings, rounds: 6, sharp: 10, tight: 1.06/* (they meet; only a seam is left between them) */, apart: (g, h) => (g.group ?? 0) !== (h.group ?? 0) && atLip(g.p) && atLip(h.p) }), plates);
+    return together(slanted(covered(skin, { say, seeds, close, round, rings, rounds: 6, sharp: 10, tight: 1.06/* (they meet; only a seam is left between them) */, apart: (g, h) => (g.group ?? 0) !== (h.group ?? 0) && atLip(g.p) && atLip(h.p) })), plates);
 }
 
 // ── Its colours ──────────────────────────────────────────────────────────────
