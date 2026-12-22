@@ -67,11 +67,14 @@ function made(calf) {
     const rolled = (t) => EAR.half * Math.sin(Math.PI * (0.07 + 0.93 * t) ** 0.865) ** 0.775;
     for (const q of SIDES) for (const [a, b] of [[0, 0.1], [0.1, 0.22], [0.22, 0.4]]) { const on = (t) => EAR.foot.map((v, k) => (k ? 1 : q) * (v + EAR.way[k] * EAR.long * t)); m.add('head', on(a), on(b), (rolled(a) + 0.006) / K, (rolled(b) + 0.006) / K, { cut: true, melt: 0.014 }); }
     /** Its neck and back bend all along, not at a line across them: which of their bones each place goes with, shared over nearly half of each bone's length to either side of a joint. */
+    // (But about the roots of its ears its nape goes with its head, as they do: or it folds up into their hollows whenever its head turns.)
+    const HELD = [EAR.foot, EAR.foot.map((v, k) => v + 0.3 * EAR.long * EAR.way[k])], byEar = (x, y, z) => { const p = [Math.abs(x), y, z], u = HELD[1].map((v, k) => v - HELD[0][k]), d = p.map((v, k) => v - HELD[0][k]), t = Math.max(0, Math.min(1, (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (u[0] ** 2 + u[1] ** 2 + u[2] ** 2))); return smooth(7 * EAR.half, 0.9 * EAR.half,Math.hypot(...d.map((v, k) => v - t * u[k]))); };
     const ALONG = ['pelvis', 'loin', 'chest', 'neck0', 'neck1', 'neck2'], bends = (body) => {
         const { skin, mesh } = body, Q = mesh.positions, W = Float32Array.from(skin.boneWeights), B = Uint32Array.from(skin.boneIndices), own = ALONG.map((b) => frame.of[b]), J = own.map((b) => frame.at[b][2]);
         const half = J.map((z, i) => (i ? 0.44 * Math.min(z - J[i - 1], (J[i + 1] ?? frame.at[frame.of.head][2]) - z) : 0));
         for (let i = 0; i < Q.length / 3; i++) {
             const z = Q[3 * i + 2], rest = []; let mine = 0; for (let k = 0; k < 4; k++) if (W[4 * i + k]) { if (own.includes(B[4 * i + k])) mine += W[4 * i + k]; else rest.push([B[4 * i + k], W[4 * i + k]]); } if (mine < 0.02) continue;
+            const near = mine * byEar(Q[3 * i], Q[3 * i + 1], z); if (near > 0) { mine -= near; const h = rest.find(([b]) => b === frame.of.head); if (h) h[1] += near; else rest.push([frame.of.head, near]); }
             const past = J.map((z0, j) => (j ? smooth(z0 - half[j], z0 + half[j], z) : 1)), all = [...rest, ...own.map((b, j) => [b, mine * (past[j] - (past[j + 1] ?? 0))])].filter(([, w]) => w > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = all.reduce((s, [, w]) => s + w, 0);
             for (let k = 0; k < 4; k++) { W[4 * i + k] = (all[k]?.[1] ?? 0) / sum; B[4 * i + k] = all[k]?.[0] ?? 0; }
         }
