@@ -170,10 +170,12 @@ pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     o.sun_visibility = o.sun_visibility * mix(1.0, 0.45, deep);
     return o;
 }`;
+/** Which of the creature's bones each of a mesh's own is, by what few() gave for it: for whoever is only handed the mesh (viewer/standing.js). */
+export const BONES = new WeakMap();
 /** A mesh's hold on its bones, only those it has any of its weight on (one mesh takes 256): carry() tells its node where they are, out of all the creature's. */
 export function few(it) {
     if (!it.of) { const at = new Map(), B = new Uint32Array(it.B.length); for (let i = 0; i < B.length; i++) { const b = it.W[i] > 0 ? it.B[i] : it.B[i - i % 4]; if (!at.has(b)) at.set(b, at.size); B[i] = at.get(b); } it.of = [...at.keys()]; it.few = B; if (it.of.length > 256) throw new Error(`a mesh on ${it.of.length} bones: 256 is the most`); it.now = new Float32Array(16 * it.of.length); }
-    const bind = new Float32Array(16 * it.of.length).map((_, i) => (i % 16 % 5 ? 0 : 1)); return new bro.rigging.SkinData({ boneWeights: it.W, boneIndices: it.few, inverseBindMatrices: bind, boneCount: it.of.length });
+    const bind = new Float32Array(16 * it.of.length).map((_, i) => (i % 16 % 5 ? 0 : 1)), skin = new bro.rigging.SkinData({ boneWeights: it.W, boneIndices: it.few, inverseBindMatrices: bind, boneCount: it.of.length }); BONES.set(skin, it.of); return skin;
 }
 export const carry = (node, it, M) => { it.of.forEach((b, i) => it.now.set(M.subarray(16 * b, 16 * b + 16), 16 * i)); node.setSkinningMatrices(it.now); };
 /** Its node, `tags` bound, alpha drawn as fine as it can be; carry(node, M) tells it its bones. (more: { castsShadow: false } for a soft coat: light goes through it, and what throws its shade is the body under it, not each feather on the next.) */

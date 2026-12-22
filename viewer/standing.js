@@ -9,6 +9,7 @@ import { eyes } from '../lib/look/life.js';
 import { pieces as drawnPieces } from './pieces.js';
 import { antlered } from './gone.js';
 import { antlers } from '../bodies/antlers.js';
+import { BONES } from '../bodies/feathers.js';
 import { HAIRED, swinging } from './mane.js';
 import { BUG, KIND } from '../bodies/bugs.js';
 import { FLIER } from '../bodies/flies.js';
@@ -83,7 +84,8 @@ export async function stood(scene, home, whole, all = false) {   // (`all`: one 
         if (/^(fur|hair|whisk)/.test(k)) continue;
         const m = o.data ?? o.mesh ?? o; if (typeof m === 'string') continue; const g = { P: told[k]?.P ?? m.positions, N: told[k]?.N ?? m.normals, I: m.indices, C: m.colors, W: o.skin?.boneWeights, B: o.skin?.boneIndices }, base = P.length / 3, n = g.P.length / 3; if (!g.I || !n) continue; coloured ||= !!g.C;
         // (What goes on bones of its own, not the body's, as plates do each on one: where it lies is in what those are given. It is then held by the body's bone nearest to it.)
-        const M = g.W && laid.get(node); if (M && !told[k] && M.length !== 16 * AT.length) Object.assign(g, lain(g, M), { W: null, B: null }); const held = g.W ? null : near(at, NAMES);
+        // (Or it is on some of the body's bones, numbered anew, feathers.js's few(): it is held by those, whatever is nearer.)
+        const M = g.W && laid.get(node), of = o.skin && BONES.get(o.skin); if (M && !told[k] && M.length !== 16 * AT.length) Object.assign(g, lain(g, M), of ? {} : { W: null, B: null }); if (of && g.B) g.B = Uint32Array.from(g.B, (b) => of[b]); const held = g.W ? null : near(at, NAMES);
         for (let i = 0; i < 3 * n; i++) { P.push(g.P[i]); N.push(g.N ? g.N[i] : 0); } for (let i = 0; i < 4 * n; i++) C.push(g.C ? g.C[i] : 1); for (const i of g.I) I.push(i + base); for (let i = 0; i < n; i++) { bone.push(g.W ? most(g.B, g.W, i) : held(g.P, i)); sort.push(k); for (let a = 0; a < 4; a++) { W.push(g.W ? g.W[4 * i + a] : a ? 0 : 1); B.push(g.W ? g.B[4 * i + a] : bone.at(-1)); } }
     }
     const eye = drawn.eye ?? (EYE?.at && EYE.r ? { at: EYE.at, r: EYE.r } : null), jaw = NAMES.indexOf('jaw'), free = !look.stands;
