@@ -2,10 +2,13 @@
 //   stage(scene, opts) -> { time, film: [[act's time, camera]...], draw(t), eye(t, camera) -> [from, to, fov, how near it is sharp, how deep, how soft the rest], count }
 import { V, clamp, smooth } from '../../bodies/vec.js';
 import { kept } from '../../bodies/kept.js';
+import { AT, OF } from './body.js';
 import { pangolin } from './look.js';
 import { FROM, HOLE, LONG, RATE, TIMES, bake, breath, bristle, lid, licks, shaking } from './motion.js';
 import { place } from './place.js';
 export const TITLE = 'Dig for ants, and be frightened by a fruit';
+
+const NEAR = { arm: ['leg1.1', [0, 0.02, 0], [0.75, 0.10, 0.20], 20], knee: ['leg0.1', [0, 0, 0], [0.75, 0.08, 0.20], 20], inner: ['loin1', [0, -0.05, 0], [0.70, -0.02, 0.55], 24], flank: ['back', [0.05, 0, 0], [0.80, 0.30, 0.10], 24], face: ['head', [0, -0.01, 0.03], [0.42, 0.06, 0.28], 20] };
 
 export function stage(scene, opts = {}) {
     const act = kept('pangolin_act', FROM, bake), it = pangolin(scene, opts), here = place(scene), M = 16 * act.bones, m = new Float32Array(M);
@@ -23,7 +26,8 @@ export function stage(scene, opts = {}) {
     ];
     const film = []; for (let f = 0; f < LONG * 60; f++) film.push([f / 60, 'film']);
     return { time: LONG, film, act, it, count: it.count, nodes: it.nodes, middle: (t) => V.add(soft(act.heart, t, 0.5), [0, -0.05, -0.13]), wide: 1.08,
-        eye(t) { const [from, to, fov] = SHOTS.find(([until]) => t < until)[1](t), n = at3(act.nose, t), h = at3(act.heart, t), near = V.len(V.sub(n, from)) < 1.0, on = near ? n : V.mix(h, n, 0.5), d = V.len(V.sub(V.add(on, [0.03, 0, 0]), from)); return [from, to, fov, d, near ? 0.30 / d : 0.9, near ? 6 : 5]; },
+        // (From near by, and going with a part of it: arm, knee, inner, flank, face.)
+        eye(t, camera) { const by = NEAR[camera]; if (by) { const k = Math.round(clamp(t * RATE, 0, act.count - 1)), [bone, off, from, fov] = by, p = AT[OF[bone]], o = M * k + 16 * OF[bone], at = V.add([0, 1, 2].map((e) => act.all[o + e] * p[0] + act.all[o + 4 + e] * p[1] + act.all[o + 8 + e] * p[2] + act.all[o + 12 + e]), off); return [V.add(at, from), at, fov, V.len(from), 1, 0]; } const [from, to, fov] = SHOTS.find(([until]) => t < until)[1](t), n = at3(act.nose, t), h = at3(act.heart, t), near = V.len(V.sub(n, from)) < 1.0, on = near ? n : V.mix(h, n, 0.5), d = V.len(V.sub(V.add(on, [0.03, 0, 0]), from)); return [from, to, fov, d, near ? 0.30 / d : 0.9, near ? 6 : 5]; },
         destroy() { it.destroy(); here.destroy(); },
         draw(t) {
             const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k, A = act.all; for (let i = 0; i < M; i++) m[i] = A[M * k + i] * (1 - u) + A[M * (k + 1) + i] * u;
