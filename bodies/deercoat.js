@@ -10,7 +10,7 @@ const RED = [0.138, 0.064, 0.029], RUST = [0.074, 0.032, 0.0145], SAND = [0.25, 
 const N0 = HIND.frame.at[HIND.frame.of.neck0], N1 = HIND.frame.at[HIND.frame.of.head], D = N1.map((v, i) => v - N0[i]), DD = D[1] ** 2 + D[2] ** 2, along = (y, z) => ((y - N0[1]) * D[1] + (z - N0[2]) * D[2]) / DD;
 const TIP = 0.994;
 const coat = (stag, long) => ([x, y, z], [nx, ny, nz], on) => {
-    const { mouth, eye } = stag ? STAG : HIND, X = Math.abs(x), out = nx * Math.sign(x), n1 = noise(5 * x, 5 * y, 5 * z), n2 = noise(17 * x, 17 * y, 12 * z), n3 = noise(70 * x, 60 * y, 24 * z);
+    const { mouth, eye, nose: pad } = stag ? STAG : HIND, X = Math.abs(x), out = nx * Math.sign(x), n1 = noise(5 * x, 5 * y, 5 * z), n2 = noise(17 * x, 17 * y, 12 * z), n3 = noise(70 * x, 60 * y, 24 * z);
     const leg = on(/^leg/), shin = on(/^leg\d\.[23]$/), neck = on(/^neck/), head = on(/^(head|jaw|ear)/), trunk = clamp(1 - leg - neck - head), up = along(y, z);
     // Its body: reddest over its haunches and sides, sandier where its flank turns under, streaked all over with darker hairs.
     let c = over(RED, RUST, 0.42 + 0.4 * n1 + 0.22 * smooth(0.2, 0.9, ny)); c = over(c, SAND, 0.55 * smooth(0.15, -0.45, ny + 0.15 * n2) * (1 - neck)); c = over(c, PEAT, 0.28 * smooth(0.1, 0.8, n3) + 0.1 * smooth(0.2, 0.7, n2));
@@ -38,11 +38,12 @@ const coat = (stag, long) => ([x, y, z], [nx, ny, nz], on) => {
         const back = TIP - z, lip = y - mouth.lip(z), e = Math.hypot(X - eye.at[0], y - eye.at[1], z - eye.at[2]), h = (v) => head * v;
         c = over(c, over(GREY, RED, 0.4 + 0.2 * n2), h(0.8)); c = over(c, over(PEAT, RUST, 0.5), h(0.62 * smooth(0.25, 0.7, ny) * smooth(0.05, 0.02, X + 0.01 * n2) * smooth(0.02, 0.08, back)));
         c = over(c, [0.2, 0.075, 0.03], h(0.6 * smooth(0.25, 0.31, back) * smooth(0.1, 0.6, ny)));   // the red tuft on its crown
-        c = over(c, over(ASH, CREAM, 0.3), h(0.36 * smooth(0.056, 0.026, e + 0.008 * n2) + 0.75 * smooth(-0.25, -0.75, ny) * smooth(0.28, 0.2, back) + 0.6 * smooth(0.07, 0.045, back) * smooth(0.02, 0.05, back)));
+        c = over(c, over(ASH, CREAM, 0.3), h(0.36 * smooth(0.056, 0.026, e + 0.008 * n2) + 0.75 * smooth(-0.25, -0.75, ny) * smooth(0.28, 0.2, back) + 0.6 * smooth(0.07, 0.045, back)));
         c = over(c, CREAM, h(0.8 * smooth(0.004, -0.004, lip) * smooth(0.075, 0.05, back))); c = over(c, PEAT, h(0.85 * smooth(0.026, 0.012, Math.hypot(back - 0.107, lip + 0.011))));
         // (The dark slit before its eye; its eye's rim.)
         const t = clamp((z - 0.79) / 0.03), slit = Math.hypot(z - mix(0.79, 0.818, t), y - mix(1.365, 1.342, t)); c = over(c, BLACK, h(0.8 * smooth(0.007, 0.003, slit) * smooth(0.2, 0.6, out)));
-        const nose = h(smooth(0.034, 0.024, back + 0.004 * n2) * smooth(0.004, 0.012, lip)), lips = h(smooth(0.005, 0.002, Math.abs(lip)) * smooth(0.12, 0.1, back)), rim = h(smooth(1.45, 1.2, e / eye.r)), w = mix(0.018, 0.031, smooth(0.015, 0.08, back)) * smooth(0.112, 0.09, back), wet = h(mouth.inside([x, y, z], ny) * smooth(0.82 * w, 0.6 * w, X));
+        // (Its hair stops at its nose's pad, bodies/nose.js; the skin under that is black.)
+        const nose = h(pad.on([x, y, z])), lips = h(smooth(0.005, 0.002, Math.abs(lip)) * smooth(0.12, 0.1, back) * (1 - 0.75 * on(/^jaw/))), rim = h(smooth(1.45, 1.2, e / eye.r)), w = mix(0.018, 0.031, smooth(0.015, 0.08, back)) * smooth(0.112, 0.09, back), wet = h(mouth.inside([x, y, z], ny) * smooth(0.82 * w, 0.6 * w, X));
         c = over(c, BLACK, Math.max(nose, 0.8 * lips, rim)); c = over(c, WET, wet);
         hair *= 1 - head * (1 - mix(0.18, 0.75, smooth(0.04, 0.28, back))); hair *= (1 - wet) * (1 - nose) * (1 - 0.7 * lips) * (1 - rim);
     }

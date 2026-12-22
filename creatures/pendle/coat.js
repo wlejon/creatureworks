@@ -1,5 +1,5 @@
 import { mottle as noise } from "../../bodies/noise.js";
-import { PENDLE_MOUTH } from "./body.js";
+import { PENDLE_MOUTH, PENDLE_NOSE } from "./body.js";
 const mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, over = (a, b, t) => a.map((v, i) => mix(v, b[i], Math.max(0, Math.min(1, t))));
 const WET = [0.26, 0.028, 0.03];
 // The pendle: fur the blue green of the lichen it hangs among, darker to its back, straw at its throat; a pale heart of a face with a plum-dark mask; its long arms plum, ringed pale as a birch is.
@@ -11,10 +11,10 @@ export const coat = {
             let c = over(TEAL, DEEP, 0.85 * smooth(0.05, -0.1, f + 0.03 * n1) + 0.3 * smooth(0.1, 0.5, n2)); c = over(c, STRAW, 0.75 * smooth(0.19, 0.13, h + 0.02 * n1) * smooth(0.0, 0.07, f)); c = over(c, [0.07, 0.16, 0.11], 0.5 * smooth(0.28, 0.36, h + 0.02 * n2) * smooth(-0.08, 0.02, f));
             // (Its face: two lobes over its eyes that come together under its mouth.)
             const face = smooth(0.0, 0.035, f) * Math.max(smooth(0.066, 0.05, Math.hypot(a - 0.044, (h - 0.265) * 0.95) + 0.005 * n2), smooth(0.056, 0.042, Math.hypot(a, (h - 0.215) * 0.95) + 0.004 * n2)), e = Math.hypot(a - 0.047, h - 0.264), mask = face * Math.max(smooth(0.043, 0.032, e), smooth(0.02, 0.012, Math.abs(a - 0.03 + 0.55 * (h - 0.245))) * smooth(0.222, 0.232, h) * smooth(0.262, 0.25, h));
-            c = over(c, PALE, face); c = over(c, PLUM, 0.92 * mask); const nose = smooth(0.017, 0.012, Math.hypot(a * 0.8, h - 0.236)) * smooth(0.115, 0.13, f), lips = smooth(0.009, 0.004, Math.abs(h - 0.2035 - 0.6 * a * a / 0.04)) * smooth(0.05, 0.04, a) * smooth(0.085, 0.1, f); c = over(c, DARK, Math.max(nose, 0.8 * lips));
+            c = over(c, PALE, face); c = over(c, PLUM, 0.92 * mask); const nose = PENDLE_NOSE.on([x, y, z]), lips = smooth(0.009, 0.004, Math.abs(h - 0.2035 - 0.6 * a * a / 0.04)) * smooth(0.05, 0.04, a) * smooth(0.085, 0.1, f); c = over(c, DARK, Math.max(nose, 0.8 * lips));
             // (Its arms: rings where they are longest, its hands bare and dark.)
             const ring = smooth(0.35, 0.75, Math.sin(h * 62 + 0.5 * n2)) * smooth(0.47, 0.56, h) * smooth(1.06, 1.0, h); c = over(c, over(PLUM, STRAW, 0.7 * ring), Math.max(arm * far, limb)); c = over(c, DARK, Math.max(smooth(0.2, 0.7, hand), smooth(0.4, 0.9, foot)));
-            c = over(c, over(PLUM, STRAW, smooth(-0.12, -0.42, h)), tail); c = over(c, WET, (head ? 1 : 0) * PENDLE_MOUTH.inside([x, y, z], ny));
+            c = over(c, over(PLUM, STRAW, smooth(-0.12, -0.42, h)), tail); /* (dark at its lips, red further in) */ c = over(c, over(DARK, WET, smooth(0.147, 0.12, f)), (head ? 1 : 0) * PENDLE_MOUTH.inside([x, y, z], ny));
             const bare = Math.max(nose, lips, smooth(0.3, 0.8, hand), smooth(0.5, 0.9, foot)), long = mix(1, 0.2, Math.max(arm * far, limb, tail)) * mix(1, 0.3, face) * mix(1, 0.35, smooth(0.04, 0.032, e) * (head ? 1 : 0)) * mix(1, 0.45, smooth(0.17, 0.4, h - 0.2) * arm); return [...c, Math.max(0, Math.min(1, (1 - bare) * long * (0.86 + 0.14 * n1)))];
         },
     };

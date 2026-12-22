@@ -3,6 +3,7 @@
 import { drawn, horn, measured } from "./measured.js";
 import { mouth } from "./jaw.js";
 import { lids } from "./lids.js";
+import { nose } from "./nose.js";
 import { pinna } from "./pinna.js";
 import { young } from "./young.js";
 const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); }, mix = (a, b, t) => a + (b - a) * t;
@@ -40,9 +41,9 @@ function deer(kind) {
     pair('head', [150, 108], [112, 128], 6, 4, [34, 22], { melt: 0.014 });                   // the ridge of its cheek
     pair('head', [190, 70], [192, 60], 13, 10.5, [20, 23], { melt: 0.014 });                 // what its ears stand on
     pair('head', [42, 143], [36, 152], 7.5, 7, [10.5, 10.5], { melt: 0.008 });               // its nostrils' wings, and the holes of them
-    for (const s of [1, -1]) {
-        part('head', [38, 143], [43, 150], 3.6, 3.2, 17 * s, 14.5 * s, { cut: true, melt: 0.003 }); part('head', [40, 147], [50, 146], 3.6, 3, 16 * s, 10 * s, { cut: true, melt: 0.003 });
-    }
+    const M = mouth({ at: (p, o) => at(p, o, 'head'), K, line: [[33, 162], [46, 163.5], [62, 163], [80, 159.5]], hinge: HINGE, wide: G ? 39 : 34, gap: 2.6, meets: true });
+    const NOSE = nose({ from: at([54, 150], 0, 'head'), bone: frame.of.head, lip: M.lip, close: M.drawn, edge: [[-28, 19], [-14, 26], [-6, 50], [2, 73], [9, 79], [18, 74], [28, 60], [38, 40], [46, 6]], holes: [[29, 5, 6.5], [41, 11, 6], [53, 10, 4], [62, 3, 1.8]], deep: 0.013 * size ** 0.5 });
+    const muzzle = m.parts.filter((p) => p.bone === frame.of.head && Math.max(p.a[2], p.b[2]) > at([84, 0], 0, 'head')[2]); for (const s of [1, -1]) for (const [a, b, r] of NOSE.cuts([11 * K, 29 * K])) m.add('head', [a[0] * s, a[1], a[2]], [b[0] * s, b[1], b[2]], r / K, r / K, { cut: true, melt: 0.003 });
     if (his) pair('head', [172, 60], [174, 48], 12, 10, [17, 18], { melt: 0.012 });          // what his antlers stand on
     if (G) piece('head', [184, 76], [160, 78], 33, 30, undefined, { flat: 1.02, melt: 0.03 });   // a fawn's round brow
     // What moves it: its shoulder blades, its breast, what is behind its upper arms; its haunches, the bones of its hips; the fold of its flank.
@@ -58,10 +59,11 @@ function deer(kind) {
     }
     // Its tail: short, flat, hung from its rump.
     const T = drawn([[846, 296, 13], [861, 306, 12], [873, 330, 11], [878, 356, 8.5], [879, 374, 5]], 8); for (let i = 0; i < 8; i++) piece('tail', T[i], T[i + 1], T[i][2], T[i + 1][2], undefined, { flat: 1.5, melt: 0.012, run: 15 });
-    const M = mouth({ at: (p, o) => at(p, o, 'head'), K, line: [[33, 162], [46, 163.5], [62, 163], [80, 159.5]], hinge: HINGE, wide: G ? 39 : 34, gap: 2.6, meets: true }), eye = { at: at([150.5, 90.5], G ? 36.8 : 36.6), r: EYE_R }, of = frame.of;
+    const eye = { at: at([150.5, 90.5], G ? 36.8 : 36.6), r: EYE_R }, of = frame.of;
     const opts = {
         melt: 0.012 * size, share: 0.06 * size,
         more(t) {
+            NOSE.lay(t, G ? G.parts(muzzle) : muzzle, { melt: 0.012 * size, share: 0.06 * size });
             for (const s of [-1, 1]) {
                 t.ball([eye.at[0] * s, eye.at[1], eye.at[2]], [eye.r, eye.r, eye.r], [0, 0, 0]);
                 lids(t, s, { ...eye, way: [0.88, 0.02, 0.47], bone: of.head, rim: [0.007, 0.005, 0.0045], skin: [0.11, 0.07, 0.042], tilt: 0.3, open: G ? [0.6, 0.6] : [0.48, 0.5], long: 1.35, thick: 0.07 });
@@ -88,6 +90,6 @@ function deer(kind) {
         })), true);
         const heel = leg.fore ? [364, 779] : [880, 780]; horn({ vertex, sheet }, [put(heel, mid + c * 6), put([heel[0] + 5, heel[1] + 4], mid + c * 8), put([heel[0] + 7, heel[1] + 12], mid + c * 8.5)], 5 * K, { bone, color: () => [0.018, 0.014, 0.012], sharp: 0.5, U: 8, V: 10 });
     }
-    return { frame, parts: () => (G ? G.parts([...m.parts, ...M.cuts]) : [...m.parts, ...M.cuts]), opts, mouth: M, eye, grown: G?.grown };
+    return { frame, parts: () => (G ? G.parts([...m.parts, ...M.cuts]) : [...m.parts, ...M.cuts]), opts, mouth: M, nose: NOSE, eye, grown: G?.grown };
 }
 export const HIND = deer('hind'), STAG = deer('stag'), FAWN = deer('fawn');

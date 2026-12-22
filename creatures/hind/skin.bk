@@ -36,14 +36,18 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     let red = grain::wet(s.base_color);
     if (red > 0.5) { return grain::Painted { s: grain::mouthed(p, s, 0.5), rise: vec3<f32>(0.0) }; }
     let head = smoothstep(0.66, 0.76, p.z) * smoothstep(1.2, 1.3, p.y);
-    if (head > 0.5 && at.hair < 0.02 && s.base_color.x < 0.02) {
+    // (Over its hooves: a fawn's head is not as high as a hind's.)
+    if (p.y > 0.3 && at.hair < 0.02 && s.base_color.x < 0.02) {
         // Its nose, its lips, the rims of its eyes: bare, black, damp.
         let k = grain::plates(p * 300.0);
         o.base_color = s.base_color * (0.7 + 0.6 * smoothstep(0.0, 0.3, k.w));
         // (Low pebbles: steep, each is a facet with all the sky in it, and white.)
         o.roughness = 0.36 + 0.14 * grain::noise(p * 80.0).w;
-        o.specular = 0.8;
-        return grain::Painted { s: o, rise: k.xyz * 0.12 * smoothstep(0.0, 0.3, k.w) * near };
+        // (In its nostrils nothing shines.)
+        let deep = smoothstep(0.006, 0.0025, s.base_color.x);
+        o.roughness = mix(o.roughness, 1.0, deep);
+        o.specular = 0.8 * (1.0 - deep);
+        return grain::Painted { s: o, rise: k.xyz * 0.12 * smoothstep(0.0, 0.3, k.w) * near * (1.0 - deep) };
     }
     if (p.y < 0.056 && s.base_color.x < 0.03) {
         // Its hooves: horn, faintly ringed, worn dull at their edges.

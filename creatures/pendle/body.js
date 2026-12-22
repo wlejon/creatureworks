@@ -3,6 +3,7 @@
 import { drawn, horn, measured } from "../../bodies/measured.js";
 import { mouth } from "../../bodies/jaw.js";
 import { pinna } from "../../bodies/pinna.js";
+import { nose } from "../../bodies/nose.js";
 import { lids } from "../../bodies/lids.js";
 import { skinned, GREY } from "../../bodies/body.js";
 export const SCALE = 4, TAIL = 10;
@@ -21,8 +22,10 @@ const m = measured({ K, x0: 0, ground: 0, trunk: [], wide: [], spine: { pelvis: 
 export const PENDLE = m.frame;
 export const PENDLE_EYE = { at: m.at(S(0.264, 0.121), 47), r: 28 * K };
 export const PENDLE_MOUTH = mouth({ at: m.at, K, line: [S(0.203, 0.19), S(0.2025, 0.155), S(0.204, 0.134), S(0.208, 0.118), S(0.214, 0.106)], hinge: S(0.226, 0.03), wide: 31, gap: 2.4, shut: 2.5 });
+/** Its nose: small, damp, its two nostrils turned out. */
+export const PENDLE_NOSE = nose({ from: m.at(S(0.235, 0.1)), bone: m.frame.of.head, lip: PENDLE_MOUTH.lip, onLip: false, edge: [[-17, 4], [-12, 12], [-4, 22], [4, 25], [11, 20], [16, 11], [19, 3]], holes: [[8.5, -3.5, 3.6], [13.5, -1, 3], [18.5, 3, 1.5]], deep: 0.02, rim: 0.006, proud: 0.005, groove: 0.004, color: [0.026, 0.014, 0.018] });
 const put = (bone, a, b, ra, rb, out, also) => m.piece(bone, S(...a), S(...b), ra, rb, out, also), two = (bone, a, b, ra, rb, out, also) => m.pair(bone, S(...a), S(...b), ra, rb, out, also);
-const FLESH = (() => {
+const MUZZLE = [], FLESH = (() => {
     // Itself: an egg, a little wider below; its crown, its back, its seat. The front of it is its head's, so that its face can turn in it.
     const EGG = drawn([[0.09, 0.0, 50], [0.125, 0.0, 92], [0.17, -0.003, 112], [0.22, -0.004, 119], [0.27, -0.005, 115], [0.315, -0.008, 97], [0.35, -0.011, 66]], 12);
     for (let i = 0; i + 1 < EGG.length; i++) { const [a, b] = [EGG[i], EGG[i + 1]], y = (a[0] + b[0]) / 2; put(y < 0.165 ? 'pelvis' : y < 0.225 ? 'loin' : 'chest', a.slice(0, 2), b.slice(0, 2), a[2], b[2], undefined, { flat: 1.12, flatb: 1.12, melt: 0.03 * SCALE / 4, run: 1 }); }
@@ -32,6 +35,8 @@ const FLESH = (() => {
     // Its muzzle: short, soft, broad at its lips; its nose; its chin, on its jaw.
     put('head', [0.23, 0.08], [0.224, 0.114], 32, 25, undefined, { flat: 1.3, flatb: 1.25, melt: 0.05, run: 3 }); two('head', [0.217, 0.108], [0.216, 0.127], 17, 13.5, [14, 9], { melt: 0.025 }); put('head', [0.2375, 0.128], [0.235, 0.138], 9.5, 8, undefined, { flat: 1.3, flatb: 1.35, melt: 0.014, run: 4 });
     put('jaw', [0.194, 0.066], [0.193, 0.115], 23, 14, undefined, { flat: 1.5, flatb: 1.6, melt: 0.04, run: 5 });
+    MUZZLE.push(...m.parts.filter((p) => p.bone === m.frame.of.head && Math.max(p.a[2], p.b[2]) > 0.1 * SCALE));
+    for (const s of SIDES) for (const [a, b, r] of PENDLE_NOSE.cuts([0.12, 0.2])) m.add('head', [a[0] * s, a[1], a[2]], [b[0] * s, b[1], b[2]], r / K, r / K, { cut: true, melt: 0.006 });
     m.parts.push(...PENDLE_MOUTH.cuts);
     for (const s of SIDES) {
         const g = s > 0 ? '+' : '-', P = (n, a, b, ra, rb, o, u, also) => put(`${n}${g}`, a, b, ra, rb, [o * s, u * s], also), run = s > 0 ? 7 : 8, A = ARM, L = LEG;
@@ -58,8 +63,9 @@ export const pendleOpts = {
         const { of, at: AT } = PENDLE, E = PENDLE_EYE, ear = pinna(t, PENDLE), p = (y, z, out) => m.at(S(y, z), out);
         for (const s of SIDES) t.ball([E.at[0] * s, E.at[1], E.at[2]], [E.r, E.r, E.r], [0, 0, 0]);
         for (const s of SIDES) lids(t, s, { at: E.at, r: E.r, way: [0.3, 0, 1], bone: of.head, rim: [0.03, 0.02, 0.02], skin: [0.06, 0.045, 0.045], tilt: 0.12, open: [0.82, 0.78], long: 1.25, reach: 1.45, thick: 0.05 });
-        // Its ears: long soft leaves that stand out and droop.
-        for (const s of SIDES) ear({ side: s, way: [0.86 * s, 0.42, -0.3], wide: [0.36 * s, -0.8, 0.45], long: 0.098 * SCALE, half: 0.027 * SCALE, cup: 0.013 * SCALE, point: 0.55, inner: (u) => [0.34, 0.2, 0.2].map((v) => v * (0.75 + 0.35 * u * u)), outer: [0.16, 0.13, 0.12] });
+        PENDLE_NOSE.lay(t, MUZZLE, { melt: 0.02, share: 0.1 });
+        // Its ears: long soft leaves that stand out and droop, furred as its head is.
+        for (const s of SIDES) ear({ side: s, way: [0.86 * s, 0.42, -0.3], wide: [0.36 * s, -0.8, 0.45], long: 0.098 * SCALE, half: 0.031 * SCALE, cup: 0.024 * SCALE, point: 0.5, curl: 0.1, inner: (u) => [0.3, 0.15, 0.15].map((v) => v * (0.6 + 0.5 * u * u)), outer: 'coat' });
         // The plume at its tail's end: fine long hairs all round it, longest past their middle.
         const last = of[`tail${TAIL - 1}`], before = of[`tail${TAIL - 2}`];
         t.locks({ count: 420, seed: 5, root: (u, q) => { const v = 0.84 + 0.16 * u, [y, z] = tailAt(v), a = 2 * Math.PI * q; return p(y, z + 0.004 * Math.cos(a), 4 * Math.sin(a)); }, across: (u, q) => [Math.cos(2 * Math.PI * q), 0, -Math.sin(2 * Math.PI * q)], way: (u, r, q) => { const a = 2 * Math.PI * q, w = 0.16 + 0.34 * r * (1 - 0.5 * u); return [w * Math.sin(a), -1, w * Math.cos(a)]; }, long: (u, r) => (0.055 + 0.075 * r) * (1 - 0.15 * u) * SCALE, half: 0.0021 * SCALE, color: (u, v) => [0.52 + 0.2 * v, 0.4 + 0.2 * v, 0.24 + 0.2 * v], bone: (u) => (0.84 + 0.16 * u < 0.9 ? before : last) });

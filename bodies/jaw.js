@@ -17,7 +17,7 @@ export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets =
     const back = deep && at([deep[0], 0])[2], inner = deep && deep[1] * K;
     const long = Math.hypot(front - H[2], P[0][1] - H[1]);
     return {
-        cuts, lip, hinge: H,
+        cuts, lip, hinge: H, drawn: meets ? [1.35 * g, 2 * groove * g] : [0, 1e-9],
         /** Gives the jaw what is below its lips, its cheek sharing it out from the mouth's corner back to the hinge. */
         hang(body) {
             const { frame, skin, mesh } = body, I = mesh.indices, n = mesh.positions.length / 3, J = frame.of.jaw, head = frame.of.head, W = Float32Array.from(skin.boneWeights), B = Uint32Array.from(skin.boneIndices), Q = Float32Array.from(mesh.positions);
