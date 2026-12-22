@@ -15,6 +15,8 @@ export const coat = {
             // (Its arms: rings where they are longest, its hands bare and dark.)
             const ring = smooth(0.35, 0.75, Math.sin(h * 62 + 0.5 * n2)) * smooth(0.47, 0.56, h) * smooth(1.06, 1.0, h); c = over(c, over(PLUM, STRAW, 0.7 * ring), Math.max(arm * far, limb)); c = over(c, DARK, Math.max(smooth(0.2, 0.7, hand), smooth(0.4, 0.9, foot)));
             c = over(c, over(PLUM, STRAW, smooth(-0.12, -0.42, h)), tail); /* (dark at its lips, red further in) */ c = over(c, over(DARK, WET, smooth(0.147, 0.12, f)), (head ? 1 : 0) * PENDLE_MOUTH.inside([x, y, z], ny));
-            const bare = Math.max(nose, lips, smooth(0.3, 0.8, hand), smooth(0.5, 0.9, foot)), long = mix(1, 0.2, Math.max(arm * far, limb, tail)) * mix(1, 0.3, face) * mix(1, 0.35, smooth(0.04, 0.032, e) * (head ? 1 : 0)) * mix(1, 0.45, smooth(0.17, 0.4, h - 0.2) * arm); return [...c, Math.max(0, Math.min(1, (1 - bare) * long * (0.86 + 0.14 * n1)))];
+            // (Toward its wrists its fur darkens and grows short, in an uneven edge, till it is skin.)
+            const wrist = Math.max(arm, hand) * smooth(0.93, 1.07, h + 0.03 * n2 + 0.012 * noise(40 * x, 14 * y, 40 * z)); c = over(c, DARK, wrist);
+            const bare = Math.max(nose, lips, wrist, smooth(0.3, 0.8, hand), smooth(0.5, 0.9, foot)), long = mix(1, 0.2, Math.max(arm * far, limb, tail)) * mix(1, 0.3, face) * mix(1, 0.35, smooth(0.04, 0.032, e) * (head ? 1 : 0)) * mix(1, 0.45, smooth(0.17, 0.4, h - 0.2) * arm); return [...c, Math.max(0, Math.min(1, (1 - bare) * long * (0.86 + 0.14 * n1)))];
         },
     };
