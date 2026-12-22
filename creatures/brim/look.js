@@ -34,7 +34,7 @@ pub fn around(d: vec3<f32>, day: f32) -> vec3<f32> {
 pub fn falls(n: vec3<f32>, day: f32) -> vec3<f32> { let up = 0.5 + 0.5 * n.y; let to = 0.5 - 0.5 * dot(n, DOWN); return mix(vec3<f32>(0.085, 0.062, 0.043) * (0.25 + 0.75 * day), vec3<f32>(0.040, 0.056, 0.074) * (0.25 + 0.75 * day), up) + DAY * day * 0.050 * to * to; }
 `;
 export const PARAMS = `
-struct Params { bead: vec4<f32>, time: f32, white: f32, day: f32, glow: f32, front: f32, size: f32, frame: f32, frames: f32, open: f32, plain: f32, sort: f32, much: f32 }
+struct Params { bead: vec4<f32>, one: vec4<f32>, two: vec4<f32>, time: f32, white: f32, day: f32, glow: f32, front: f32, size: f32, frame: f32, frames: f32, open: f32, plain: f32, sort: f32, much: f32 }
 @binding(4, 0) var params: uniform<Params>;`;
 export const HEADER = `
 module hook;
@@ -45,14 +45,18 @@ ${PARAMS}
 fn seen(v: mesh::Vertex) -> vec3<f32> { return v.world_pos + scene::camera.eye_world.xyz; }
 /** What the drop throws on a place, as warm light. */
 fn beaded(at: vec3<f32>, n: vec3<f32>, wide: f32) -> vec3<f32> { if (params.bead.w <= 0.0) { return vec3<f32>(0.0); } let q = params.bead.xyz - at; let l = length(q) + 0.0005; return cave::GOLD * params.bead.w * (0.35 + 0.65 * max(dot(n, q / l), 0.0)) / (1.0 + (l / wide) * (l / wide)); }
+/** What the two of them throw on a place, when there is light in them (one, two: where it stands, how bright). */
+fn lamp(l: vec4<f32>, at: vec3<f32>, n: vec3<f32>) -> f32 { if (l.w <= 0.0) { return 0.0; } let q = l.xyz - at; let d2 = dot(q, q); return l.w * (0.22 + 0.78 * max(dot(n, q / sqrt(d2 + 0.000001)), 0.0)) / (1.0 + d2 / 0.0075); }
+fn lamps(at: vec3<f32>, n: vec3<f32>) -> vec3<f32> { return vec3<f32>(1.0, 0.50, 0.15) * (lamp(params.one, at, n) + lamp(params.two, at, n)); }
 pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { var o = s; o.sun_visibility = min(cave::shaft(seen(v)), 1.0) * params.day; return o; }
 `;
-const START = { bead: [0, 9, 0, 0], time: 0, white: 1, day: 1, glow: 0, front: 0.115, size: 1, frame: 0, frames: 1, open: 0, plain: 0, sort: 0, much: 0 };
+const START = { bead: [0, 9, 0, 0], one: [0, 9, 0, 0], two: [0, 9, 0, 0], time: 0, white: 1, day: 1, glow: 0, front: 0.115, size: 1, frame: 0, frames: 1, open: 0, plain: 0, sort: 0, much: 0 };
 export const uniforms = (more = {}) => ({ ...START, ...more }), MODULES = { cave: CAVE };
 
 // ── Its colours ──────────────────────────────────────────────────────────────
 // Its skin is water with a little milk in it. What is under it is not drawn as things: each pixel looks in along its own ray, as the body was made (straight along z), at the thread of light down its middle, the clouds and the grains there.
-const SKIN = `${HEADER}
+// (What is under it has no sun, however it is folded.)
+const SKIN = `${HEADER.replace('o.sun_visibility = min(cave::shaft(seen(v)), 1.0) * params.day;', 'o.sun_visibility = min(cave::shaft(seen(v)), 1.0) * params.day * (1.0 - step(v.v0.w, 0.5) * smoothstep(0.60, 0.72, v.v2.y));')}
 ${LAND}
 @binding(4, 14) var bones: read_buffer<vec4<f32>>;
 @binding(4, 15) var fingers: read_buffer<vec4<f32>>;
@@ -114,7 +118,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
         let band = head * (1.0 - limb) * smoothstep(0.094, 0.098, p.z) * smoothstep(0.1105, 0.1065, p.z); let up1 = p.y - mix(0.0178, 0.0132, smoothstep(0.094, 0.110, p.z)); c = mix(c, vec3<f32>(0.105, 0.045, 0.190), 0.80 * band * smoothstep(0.0021, 0.0011, abs(up1) + 0.0008 * m2) * step(0.004, q1.x)); c = mix(c, vec3<f32>(0.60, 0.70, 0.74), 0.55 * band * smoothstep(0.0009, 0.0004, abs(up1 - 0.0028)) * step(0.004, q1.x));
         let fk = q1 * 420.0; let fid = floor(fk); let fr = cave::h31(fid); let freck = step(0.62, fr) * smoothstep(0.30 + 0.12 * fr, 0.16, length(fract(fk) - vec3<f32>(0.5) - 0.3 * (vec3<f32>(cave::h31(fid + vec3<f32>(3.0)), cave::h31(fid + vec3<f32>(8.0)), fr) - vec3<f32>(0.5)))) * head * (1.0 - limb) * smoothstep(0.010, 0.017, p.y) * mid; c = mix(c, vec3<f32>(0.50, 0.150, 0.060), 0.72 * freck);
         let lip = smoothstep(0.1085, 0.1118, p.z) * (1.0 - limb); c = mix(c, vec3<f32>(0.44, 0.115, 0.165), 0.72 * lip); c = mix(c, vec3<f32>(0.14, 0.018, 0.040), smoothstep(0.25, 0.65, mouth));
-        glow = cave::GOLD * (there * (1.05 * thread + 0.40 * halo) + 0.16 * soft * body * (0.5 + milk)) * (1.0 - 0.72 * ink) + vec3<f32>(1.0, 0.82, 0.52) * there * pow(thread, 2.0) * 0.8 + cave::GOLD * soft * 0.35 * grain * body + vec3<f32>(1.0, 0.25, 0.07) * edge * soft * 0.30;
+        c = c * (1.0 - 0.55 * clamp(soft * 1.6, 0.0, 1.0) * body); glow = vec3<f32>(1.0, 0.42, 0.085) * (there * (1.15 * thread + 0.42 * halo) + 0.19 * soft * body * (0.3 + 1.2 * milk)) * (1.0 - 0.72 * ink) + vec3<f32>(1.0, 0.82, 0.52) * there * pow(thread, 2.0) * 0.8 + cave::GOLD * soft * 0.35 * grain * body + vec3<f32>(1.0, 0.25, 0.07) * edge * soft * 0.30;
         thin = max(mix(0.16, 0.85, smoothstep(0.05, 0.4, hem)), 0.5 * limb) * (1.0 - mouth); through = mix(mix(vec3<f32>(0.55, 0.66, 0.74), vec3<f32>(0.34, 0.12, 0.52), max(ink, 0.7 * smoothstep(0.3, 0.9, hem))), vec3<f32>(1.0, 0.26, 0.08), edge);
         // Its skin is wet and not smooth: low soft warts over its back, a fine grain, creases across where it draws together.
         let wart = cave::rise(p * 330.0) * 0.17 * body * smoothstep(0.2, 0.6, top) * (1.0 - 0.45 * head) + cave::rise(p * 120.0) * 0.12 * body; let small = cave::rise(p * 1300.0) * 0.10 * fine; let fold = cos(p.z * 1500.0 + 5.0 * m1) * 0.07 * mid * (1.0 - hem) * (1.0 - head); let k = (wart * mid + small); g = X * k.x + Y * k.y + Z * (k.z + fold); rough = 0.20 + 0.10 * m2 + 0.25 * lip * 0.0;
@@ -122,7 +126,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     n = normalize(n - (g - n * dot(g, n))); if (dot(n, e) < 0.0) { n = normalize(n - e * (1.02 * dot(n, e))); } let ne = max(dot(n, e), 0.0); let rim = pow(1.0 - ne, 3.0); let way = n * (2.0 * ne) - e;
     // Daylight that has come through it, and what is behind it seen through its edges.
     let nl = dot(n, to); let wrap = max(0.0, 0.42 - 0.58 * nl) * thin + 0.20 * max(0.0, 1.0 - abs(nl)) * (1.0 - thin); var lights = glow + through * cave::DAY * lit * wrap * 1.15; lights = lights + through * cave::around(-e + n * 0.35, params.day) * thin * 0.55;
-    lights = lights + c * cave::falls(n, params.day) * 1.55 + cave::around(way, params.day) * (0.035 + 0.75 * rim) * 0.85 + (c * 0.8 + vec3<f32>(0.05)) * beaded(at, n, 0.016) ;
+    lights = lights + c * cave::falls(n, params.day) * 1.55 + cave::around(way, params.day) * (0.035 + 0.75 * rim) * 0.85 + (c * 0.8 + vec3<f32>(0.05)) * beaded(at, n, 0.016) + c * lamps(at, n) * 0.45;
     if (params.plain > 0.5) { c = vec3<f32>(0.45); lights = c * cave::falls(n, params.day) * 1.55; }
     o.normal = n; o.base_color = c * 0.86; o.roughness = rough; o.specular = 1.0; o.metallic = 0.0; o.subsurface = 0.0; o.emissive = lights * params.white; o.snow = 0.0; return o;
 }`;
@@ -135,7 +139,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let q0 = v.v0.xy; let r0 = length(q0); let r = r0 * (1.0 + 0.10 * (1.0 - ne)); let a = atan2(q0.y, q0.x); let ray = 0.55 + 0.45 * cave::n3(vec3<f32>(a * 11.0, r * 5.0, 2.0)) * 1.4 - 0.25 * cave::n3(vec3<f32>(a * 37.0, r * 8.0, 6.0));
     let hole = 0.47 - 0.10 * params.much; var iris = mix(vec3<f32>(0.86, 0.36, 0.070), vec3<f32>(0.10, 0.42, 0.44), smoothstep(hole + 0.05, 0.84, r)) * ray * 1.25; iris = mix(iris, vec3<f32>(1.0, 0.72, 0.34), 0.6 * smoothstep(hole + 0.055, hole + 0.02, r)); var c = mix(vec3<f32>(0.004, 0.004, 0.009), iris, smoothstep(hole - 0.015, hole + 0.02, r)); c = mix(c, vec3<f32>(0.020, 0.018, 0.040), smoothstep(0.80, 0.90, r));
     let side = normalize(cross(e, vec3<f32>(0.0, 1.0, 0.0))); let lamp = smoothstep(0.945, 0.975, dot(way, normalize(vec3<f32>(-cave::DOWN.x, 1.15, -cave::DOWN.z) + e * 0.75))); let low = smoothstep(0.80, 0.97, dot(way, normalize(e * 0.9 - side * 0.35 - vec3<f32>(0.0, 0.55, 0.0))));
-    o.base_color = c * 0.6; o.roughness = 0.05; o.specular = 1.0; o.emissive = (c * (cave::falls(n, params.day) * 3.2 + vec3<f32>(0.05) * params.day + vec3<f32>(0.22) * lit) + cave::DAY * lamp * (0.25 + 0.85 * params.day) * 0.95 + vec3<f32>(0.30, 0.24, 0.18) * low * 0.20 * params.day + cave::around(way, params.day) * (0.04 + 0.7 * pow(1.0 - ne, 4.0)) + (c + vec3<f32>(0.03)) * beaded(at, n, 0.022) + cave::GOLD * params.glow * 0.10 * low) * params.white; return o;
+    o.base_color = c * 0.6; o.roughness = 0.05; o.specular = 1.0; o.emissive = (c * (cave::falls(n, params.day) * 3.2 + vec3<f32>(0.05) * params.day + vec3<f32>(0.22) * lit) + cave::DAY * lamp * (0.25 + 0.85 * params.day) * 0.95 + vec3<f32>(0.30, 0.24, 0.18) * low * 0.20 * params.day + cave::around(way, params.day) * (0.04 + 0.7 * pow(1.0 - ne, 4.0)) + (c + vec3<f32>(0.03)) * beaded(at, n, 0.022) + (iris * smoothstep(hole - 0.015, hole + 0.02, r) * smoothstep(0.92, 0.80, r) * 0.55 + vec3<f32>(1.0, 0.62, 0.25) * (0.9 * low + 0.12 * pow(1.0 - ne, 2.0))) * params.glow * smoothstep(0.113, 0.0, params.front)) * params.white; return o;
 }`;
 // Its collar: a skin on fourteen rays, laid by the card between where they are. Laid back it is in pleats; open, taut, its edge drawn in between the rays and frilled.
 const COLLAR = `${HEADER}
@@ -167,7 +171,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let ne = max(dot(n, e), 0.0); let way = n * (2.0 * ne) - e; let nl = dot(n, to); let past = max(0.0, 0.30 - 0.85 * nl) * (1.0 - 0.55 * ray); let thin = own * own * 1.6 + own * 0.35;
     // (Shut over the drop it is a lamp: what is in it comes through it.)
     let q = params.bead.xyz - at; let l = length(q) / params.size; let inside = params.bead.w * exp(-l * l / 0.00075) + params.much * smoothstep(1.0, 0.1, y) * 0.55;
-    o.normal = n; o.base_color = c * 0.86; o.roughness = 0.20 + 0.12 * soft; o.specular = 1.0; o.subsurface = 0.0; o.emissive = (thin * cave::DAY * lit * past * 2.2 + thin * cave::GOLD * inside * 1.9 * (1.0 - 0.45 * ray) + own * cave::around(-e, params.day) * 0.6 + c * cave::falls(n, params.day) * 1.55 + cave::around(way, params.day) * (0.03 + 0.55 * pow(1.0 - ne, 3.0)) + c * cave::GOLD * params.glow * 0.10 * smoothstep(0.8, 0.0, y)) * params.white; o.snow = 0.0; return o;
+    o.normal = n; o.base_color = c * 0.86; o.roughness = 0.20 + 0.12 * soft; o.specular = 1.0; o.subsurface = 0.0; o.emissive = (thin * cave::DAY * lit * past * 2.2 + thin * cave::GOLD * inside * 1.9 * (1.0 - 0.45 * ray) + own * cave::around(-e, params.day) * 0.6 + c * cave::falls(n, params.day) * 1.55 + cave::around(way, params.day) * (0.03 + 0.55 * pow(1.0 - ne, 3.0)) + (thin + 0.3 * c) * cave::GOLD * params.glow * 1.1 * smoothstep(0.113, 0.06, params.front) * exp(-y * 1.6)) * params.white; o.snow = 0.0; return o;
 }`;
 
 export function brim(scene, { act, who = 'great', white = 26000 } = {}) {
