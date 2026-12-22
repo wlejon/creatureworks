@@ -5,7 +5,7 @@ import { V, clamp, keys, smooth } from '../../bodies/vec.js';
 import { kept } from '../../bodies/kept.js';
 import { octopus } from './look.js';
 import { HOLE, HOME } from './ground.js';
-import { FROM, GROUND, LONG, RATE, WHEN, bake, breath } from './motion.js';
+import { CUTS, FROM, GROUND, LONG, RATE, WHEN, bake, breath } from './motion.js';
 import { land, reef } from './place.js';
 export const TITLE = 'A stone that got up';
 
@@ -44,8 +44,7 @@ export function stage(scene, opts = {}) {
         // There is a stone there.
         [99, (t) => { const u = smooth(27.2, 30.6, t), c = chest(t, 0.4), e = eyes(LONG - 0.5); return [V.mix([-0.33, 0.27, 0.84], V.add(e, [0.155, 0.095, 0.40]), u), V.mix([c[0] + 0.05, 0.110, c[2]], V.add(e, [-0.008, 0.008, 0]), u), 33 - 10 * u, V.mix(V.add(c, [0, 0, 0.03]), V.add(e, [0, 0, 0.02]), u)]; }],
     ];
-    // (At two cuts the film goes on a little later than it left off: the walk is long, and its arm is not yet in the picture of the hole. It ends as its eye is all but shut.)
-    const film = [], OUT = [[10.2, 11.35], [16.3, 16.75], [31.0, LONG]]; for (let f = 0; f < LONG * 60; f++) if (!OUT.some(([a, b]) => f / 60 >= a && f / 60 < b)) film.push([f / 60, 'film']);
+    const film = []; for (let f = 0; f < LONG * 60; f++) if (!CUTS.some(([a, b]) => f / 60 >= a && f / 60 < b)) film.push([f / 60, 'film']);
     const NEAR = { eye: (t) => { const e = eyes(t); return [V.add(e, [0.06, 0.05, 0.25]), e, 20, V.add(e, [0, 0, 0.02])]; }, wide: (t) => { const c = chest(t, 0.4); return [V.add(c, [0.25, 0.45, 1.15]), c, 38, c]; }, high: (t) => { const c = chest(t, 0.4); return [V.add(c, [0.02, 1.35, 0.5]), c, 38, c]; }, hole: () => [[hole[0] - 0.12, hole[1] + 0.16, hole[2] + 0.30], hole, 28, hole], behind: (t) => { const c = chest(t, 0.4); return [V.add(c, [-0.5, 0.35, -0.75]), c, 38, c]; } };
     return { time: LONG, film, act, it, nodes: it.nodes, count: it.count, middle: (t) => chest(t), wide: 0.55,
         eye(t, camera = 'film') { const [from, to, fov, at] = NEAR[camera] ? NEAR[camera](t) : SHOTS.find(([until]) => t < until)[1](t); from[1] = Math.max(from[1], land(from[0], from[2]) + 0.03); const d = V.dot(V.sub(at, from), V.unit(V.sub(to, from))); return [from, to, fov, Math.max(0.08, d), 0.55, 6]; },

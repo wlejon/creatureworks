@@ -91,6 +91,7 @@ What the tools ask of each by name. The act is worked out once for the film and 
 | `sounds.js` | `SOUNDS`: `{ <act>: (time, kit) => [{ at, graph, gain, pan, far, seed }...] }` |
 
 - What is meant, and so no fault, is told to the judges by the creature itself: `MEANT` in `body.js`, `{ web: (place, bone) => is it a web, there to be drawn out, thin: /a pattern of bones/ }`, and by such patterns too `seen` (an eye behind a hole that the look cuts by alpha), `open` (lips parted: open edges), `apart` (a wing's web: a skin of its own); `UNBORNE` in `motion.js`, `[[from, to]...]`, when it swims or flies and nothing bears it.
+- A film that leaves out some of its act says so in `motion.js`, `CUTS`, `[[from, to]...]`: `show.js` leaves it out of its `film`, `judge/worksound.js` out of the film's sound. Cut in `show.js` alone, all that is heard after it comes late.
 - What goes through what is told part by part, and a part is what its bones' names have before their number: `leg0.1` and `leg1.1` are two, and so are `arm0.1` and `arm1.1`, but `tail0` and `tail1` are one. Name eight limbs `limba0`, `limbb0`...
 - A mesh with an `alphaCutoff` is cut by the fourth number of its vertex colour: keep nothing else in it.
 - In the engine's shaders `select(when, a, b)` gives `a` when it is so: the condition comes first. `sun_visibility`, given back from `light`, is a share: over 1 it is 1, so light drawn together by waves needs a brighter sun and less of it everywhere else.
