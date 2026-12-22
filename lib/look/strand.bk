@@ -5,7 +5,8 @@ import scene;
 import grain;
 
 // near: how far off its cards are still seen as single hairs (m); short: how long its hairs are on the whole (m); stir: how far they stir by themselves; uneven: how unlike each other they are, 1 a shaggy coat's; deep: how dark it is at their roots, 1 a deep coat's
-struct Params { near: f32, short: f32, stir: f32, uneven: f32, deep: f32 }
+// trunk_at, head_at: two places in it (the first's w: how long the hair is that swings the whole way; 0, none does), its trunk's and its head's; swing: how far the ends of its hair (the longest) are behind them now, at each (m); swung: as the last render had it (strands.js swinging)
+struct Params { near: f32, short: f32, stir: f32, uneven: f32, deep: f32, trunk_at: vec4<f32>, head_at: vec4<f32>, swing_a: vec4<f32>, swing_b: vec4<f32>, swung_a: vec4<f32>, swung_b: vec4<f32> }
 @binding(4, 0) var params: uniform<Params>;
 @binding(4, 14) var drawn: read_buffer<vec4<f32>>;        // three a vertex of its skin (carry.bk)
 @binding(4, 15) var roots: read_buffer<vec4<f32>>;        // two a card: its triangle's three places and how far it is to the second; how far to the third, two numbers of its own, how banded (2: a whisker)
@@ -37,7 +38,16 @@ pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     let u = v_in.color.w;
     let long = v_in.uv.y;
     let stir = sin(v_in.time * 2.1 + foot.z * 23.0 + foot.y * 31.0) * params.stir * u * u * long;
-    let p = foot + n * (v_in.pos.x + stir) + e1 * v_in.pos.y + e2 * v_in.pos.z;
+    var p = foot + n * (v_in.pos.x + stir) + e1 * v_in.pos.y + e2 * v_in.pos.z;
+    // Long hair lags behind what it grows on, and swings past it: its ends by as much as they are long, never in through its skin; each hair a little more or less.
+    if (params.trunk_at.w > 0.0) {
+        let line = params.head_at.xyz - params.trunk_at.xyz;
+        let far_on = clamp(dot(foot - params.trunk_at.xyz, line) / max(dot(line, line), 1e-6), 0.0, 1.0);
+        var d = mix(params.swing_a.xyz, params.swing_b.xyz, far_on);
+        if (then) { d = mix(params.swung_a.xyz, params.swung_b.xyz, far_on); }
+        d = d * (min(1.0, long / params.trunk_at.w) * u * u * (0.65 + 0.7 * q.y));
+        p = p + d - n * min(0.0, dot(d, n)) * 0.85;
+    }
     let t = normalize(n * v_in.tangent.x + e1 * v_in.tangent.y + e2 * v_in.tangent.z);
     // Its card turned to the eye; never thinner than a third of a pixel or so; far off, one tapering hair.
     let wp = scene::mul4(v_in.model, vec4<f32>(p, 1.0)).xyz;
