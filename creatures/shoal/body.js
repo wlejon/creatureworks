@@ -76,9 +76,10 @@ export function shoalParts() {
     add('head', [0, 1.345, 1.30], [0, 1.285, 1.45], 0.068, 0.042, { flat: 1.4, melt: 0.014 });
     add('head', [0, 1.28, 1.45], [0, 1.242, 1.58], 0.038, 0.024, { flat: 2.6, melt: 0.01 });
     add('head', [0, 1.242, 1.58], [0, 1.246, 1.69], 0.024, 0.018, { flat: 3.8, up: 0.9, melt: 0.007 });
-    // Lower jaw: matches the wide flat crescent scoop underneath.
-    add('jaw', [0, 1.275, 1.22], [0, 1.232, 1.44], 0.046, 0.030, { flat: 1.7, melt: 0.014 });
-    add('jaw', [0, 1.232, 1.44], [0, 1.212, 1.64], 0.028, 0.015, { flat: 3.6, melt: 0.007 });
+    // Lower jaw: the same wide flat crescent, hung under the line of its lips: what the cut leaves of it is two fingers thick to its end.
+    add('jaw', [0, 1.262, 1.22], [0, 1.206, 1.44], 0.046, 0.034, { flat: 1.7, melt: 0.014 });
+    add('jaw', [0, 1.206, 1.44], [0, 1.189, 1.60], 0.032, 0.026, { flat: 3.0, melt: 0.01 });
+    add('jaw', [0, 1.189, 1.60], [0, 1.199, 1.69], 0.026, 0.020, { flat: 3.4, melt: 0.01 });
     // Sleek vertical pleated dusty-coral gular / throat dewlap tucked cleanly beneath the rear jaw & throat (solid overlap, no gap).
     add('jaw', [0, 1.215, 1.42], [0, 1.175, 1.30], 0.036, 0.064, { flat: 0.56, melt: 0.02 });
     add('head', [0, 1.175, 1.30], [0, 1.182, 1.18], 0.064, 0.060, { flat: 0.56, melt: 0.022 });
@@ -88,10 +89,13 @@ export function shoalParts() {
         const m = (x, y, z) => [s * x, y, z];
         add('head', m(0.056, 1.258, 1.48), m(0.118, 1.244, 1.615), 0.022, 0.018, { flat: 1.8, melt: 0.009 });
         add('head', m(0.118, 1.244, 1.615), m(0.058, 1.248, 1.692), 0.018, 0.015, { flat: 1.9, melt: 0.007 });
-        add('jaw', m(0.050, 1.220, 1.46), m(0.100, 1.212, 1.60), 0.018, 0.014, { flat: 1.8, melt: 0.007 });
+        add('jaw', m(0.050, 1.205, 1.46), m(0.106, 1.190, 1.61), 0.024, 0.021, { flat: 1.6, melt: 0.01 });
+        add('jaw', m(0.106, 1.190, 1.61), m(0.054, 1.199, 1.69), 0.021, 0.018, { flat: 1.7, melt: 0.01 });
         // High raised orbital turret/hood shading the sky-watching eye.
         add('head', m(0.055, 1.425, 1.26), m(0.068, 1.438, 1.325), 0.030, 0.025, { flat: 0.95, melt: 0.014 });
         add('head', m(0.060, 1.35, 1.24), m(0.066, 1.32, 1.31), 0.042, 0.032, { flat: 0.85, melt: 0.016 });
+        // (It runs back into the skull: no crease behind it.)
+        add('head', m(0.040, 1.395, 1.17), m(0.060, 1.418, 1.27), 0.040, 0.034, { melt: 0.024 });
     }
     // Four sturdy wading legs and broad flat four-toed webbed mud-shoe feet.
     for (const [s, l] of [[1, 0], [-1, 2]]) {

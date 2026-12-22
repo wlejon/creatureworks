@@ -8,9 +8,13 @@ export const coat = {
         rough: 0.42, parts: true, sunk: 0.3,
         at([x, y, z], [nx, ny, nz], on) {
             const NIGHT = [0.012, 0.03, 0.085], SLATE = [0.045, 0.095, 0.19], PEARL = [0.5, 0.55, 0.58], ROSE = [0.4, 0.27, 0.28], n1 = noise(2.6 * x, 2.6 * y, 2.6 * z), n2 = noise(9 * x, 9 * y, 9 * z), n3 = noise(30 * x, 30 * y, 30 * z), fin = on(/^leg|^fluke/), head = on(/^head|^jaw/);
+            // (Its lower lip looks up, and is no back for that.)
+            const up = ny, off = y - DRIFTER_MOUTH.lip(z), face = Math.hypot(nx, nz), lip = (head ? 1 : 0) * smooth(0.93, 0.97, z) * smooth(0.03, 0.006, Math.abs(off)); if (head && off < 0.01 && z > 0.9) ny = Math.min(ny, 0.12 - 0.62 * smooth(0.01, -0.03, off));
             let c = over(NIGHT, SLATE, smooth(0.95, 0.15, ny + 0.25 * n1 + 0.1 * n2)); const low = smooth(0.12, -0.5, ny + 0.16 * n1 + 0.12 * n2); c = over(c, PEARL, low * (1 - 0.45 * fin)); c = over(c, ROSE, 0.3 * low * smooth(0.1, 0.6, n1));
             c = over(c, SLATE, 0.5 * smooth(0.3, 0.7, n2) * (1 - low)); c = over(c, PEARL, 0.4 * fin * smooth(0.4, 0.9, Math.abs(x) / 1.5)); c = over(c, [0.25, 0.35, 0.45], 0.35 * smooth(0.55, 0.7, n3) * (1 - low));
-            c = over(c, WET, (head ? 1 : 0) * DRIFTER_MOUTH.inside([x, y, z], ny));
+            c = over(c, WET, (head ? 1 : 0) * DRIFTER_MOUTH.inside([x, y, z], up));
+            // (Its lips, dark all along, where its face ends and its mouth begins.)
+            c = over(c, [0.016, 0.03, 0.055], lip * smooth(0.25, 0.7, face));
             // (Lit: a band along each side from behind its eyes to its tail, spreading over its shoulders; its fins' front edges; its throat's pleats, less.)
             const band = Math.exp(-(((ny - 0.35 - 0.2 * n1) / 0.42) ** 2)) * (1 - fin) * smooth(1.12, 0.8, z), edge = fin * 0.7;
             return [...c, Math.max(0, Math.min(1, Math.max(band, edge, 0.25 * low) * smooth(-0.6, 0.2, n1 + 0.4)))];

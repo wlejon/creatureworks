@@ -64,12 +64,24 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
         let run = 0.35 + 0.65 * pow(0.5 + 0.5 * cos(3.4 * p.z + 2.1 * at.own.y), 3.0);
         let lit = g * (star + arc) * run * at.own.x;
         o.emissive = mix(vec3<f32>(0.12, 0.55, 1.0), vec3<f32>(0.65, 0.95, 1.0), clamp(star * 0.6, 0.0, 1.0)) * lit;
-        c = mix(c, vec3<f32>(0.45, 0.58, 0.66), 0.45 * g * clamp(star + arc, 0.0, 1.0));
+        c = mix(c, vec3<f32>(0.45, 0.58, 0.66), 0.45 * g * clamp(star + 0.25 * arc, 0.0, 1.0));
     }
-    // Its lids: soft folds round its eye.
-    let lid = smoothstep(2.1, 1.1, away);
-    c = mix(c, vec3<f32>(0.02, 0.03, 0.05), 0.55 * smoothstep(1.5, 1.05, away));
-    rise += normalize(e + vec3<f32>(1e-5, 0.0, 0.0)) * cos(away * 13.0) * 0.35 * lid * near;
+    // About its eye: dusk at the rim, going out into the skin, and fine folds that run round it, broken here and there.
+    c = mix(c, vec3<f32>(0.02, 0.03, 0.05), 0.7 * smoothstep(1.75, 0.8, away + 0.3 * (a.w - 0.5)));
+    let folds = smoothstep(3.6, 1.6, away) * smoothstep(0.9, 1.3, away) * smoothstep(0.35, 0.6, grain::noise(p * 23.0 + 5.0).w);
+    let turn = away * 17.0 + 3.0 * (a.w - 0.5);
+    rise += normalize(e + vec3<f32>(1e-5, 0.0, 0.0)) * cos(turn) * 0.16 * folds * near;
+    c *= 1.0 - 0.22 * folds * smoothstep(0.4, -0.9, sin(turn)) * near;
+    // And about the two small ones, that have no lids: a dark rim, each in its swelling.
+    let q1 = length(vec3<f32>(abs(p.x), p.yz) - vec3<f32>(0.163, 0.9256, 1.1336)) / 0.0156;
+    let q2 = length(vec3<f32>(abs(p.x), p.yz) - vec3<f32>(0.2364, 0.9464, 0.936)) / 0.0169;
+    let bead = min(q1, q2);
+    if (bead < 1.03) {
+        o.base_color = vec3<f32>(0.004, 0.007, 0.012);
+        o.roughness = 0.05;
+        return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+    }
+    c = mix(c, vec3<f32>(0.015, 0.025, 0.045), 0.75 * smoothstep(1.9, 1.0, bead + 0.4 * (a.w - 0.5)));
     o.base_color = c;
     o.roughness = mix(0.5, 0.36 + 0.22 * a.w, near);
     o.specular = 1.0;
