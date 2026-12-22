@@ -44,7 +44,7 @@ say(`height ${told(range(C[1]))}; pitch ${told(range(c.pitch), 57.3)}; lean ${to
 }
 { // --- nor through its own trunk ---
     const T = trunk(HOME, name.split('_')[0], body), every = Math.max(1, Math.round(rate / 10)), all = []; for (let s = 0; s < S; s += every) if (inside(s)) all.push(s);
-    if (T) for (const h of T.over((i) => steps[all[i]].at, all.length, (i) => time(all[i]))) fail(goes(h));
+    if (T) for (const h of T.over((i) => steps[all[i]].at, all.length, (i) => time(all[i]), plan.marks?.shelled)) fail(goes(h));
 }
 { // --- how smoothly it goes: no bone's end is thrown harder than a running leg is ---
     const top = [];

@@ -9,7 +9,7 @@
     "sound": { "weight": 0.6, "feet": { "loud": 0.5 }, "throat": { "f": 104, "up": 0.7, "tract": 0.6, "vowel": "u", "rough": 0.14, "breath": 0.6, "loud": 0.42, "air": 0.16 } },
     // (The tor: its dome does not bend. Its head goes in under it, and so do its feet as it lies down.)
     "how": {
-        "lies": { "down": [0.275, 0.275], "slow": 1, "clear": 0.12, "toe": [0, 0.9], "feet": [0.62, -0.66] },
+        "lies": { "down": [0.275, 0.275], "slow": 1, "clear": 0.12, "toe": [0, 0.9], "feet": [0.62, -0.66], "out": [0.3, 0], "apart": 0.6 },
         "draws": [0, 0.09, -0.86, 0.6],
         "pace": 0.8,
         "loose": 0.6,

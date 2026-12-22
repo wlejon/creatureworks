@@ -13,11 +13,12 @@ const blinks = (...T) => ({ lid: T.flatMap((t) => [[t, 1, 0.08], [t + 0.15, 0.04
 /** Up on its feet, and nearer, its nose put out. */
 const nears = (t) => ({ draw: [[t, 0, 1.1]], tip: [[t + 2.4, -0.03, 0.8]], roll: [[t + 3.2, 0.02, 0.6], [t + 4.2, -0.02, 0.7], [t + 5.2, 0, 0.7]], holds: [[t, 0, 0.6]], lift: [[t + 2.6, 0.5, 0.6]] });
 const TOGETHER = 27.3, ACHOO = 29.6, FLAT = { quick: 0.55, folds: 0.45 };
+// (marks.shelled: as a stone it draws its legs in under its dome, into where its belly is; judge/inside.js lets them be there as long as nothing of them shows.)
 export const TORS = {
     // The sun has come out on the moor. A stone puts its head out: a little; then all of it, and up, as far as a neck will go, to the warm. Its eyes half shut.
     // It yawns, slowly, the whole of a yawn. Then its chin comes down on the moss, out in the sun, and it is asleep, which is not the same as being a stone.
     tor_suns: {
-        creature: 'tor', time: 34, marks: {}, how: { supple: 0.7 }, lies: [[-9, 60]], place: [[-1, 0, 0, 0], [34, 0, 0, 0]],
+        creature: 'tor', time: 34, marks: { shelled: true }, how: { supple: 0.7 }, lies: [[-9, 60]], place: [[-1, 0, 0, 0], [34, 0, 0, 0]],
         parts: all(STONE, peeks(2.2, 0.35, 1.4), blinks(6.6, 11.2), {
             draw: [[5.2, 0, 2.2]], ears: [[6, -0.1, 1]],
             look: [[7.2, 0.1, -0.3, 1.8], [12.6, -0.08, -0.35, 2], [17.6, 0, -0.1, 1.2], [20.5, 0, 0, 2.4]],
@@ -32,7 +33,7 @@ export const TORS = {
     },
     // Two stones on a moor, rather near each other. One has a look at the other: only a stone. The other has a look: only a stone, with a nose. They both know what they saw, and each is a better stone than ever. It is a long time before anybody is so bold as to be the first. Nose to nose. Then one of them sneezes.
     tor_meets: {
-        creature: 'tor', time: 42, marks: {}, how: { supple: 0.7 }, lies: [[-9, 19.6], [ACHOO + 0.3, 80, FLAT]],
+        creature: 'tor', time: 42, marks: { shelled: true }, how: { supple: 0.7 }, lies: [[-9, 19.6], [ACHOO + 0.3, 80, FLAT]],
         place: [[-1, 0, -2.25, 0], [22.8, 0, -2.25, 0], [26.6, 0, -1.645, 0], [42, 0, -1.645, 0]],
         parts: all(STONE, peeks(7.4, 0.42), { pupil: [[-1, 1, 0.1], [8.6, 1.3, 0.3], [13.6, 0.7, 0.1], [17, 1.2, 1]] }, { lid: [[9.3, 1, 0.08], [9.45, 0.05, 0.1]], tilt: [[9.6, 0.14, 0.6]], draw: [[10.6, 0.9, 0.9]], look: [[9.2, 0, 0.04, 0.5]] }, peeks(12.2, 0.4, 0.9), slam(13.75),
             peeks(17.0, 0.55, 1.6), { draw: [[18.3, 0.12, 1.4]], lid: [[18.1, 0, 0.3]], tilt: [[18.6, -0.1, 0.8], [20.4, 0, 0.8]] }, nears(19.8), blinks(21.4, 25.6),
@@ -43,7 +44,7 @@ export const TORS = {
             peeks(35.6, 0.3), blinks(38.4), { draw: [[39.8, 1, 1.4]], lid: [[40.4, 1, 0.5]] }),
     },
     tor_met: {
-        creature: 'tor', time: 42, marks: {}, how: { supple: 0.7 }, lies: [[-9, 20.6], [ACHOO + 0.12, 80, FLAT]],
+        creature: 'tor', time: 42, marks: { shelled: true }, how: { supple: 0.7 }, lies: [[-9, 20.6], [ACHOO + 0.12, 80, FLAT]],
         place: [[-1, 0, 0, 0], [23.6, 0, 0, 0], [27.0, 0, 0.62, 0], [42, 0, 0.62, 0]],
         parts: all(STONE, peeks(3.4, 0.5, 1.4), blinks(5.9), { look: [[5.2, 0.12, -0.04, 0.6], [6.4, 0, 0, 0.5]], sniff: [[5.0, 0.7, 0.2], [5.8, 0, 0.2]], pupil: [[-1, 1, 0.1], [8.2, 0.65, 0.1], [12, 1.2, 1], [13.6, 0.7, 0.1], [18, 1.2, 1]] }, slam(8.5),
             peeks(12.6, 0.36, 0.7), slam(13.95), peeks(17.9, 0.5, 1.5), { draw: [[19.6, 0.15, 1.3]], lid: [[19.2, 0, 0.3]], tilt: [[19.4, 0.12, 0.7], [21.2, 0, 0.8]] }, nears(20.9), blinks(20.5, 24.4, 28.2),
@@ -53,7 +54,7 @@ export const TORS = {
     // Somebody small has found a good stone to wash on (mouse_lodges). The stone opens an eye: something is tickling. It looks up, as far as it can: sky. It gets up and goes, and the one on it is flat on its belly, until it finds that from here one sees a long way.
     // The stone stops. It looks to its left, and to its right, and up; whoever is on it looks over the edge each time on the other side. There is nobody. They go on.
     tor_carries: {
-        creature: 'tor', time: 42, marks: {}, how: { supple: 0.7 }, lies: [[-9, 11.0]],
+        creature: 'tor', time: 42, marks: { shelled: true }, how: { supple: 0.7 }, lies: [[-9, 11.0]],
         place: [[-1, 0, -1.5, 0], [13.4, 0, -1.5, 0], [19.6, 0, -0.35, 0], [27.4, 0, -0.35, 0], [41, 0, 2.3, 0], [43, 0, 2.6, 0]],
         parts: all(STONE, peeks(4.6, 0.6, 1.3), blinks(6.4, 12.6, 18.2, 25.4, 31.6, 37.4), { pupil: [[-1, 1, 0.1], [5.6, 1.2, 0.4], [20, 1.35, 0.4], [26, 1.1, 1]] },
             { draw: [[6.8, 0.1, 1.0]], lid: [[6.6, 0.04, 0.2]], look: [[7.2, 0.3, 0.12, 0.5], [8.7, -0.35, 0.14, 0.6], [10.1, 0, 0, 0.5]], bow: [[7.2, -0.35, 0.6], [10.1, -0.05, 0.6]], nod: [[7.2, -0.35, 0.5], [10.1, 0, 0.5]], tilt: [[7.5, 0.18, 0.5], [8.9, -0.18, 0.5], [10.1, 0, 0.5]], ears: [[7.2, -0.5, 0.2], [8.6, 0.2, 0.2], [9.0, -0.5, 0.2]], sniff: [[9.6, 0.8, 0.2], [10.6, 0, 0.2]] },
@@ -82,7 +83,7 @@ export const TORS = {
     },
     // There are some stones on a moor. After a good while one of them opens an eye. Nobody. A nose comes out, and tries the air; the rest of the head; then all of it gets up, and sets off over the moss on the tips of its toes, very pleased to be out. Something calls. It is a stone. It has been a stone all along. (It was not a good place to put one's nose.) It has not sneezed. Stones do not.
     tor_stone: {
-        creature: 'tor', time: 46, marks: {}, how: { supple: 0.7 },
+        creature: 'tor', time: 46, marks: { shelled: true }, how: { supple: 0.7 },
         lies: [[-9, 12.2], [DROP, 60, { quick: 0.55, folds: 0.45 }]],
         place: [[-1, 0, -0.9, 0], [15.4, 0, -0.9, 0], [17.4, 0.03, -0.35, 0.05], [19.4, 0.07, 0.2, 0.08], [21.6, 0.1, 0.62, 0.08], [46, 0.1, 0.62, 0.08]],
         parts: {
