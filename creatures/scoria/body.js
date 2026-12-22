@@ -54,7 +54,7 @@ export function parts() {
         for (const s of [1, -1]) { const e = [EYE.at[0] * s, EYE.at[1], EYE.at[2]], w = [EYE.way[0] * s, EYE.way[1], EYE.way[2]]; put('head', V.add(e, V.mul(w, 0.016)), V.add(e, V.mul(w, 0.017)), 1.02 * EYE.r, 1.02 * EYE.r, { cut: true, melt: 0.008 }); one('head', [0.0270 * s, 2.657, 1.975], [0.0390 * s, 2.650, 1.996], 0.0110, 0.0130, { cut: true, melt: 0.004 }); } }
     // Her legs: haunch and shoulder heavy, all below them bone and cord.
     { const [h, k, c, f] = HIND; both('H*0', V.add(h, [-0.03, 0.02, 0]), k, 0.215, 0.105, { flat: 0.68, mid: 0.185, melt: 0.06 }); both('H*0', V.add(h, [0.02, -0.02, -0.12]), V.add(k, [-0.01, -0.02, -0.10]), 0.110, 0.055, { flat: 0.75, mid: 0.105, melt: 0.07 }); both('H*1', k, c, 0.092, 0.040, { flat: 0.82, mid: 0.076, melt: 0.05 }); both('H*1', V.add(k, [0, -0.04, -0.09]), V.mix(k, c, 0.75), 0.050, 0.026, { mid: 0.058, melt: 0.04 }); both('H*1', V.mix(k, c, 0.55), V.add(c, [0, 0.01, -0.030]), 0.022, 0.030, { melt: 0.02 }); both('H*2', c, f, 0.058, 0.054, { mid: 0.045, melt: 0.03 }); }
-    { const [h, k, c, f] = FORE; both('F*0', V.add(h, [-0.03, 0.08, 0.02]), k, 0.165, 0.080, { flat: 0.66, mid: 0.135, melt: 0.09 }); both('F*0', V.add(h, [0.03, 0.02, -0.08]), V.add(k, [0, 0.04, -0.03]), 0.085, 0.050, { mid: 0.088, melt: 0.06 }); both('F*1', k, c, 0.084, 0.054, { flat: 0.88, mid: 0.080, melt: 0.04 }); both('F*1', V.add(k, [0.01, -0.02, 0.05]), V.mix(k, c, 0.6), 0.046, 0.032, { mid: 0.056, melt: 0.025 }); both('F*2', c, f, 0.056, 0.055, { mid: 0.049, melt: 0.03 }); }
+    { const [h, k, c, f] = FORE; both('F*0', V.add(h, [-0.03, 0.08, 0.02]), k, 0.170, 0.084, { flat: 0.68, mid: 0.145, melt: 0.09 }); both('F*0', V.add(h, [0.03, 0.03, -0.12]), V.add(k, [0, 0.07, -0.065]), 0.095, 0.050, { mid: 0.100, melt: 0.06 }); /* (the point of her elbow, that muscle pulls on) */ both('F*1', V.add(k, [0, 0.045, -0.095]), V.add(k, [0, -0.10, -0.035]), 0.040, 0.030, { melt: 0.030 }); both('F*1', k, c, 0.084, 0.054, { flat: 0.88, mid: 0.080, melt: 0.04 }); both('F*1', V.add(k, [0.01, -0.02, 0.05]), V.mix(k, c, 0.6), 0.046, 0.032, { mid: 0.056, melt: 0.025 }); both('F*2', c, f, 0.056, 0.055, { mid: 0.049, melt: 0.03 }); }
     for (const [e, leg] of [['H', HIND], ['F', FORE]]) for (const [k, s] of [['L', 1], ['R', -1]]) TOES[e].forEach((g, i) => { const a = g.turn * Math.PI / 180, d = [Math.sin(a) * s, 0, Math.cos(a)], f = [leg[3][0] * s, leg[3][1], leg[3][2]], m = V.add(f, V.add(V.mul(d, 0.48 * g.long), [0, -0.030, 0])), n = V.add(f, V.add(V.mul(d, g.long), [0, -0.062, 0])), t = `toe${e}${k}${i}`; put(t, f, m, 0.048, 0.040, { melt: 0.016 }); put(t, m, n, 0.044, 0.032, { melt: 0.006 }); });
     // Her tail: thick, and drawn out to a whip.
     for (let i = 0; i < TAIL; i++) { const w = (u) => 0.012 + 0.108 * (1 - u) ** 1.25; put(`tail${i}`, tailAt(i / TAIL), tailAt((i + 1) / TAIL), w(i / TAIL), w((i + 1) / TAIL), { flat: 0.88, melt: 0.05, run: 3 }); }
@@ -85,13 +85,15 @@ export const make = making({ names: NAMES, at: AT, up: UP, skinOf, parts, more: 
  * The skin of her wings, both: between each finger and the next, between the last and her flank, between her arm's fore edge and her shoulder (bodies/webs.js).
  */
 export function webs() {
-    return webbed([['L', 1], ['R', -1]].flatMap(([k, s], side) => {
+    // (Shut, its free edge is not drawn in between her fingers as deep as a frill's is: it hangs in soft folds all the way to their ends. A panel's fourth number is how far it is shut.)
+    const soft = (w) => ({ ...w, fold: (M, loads) => { const all = w.fold(M, loads), step = w.size / w.count; for (let i = 0; i < w.count; i++) all[i * step + 3] *= 0.45; return all; } });
+    return soft(webbed([['L', 1], ['R', -1]].flatMap(([k, s], side) => {
         const A = ([x, y, z], n) => [[x * s, y, z], OF[n]], f = (i) => [...[0, 1, 2].map((j) => A(FINGERS[i][j], `f${k}${i}${j}`)), A(FINGERS[i][3], `f${k}${i}2`)];
         const flank = [A(WING.elbow, `upper${k}`), A(FLANK[0], 'chest'), A(FLANK[1], 'chest'), A(FLANK[2], 'loin'), A(FLANK[3], 'pelvis')], last = [A(WING.elbow, `arm${k}`), A(WING.wrist, `arm${k}`), ...f(3).slice(1)];
         // (rib a, rib b, how full it can blow, how deep its free edge is drawn in)
         return [[f(0), f(1), 0.16, 0.20], [f(1), f(2), 0.18, 0.20], [f(2), f(3), 0.20, 0.18], [last, flank, 0.26, 0.16],
             [[A(WING.elbow, `arm${k}`), A(WING.wrist, `arm${k}`)], [A(WING.shoulder, `upper${k}`), A([0.150, 1.600, 0.720], 'chest')], 0.10, 0.22]].map(([a, b, full, drawn], i) => ({ a, b, full, drawn, side, under: i < 3 ? 0.012 : 0.045, out: OF[`arm${k}`] }));
-    }));
+    })));
 }
 /** What is horn on her: two great horns from behind her brows, two small under them, a claw to each toe and thumb: as spindles. U: how far along, what it is (0 horn, 1 claw). */
 export function horn() {
