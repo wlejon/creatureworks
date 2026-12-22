@@ -25,8 +25,8 @@ export const BITES = [24.35, 24.92, 25.50, 26.10, 26.72], SWALLOWS = 27.55;
 // ── Its feet ─────────────────────────────────────────────────────────────────
 /** Its steps: a hand, then the foot across from it. [when it begins to open, when it is closed again, how far on it goes, [while it is held out]]. */
 export const STEPS = {
-    FL: [[0.95, 2.35, 0.20], [6.15, 7.95, 0.20], [14.75, 16.25, 0.25]], HR: [[1.30, 2.70, 0.20], [6.75, 8.20, 0.20], [28.8, 30.25, 0.23]],
-    FR: [[3.95, 5.35, 0.20], [9.15, 14.60, 0.22, [10.68, 13.73]]], HL: [[4.30, 5.70, 0.20], [9.50, 10.95, 0.20]],
+    FL: [[0.95, 2.35, 0.20], [6.15, 7.95, 0.20], [14.75, 16.25, 0.25]], HR: [[1.30, 2.70, 0.20], [6.75, 8.20, 0.235], [28.8, 30.25, 0.21]],
+    FR: [[3.95, 5.35, 0.20], [9.15, 14.60, 0.22, [10.68, 13.73]]], HL: [[4.30, 5.70, 0.20], [9.50, 10.95, 0.24]],
 };
 const FIRST = { FL: -0.05, HR: -0.05, FR: 0.05, HL: 0.05 }, LEGS = ['HL', 'FL', 'HR', 'FR'].map((name) => ({ name, side: name[1] === 'L' ? 1 : -1, fore: name[0] === 'F', z: LEG[name[0]][3][2] }));
 /** Where along the bough a foot has hold, how far off it is, how open, how far out to its own side: { on, up, open, wide, tilt }. */
@@ -46,17 +46,19 @@ function hand(leg, t) {
 const ways = (() => { const n = Math.ceil((LONG + 2) * 60), raw = Float64Array.from({ length: n }, (_, i) => LEGS.reduce((s, l) => s + hand(l, i / 60 - 1).on, 0) / 4), a = raw.slice(), b = raw.slice(); for (let r = 0; r < 3; r++) { for (let i = 0; i < n; i++) { let s = 0; for (let k = -14; k <= 14; k++) s += a[clamp(i + k, 0, n - 1)]; b[i] = s / 29; } a.set(b); } return a; })();
 const way = (t) => { const f = clamp((t + 1) * 60, 0, ways.length - 1.001), i = Math.floor(f); return ways[i] + (ways[i + 1] - ways[i]) * (f - i); };
 /** How much it rocks: most between two steps, less as a foot is out, dying away as it takes aim. */
-const rocks = keys([0, 0.9], [0.9, 1], [1.5, 0.35], [2.3, 0.4], [2.7, 1], [3.9, 1], [4.5, 0.35], [5.3, 0.4], [5.7, 1], [6.2, 1], [6.8, 0.4], [7.9, 0.45], [8.3, 1], [9.1, 0.9], [9.7, 0.35], [10.5, 0.14], [13.0, 0.10], [14.6, 0.40], [16.3, 0.34], [18, 0], [28.2, 0], [29.2, 0.35], [31, 0.15], [34, 0.08], [LONG, 0.04]);
+const rocks = keys([0, 0.9], [0.9, 1], [1.5, 0.35], [2.3, 0.4], [2.7, 1], [3.9, 1], [4.5, 0.35], [5.3, 0.4], [5.7, 1], [6.2, 1], [6.8, 0.4], [7.9, 0.45], [8.3, 1], [9.1, 0.9], [9.7, 0.35], [10.5, 0.14], [13.0, 0.10], [14.6, 0.40], [16.3, 0.34], [18, 0.10], [20.6, 0.07], [21, 0], [24, 0], [25, 0.10], [28.2, 0.12], [29.2, 0.35], [31, 0.15], [34, 0.08], [LONG, 0.04]);
 const beat = (t) => 2 * Math.PI * (1.28 * t + 0.10 * Math.sin(0.9 * t)), rock = (t) => rocks(t) * (Math.sin(beat(t)) + 0.22 * Math.sin(2 * beat(t) + 0.8)), rolls = (t) => rocks(t) * Math.sin(0.5 * beat(t) + 0.6);
-const lean = keys([0, 0], [15.4, 0], [18.3, 0.112], [FIRE - 0.35, 0.118], [FIRE - 0.02, 0.106], [FIRE + 0.10, 0.128], [FIRE + 0.5, 0.112], [IN - 0.1, 0.116], [IN + 0.35, 0.100], [27.9, 0.085], [30.2, 0.0], [LONG, 0.0]), tall = keys([0, 0], [9.6, 0.004], [13, 0.008], [15.6, -0.004], [18.2, 0.002], [IN, 0.002], [27.8, 0.0], [30.6, 0.024], [LONG, 0.018]);
+const lean = keys([0, 0], [15.4, 0], [18.3, 0.100], [FIRE - 0.35, 0.104], [FIRE - 0.04, 0.092], [FIRE + 0.12, 0.110], [FIRE + 0.5, 0.100], [IN - 0.1, 0.102], [IN + 0.35, 0.092], [27.9, 0.085], [30.2, 0.0], [LONG, 0.0]), tall = keys([0, 0], [9.6, 0.004], [13, 0.008], [15.6, -0.004], [18.2, 0.002], [IN, 0.002], [27.8, 0.0], [30.6, 0.024], [LONG, 0.018]);
 const nod = keys([0, 0.03], [2.0, -0.04], [3.6, 0.05], [5.5, 0.0], [8.6, 0.05], [10.6, 0.02], [11.4, 0.0], [12.6, 0.03], [15, -0.02], [18, 0.02], [FIRE - 0.1, 0.03], [FIRE + 0.12, -0.03], [FIRE + 0.7, 0.0], [IN - 0.08, 0.01], [IN + 0.18, 0.07], [24.2, 0.02], [27.2, -0.02], [27.7, -0.12], [28.4, -0.02], [30.4, -0.14], [33.2, -0.10], [34.12, -0.06], [34.20, -0.02], [34.6, -0.05], [LONG, -0.05]);
 const look = keys([0, 0.03], [1.8, 0.14], [3.6, -0.10], [5.4, 0.08], [8.4, 0.16], [9.8, 0.20], [10.7, 0.14], [12.2, 0.05], [13.2, 0.0], [23.9, 0], [25.4, 0.05], [27.4, 0.03], [29.4, 0.10], [32.5, 0.14], [33.2, 0.12], [34.6, 0.16], [LONG, 0.16]), cock = keys([0, 0], [10.4, 0], [11.0, 0.05], [12.1, 0.05], [12.6, 0], [28, 0], [30, 0.03], [34.6, 0.02], [35.7, 0.09], [LONG, 0.09]);
 const jaw = (t) => { let a = 0.10 * smooth(18.5, 19.5, t) + 0.09 * smooth(19.75, 20.5, t) + 0.17 * smooth(FIRE - 0.30, FIRE - 0.03, t); a *= 1 - smooth(IN - 0.10, IN + 0.14, t); BITES.forEach((b, i) => { a += (0.20 - 0.022 * i) * Math.exp(-(((t - b) / 0.15) ** 2)) * smooth(IN + 0.1, IN + 0.3, t); }); return a + 0.035 * Math.exp(-(((t - SWALLOWS - 0.45) / 0.3) ** 2)) + 0.075 * smooth(36.1, 36.9, t); };
 const swallow = (t) => 0.7 * smooth(19.7, 20.8, t) * (1 - smooth(FIRE, FIRE + 0.3, t)) + 0.9 * Math.exp(-(((t - SWALLOWS) / 0.24) ** 2)) + 0.4 * BITES.reduce((s, b) => s + Math.exp(-(((t - b - 0.22) / 0.13) ** 2)), 0);
+/** Its head goes up a little as its jaw goes down, and is thrown forward to work the fly back. */
+const chews = (t) => BITES.reduce((s, b, i) => s - (0.055 - 0.005 * i) * Math.exp(-(((t - b) / 0.17) ** 2)) + 0.030 * Math.exp(-(((t - b - 0.24) / 0.13) ** 2)), 0);
 /** How far its colours have come up: from its nose (0) to past its tail (1.2). */
 export const shown = keys([0, -0.1], [28.2, -0.1], [28.9, 0.08], [31.6, 1.20], [LONG, 1.20]);
 /** Its breath: slow; held while it takes aim and while time is slowed; deeper once it has eaten, its throat and sides swelling as it shows itself. */
-const breathes = keys([0, 0.8], [16, 0.7], [18.5, 0.25], [24, 0.25], [27.5, 0.6], [28.6, 1.3], [LONG, 1.1]), swells = keys([0, 0], [28.3, 0], [30.6, 1], [33.6, 0.8], [LONG, 0.7]);
+const breathes = keys([0, 0.8], [16, 0.8], [18.5, 0.6], [20.8, 0.5], [21.2, 0.15], [23.4, 0.15], [24.4, 0.7], [27.5, 0.8], [28.6, 1.3], [LONG, 1.1]), swells = keys([0, 0], [28.3, 0], [30.6, 1], [33.6, 0.8], [LONG, 0.7]);
 
 // ── Its eyes ─────────────────────────────────────────────────────────────────
 // Each by itself: [t, how far ahead it is turned (rad, + forward), how far up]. They jump, and rest between; a small jump follows many a great one.
@@ -81,8 +83,8 @@ const ring = (t) => DRAWN.reduce((s, [a, b, d]) => s + d * smooth(a + 0.1, b - 0
 /** The line it lies along: from its root, off along `off`, up and over, once round the bough and a quarter, and down into its coil. Its span is as long wherever its hips are, so that nothing slides through the ring. */
 function tailLine(root, off, t, swings, bow) {
     const Z = ring(t), loose = 0.016 * slack(t), F = lies(Z), P0 = 0.05, P1 = 2 * Math.PI + 1.15, round = (p, u) => { const q = p - P0, z = Z - 0.062 * q / (2 * Math.PI) - 0.045 * (1 - Math.exp(-q / 0.8)), r = thick(z) + 0.93 * tailWide(u) + 0.003 + loose; return V.add(bough(z), turn(F, [r * Math.sin(p), r * Math.cos(p) - 0.6 * loose, 0])); };
-    const first = round(P0, 0.36), next = round(P0 + 0.06, 0.36), into = V.unit(V.sub(next, first)), line = (h) => { const a = V.add(root, V.add(V.mul(off, 0.17), [0, h, 0])), b = V.sub(first, V.mul(into, 0.13)), L = []; for (let i = 0; i <= 60; i++) { const u = i / 60, v = 1 - u; L.push([0, 1, 2].map((e) => v * v * v * root[e] + 3 * v * v * u * a[e] + 3 * v * u * u * b[e] + u * u * u * first[e])); } return L; }, length = (L) => { let s = 0; for (let i = 1; i < L.length; i++) s += V.len(V.sub(L[i], L[i - 1])); return s; };
-    let lo = 0, hi = 0.45; for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (length(line(m)) < SPAN) lo = m; else hi = m; } const want = (lo + hi) / 2; bow.h ??= want; bow.v = (bow.v ?? 0) + ((want - bow.h) * 36 - 11 * (bow.v ?? 0)) / RATE; bow.h += bow.v / RATE; /* (it bows up a little late: it is heavy) */ const L = line(bow.h); let gone = length(L);
+    const first = round(P0, 0.36), next = round(P0 + 0.06, 0.36), into = V.unit(V.sub(next, first)), line = (h) => { const a = V.add(root, V.add(V.mul(off, 0.17), [0, 0.22 * h, 0])), b = V.add(V.sub(first, V.mul(into, 0.12 + 0.5 * h)), [0, 0.45 * h, 0]), L = []; for (let i = 0; i <= 60; i++) { const u = i / 60, v = 1 - u; L.push([0, 1, 2].map((e) => v * v * v * root[e] + 3 * v * v * u * a[e] + 3 * v * u * u * b[e] + u * u * u * first[e])); } return L; }, length = (L) => { let s = 0; for (let i = 1; i < L.length; i++) s += V.len(V.sub(L[i], L[i - 1])); return s; };
+    let lo = 0, hi = 0.6; for (let k = 0; k < 18; k++) { const m = (lo + hi) / 2; if (length(line(m)) < SPAN) lo = m; else hi = m; } const want = (lo + hi) / 2; bow.h ??= want; bow.v = (bow.v ?? 0) + ((want - bow.h) * 36 - 11 * (bow.v ?? 0)) / RATE; bow.h += bow.v / RATE; /* (it bows up a little late: it is heavy) */ const L = line(bow.h); let gone = length(L);
     for (let p = P0 + 0.07; p < P1; p += 0.07) { L.push(round(p, clamp(gone / TAIL_LONG))); gone += V.len(V.sub(L.at(-1), L.at(-2))); }
     // (The rest: it goes on the way it came off the bough, bent more and more, flat to whoever looks from its side.)
     let d = V.unit(V.sub(L.at(-1), L.at(-2))), q = L.at(-1); const left = TAIL_LONG - gone, n = 140; d = V.unit(V.add(d, [0.10, 0, swings[0]])); for (let i = 0; i < 1.25 * n; i++) { const u = Math.min(1, i / n), k = (4 + (42 + 8 * grips(t)) * Math.pow(u, 1.35)) * (1 + swings[1]); d = V.unit(turn(rx(-k * left / n), V.add(d, V.mul([1, 0, 0], u < 0.25 ? -0.04 * d[0] + 0.004 : 0.0010)))); q = V.add(q, V.mul(d, left / n)); L.push(q); }
@@ -115,12 +117,12 @@ export function bake() {
         set('mid', root, V.add(V.add(c, turn(round, [over, high, 0])), V.mul(along(z), -0.130)));
         hang('pelvis', mul(root, euler(0.06 * lean(t) / 0.11, hind - 0.035 * roll, -0.03 * roll))); hang('chest', mul(root, euler(-0.12 * lean(t) / 0.11, fore + 0.035 * roll, 0.02 * roll)));
         // Its head goes with the rocking, but less, and is turned slowly.
-        const hold = facing(V.mix(along(z + 0.2), [0, 0, 1], 0.6)), chest = R[OF.chest], face = mul(hold, euler(nod(t) + 0.022 * Math.sin(1.1 * t) * (1 - grips(t)) - 0.025 * k, look(t) + 0.018 * Math.sin(0.7 * t) * (1 - grips(t)) - 0.02 * roll, cock(t) + 0.03 * roll));
+        const hold = facing(V.mix(along(z + 0.2), [0, 0, 1], 0.6)), chest = R[OF.chest], face = mul(hold, euler(nod(t) + chews(t) +0.022 * Math.sin(1.1 * t) * (1 - grips(t)) - 0.025 * k, look(t) + 0.018 * Math.sin(0.7 * t) * (1 - grips(t)) - 0.02 * roll, cock(t) + 0.03 * roll));
         hang('neck', mul(swing(turn(chest, [0, 0, 1]), V.unit(V.add(turn(chest, [0, 0, 1]), turn(face, [0, 0, 1])))), chest), [0, 0, -0.10 * 0.027 * k]); hang('head', face, [0, 0, -0.25 * 0.027 * k + 0.22 * lean(t)]);
         hang('jaw', mul(face, rx(jaw(t)))); hang('throat', R[OF.jaw], [0, -0.003 - 0.010 * swallow(t) - 0.0035 * breath - 0.012 * swell, 0]); hang('belly', root, [0, 0.0035 * breath + 0.003 * swell, 0]);
         for (const [n, s] of [['L', 1], ['R', -1]]) {
             const shut = lids(s, t), tight = shut > 0.6 ? squeezes(t) : 0, q = shutting(s, shut + 0.10 * tight), way = [EYE.way[0] * s, EYE.way[1], EYE.way[2]];
-            hang(`side${n}`, root, [s * (0.0045 * breath + 0.0040 * swell), 0, 0]); hang(`eye${n}`, mul(face, mul(ry(-s * 0.66 * gaze(GAZE[n], t, 1)), about([0, 0, 1], s * gaze(GAZE[n], t, 2)))), V.mul(way, -0.0030 * shut - 0.0045 * tight));
+            hang(`side${n}`, root, [s * (0.0045 * breath + 0.0040 * swell), 0, 0]); hang(`eye${n}`, mul(face, mul(ry(-s * 0.57 * gaze(GAZE[n], t, 1)), about([0, 0, 1], s * gaze(GAZE[n], t, 2)))), V.mul(way, -0.0030 * shut - 0.0045 * tight));
             const e = R[OF[`eye${n}`]]; hang(`ball${n}`, e, q.ball); hang(`lidup${n}`, mul(e, q.up)); hang(`lidlow${n}`, mul(e, q.low));
         }
 
@@ -130,9 +132,9 @@ export function bake() {
             const foot = mul(gripper(lies(at), leg.side, { spread: g.open }), rx(g.tilt)), centre = V.add(bough(at), turn(foot, [leg.side * (0.010 * g.open + g.wide), g.up, 0]));
             // (In the air it hangs from its wrist, half way to where its shank points, and its toes are where they were.)
             const reach = (held) => limb(rest, { from: hip, to: V.add(centre, turn(held, V.sub(rest[2], rest[3]))), held: up, pole: turn(up, [leg.side * 1.0, 0.45, leg.fore ? -0.55 : 0.60]), soft: 0.93 });
-            const first = reach(foot), down = turn(foot, [0, 1, 0]), held = mul(swing(down, V.unit(V.mix(down, V.unit(V.sub(first.knee, first.ankle)), 0.42 * g.air))), foot), it = reach(held); if (it.short > judge.short) { judge.short = it.short; judge.when = t; judge.whose = L; }
+            const first = reach(foot), down = turn(foot, [0, 1, 0]), held = mul(swing(down, V.unit(V.mix(down, V.unit(V.sub(first.knee, first.ankle)), 0.60 * g.air))), foot), it = reach(held); if (it.short > judge.short) { judge.short = it.short; judge.when = t; judge.whose = L; }
             // (Its two bundles part from their roots, and then straighten: tongs opening. As they close, the ends come round last.)
-            set(`${L}0`, it.upper, hip); set(`${L}1`, it.lower, it.knee); set(`${L}2`, held, it.ankle); for (const [n, s] of [['out', leg.side], ['in', -leg.side]]) { const open = g.open * (n === 'in' ? 1 - 0.65 * g.by : 1), r = mul(held, rz(s * 0.50 * open)); hang(`${L}${n}`, r); hang(`${L}${n}t`, mul(r, rz(s * 0.75 * open))); } /* (the inner one is kept nearer in as it goes by the other foot) */
+            set(`${L}0`, it.upper, hip); set(`${L}1`, it.lower, it.knee); set(`${L}2`, held, it.ankle); for (const [n, s] of [['out', leg.side], ['in', -leg.side]]) { const open = g.open * (n === 'in' ? 1 - 0.65 * g.by : 1), r = mul(held, rz(s * 0.36 * open)); hang(`${L}${n}`, r); hang(`${L}${n}t`, mul(r, rz(s * 0.90 * open))); } /* (the inner one is kept nearer in as it goes by the other foot) */
         }
 
         // Its tail is laid along its line, joint by joint; the coil at its end swings late after what carries it.

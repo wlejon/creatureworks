@@ -19,7 +19,7 @@ export function stage(scene, opts = {}) {
         // Its hand, from low before it: it lets go, feels, and takes hold.
         [8.45, (t) => { const b = bough(0.62); return shot(t, 5.5, 8.45, [[0.62, b[1] + 0.05, 1.10], [0.02, b[1] + 0.085, 0.37], 24, [0.0, b[1] + 0.05, 0.42]], [[0.60, b[1] + 0.07, 1.16], [0.02, b[1] + 0.085, 0.43], 24, [0.0, b[1] + 0.05, 0.45]]); }],
         // Its face: each eye by itself, then one, then both.
-        [13.3, (t) => { const c = n(11.5, 1.5); return shot(t, 8.45, 13.3, [[0.60, c[1] + 0.06, c[2] + 0.88], [0.00, c[1] - 0.030, c[2] - 0.12], 23], [[0.42, c[1] + 0.045, c[2] + 0.82], [0.00, c[1] - 0.010, c[2] - 0.09], 21, V.add(c, [0.03, 0.03, -0.12])]); }],
+        [13.3, (t) => { const c = n(11.5, 1.5); return shot(t, 8.45, 13.3, [[0.60, c[1] + 0.10, c[2] + 0.92], [0.02, c[1] - 0.115, c[2] - 0.12], 29], [[0.42, c[1] + 0.055, c[2] + 0.84], [0.02, c[1] - 0.030, c[2] - 0.09], 22, V.add(c, [0.03, 0.03, -0.12])]); }],
         // It leans out from its hind feet and its tail; the fly on its leaf before it.
         [18.35, (t) => { const c = n(16, 2.5); return shot(t, 13.3, 18.35, [[3.0, c[1] + 0.16, c[2] - 0.02], [0, c[1] - 0.075, c[2] - 0.16], 29], [[2.7, c[1] + 0.10, c[2] + 0.06], [0, c[1] - 0.075, c[2] - 0.06], 31]); }],
         // Its mouth comes open, and its tongue is ready in it.
