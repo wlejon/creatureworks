@@ -2,6 +2,7 @@
     "title": "Reef",
     "group": "Of the sea",
     "order": 0,
+    "lids": { "up": 0.62, "down": 0.6, "slant": -0.05, "out": 1.5 },
     "skins": { "reef": 2 },
     "rate": [0.22, 1.2, 0.06, 0.6],
     "sound": { "weight": 0, "throat": { "f": 120, "up": 0.6, "tract": 0.6, "vowel": "u", "breath": 0.3, "loud": 0.3, "air": 0.06 } },
