@@ -40,9 +40,10 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
         // Its nose, its lips, the rims of its eyes: bare, black, damp.
         let k = grain::plates(p * 300.0);
         o.base_color = s.base_color * (0.7 + 0.6 * smoothstep(0.0, 0.3, k.w));
-        o.roughness = 0.26 + 0.14 * grain::noise(p * 80.0).w;
-        o.specular = 0.9;
-        return grain::Painted { s: o, rise: k.xyz * 0.35 * smoothstep(0.0, 0.3, k.w) * near };
+        // (Low pebbles: steep, each is a facet with all the sky in it, and white.)
+        o.roughness = 0.36 + 0.14 * grain::noise(p * 80.0).w;
+        o.specular = 0.8;
+        return grain::Painted { s: o, rise: k.xyz * 0.12 * smoothstep(0.0, 0.3, k.w) * near };
     }
     if (p.y < 0.056 && s.base_color.x < 0.03) {
         // Its hooves: horn, faintly ringed, worn dull at their edges.

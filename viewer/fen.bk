@@ -9,6 +9,7 @@ struct Params { time: f32 }
 pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     var v = v_in;
     v.v0 = vec4<f32>(v_in.pos.xz, v_in.color.xy);   // where it is (m), how much pool, how trodden
+    v.v1 = vec4<f32>(v_in.color.z, 0.0, 0.0, 0.0);   // how much moss
     return v;
 }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
@@ -21,17 +22,17 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let k2 = smoothstep(0.12, 0.03, w);
     let g3 = grain::noise(p * 45.0);
     let k3 = smoothstep(0.02, 0.005, w);
-    let g4 = grain::noise(vec3<f32>(p.x * 190.0 + 20.0 * g2.x, 1.0, p.z * 70.0));
+    let g4 = grain::noise(vec3<f32>(p.x * 190.0 + 2.0 * g2.w, 1.0, p.z * 70.0));
     let k4 = smoothstep(0.007, 0.0015, w);
     let mid = mix(0.5, g2.w, k2);
     let small = mix(0.5, g3.w, k3);
     let least = mix(0.5, g4.w, k4);
-    let moss = smoothstep(0.42, 0.62, 0.6 * g1.w + 0.4 * mid - 0.12 * v.v0.w);
+    let moss = smoothstep(0.25, 0.6, v.v1.x + 0.5 * (mid - 0.5) + 0.3 * (small - 0.5) + 0.1 * (g1.w - 0.5));
     var c = mix(vec3<f32>(0.017, 0.013, 0.01), vec3<f32>(0.05, 0.038, 0.026), 0.5 * small + 0.5 * least);
     let green = mix(vec3<f32>(0.018, 0.026, 0.008), vec3<f32>(0.07, 0.078, 0.02), 0.6 * small + 0.4 * least);
     c = mix(c, green * (0.7 + 0.6 * mid), moss);
     // Dead stalks lying on it.
-    c = mix(c, vec3<f32>(0.15, 0.12, 0.07), 0.6 * k4 * smoothstep(0.66, 0.78, g4.w) * smoothstep(0.4, 0.6, mid));
+    c = mix(c, vec3<f32>(0.11, 0.088, 0.052), 0.5 * k4 * smoothstep(0.66, 0.78, g4.w) * smoothstep(0.4, 0.6, mid));
     let shore = v.v0.z + 0.22 * (mid - 0.5) + 0.06 * (small - 0.5);
     let wet = smoothstep(0.1, 0.45, shore);
     let water = smoothstep(0.47, 0.53, shore);
@@ -41,7 +42,8 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     o.specular = mix(0.2, 1.0, wet);
     let t = params.time;
     let r1 = grain::noise(vec3<f32>(p.x * 3.1 + 0.5 * t, 0.7 * t, p.z * 3.1 + 0.9 * t));
-    let rise = (g2.xyz * 0.45 * k2 + g3.xyz * 0.4 * k3 + g4.xyz * 0.15 * k4) * (1.0 - water);
+    // (Low: a low sun rakes over it, and steep ones are stripes from one side of it to the other.)
+    let rise = (g2.xyz * 0.09 * k2 + g3.xyz * 0.16 * k3 + g4.xyz * 0.1 * k4) * (1.0 - water);
     let ripple = r1.xyz * 0.018 * water * smoothstep(0.3, 0.05, w);
     o.normal = normalize(s.normal - vec3<f32>(rise.x + ripple.x, 0.0, rise.z + ripple.z));
     return o;

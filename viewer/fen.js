@@ -11,8 +11,10 @@ export function fen(scene, read, all) {
     const off = (x, z) => { let d = Infinity; for (const p of way) d = Math.min(d, (p[0] - x) ** 2 + (p[1] - z) ** 2); return Math.sqrt(d); };
     /** How much of a pool lies at a place: 0 dry, 1 open water. */
     const pool = (x, z) => smooth(0.12, 0.3, 0.75 * fine([x, 2, z], 0.23) + 0.25 * fine([x, 5, z], 0.9) - 0.5 * smooth(2.4, 0.8, off(x, z)));
+    /** How far moss has grown over it here (0..1): in cushions, less where it is walked on. */
+    const mossy = (x, z) => smooth(-0.16, 0.14, fine([x, 21, z], 0.7) + 0.5 * fine([x, 27, z], 2.2) - 0.16 * smooth(1.4, 0.2, off(x, z)));
     const X = steps(box[0], box[1], 0.22, 900), Z = steps(box[2], box[3], 0.22, 900), w = X.length, h = Z.length, P = new Float32Array(3 * w * h), N = new Float32Array(3 * w * h), C = new Float32Array(4 * w * h), I = new Uint32Array(6 * (w - 1) * (h - 1)); let k = 0, n = 0;
-    for (const z of Z) for (const x of X) { P.set([x, 0, z], 3 * k); N[3 * k + 1] = 1; C.set([pool(x, z), smooth(2, 0.5, off(x, z)), 0, 1], 4 * k); k++; }
+    for (const z of Z) for (const x of X) { P.set([x, 0, z], 3 * k); N[3 * k + 1] = 1; C.set([pool(x, z), smooth(2, 0.5, off(x, z)), mossy(x, z), 1], 4 * k); k++; }
     for (let j = 0; j + 1 < h; j++) for (let i = 0; i + 1 < w; i++) { const a = j * w + i; I.set([a, a + w, a + 1, a + 1, a + w, a + w + 1], n); n += 6; }
     const land = scene.createMesh({ name: 'fen', data: new Mesh({ positions: P, normals: N, indices: I, colors: C }), roughness: 0.95, metallic: 0, castsShadow: false });
     land.setShader({ module: read('viewer/fen.bk'), file: 'fen.bk', modules, uniforms: { time: 0 } });
@@ -21,5 +23,10 @@ export function fen(scene, read, all) {
         if (wet > 0.9 || random() > 0.9 * rim + 0.55 * smooth(0.45, 0.75, thick) * smooth(0.35, 1.3, near) + 0.05) return null;
         return { p: [x, 0, z], grown: mix(0.35, mix(1.1, 2.6, Math.max(rim, 0.4 * thick)), smooth(0.45, 1.5, near)) };
     } });
-    return { draw(t) { land.setShaderUniform('time', t); sedge.setShaderUniform('time', t); }, destroy() { land.destroy(); sedge.destroy(); } };
+    // (Its moss stood up in sprigs, thickest near its way, where it is seen close.)
+    const moss = tufts(scene, read, modules, { count: 70000, at(i, random) {
+        const p = way[Math.floor(random() * way.length)], a = 2 * Math.PI * random(), r = 9 * random() ** 0.62, x = p[0] + r * Math.cos(a), z = p[1] + r * Math.sin(a), g = mossy(x, z);
+        return pool(x, z) < 0.35 && random() < g * g ? { p: [x, -0.005, z], grown: mix(0.22, 0.5, random() * g) } : null;
+    } }); moss.setShaderUniform('dry', 2);
+    const all3 = [land, sedge, moss]; return { draw(t) { for (const n of all3) n.setShaderUniform('time', t); }, destroy() { for (const n of all3) n.destroy(); } };
 }
