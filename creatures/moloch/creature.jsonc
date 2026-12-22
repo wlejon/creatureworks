@@ -14,6 +14,7 @@
         "stride": 0.24,
         "bend": 0.21,
         "tail": [0.10, 0.20, 0.24, 0.20, 0.10, -0.06],
+        "trails": [0.95, 0.08], // (it holds its tail up and nearly still as it goes)
         "halting": 0.62,
         "turns": 0.9,
         "speeds": { "walk": 0.22, "trot": 0.55 }
