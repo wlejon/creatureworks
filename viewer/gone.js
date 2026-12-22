@@ -2,6 +2,7 @@
 //   gone(scene, home, name, sources) -> { time, over, marks, count, draw(t), where(t) -> [x, y, z, yaw], destroy() }
 import { furred } from "../lib/look/furred.js";
 import { HAIRED, mane } from "./mane.js";
+import { footed } from "./footing.js";
 import { alive } from "../lib/look/life.js";
 import { fine } from "../bodies/plume.js";
 import { facing } from "../bodies/skin.js";
@@ -9,9 +10,11 @@ import { antlers } from "../bodies/antlers.js";
 const fs = require('fs');
 /** `place`: where it goes in the world, drawn its own size (hunt.js's into()); without it, as it was worked out. */
 /** `ride`: it goes on another one (ride.js's riding()), `small` of its size. `shine`: how bright (nits) the light in its skin is, full on. */
-export function gone(scene, home, name, sources, place, ride, small = 1, shine = 1) {
-    const about = JSON.parse(fs.readFileSync(`${home}/viewer/gone/${name}.json`, 'utf8')), raw = fs.readFileSync(`${home}/viewer/gone/${name}.bin`), all = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)), { wide, steps, rate, legs } = about, d = furred(scene, `${home}/viewer/worn`, name.split('_')[0], sources, place ? about.scale : small), nb = about.names.length, now = new Float32Array(wide);
+/** `same`: one of its kind that is drawn already (another act's .worn): this act is put on that one, and no coat is grown again. One of them at a time. */
+export function gone(scene, home, name, sources, place, ride, small = 1, shine = 1, same = null) {
+    const about = JSON.parse(fs.readFileSync(`${home}/viewer/gone/${name}.json`, 'utf8')), raw = fs.readFileSync(`${home}/viewer/gone/${name}.bin`), all = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)), { wide, steps, rate, legs } = about, d = same ?? furred(scene, `${home}/viewer/worn`, name.split('_')[0], sources, place ? about.scale : small), nb = about.names.length, now = new Float32Array(wide);
     if (d.names.join() !== about.names.join()) throw new Error(`${name} is of other bones`);
+    if (ride?.on) ride = footed(home, ride, ride.on, name);   // (its feet are set on the other's skin)
     const horns = name.startsWith('stag') && antlered(scene), head = about.names.indexOf('head');
     const at = (t, from, to) => { const f = Math.max(0, Math.min(steps - 1.001, t * rate)), i = Math.floor(f), u = f - i, a = wide * i; for (let k = from; k < to; k++) now[k] = all[a + k] + (all[a + wide + k] - all[a + k]) * u; return now; };
     const where = (t) => { const p = at(t, 16 * nb + legs, wide), o = 16 * nb + legs; const w = [p[o], p[o + 1], p[o + 2]]; if (ride) return [...ride(t).at(w), p[o + 3]]; return place ? place(w, p[o + 3]) : [...w, p[o + 3]]; };
@@ -27,16 +30,18 @@ export function gone(scene, home, name, sources, place, ride, small = 1, shine =
     const glows = about.life > 8 && !about.skin && !about.owns && ((t) => at(t, 0, wide)[wide - about.life + 8]);
     // (Its mane, worked out for all of the act. One that rides on another, or is drawn at another size, goes without.)
     const hair = HAIRED.includes(name.split('_')[0]) && !ride && !place && mane(scene, (f) => fs.readFileSync(`${home}/${f}`, 'utf8'), JSON.parse(fs.readFileSync(`${home}/maps/${name.split('_')[0]}_solid.json`, 'utf8')), { pose: (t) => { const p = at(t, 0, wide), o = 16 * nb + legs; return { at: p, by: [p[o], 0, p[o + 2]] }; }, time: (steps - 1) / rate, floor: 0 });
+    /** What is of this act alone goes, its mane and its antlers; the coat stays, for the next act (`same`) to be put on. */
+    const leave = () => { horns?.destroy?.(); if (hair) hair.destroy(); };
     // (One that flies is far from where it stands: its bones are kept about its own middle, and it is moved up and down too. What its wings do is kept with it.)
     if (about.wings) {
         const o = 16 * nb + legs;
-        return { ...about, stand(p) { d.pose(p, null, undefined, 0); d.move(0, 0, 0); }, glows, rest: d.rest, breathes: name.split('_')[0], tip: d.tip, count: d.count, long: d.long, where, carried, own: d.own, draw(t) {
-            const p = at(t, 0, wide), y = p[o + 1] - 0.9; if (hair) hair.draw(t, [p[o], y, p[o + 2]]); for (let b = 0; b < nb; b++) p[16 * b + 13] -= y;
+        return { ...about, act: name, worn: d, stand(p) { d.pose(p, null, undefined, -1); d.move(0, 0, 0); }, glows, rest: d.rest, breathes: name.split('_')[0], tip: d.tip, count: d.count, long: d.long, where, carried, own: d.own, draw(t) {
+            const p = at(t, 0, wide), y = p[o + 1] - 0.9; ride?.stand?.(t, p); if (hair) hair.draw(t, [p[o], y, p[o + 2]]); for (let b = 0; b < nb; b++) p[16 * b + 13] -= y;
             if (horns) horns.put(p.subarray(16 * head, 16 * head + 16), [p[o], y, p[o + 2]]);
             const [fold, up, sweep, twist, load] = p.subarray(o + 4, o + 9), w = { fold, up, sweep, twist, load, time: t }; d.pose(p.subarray(0, 16 * nb), p.subarray(16 * nb, o), [w, w], t, meant(t, p)); if (ride) { const r = ride(t); d.put(r.at([p[o], y, p[o + 2]]), r.q); } else d.move(p[o], y, p[o + 2]);
-        }, destroy() { d.destroy(); horns?.destroy?.(); if (hair) hair.destroy(); } };
+        }, leave, destroy() { if (!same) d.destroy(); leave(); } };
     }
-    return { ...about, stand(p) { d.pose(p, null, undefined, 0); d.move(0, 0, 0); } /* (as it was made) */, rest: d.rest, tip: d.tip, count: d.count + (hair ? hair.count : 0), long: d.long, where, carried, own: d.own, draw(t) { const p = at(t, 0, wide), o = 16 * nb + legs; if (hair) hair.draw(t, [p[o], 0, p[o + 2]]); d.pose(p.subarray(0, 16 * nb), p.subarray(16 * nb, o), undefined, t, meant(t, p)); d.move(...(place ? place([p[o], 0, p[o + 2]]) : [p[o], 0, p[o + 2]])); if (horns) horns.put(p.subarray(16 * head, 16 * head + 16), [p[o], 0, p[o + 2]]); }, destroy() { d.destroy(); horns?.destroy?.(); if (hair) hair.destroy(); } };
+    return { ...about, act: name, worn: d, stand(p) { d.pose(p, null, undefined, -1); d.move(0, 0, 0); } /* (as it was made: before any act, so that its hair does not swing from here into one) */, rest: d.rest, tip: d.tip, count: d.count + (hair ? hair.count : 0), long: d.long, where, carried, own: d.own, draw(t) { const p = at(t, 0, wide), o = 16 * nb + legs; if (hair) hair.draw(t, [p[o], 0, p[o + 2]]); d.pose(p.subarray(0, 16 * nb), p.subarray(16 * nb, o), undefined, t, meant(t, p)); d.move(...(place ? place([p[o], 0, p[o + 2]]) : [p[o], 0, p[o + 2]])); if (horns) horns.put(p.subarray(16 * head, 16 * head + 16), [p[o], 0, p[o + 2]]); }, leave, destroy() { if (!same) d.destroy(); leave(); } };
 }
 /** A stag's antlers, carried by his head: grooved along, dark and rough at their burrs, worn pale at their points. -> { put(bone's 4x4, moved), destroy() } */
 export function antlered(scene) {
