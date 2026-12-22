@@ -1,0 +1,15 @@
+{
+    "title": "Day octopus",
+    "group": "Of the sea",
+    "order": 1,
+    "says": "A stone on a reef opens an eye, gets up and goes for a walk. Eight arms and no bone in any of them, and a skin that is whatever it sits on.",
+    // (Both are show.js: seen from wherever one likes, and as it was filmed.)
+    "shows": {
+        "A stone that got up": ["staged", "octopus", { "from": [0.4, -0.16], "where": "sea" }],
+        "The same, as it was filmed": ["staged", "octopus", { "filmed": true, "where": "sea" }]
+    },
+    "who": [
+        "a day octopus, Octopus cyanea, of the shallow reefs of the Indian and Pacific oceans, life size: a body as long as a hand, arms as long as one's own",
+        "a soft bag of a mantle hung behind a head with two raised gold eyes, each with a level black slot, eight arms tapering to threads with two rows of suckers under each, webbed at their roots; warm brown with rows of pale spots, or the colours of a stone and stood up all over in points, or white with black about its eyes"
+    ]
+}
