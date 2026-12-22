@@ -20,6 +20,7 @@ What is made goes to `film/` (pictures to look at), `maps/` (bodies, flesh, gait
 | Its shape or its cover is changed | `tools/near.sh <name>` | it from near by, from every side, its eyes shut, its mouth open; name a stop and a place on it, and it says what is drawn there and takes that spot apart |
 | Before a change to what is good already | `tools/before.sh <name>`, and `... after` | what else the change changed, before and after side by side |
 | How it moves is changed | `tools/motion.sh <name> <act>` | the act over time on one sheet, and where it is strangest |
+| Anything at all of one that stages itself is changed | `tools/round.sh <name>` | all of these at one go, in a few lines: whether it is borne, what goes through what, bare skin, strange moves, how loud; sixteen moments of its film |
 | To know what to mend next | `tools/worst.sh <name>` | the worst moments of all it does, found and pictured, each from the side it shows from |
 | A moment has to be seen | `tools/moments.sh`, or `tools/staged.sh <name> look` for one that stages itself | those moments, from any side |
 | It is thought good | `tools/faults.sh <name>`, `tools/see.sh <name> judge`, `viewer/check.sh <name>` | faults of its making, the judges that fit it, and whether it runs live |
@@ -88,9 +89,16 @@ What such bodies and acts share is made already:
 | `bodies/plain.js` | a skin's hold on its bones, and the plain body the tools take |
 | `bodies/eyes.js` | eyeballs, and lids that shut over them |
 | `motion/ways.js` | a way through places, by length, that a spine follows: each link where the nose was |
-| `motion/chains.js` | veils, feelers and anything thin that trails: rows of chains held at their roots |
+| `motion/weight.js` | where its weight goes, from when and where each foot comes down (below); and what comes after something else as on a spring, `follow()` |
+| `motion/blend.js` | a limb between several ways of being held, by whole turns |
+| `motion/chains.js` | veils, feelers and anything thin that trails: rows of chains held at their roots. What has a spring of its own, a plume, is given `whole` too, or its end comes seconds late |
 | `lib/look/sheets.js` | those chains drawn as webs and ribbons, laid by the card |
 | `motion/grip.js` | a leg of two bones to where its foot has hold, and a foot that closes round a bough |
+
+**An act on two feet, from its footfalls.** `creatures/beck/motion.js` is the one to read. Do not pose the trunk. Say when each foot is lifted, when it is down again and where (`footfalls()`), and how high the body is to be; `weigh()` works out all at once how it must sway over one foot before it lifts the other, lean into a start and out of a stop, and rise and fall in a leap. `heft()` weighs the whole body, neck and legs too, and `balanced()` puts the middle of all that where the trunk alone was: without it Beck toppled five times in its dance, with it never. The trunk then leans the way it is pushed (`push(t)`), and head, arms and tail are said as keys and come through `follow()`: how quick, how loose. What the feet do in the air, and which gesture falls on which step, is what there is to make up.
+
+- A foot leaves the ground before its time when the leg cannot reach: `judge` says it hangs. Carry the body lower there, or set the steps closer.
+- A limb blended by the way it points and the way it faces, each by itself, turns inside out somewhere between; `between()` does not.
 
 **One that goes in worlds** (`creatures/moloch/`, the thorny devil, is the one to read) has no act worked out beforehand: the engine's rig walks it where it is sent. What it is told in its show is in its `motion.js`, which says `ALIVE`, and how high its ground is (`GROUND`); its `bake()` plays that once where there is a scene and writes it down, so that `through.sh`, `worst.sh` and `staged.sh <name> judge` can judge it like the others. Its bones are named as `lib/rig.js` has them, its `hide.js` exports `make(level)`, and its `creature.jsonc` has a `game`, with `"covered": true` and what it `goes` on (`four legs`, or `four legs out to its sides`). Its look is `creatures/<name>/cover.bk`.
 

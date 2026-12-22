@@ -16,6 +16,7 @@ say(`${P.length / 3} vertices`);
 const CLAY = { color: [0.42, 0.4, 0.38], roughness: 0.62, metallic: 0 }, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
 for (let i = 0; i < P.length; i++) { lo[i % 3] = Math.min(lo[i % 3], P[i]); hi[i % 3] = Math.max(hi[i % 3], P[i]); }
 scene.createMesh({ data: new Mesh({ positions: P, normals: N, indices: mesh.indices }), ...CLAY });
+if (wings === '1') for (const m of body.more ?? []) scene.createMesh({ data: new Mesh({ positions: m.P, normals: m.N, indices: m.I }), ...CLAY, twoSided: true });
 const WING = { glider: GLIDER_WING, dragon: DRAGON_WING, sprite: SPRITE_WING, shear: SHEAR_WING }[creature];
 if (WING && wings === '1') {
     const w = winged(WING, frame.bones.map(([name, at]) => ({ name, at }))), at = new Float32Array(16 * frame.bones.length);
