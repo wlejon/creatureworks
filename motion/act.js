@@ -77,7 +77,7 @@ export function act(body, score) {
     const raised = (t) => { const a = rear(t), dy = mid[1] - hip[1], dz = mid[2] - hip[2]; return Math.cos(a) * dy + Math.sin(a) * dz - dy - (score.squat ?? 0.06) * Math.sin(a); };
     // (Standing, its weight goes slowly from one side to the other, and a little forward and back: nothing with legs stands square for long.)
     const shifts = (how.shifts ?? 1) * alive * 0.022 * hip[1], eases = (t, k) => { let a = 0; for (const [w, p] of [[0.23, 1.3], [0.61, 4.1]]) a += Math.sin(TAU * w * Math.sqrt(how.pace) * t + p * k) / (w < 0.5 ? 1 : 2.2); return a; };
-    const couch = score.lies && lying(score.lies, body, how), turns = score.turns && rolling(score.turns, score.kicks, body, how, way);
+    const couch = score.lies && lying(score.lies, body, how, !!score.turns), turns = score.turns && rolling(score.turns, score.kicks, body, how, way);
     // (Turned over it goes sideways by as much as it has rolled.)
     const goes = turns || couch?.ahead; if (goes) { const [x, z] = k3, by = (t) => { const o = turns ? turns.aside(t) : 0, l = couch.ahead ? couch.ahead(t) : 0, c = Math.cos(k3[2](t)), q = Math.sin(k3[2](t)); return [o * c + l * q, l * c - o * q]; }; k3[0] = (t) => x(t) + by(t)[0]; k3[1] = (t) => z(t) + by(t)[1]; }
     /** How far it is up on its feet and free to sway on them: not lying or crouched, nor about a leap. */
@@ -209,8 +209,8 @@ export function act(body, score) {
         // (Lying, and as far as it is on its knees, the ground bears it and not its feet.)
         ...(couch ? {
             push(t) { const k = couch.held(t); return k ? [goes ? k * twice(k3[0], t, E) : 0, k * (twice(high, t, E) + how.gravity), goes ? k * twice(k3[1], t, E) : 0] : [0, 0, 0]; }, tipping: (t) => { const k = couch.held(t); return k ? k * twice(nose, t, E) : 0; },
-            air: (t) => { const f = couch.feet(t); return { share: couch.held(t), feet: turns ? turns.feet(t, f) : f, toe: turns ? turns.toe(t, couch.toe(t)) : couch.toe(t), over: couch.over }; },
-            ...(turns && { roll: turns.angle }),
+            air: (t) => { const f = couch.feet(t); return { share: couch.held(t), feet: turns ? turns.feet(t, f) : f, toe: turns ? turns.toe(t, couch.toe(t)) : couch.toe(t), over: couch.over, kneel: couch.kneel(t) }; },
+            ...(turns ? { roll: turns.angle } : { splay: couch.splay }),
         } : {}),
         // (One that sits: the ground bears the most of it by its rump, but for about a leap. `how.sits`: that share, or [[t, share]...] of one that sits down and gets up.)
         ...(how.sits && !couch && !F ? (() => { const sat = Array.isArray(how.sits) ? keyed([[-99, how.sits[0][1]], ...how.sits, [999, how.sits.at(-1)[1]]]) : () => how.sits, k = (t) => { let k = sat(t); for (const l of leaps) k *= 1 - smooth(l.t - 0.75, l.t - 0.35, t) * (1 - smooth(l.lands + 0.2, l.lands + 0.6, t)); return k; }, go = (e) => (t) => place(t)[e];
