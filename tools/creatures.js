@@ -78,7 +78,7 @@ export const FIELDS = {
     heavy: [isNum, 'how tall the viewer grass is beside it (1 as tall as it is)'],
     breath: [(v) => isObj(v) && isStr(v.bone), 'what fire it breathes: { bone, at, way, kindles, how }'],
     how: [isObj, 'how it carries itself in act.js: its feet, weight and parts'],
-    poses: [(v) => isObj(v) && Object.values(v).every(isObj), '{ pose: { bone: [x, y, z] } } for the studio'],
+    poses: [(v) => isObj(v) && Object.values(v).every(isObj), '{ pose: { bone: [x, y, z] } }, how it is held where it is only looked at'],
     who: [(v) => Array.isArray(v) && v.length === 2 && v.every(isStr), '[what it is, what must be seen of it], in words'],
     shows: [(v) => isObj(v) && Object.values(v).every((s) => Array.isArray(s) && isStr(s[0]) && (isStr(s[1]) || (Array.isArray(s[1]) && s[1].every(isStr))) && (s[2] === undefined || isObj(s[2]))), "{ 'What it does': [kind, score or [scores], { where, light, from, ... }] } in the viewer"],
 };

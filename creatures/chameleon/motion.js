@@ -3,7 +3,10 @@
 // in the air, the other eye comes round. It leans, opens, and has it. It chews; it is so pleased that its colours come up, nose to tail. Then one
 // eye finds us; then the other. The colours go out of it, and it lets itself round behind the bough, one eye still over the top.
 import { V, about, clamp, euler, facing, keys, mul, rx, ry, rz, smooth, swing, turn } from '../../bodies/vec.js';
+import { fingers, gripper, limb } from '../../motion/grip.js';
 import { AT, EYE, LEG, OF, TAIL, UP } from './body.js';
+/** What its act is worked out from: when one of them changes it is worked out again. */
+export const FROM = ['creatures/chameleon/motion.js', 'creatures/chameleon/body.js', 'motion/grip.js', 'bodies/vec.js'];
 export const LONG = 19, RATE = 120;
 
 // ── The bough ────────────────────────────────────────────────────────────────
@@ -73,14 +76,9 @@ export function bake() {
         for (const leg of LEGS) {
             const L = leg.name, g = hand(leg, t), rest = LEG[L[0]].map(([x, y, q]) => [x * leg.side, y, q]), up = leg.fore ? chest : R[OF.pelvis], uo = OF[leg.fore ? 'chest' : 'pelvis'], hip = V.add(P[uo], turn(up, V.sub(rest[0], AT[uo])));
             // The foot sits on the bough, turned a little toward its own side; off it, it goes out and up.
-            const on = lies(g.z), foot = mul(on, rz(-leg.side * (0.20 + 0.18 * g.open))), centre = V.add(bough(g.z), turn(foot, [leg.side * 0.020 * g.open, g.up, 0])); let ankle = V.add(centre, turn(foot, V.sub(rest[2], rest[3])));
-            const l1 = V.len(V.sub(rest[1], rest[0])), l2 = V.len(V.sub(rest[2], rest[1])), most = 0.992 * (l1 + l2); let to = V.sub(ankle, hip), far = V.len(to);
-            if (far > most) { if (far - most > judge.short) { judge.short = far - most; judge.when = t; judge.whose = L; } ankle = V.add(hip, V.mul(to, most / far)); to = V.sub(ankle, hip); far = most; }
-            const least = Math.abs(l1 - l2) + 0.07; if (far < least) { to = V.mul(to, least / far); ankle = V.add(hip, to); far = least; }
-            const e = V.mul(to, 1 / far), a = (l1 * l1 - l2 * l2 + far * far) / (2 * far), h = Math.sqrt(Math.max(0, l1 * l1 - a * a)), pole = turn(up, [leg.side * 1.0, 0.55, leg.fore ? -0.75 : 0.65]), q = V.unit(V.sub(pole, V.mul(e, V.dot(pole, e)))), knee = V.add(hip, V.add(V.mul(e, a), V.mul(q, h)));
-            const seg = (from, to0, a0, b0) => mul(swing(turn(up, V.unit(V.sub(to0, from))), V.unit(V.sub(b0, a0))), up);
-            set(`${L}0`, seg(rest[0], rest[1], hip, knee), hip); set(`${L}1`, seg(rest[1], rest[2], knee, ankle), knee); set(`${L}2`, foot, ankle);
-            for (const [n, s] of [['out', 1], ['in', -1]]) hang(`${L}${n}`, mul(foot, rz(s * leg.side * 0.62 * g.open)));
+            const on = lies(g.z), foot = gripper(on, leg.side, { spread: g.open }), centre = V.add(bough(g.z), turn(foot, [leg.side * 0.020 * g.open, g.up, 0]));
+            const it = limb(rest, { from: hip, to: V.add(centre, turn(foot, V.sub(rest[2], rest[3]))), held: up, pole: turn(up, [leg.side * 1.0, 0.55, leg.fore ? -0.75 : 0.65]) }); if (it.short > judge.short) { judge.short = it.short; judge.when = t; judge.whose = L; }
+            set(`${L}0`, it.upper, hip); set(`${L}1`, it.lower, it.knee); set(`${L}2`, foot, it.ankle); const [outer, inner] = fingers(foot, leg.side, g.open); hang(`${L}out`, outer); hang(`${L}in`, inner);
         }
 
         // Its tail: a coil it carries behind it, wound and let out a little as it goes; each joint follows late.

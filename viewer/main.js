@@ -77,7 +77,7 @@ ground.setShader({ module: read('viewer/ground.bk'), file: 'ground.bk', modules:
 const grass = meadow(scene, read, ground), HEAVY = by('heavy');
 
 /** Those that stage themselves: creature -> its show.js's stage(scene). */
-const STAGES = {}; for (const m of manifests()) if (Object.values(m.shows ?? {}).some(([how]) => how === 'staged')) STAGES[m.name] = (await import(`../creatures/${m.name}/${'show'}.js`)).stage;
+const STAGES = {}; for (const m of manifests()) if (Object.values(m.shows ?? {}).some(([how]) => how === 'staged' || how === 'steered')) STAGES[m.name] = (await import(`../creatures/${m.name}/${'show'}.js`)).stage;
 /** The one shown: { draw(t), time, gone(t), middle(t), wide, destroy() }. */
 let shown = null, t = 0, pace = 1, playing = true, followed = [0, 0, 0], wanted = null;
 const made = new Map(), bodyOf = (name) => { if (!made.has(name)) { const b = (BUG[name] ?? STRUTTER[name] ?? FLIER[name] ?? BIRD[name])(); b.name = name; if (made.size > 2) made.delete(made.keys().next().value); made.set(name, b); } return made.get(name); };
@@ -85,12 +85,14 @@ const WORKED = { centipede: hundred };
 const still = { middle: () => null, gone: () => 0 };
 const MAKE = {
     /** One that stages itself (its show.js): its own body, covering, place and light. `filmed`: seen as its film sees it, and not from where the one who looks would be. */
-    staged(spec, _, { filmed } = {}) {
-        const s = STAGES[spec](scene), suns = [sun, fill].map((l) => [l, l.intensity]); for (const [l] of suns) l.intensity = 0; ground.visible = false; let seen = null;
-        return { time: s.time, loops: false, count: s.count, middle: s.middle, wide: s.wide, filmed: filmed && ((u) => (seen = s.eye(u))),
+    staged(spec, _, { filmed, steered } = {}) {
+        const s = STAGES[spec](scene, { steered }), suns = [sun, fill].map((l) => [l, l.intensity]); for (const [l] of suns) l.intensity = 0; ground.visible = false; let seen = null;
+        return { time: s.time, loops: false, count: s.count, middle: s.middle, wide: s.wide, send: s.send, poses: s.poses, does: s.does, high: s.high, filmed: filmed && ((u) => (seen = s.eye(u))),
             draw(u) { s.draw(u); s.seen?.(filmed ? s.eye(u)[0] : cam.pos); if (!filmed) return; const [, , , sharp, deep = 1, blur = 9] = s.eye(u); scene.setDepthOfField(blur ? { focusDistance: sharp, focalLength: 0.9 * deep * sharp, maxBlur: blur * innerHeight / 1080 } : null); },
             destroy() { s.destroy(); for (const [l, k] of suns) l.intensity = k; ground.visible = true; scene.setAtmosphere(LAND); scene.setBloom({ threshold: 1.1, intensity: 0.35 }); scene.setDepthOfField(null); if (seen) cam.fov = 28; } };
     },
+    /** One that is told where to go by whoever looks at it: a click on the ground sends it there (with Shift it hurries), a button has it take a pose. */
+    steered(spec) { return { ...MAKE.staged(spec, null, { steered: true }), time: 3600 }; },
     stride(spec, name, { where } = {}) { const s = gaited(furred(scene, `${HOME}/viewer/worn`, name, FUR), JSON.parse(read(`maps/gait/${spec}.json`))), [y, z, wide = 2.6] = s.look ?? [0.82, 0];
         // (One with a mane: it streams in the wind of its going.)
         const hair = HAIRED.includes(name) && mane(scene, read, JSON.parse(read(`maps/${name}_solid.json`)), { pose: (u) => ({ at: s.at(u / s.time), by: [0, 0, 0] }), time: s.time, loops: true, wind: [0, 0, -s.long / s.time] });
@@ -391,6 +393,8 @@ function making() {
     // (Seen from its own side: `from`, [how far about it, how far down on it], rad.)
     shown.tilt = also.from?.[1]; if (also.from) { cam.rot = orbitRotation(...also.from); const [x, y, z, w] = cam.rot, d = cam.dist; cam.pos = [cam.pivot[0] + 2 * (x * z + w * y) * d, cam.pivot[1] + 2 * (y * z - w * x) * d, cam.pivot[2] + (1 - 2 * (x * x + y * y)) * d]; framed = true; }
     sound.of([spec, also.pips?.[0] ?? []].flat().join('+'), { home: HOME, where: also.where ?? 'plain', light, kind: how, creature: c.id, marks: marksOf(shown.motion), time: shown.hears?.time ?? shown.time, loops: shown.loops === true && !shown.hears });
+    // (One that is steered: what it can be told, in place of a time to go to.)
+    const told = $('told'), free = how === 'steered'; told.replaceChildren(); told.style.display = free ? 'flex' : 'none'; $('time').style.display = free ? 'none' : ''; if (free) { const it = shown, all = it.poses.map((p) => button(p, told, () => { const on = it.does(p); all.forEach((b, i) => { b.className = on && it.poses[i] === p ? 'on' : ''; }); })), says = document.createElement('span'); says.textContent = 'Click the ground: it goes there. Shift: it hurries.'; told.append(says); it.unposed = () => all.forEach((b) => { b.className = ''; }); }
     console.log(`VIEW ${c.name}, ${act}:${shown.count} vertices, made in ${Date.now() - t0} ms`);
 }
 // (By tabs: what there is in each is seen at once. A heading where there is more than one under it.)
@@ -424,6 +428,9 @@ document.addEventListener('keydown', (e) => {
     const at = picks.findIndex((p) => p.c === shown?.of);
     if (e.key === ' ') { play(!playing); e.preventDefault(); } else if ((e.key === 'r' || e.key === 'R') && !e.repeat && !e.ctrlKey) { filming(); e.preventDefault(); } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { play(false); t = Math.max(0, t + (e.key === 'ArrowRight' ? 1 : -1) * Math.max(0.002, pace / 60)); e.preventDefault(); } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { show(picks[(at + (e.key === 'ArrowDown' ? 1 : -1) + picks.length) % picks.length].c); e.preventDefault(); }
 });
+/** Where the ground is under a place on the screen, [x, z], or null. */
+const under = (x, y) => { const { origin: o, dir: d } = vp.ray(x, y); let far = null; for (let s = 0.2; s < 60; s *= 1.04) if (o[1] + d[1] * s < shown.high(o[0] + d[0] * s, o[2] + d[2] * s)) { far = s; break; } return far && [o[0] + d[0] * far, o[2] + d[2] * far]; };
+$('stage').addEventListener('mousedown', (e) => { if (e.button !== 0 || !shown?.send) return; const box = $('stage').getBoundingClientRect(), at = under(e.clientX - box.left, e.clientY - box.top); if (at) { shown.unposed(); shown.send(...at, e.shiftKey); play(true); } });
 let asked = false;
 vp.onFrame((went) => {
     const dt = film.step(went); if (dt === null) return;

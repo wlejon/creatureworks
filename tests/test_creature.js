@@ -47,7 +47,11 @@ assert(falls > 20, `its feet come down and are told of (${falls})`);
 console.log(`CREATURE at (${horse.x.toFixed(2)}, ${horse.z.toFixed(2)}), ${left.toFixed(2)} m from where it was sent, ${horse.speed.toFixed(2)} m/s, ${falls} footfalls`);
 run(3);
 assert(Math.hypot(horse.x + 12, horse.z - 28) < 0.6 && horse.speed < 0.2, `it gets there and stops (${Math.hypot(horse.x + 12, horse.z - 28).toFixed(2)} m off, ${horse.speed.toFixed(2)} m/s)`);
-console.log(`CREATURE feet ${JSON.stringify(horse.feet.map((f) => [f.lifted, f.at.map((v) => +v.toFixed(3)), +f.lift.toFixed(3), +f.stretch.toFixed(3)]))}`);
+// (Stopped, it brings its feet under it one at a time; then it leaves them where they are.)
+let settling = 0; while (settling < 3 && horse.feet.some((f) => f.lifted)) { run(0.1); settling += 0.1; }
+const stood = horse.feet.map((f) => f.at); run(2);
+assert(horse.feet.every((f, i) => !f.lifted && Math.hypot(f.at[0] - stood[i][0], f.at[2] - stood[i][2]) < 0.005), `settled in ${settling.toFixed(1)} s, it stands still`);
+console.log(`CREATURE feet${JSON.stringify(horse.feet.map((f) => [f.lifted, f.at.map((v) => +v.toFixed(3)), +f.lift.toFixed(3), +f.stretch.toFixed(3)]))}`);
 for (const f of horse.feet) assert(Math.abs(f.at[1]) < 0.01 && f.lift < 0.005, `standing, each foot is on the ground (${f.at[1].toFixed(3)} m, lifted ${f.lift.toFixed(3)})`);
 
 // Trotting past the eye.

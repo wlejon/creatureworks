@@ -1,6 +1,7 @@
 // Lull's body: two metres and a fifth from its nose (z = 0) back along -z to its tail's end, no legs; its veils' roots, and its pearls.
 import { V, clamp, drawn, random, smooth } from '../../bodies/vec.js';
 import { covered, evened, neighbours, normalsOf, taubin } from '../../bodies/hide.js';
+import { heldBy, making } from '../../bodies/plain.js';
 
 export const LONG = 2.2, HEAD = 0.26, LINKS = 34;
 /** From its nose back: [z, half its height, half its width, how high its middle is]. */
@@ -33,10 +34,7 @@ export function pearls(skin, { round = 12 } = {}) {
 /** Each pearl's four numbers: how far up its side it is (-1 belly .. 1 back), its own number, how far behind its nose, whether of its crown. */
 export function numbers(hide) { const rnd = random(8), D = new Float32Array(4 * hide.count); hide.pieces.forEach((g, i) => { const s = -g.p[2], [h, , m] = girth(s); D.set([clamp((g.p[1] - m) / h, -1, 1), rnd(), s, g.kind === 'crown' ? 1 : g.kind === 'lid' ? 2 : 0], 4 * i); }); return D; }
 
-const BIND = new Float32Array(16 * AT.length); AT.forEach((_, i) => { for (let k = 0; k < 4; k++) BIND[16 * i + 5 * k] = 1; });
-export const held = (W, B) => new bro.rigging.SkinData({ boneWeights: W, boneIndices: B, inverseBindMatrices: BIND, boneCount: AT.length });
-/** For the tools here (clay.sh): its plain body. */
-export const make = (cell = 0.0060) => { const s = skinOf(cell); return { frame: { bones: NAMES.map((n, i) => [n, AT[i], UP[i]]), at: AT, of: Object.fromEntries(NAMES.map((n, i) => [n, i])), legs: [] }, mesh: new Mesh({ positions: s.P, normals: s.N, indices: s.I }), skin: held(s.W, s.B), parts: parts(), mid: 0, tips: {}, look: [] }; };
+export const held = heldBy(AT.length), make = making({ names: NAMES, at: AT, up: UP, skinOf, parts });
 
 // ── Its veils ────────────────────────────────────────────────────────────────
 /** Each a row of rays, K joints to a ray. A ray: s (how far behind its nose it is rooted), root (from the middle of its body there), out (the way it stands

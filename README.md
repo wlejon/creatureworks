@@ -27,7 +27,7 @@ horse.goTo(x, z, 2.6).lookAt(x, y, z);
 horse.step(dt, eye);
 ```
 
-The engine's creature rig moves its bones and the creature's own skin is drawn on them. It breathes and blinks, and its feet are heard where they land. The horse is the first creature in it. See [lib/README.md](lib/README.md).
+The engine's creature rig moves its bones and the creature's own skin is drawn on them. It breathes and blinks, and its feet are heard where they land. The horse and the thorny devil are in it. See [lib/README.md](lib/README.md).
 
 ## The viewer
 

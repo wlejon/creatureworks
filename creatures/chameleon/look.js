@@ -2,6 +2,7 @@
 //   chameleon(scene, { cell, round, rings }) -> { nodes, count, pose(matrices), show(how far its colours have gone over, 0..1.2), tongue(from, to, fat), destroy() }
 import { V, clamp, smooth } from '../../bodies/vec.js';
 import { AT, EYE, OF, held, lipAt, skinOf } from './body.js';
+import { eyeballs, joined } from '../../bodies/eyes.js';
 import { kept } from '../../bodies/kept.js';
 import { atLip, below, onTurret, painted, scales, tones } from './hide.js';
 
@@ -111,10 +112,9 @@ export function chameleon(scene, { cell = 0.0045, close = 1, round = 10, rings }
     make('skin', skin, SKIN, { roughness: 0.75 });
     make('scales', { mesh: new Mesh({ positions: hide.P, normals: hide.N, uvs: hide.U, indices: hide.I }), skin: held(hide.W, hide.B) }, SCALE, { roughness: 0.45, flesh: false, twoSided: true }).setShaderBuffer('tones', dyes);
     // Its eyes, on the turrets' ends.
-    for (const s of [1, -1]) { const way = [EYE.way[0] * s, EYE.way[1], EYE.way[2]], side = V.unit(V.cross([0, 1, 0], way)), up = V.cross(way, side), at = V.add([EYE.root[0] * s, EYE.root[1], EYE.root[2]], V.mul(way, 0.0580)), R = 0.0136, from = m.p.length / 3, K = 28;
-        for (let i = 0; i <= K; i++) for (let j = 0; j <= K; j++) { const a = i / K * 0.55 * Math.PI, g = j / K * 2 * Math.PI, d = V.add(V.mul(way, Math.cos(a)), V.mul(V.add(V.mul(side, Math.cos(g)), V.mul(up, Math.sin(g))), Math.sin(a))); m.p.push(...V.add(at, V.mul(d, R))); m.q.push(...d); m.c.push(0.01, 0.01, 0.01, 1); m.u.push(Math.sin(a) * Math.cos(g), Math.sin(a) * Math.sin(g)); m.w.push(1, 0, 0, 0); m.b.push(OF[s > 0 ? 'eyeL' : 'eyeR'], 0, 0, 0); }
-        for (let i = 0; i < K; i++) for (let j = 0; j < K; j++) { const a = from + i * (K + 1) + j, d = a + K + 1; m.i.push(a, d, a + 1, a + 1, d, d + 1); } }
-    make('wet', { mesh: new Mesh({ positions: new Float32Array(m.p), normals: new Float32Array(m.q), colors: new Float32Array(m.c), uvs: new Float32Array(m.u), indices: new Uint32Array(m.i) }), skin: held(new Float32Array(m.w), new Uint32Array(m.b)) }, WET, { twoSided: true });
+    const eyes = eyeballs([1, -1].map((s) => { const way = [EYE.way[0] * s, EYE.way[1], EYE.way[2]]; return { at: V.add([EYE.root[0] * s, EYE.root[1], EYE.root[2]], V.mul(way, 0.0580)), way, r: 0.0136, much: 0.55, bone: OF[s > 0 ? 'eyeL' : 'eyeR'] }; }), 28);
+    const wet = joined({ P: m.p, N: m.q, U: m.u, W: m.w, B: m.b, I: m.i }, eyes), dark = new Float32Array(wet.P.length / 3 * 4).map((_, i) => m.c[i] ?? (i % 4 === 3 ? 1 : 0.01));
+    make('wet', { mesh: new Mesh({ positions: wet.P, normals: wet.N, colors: dark, uvs: wet.U, indices: wet.I }), skin: held(wet.W, wet.B) }, WET, { twoSided: true });
     // Its tongue: a cord with a club at its end, drawn again each time it is asked for.
     const L = 48, S = 14, tp = new Float32Array(3 * (L + 1) * (S + 1)), tn = new Float32Array(tp.length), tu = new Float32Array(2 * (L + 1) * (S + 1)).fill(9), tc = new Float32Array(4 * (L + 1) * (S + 1)), ti = [];
     for (let i = 0; i <= L; i++) for (let j = 0; j <= S; j++) { const u = i / L; tc.set([0.46 + 0.10 * u, 0.13 + 0.05 * u, 0.12 + 0.04 * u, 1], 4 * (i * (S + 1) + j)); if (i < L && j < S) { const a = i * (S + 1) + j, d = a + S + 1; ti.push(a, a + 1, d, a + 1, d + 1, d); } }

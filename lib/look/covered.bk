@@ -1,0 +1,60 @@
+// A covered creature's surface (covered.js). what: 0 the skin between its scales, 1 its scales and thorns, 2 its eyes and their lids.
+module hook;
+import mesh;
+struct Params { what: f32, warm: f32, size: f32 }
+@binding(4, 0) var params: uniform<Params>;
+// Three to a piece: its colour cold and its own number 0..1; its colour warm and how far it is drawn out to a point 0..1; its point's colour, and how wet it is.
+@binding(4, 14) var tones: read_buffer<vec4<f32>>;
+fn h31(p: vec3<f32>) -> f32 { let q = fract(p * vec3<f32>(0.1031, 0.1030, 0.0973)); let d = dot(q, q.yzx + vec3<f32>(33.33)); return fract((q.x + q.y + d) * (q.z + d)); }
+fn n3(p: vec3<f32>) -> f32 {
+    let i = floor(p); let f = fract(p); let w = f * f * (3.0 - 2.0 * f);
+    let a = mix(mix(h31(i), h31(i + vec3<f32>(1.0, 0.0, 0.0)), w.x), mix(h31(i + vec3<f32>(0.0, 1.0, 0.0)), h31(i + vec3<f32>(1.0, 1.0, 0.0)), w.x), w.y);
+    let b = mix(mix(h31(i + vec3<f32>(0.0, 0.0, 1.0)), h31(i + vec3<f32>(1.0, 0.0, 1.0)), w.x), mix(h31(i + vec3<f32>(0.0, 1.0, 1.0)), h31(i + vec3<f32>(1.0, 1.0, 1.0)), w.x), w.y);
+    return mix(a, b, w.z);
+}
+pub fn vertex(v: mesh::Vertex) -> mesh::Vertex {
+    var o = v;
+    o.v1 = vec4<f32>(v.rest, v.uv.y);
+    if (params.what > 0.5 && params.what < 1.5) {
+        let i = 3 * ((v.uv.x + 0.5) as i32);
+        let a = tones[i]; let b = tones[i + 1]; let c = tones[i + 2];
+        // Out along a thorn its colour goes over to its point's.
+        let out = b.w * smoothstep(0.85, 0.05, v.uv.y);
+        o.v0 = vec4<f32>(mix(mix(a.xyz, b.xyz, params.warm), c.xyz, out), a.w);
+        o.v2 = vec4<f32>(b.w, c.w, 0.0, 0.0);
+    } else { o.v0 = v.color; o.v2 = vec4<f32>(v.uv, 0.0, 0.0); }
+    return o;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s; o.metallic = 0.0;
+    let at = v.v1.xyz; let near = 1.0 - smoothstep(2.0 * params.size, 5.0 * params.size, v.cam_dist);
+    if (params.what < 0.5) { o.base_color = v.v0.xyz * (0.8 + 0.4 * n3(at * 420.0)); o.roughness = 0.85; o.specular = 0.3; return o; }
+    if (params.what > 1.5) {
+        if (v.v2.x > 1.5) { o.base_color = v.v0.xyz * (0.6 + 0.8 * n3(at * 900.0)); o.roughness = 0.6; o.specular = 0.5; return o; }
+        // An eye: a round pupil, a thin iris streaked outward, dark at its rim.
+        let r = length(v.v2.xy); let a = atan2(v.v2.y, v.v2.x);
+        let iris = v.v0.xyz * (0.55 + 0.45 * sin(a * 29.0 + 3.0 * sin(a * 8.0)));
+        o.base_color = mix(vec3<f32>(0.003), iris, smoothstep(0.50, 0.57, r) * smoothstep(0.86, 0.66, r)); o.roughness = 0.04; o.specular = 1.0;
+        // The sky in it, and one bright light.
+        let e = -normalize(v.world_pos); let n = normalize(v.normal); let back = n * (2.0 * dot(n, e)) - e;
+        o.base_color = mix(o.base_color, vec3<f32>(0.36, 0.44, 0.50), 0.32 * smoothstep(0.25, 0.8, back.y));
+        let up = normalize(vec3<f32>(e.x, 0.0, e.z) + vec3<f32>(0.12, 0.75, 0.0));
+        o.base_color = mix(o.base_color, vec3<f32>(0.95), 0.75 * smoothstep(0.970, 0.995, dot(back, up)));
+        return o;
+    }
+    let f = v.v1.w; let thorn = v.v2.x;
+    let g = n3(at * 1500.0) - 0.5;
+    var c = v.v0.xyz * (1.0 + 0.35 * g * near);
+    // Its foot is in the dark between it and the next; a thorn is ridged down its length, faintly.
+    c = c * mix(1.08, 0.30, smoothstep(0.66, 1.0, f));
+    o.base_color = c;
+    o.normal = normalize(s.normal + (vec3<f32>(n3(at * 1100.0), n3(at * 1100.0 + vec3<f32>(31.0)), n3(at * 1100.0 + vec3<f32>(67.0))) - vec3<f32>(0.5)) * 0.22 * near);
+    o.roughness = mix(0.70 + 0.12 * v.v0.w, 0.42, thorn * smoothstep(0.6, 0.1, f)); o.specular = 0.5 * (1.0 - 0.8 * smoothstep(0.75, 1.0, f));
+    o.subsurface = 0.25 * thorn * smoothstep(0.7, 0.1, f);
+    return o;
+}
+pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    if (params.what > 0.5 && params.what < 1.5) { o.sky_visibility = min(o.sky_visibility, mix(1.0, 0.32, smoothstep(0.60, 1.0, v.v1.w))); }
+    return o;
+}

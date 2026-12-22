@@ -1,7 +1,8 @@
 // Lull drawn, twice: itself, and itself in the water under it. Its pearls, the skin between them (which is what lights up), its eyes, its veils, its feelers.
 //   lull(scene, { count, veils }) -> { nodes, count, bones, pose(M), veil(f), tell(name, value), destroy() }
-import { V } from '../../bodies/vec.js';
+import { eyeballs } from '../../bodies/eyes.js';
 import { kept } from '../../bodies/kept.js';
+import { LAID, joints, sheet } from '../../lib/look/sheets.js';
 import { AT, EYE, held, numbers, pearls, skinOf } from './body.js';
 
 /** What all its shaders share, with the place's (place.js): the sky by which way one looks, the mist, the rings on the water, the light gone down it. */
@@ -119,30 +120,12 @@ const VEIL = `
 module hook;
 import mesh;
 ${COMMON}
-// Its joints, all of the act's: [frame][ray][joint] x, y, z. params.joints: the frame, how many rays, how many joints to one, how many frames.
 @binding(4, 14) var film_of: read_buffer<f32>;
-fn joint(r: i32, k: i32) -> vec3<f32> {
-    let R = params.joints.y as i32; let K = params.joints.z as i32; let f = floor(params.joints.x); let row = clamp(r, 0, R - 1) * K + clamp(k, 0, K - 1);
-    let i = 3 * ((f as i32) * R * K + row); let j = 3 * (min(f as i32 + 1, params.joints.w as i32 - 1) * R * K + row);
-    return mix(vec3<f32>(film_of[i], film_of[i + 1], film_of[i + 2]), vec3<f32>(film_of[j], film_of[j + 1], film_of[j + 2]), params.joints.x - f);
-}
-fn cubic(t: f32) -> vec4<f32> { let a = t * t; let b = a * t; return vec4<f32>(-0.5 * b + a - 0.5 * t, 1.5 * b - 2.5 * a + 1.0, -1.5 * b + 2.0 * a + 0.5 * t, 0.5 * b - 0.5 * a); }
-fn cubic_way(t: f32) -> vec4<f32> { let a = t * t; return vec4<f32>(-1.5 * a + 2.0 * t - 0.5, 4.5 * a - 5.0 * t, -4.5 * a + 4.0 * t + 0.5, 1.5 * a - t); }
+${LAID}
 pub fn vertex(v: mesh::Vertex) -> mesh::Vertex {
     var o = v; o.v0 = vec4<f32>(v.uv, v.color.x, v.color.y);
-    let down = v.uv.y * (params.joints.z - 1.0); let feeler = v.color.y > 0.5; var p = vec3<f32>(0.0); var a = vec3<f32>(0.0); var b = vec3<f32>(0.0);
-    if (feeler) {
-        // A ribbon about one chain, its side carried along it from joint to joint.
-        let wy = cubic(fract(down)); let ky = floor(down) as i32; var side = vec3<f32>(1.0, 0.0, 0.0);
-        for (var q = 0; q < 4; q = q + 1) { p = p + joint(0, ky + q - 1) * wy[q]; }
-        for (var q = 0; q <= ky; q = q + 1) { let t = normalize(joint(0, q + 1) - joint(0, q - 1)); side = normalize(side - t * dot(side, t)); }
-        b = normalize(joint(0, ky + 1) - joint(0, ky)); side = normalize(side - b * dot(side, b)); a = side;
-        p = p + side * ((v.uv.x - 1.0) * (0.0035 + 0.036 * pow(max(0.0, sin(3.14159 * min(1.0, 0.06 + 0.94 * v.uv.y))), 0.7)));
-    } else {
-        let wx = cubic(fract(v.uv.x)); let dx = cubic_way(fract(v.uv.x)); let wy = cubic(fract(down)); let dy = cubic_way(fract(down)); let kx = floor(v.uv.x) as i32; let ky = floor(down) as i32;
-        for (var i = 0; i < 4; i = i + 1) { for (var j = 0; j < 4; j = j + 1) { let g = joint(kx + i - 1, ky + j - 1); p = p + g * (wx[i] * wy[j]); a = a + g * (dx[i] * wy[j]); b = b + g * (wx[i] * dy[j]); } }
-    }
-    var n = cross(a, b); n = n / max(length(n), 1e-9); if (params.under > 0.5) { p.y = -p.y; n.y = -n.y; }
+    let feeler = 0.0035 + 0.036 * pow(max(0.0, sin(3.14159 * min(1.0, 0.06 + 0.94 * v.uv.y))), 0.7);
+    let it = laid(v.uv, step(0.5, v.color.y) * feeler); var p = it.p; var n = it.n; if (params.under > 0.5) { p.y = -p.y; n.y = -n.y; }
     let world = v.world_pos + (p - v.pos); let m = shaken(world + params.cam.xyz); o.pos = p + m; o.world_pos = world + m; o.normal = n; return o;
 }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
@@ -186,31 +169,24 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     return o;
 }`;
 
-/** One veil's sheet, finer than its joints: `across` parts between two rays, `down` between two joints; and where its joints are all through the act, from which VEIL lays it. */
-function sheet(veil) {
-    const { R, K, film } = veil, feeler = veil.feeler, across = feeler ? 1 : 4, down = 2, X = feeler ? 3 : (R - 1) * across + 1, Y = (K - 1) * down + 1, n = X * Y, P = new Float32Array(3 * n), N = new Float32Array(3 * n), U = new Float32Array(2 * n), C = new Float32Array(4 * n), I = [];
-    for (let i = 0; i < X; i++) for (let j = 0; j < Y; j++) { const k = i * Y + j, r = i / across, s = feeler ? veil.rays[0].s : veil.rays[Math.min(R - 1, Math.floor(r))].s + (r % 1) * ((veil.rays[Math.min(R - 1, Math.floor(r) + 1)].s) - veil.rays[Math.min(R - 1, Math.floor(r))].s); U.set([feeler ? i : r, j / (Y - 1)], 2 * k); C.set([s / 2.2, feeler ? 1 : 0, 0, 1], 4 * k); P.set([0.01 * i, 0, 0.01 * j], 3 * k); N[3 * k + 1] = 1; if (i + 1 < X && j + 1 < Y) I.push(k, k + 1, k + Y, k + 1, k + Y + 1, k + Y); }
-    // (At rest it reaches from corner to corner of all the room it takes in the act, over the water and under: by that it is judged to be in sight or not.)
-    let far = 1; for (const x of film) far = Math.max(far, Math.abs(x)); P.fill(-far, 0, 3); P.fill(far, 3 * (n - 1), 3 * n);
-    return { P, N, U, C, I: new Uint32Array(I), joints: bro.kernel.createBuffer(film) };
-}
+/** How far behind its nose a veil is rooted at ray r, of its whole length: its sheet's tint. */
+const rooted = ({ rays }) => (r) => { const a = rays[Math.floor(r)], b = rays[Math.min(rays.length - 1, Math.floor(r) + 1)]; return (a.s + (r % 1) * (b.s - a.s)) / 2.2; };
 
 export function lull(scene, { round = 12, veils = [] } = {}) {
     const { plain, hide } = kept('lull_hide', ['creatures/lull/body.js', 'bodies/hide.js', 'bodies/vec.js'], () => { const plain = skinOf(), h = pearls(plain, { round }); return { plain, hide: { ...h, pieces: h.pieces.map(({ p, kind }) => ({ p, kind })) } }; }, String(round)), dyes = bro.kernel.createBuffer(numbers(hide)), nodes = {}, under = [];
     const uniforms = (u) => ({ time: 0, white: 1, full: 0, under: u, star: 1, glass: 1, front: 0, open: 0, cam: [0, 0, 0, 0], dir: [0, 1, 0, 0], gulp: [-9, -9, -9, 0], r0: [0, 0, 1e6, 0], r1: [0, 0, 1e6, 0], r2: [0, 0, 1e6, 0], joints: [0, 1, 1, 1] });
     // Its eyes.
-    const E = { P: [], N: [], U: [], W: [], B: [], I: [] }; for (const s of [1, -1]) { const at = [EYE.at[0] * s, EYE.at[1], EYE.at[2]], way = V.unit([0.93 * s, 0.10, 0.34]), side = V.unit(V.cross([0, 1, 0], way)), up = V.cross(way, side), from = E.P.length / 3, K = 36; for (let i = 0; i <= K; i++) for (let j = 0; j <= K; j++) { const a = i / K * 0.6 * Math.PI, g = j / K * 6.2832, d = V.add(V.mul(way, Math.cos(a)), V.mul(V.add(V.mul(side, Math.cos(g)), V.mul(up, Math.sin(g))), Math.sin(a))); E.P.push(...V.add(at, V.mul(d, EYE.r))); E.N.push(...d); E.U.push(Math.sin(a) * Math.cos(g), Math.sin(a) * Math.sin(g)); E.W.push(1, 0, 0, 0); E.B.push(0, 0, 0, 0); if (i < K && j < K) { const q = from + i * (K + 1) + j, r = q + K + 1; E.I.push(q, r, q + 1, q + 1, r, r + 1); } } }
-    const sheets = veils.map(sheet);
+    const E = eyeballs([1, -1].map((s) => ({ at: [EYE.at[0] * s, EYE.at[1], EYE.at[2]], way: [0.93 * s, 0.10, 0.34], r: EYE.r, bone: 0 }))), sheets = veils.map((v) => sheet({ ...v, ribbon: v.feeler, tint: rooted(v) }));
     for (const u of [0, 1]) {
         const add = (name, node, module) => { node.setShader({ module, file: `lull_${name}.bk`, uniforms: uniforms(u) }); node.frustumCulled = false; nodes[u ? `${name} below` : name] = node; if (u) under.push(node); return node; }, base = { metallic: 0, color: [1, 1, 1], twoSided: true, castsShadow: false };
         add('skin', scene.createSkinnedMesh({ name: 'lull skin', mesh: new Mesh({ positions: plain.P, normals: plain.N, indices: plain.I }), skin: held(plain.W, plain.B), ...base, roughness: 0.7 }), SKIN);
         add('pearls', scene.createSkinnedMesh({ name: 'lull pearls', mesh: new Mesh({ positions: hide.P, normals: hide.N, uvs: hide.U, indices: hide.I }), skin: held(hide.W, hide.B), ...base, roughness: 0.3 }), PEARL).setShaderBuffer('numbers', dyes);
-        add('eyes', scene.createSkinnedMesh({ name: 'lull eyes', mesh: new Mesh({ positions: new Float32Array(E.P), normals: new Float32Array(E.N), uvs: new Float32Array(E.U), indices: new Uint32Array(E.I) }), skin: held(new Float32Array(E.W), new Uint32Array(E.B)), ...base, roughness: 0.05 }), EYES);
+        add('eyes', scene.createSkinnedMesh({ name: 'lull eyes', mesh: new Mesh({ positions: E.P, normals: E.N, uvs: E.U, indices: E.I }), skin: held(E.W, E.B), ...base, roughness: 0.05 }), EYES);
         sheets.forEach((q, i) => add(`veil ${veils[i].name}`, scene.createMesh({ name: `lull ${veils[i].name}`, positions: q.P, normals: q.N, uvs: q.U, colors: q.C, indices: q.I, ...base, roughness: 0.4, alphaCutoff: 0.02, alphaToCoverage: true }), VEIL).setShaderBuffer('film_of', q.joints)); }
     const L = new Float32Array(16 * AT.length);
     return { nodes, count: hide.count, pieces: hide.pieces, bones: AT.length, plain,
         pose(M) { for (let i = 0; i < M.length; i++) L[i] = i % 4 === 1 ? -M[i] : M[i]; for (const k of ['skin', 'pearls', 'eyes']) { nodes[k].setSkinningMatrices(M); nodes[`${k} below`].setSkinningMatrices(L); } },
-        veil(f) { for (const { name, R, K, film } of veils) for (const k of [`veil ${name}`, `veil ${name} below`]) nodes[k].setShaderUniform('joints', [f, R, K, film.length / (3 * R * K)]); },
+        veil(f) { for (const v of veils) for (const k of [`veil ${v.name}`, `veil ${v.name} below`]) nodes[k].setShaderUniform('joints', joints(f, v)); },
         tell(name, value) { for (const n of Object.values(nodes)) n.setShaderUniform(name, value); },
         destroy() { for (const k of Object.values(nodes)) k.destroy(); for (const b of [dyes, ...sheets.map((q) => q.joints)]) b.destroy?.(); } };
 }

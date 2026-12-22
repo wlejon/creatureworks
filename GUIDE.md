@@ -38,7 +38,7 @@ Draw a long body's sections out into many through a smooth curve, as the glider'
 
 ## 3. Shape it
 
-There are two ways. **Covered**: a plain skin with real shapes grown on it, scales and spines; the chameleon and Lull are made so. **Sculpted**: a body of muscles and bones with a coat of hair or a shaded skin; the glider is made so. (Some older creatures' skins were fitted to pictures. Those skins are kept, in `maps/<name>_flesh.bin`, and cannot be fitted again: a new body for one of them is sculpted, with `own`.)
+There are two ways. **Covered**: a plain skin with real shapes grown on it, scales and spines; the chameleon, the thorny devil and Lull are made so. **Sculpted**: a body of muscles and bones with a coat of hair or a shaded skin; the glider is made so. (Some older creatures' skins were fitted to pictures. Those skins are kept, in `maps/<name>_flesh.bin`, and cannot be fitted again: a new body for one of them is sculpted, with `own`.)
 
 ### Covered
 
@@ -61,6 +61,30 @@ The body is a plain smooth skin. What is seen is what grows on it: scales, granu
     . tools/env.sh; cpu 90 judge/veils.js <name> [from s] [to s]       whether long thin things sweep or shake, and how fast the bones they hang from turn
 
 In `creature.jsonc`, `"shows": { "<act>": ["staged", "<name>", {}] }` puts it in the viewer, and `{ "filmed": true }` shows it there by its film's cameras.
+
+What such bodies and acts share is made already:
+
+| File | What it makes |
+| --- | --- |
+| `bodies/hide.js` | the scales, spines and granules on a skin |
+| `bodies/plain.js` | a skin's hold on its bones, and the plain body the tools take |
+| `bodies/eyes.js` | eyeballs, and lids that shut over them |
+| `motion/ways.js` | a way through places, by length, that a spine follows: each link where the nose was |
+| `motion/chains.js` | veils, feelers and anything thin that trails: rows of chains held at their roots |
+| `lib/look/sheets.js` | those chains drawn as webs and ribbons, laid by the card |
+| `motion/grip.js` | a leg of two bones to where its foot has hold, and a foot that closes round a bough |
+
+**One that goes in worlds** (`creatures/moloch/`, the thorny devil, is the one to read) has no act worked out beforehand: the engine's rig walks it where it is sent. Its bones are named as `lib/rig.js` has them, its `hide.js` exports `make(level)`, and its `creature.jsonc` has a `game`, with `"covered": true` and what it `goes` on (`four legs`, or `four legs out to its sides`). Its look is `creatures/<name>/cover.bk`.
+
+    bash tools/cover.sh <name> 0        its skin for near by, into viewer/worn/ (1: the one for far off)
+
+Its `show.js` stages it, told where to go as the time comes. `"<act>": ["steered", "<name>", {}]` in `shows` lets whoever looks at it send it about: `stage(scene, { steered: true })` then gives `send(x, z, fast)`, `poses`, `does(pose)` and `high(x, z)` as well. `. tools/env.sh; gpu 100 1280 720 viewer/steered.js <name> film/view` clicks it about in the viewer and says whether it went.
+
+**Look at it** with one command, whichever kind it is:
+
+    bash tools/see.sh <name>                      it from all round and close, what it does in strips, and the judges that fit it
+    bash tools/see.sh <name> walk@2..3/6:all/side rest:head        only these: six moments of its walk from 2 s to 3 s, from its side; its head
+    bash tools/see.sh <name> judge                only the judges
 
 - Look from as near as the film goes, and nearer. Scales have to grow smaller toward the lips, the eyes and the toes, and lie along the body; all of one size they read as beads.
 - A piece is as wide as its place allows. Where two parts of the skin nearly touch and are not one (two lips), `apart(g, h)` keeps their pieces from pressing on each other.
@@ -88,7 +112,7 @@ When the clay is right:
     bash tools/run.sh cpu 60 viewer/eyesat.js . <name>                        where its eyes, lids, teeth and ears lie, against the skin there: an eye that is not seen
     bash tools/run.sh gpu 60 2560 1440 viewer/actcost.js <name> <act's first word>                        what a frame of it costs
 
-`bones` may print an unhandled `setCamera` error even when all is well; what counts is its `DUMP` line. `FINE=0.006` before `own` makes the skin finer than its usual 8 mm, for a small creature. Whenever the body changes, do all three again. Then look at it:
+`bones` may print an unhandled `setCamera` error even when all is well; what counts is its `DUMP` line. `FINE=0.006` before `own` makes the skin finer than its usual 8 mm, for a small creature. Whenever the body changes, make all of `bones own skin` again. Then look at it:
 
     bash viewer/look.sh <name> <act's first word> <times, comma between> [turn] [nearer] [aim x,y,z]
 

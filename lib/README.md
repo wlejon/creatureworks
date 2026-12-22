@@ -18,7 +18,7 @@ const horse = await creature(scene, 'horse', { at: [0, 0], yaw: 0, ground });
 horse.goTo(x, z, 2.6).lookAt(x, y, z);             // or horse.go(speed, turn)
 horse.pose('graze', 1);                            // graze, sway, alert, call
 horse.on('footfall', ({ leg, at, speed }) => {});
-horse.step(dt, eye);                               // eye: where it is seen from, which decides how finely it is drawn
+horse.step(dt, eye);                               // eye: where it is seen from, which decides how finely it is drawn (advance(dt), then draw(eye), does the two apart)
 horse.state;                                       // where it is, its speed and gait, its feet, its poses: numbers to decide by
 ```
 
@@ -31,8 +31,9 @@ horse.state;                                       // where it is, its speed and
 - `kinds.js`: every creature that goes in a world (the `game` of each): its skins near and far, its size and weight, and how it carries itself.
 - `creature.js`: one alive. The engine's creature rig (`bro.creature`) moves its bones where it is sent: its feet set down and kept, its gaits by speed, its gaze along its neck, its tail swinging after it. Its own skin (`look/`) is carried by those bones on the GPU, its muscles pulling with its feet, and it breathes, blinks and looks about. Its footfalls are heard where they fall.
 - `rig.js`: what the rig is told of one on four legs, from its skin's own bones: how they hang, its legs, its walk, trot and gallop, its poses.
-- `look/`: a skin drawn as the viewer draws it (`furred.js`, `carry.bk`, `furred.bk`, what all skins share in `skins/` (each creature's own is its folder's `skin.bk`), wings of skin).
+- `crawl.js`: the same for one whose legs stand out to its sides, as a lizard's do.
+- `look/`: a skin drawn as the viewer draws it (furred: `furred.js`, `carry.bk`, `furred.bk`; covered in scales and thorns: `covered.js`, `covered.bk`; veils: `sheets.js`; what all skins share in `skins/` (each creature's own is its folder's `skin.bk`), wings of skin).
 - `sound/`: what a footfall sounds like on each ground (`matter.js`), made once and played where a foot comes down (`steps.js`).
 - `skins.js`: the skins as they are kept for other apps (packed, about a sixth of their size), their editions, and fetching them.
 
-There is one kind so far, the horse. `tests/test_creature.js` sends one across a bare world and pictures it.
+There are two so far: the horse, and the thorny devil (`moloch`), whose skin is not in bro-assets: it is made here (`tools/cover.sh`) and read from `worn`. `tests/test_creature.js` sends a horse across a bare world and pictures it; `tools/see.sh <name> judge` sends any of them over level and rolling land and says what is wrong.

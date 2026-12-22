@@ -3,12 +3,12 @@
 import { V, clamp, smooth } from '../../bodies/vec.js';
 import { kept } from '../../bodies/kept.js';
 import { chameleon } from './look.js';
-import { LONG, RATE, TIMES, bake, fly, out, shown } from './motion.js';
+import { FROM, LONG, RATE, TIMES, bake, fly, out, shown } from './motion.js';
 import { place } from './place.js';
 export const TITLE = 'Hunt, and be pleased about it';
 
 export function stage(scene, opts = {}) {
-    const ev = opts.ev ?? 13.9, act = kept('chameleon_act', ['creatures/chameleon/motion.js', 'creatures/chameleon/body.js', 'bodies/vec.js'], bake), it = chameleon(scene, opts), M = 16 * act.bones, here = place(scene, { white: 1.25 * 2 ** ev });
+    const ev = opts.ev ?? 13.9, act = kept('chameleon_act', FROM, bake), it = chameleon(scene, opts), M = 16 * act.bones, here = place(scene, { white: 1.25 * 2 ** ev });
     scene.setExposure({ mode: 'fixed', ev }); scene.setMSAA(8);
     const at3 = (A, t) => { const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k; return [0, 1, 2].map((e) => A[3 * k + e] * (1 - u) + A[3 * k + 3 + e] * u); }, soft = (A, t, w) => { let s = [0, 0, 0], all = 0; for (let k = -6; k <= 6; k++) { const g = Math.exp(-k * k / 12); s = V.add(s, V.mul(at3(A, clamp(t + k * w / 6, 0, LONG)), g)); all += g; } return V.mul(s, 1 / all); };
     const seat = fly(TIMES.FIRE, null).at, ease = smooth;

@@ -4,12 +4,12 @@
 import { V, clamp, keys, smooth } from '../../bodies/vec.js';
 import { kept } from '../../bodies/kept.js';
 import { lull } from './look.js';
-import { DRINK, GULPS, LONG, RATE, RINGS, SEEN, STAR, bake, flare } from './motion.js';
+import { DRINK, FROM, GULPS, LONG, RATE, RINGS, SEEN, STAR, bake, flare } from './motion.js';
 import { place } from './place.js';
 export const TITLE = 'Drink a star';
 
 export function stage(scene, opts = {}) {
-    const ev = opts.ev ?? 13, white = 1.25 * 2 ** ev, act = kept('lull_act', ['creatures/lull/motion.js', 'creatures/lull/body.js', 'bodies/vec.js'], bake), it = lull(scene, { ...opts, veils: act.veils }), here = place(scene, { white, star: STAR, rings: RINGS }), M = 16 * act.bones, m = new Float32Array(M), all = (n, v) => { it.tell(n, v); here.tell(n, v); };
+    const ev = opts.ev ?? 13, white = 1.25 * 2 ** ev, act = kept('lull_act', FROM, bake), it = lull(scene, { ...opts, veils: act.veils }), here = place(scene, { white, star: STAR, rings: RINGS }), M = 16 * act.bones, m = new Float32Array(M), all = (n, v) => { it.tell(n, v); here.tell(n, v); };
     scene.setExposure({ mode: 'fixed', ev }); scene.setMSAA(8); all('white', white); it.tell('r0', RINGS[0]); it.tell('r1', RINGS[1]); it.tell('r2', RINGS[2]);
     const at3 = (A, t) => { const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k; return [0, 1, 2].map((e) => A[3 * k + e] * (1 - u) + A[3 * k + 3 + e] * u); }, soft = (A, t, w) => { let s = [0, 0, 0], sum = 0; for (let k = -6; k <= 6; k++) { const g = Math.exp(-k * k / 12); s = V.add(s, V.mul(at3(A, clamp(t + k * w / 6, 0, LONG)), g)); sum += g; } return V.mul(s, 1 / sum); };
     // The star in the water goes as it is drunk, and then the one over it; it is back once Lull is there.

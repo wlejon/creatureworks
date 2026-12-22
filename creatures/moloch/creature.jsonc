@@ -1,0 +1,32 @@
+{
+    "title": "Thorny devil",
+    "group": "Four legs",
+    "family": "reptile",
+    // (Five times as large as life: a metre long.)
+    "game": {
+        "says": "A thorny devil, a metre long: it goes haltingly where it is sent, takes ants, rocks on its feet, and hides its head and shows a false one.",
+        "goes": "four legs out to its sides",
+        "covered": true,
+        "skins": [["moloch", 7], ["moloch_far", 1e9]],
+        "high": 0.3,
+        "weight": 0.12,
+        // (stride: m, a slow walk's; bend: how far its hips turn each way, radians; tail: how each bone of it is carried up; halting: how much of its pace comes and goes in a stride; turns: rad/s.)
+        "stride": 0.24,
+        "bend": 0.21,
+        "tail": [0.10, 0.20, 0.24, 0.20, 0.10, -0.06],
+        "halting": 0.62,
+        "turns": 0.9,
+        "speeds": { "walk": 0.22, "trot": 0.55 }
+    },
+    "skins": { "moloch": 1, "moloch_far": 1 },
+    // (All are show.js: told where to go by whoever looks; by its own score, seen from wherever one likes; and as that was filmed.)
+    "shows": {
+        "Send it about": ["steered", "moloch", { "from": [0.9, -0.24], "wider": 1.5 }],
+        "Eat ants, under a hawk": ["staged", "moloch", { "from": [0.9, -0.2], "wider": 1.3 }],
+        "The same, as it was filmed": ["staged", "moloch", { "filmed": true }]
+    },
+    "who": [
+        "a thorny devil",
+        "a broad low body covered all over in thorns, each on a foot of its own, a small blunt head with a long thorn over each eye, a knob on its neck with two thorns that it shows for a head, short toes, a thorned tail carried up, rust and cream in patches with a pale line down its back"
+    ]
+}

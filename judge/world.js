@@ -1,0 +1,29 @@
+// Whether a creature goes well in a world (lib/creature.js), sent about one:  tools/see.sh <creature> judge
+//   at each of its paces, on the level and over rolling land, straight and turning: bro.eye.gait of it, how fast it goes against what it was asked;
+//   sent from place to place: whether it gets to each and stops there; then in each of its poses: whether any of it goes into the ground.
+//   (Its measures go by its stride: a foot may slide, sink or float a fiftieth of it, a bone leave its path by as much.)
+import { creature } from "../lib/index.js";
+import { HOME } from "../tools/home.js";
+const fs = require('fs'), [name] = scriptArgs, scene = document.querySelector('canvas').getContext('scene'), dt = 1 / 60, wrong = [], say = (s) => console.log(`JUDGE ${name} ${s}`), cm = (v) => (100 * v).toFixed(1);
+const N = 161, cell = 0.25, land = new bro.creature.Ground(), it = await creature(scene, name, { worn: `${HOME}/viewer/worn`, audio: false, ground: land }), S = it.kind.stride, tol = S / 50, high = it.kind.high;
+const lay = (steep) => { const h = new Float32Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = (i - N / 2) * cell, z = (j - N / 2) * cell; h[j * N + i] = steep * 0.6 * high * (Math.sin(0.55 * x / high * 0.5) + Math.sin(0.43 * z / high * 0.5 + 1)); } land.set('here', -N / 2 * cell, -N / 2 * cell, cell, N, N, h); };
+// The skin low on it: the lowest of what each bone carries, by a point for every few vertices.
+const skin = it.kind.skins[0][0], about = JSON.parse(fs.readFileSync(`${HOME}/viewer/worn/${skin}.json`, 'utf8')), raw = fs.readFileSync(`${HOME}/viewer/worn/${skin}.bin`), all = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength), list = (k) => { let at = 0; for (const [n, [type, count]] of Object.entries(about.lists)) { if (n === k) return new ({ Float32Array, Uint32Array })[type](all, at, count); at += 4 * count; } return null; };
+const P = about.covered ? list('skinP') : list('place'), B = about.covered ? list('skinB') : list('bone'), W = about.covered ? list('skinW') : list('weight'), wide = about.covered ? 3 : P.length / about.count, names = it.looks[0].drawn.names, rest = names.map((n) => it.looks[0].drawn.rest(n)), feet = new Set(names.filter((n) => /^leg\d+\./.test(n) && !names.includes(n.replace(/\d+$/, (d) => +d + 1))));
+const lowest = (of) => { let low = 1e9, who = ''; const M = names.map((_, i) => it.rig.boneWorld(it.looks[0].order[i])); for (let v = 0; v * wide < P.length; v += 7) { const n = names[B[4 * v]]; if (!of(n)) continue; let x = 0, y = 0, z = 0; for (let k = 0; k < 4; k++) { const w = W[4 * v + k]; if (!w) continue; const b = B[4 * v + k], m = M[b], r = rest[b], a = P[wide * v] - r[0], c = P[wide * v + 1] - r[1], d = P[wide * v + 2] - r[2]; x += w * (m[12] + m[0] * a + m[4] * c + m[8] * d); y += w * (m[13] + m[1] * a + m[5] * c + m[9] * d); z += w * (m[14] + m[2] * a + m[6] * c + m[10] * d); } const q = y - land.heightAt(x, z); if (q < low) { low = q; who = n; } } return [low, who]; };
+
+for (const [where, steep] of [['level', 0], ['rolling', 1]]) {
+    lay(steep);
+    for (const [pace, speed] of Object.entries(it.kind.speeds)) for (const [way, turn] of [['straight', 0], ['turning', 0.6 * (it.kind.turns ?? 1.4)]]) {
+        it.place(0, 0, 0); it.go(speed, turn); for (let k = 0; k < 90; k++) it.step(dt); const from = [it.x, it.z]; let went = 0, last = from;
+        const g = bro.eye.gait(it.rig, { steps: 360, dt, slipTol: tol, sinkTol: tol, floatTol: 1.5 * tol, popTol: tol, step: () => { it.step(dt); went += Math.hypot(it.x - last[0], it.z - last[1]); last = [it.x, it.z]; } }), most = (k) => Math.max(...g.legs.map((l) => l[k])), real = went / 6, bad = g.issues.filter((i) => i.kind !== 'stretch');
+        say(`${where}, ${pace}, ${way}: ${real.toFixed(2)} of ${speed} m/s, ${g.legs.map((l) => l.stances).join(' ')} steps, feet slide ${cm(most('slipMax'))} sink ${cm(most('sinkMax'))} float ${cm(most('floatMax'))} cm, stretched ${(100 * most('stretchedFrac')).toFixed(0)}%, ${g.popCount} jolts${bad.length ? `; ${bad.slice(0, 3).map((i) => `${i.kind} ${i.bone ?? `leg${i.leg}`} ${cm(i.value)} cm`).join(', ')}` : ''}`);
+        if (bad.length) wrong.push(`${where} ${pace} ${way}: ${[...new Set(bad.map((i) => i.kind))].join(', ')}`); if (Math.abs(real / speed - 1) > 0.15) wrong.push(`${where} ${pace} ${way}: goes ${real.toFixed(2)} m/s for ${speed}`);
+    }
+}
+// Sent about: ahead, back behind it, and close by to one side.
+it.place(0, 0, 0); const walk = it.kind.speeds.walk;
+for (const [x, z] of [[6 * S, 14 * S], [-4 * S, 2 * S], [-7 * S, 3 * S]]) { const far = Math.hypot(x - it.x, z - it.z); it.goTo(x, z); let k = 0; const most = 60 * (6 + 3 * far / walk); while (it.to && k < most) { it.step(dt); k++; } for (let q = 0; q < 90; q++) it.step(dt); const left = Math.hypot(it.x - x, it.z - z); say(`sent ${far.toFixed(1)} m: there in ${(k / 60).toFixed(1)} s, ${cm(left)} cm off, ${it.speed.toFixed(2)} m/s`); if (left > 0.5 * S || it.speed > 0.02) wrong.push(`sent to ${x.toFixed(1)}, ${z.toFixed(1)} it ends ${left.toFixed(2)} m off`); }
+lay(0);
+for (const pose of [null, ...it.describe().poses]) { it.place(0, 0, 0); for (const p of it.describe().poses) it.pose(p, p === pose ? 1 : 0); let low = [1e9], foot = [1e9]; for (let k = 0; k < 240; k++) { it.step(dt); if (k > 60 && k % 20 === 0) { const a = lowest((n) => !feet.has(n)), b = lowest((n) => feet.has(n)); if (a[0] < low[0]) low = a; if (b[0] < foot[0]) foot = b; } } say(`${pose ?? 'standing'}: its feet ${cm(foot[0])} cm over the ground at the lowest, the rest of it ${cm(low[0])} (${low[1]})`); if (low[0] < -tol) wrong.push(`${pose ?? 'standing'}: ${low[1]} is ${cm(-low[0])} cm in the ground`); if (Math.abs(foot[0]) > 2 * tol) wrong.push(`${pose ?? 'standing'}: its feet are ${cm(foot[0])} cm off the ground`); }
+say(wrong.length ? `FAIL: ${wrong.join('; ')}` : 'ALL PASSED');

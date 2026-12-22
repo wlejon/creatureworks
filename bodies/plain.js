@@ -1,0 +1,5 @@
+// A body written out in code as its body.js has it, made for the tools here and the card.
+//   heldBy(count)(W, B) -> its skin's hold on that many bones, each drawn by how it has gone from where it is at rest (its matrix there: nothing)
+//   making({ names, at, up, skinOf, parts }) -> make(cell): its plain body, as clay.sh and its like take it
+export const heldBy = (count) => { const bind = new Float32Array(16 * count); for (let i = 0; i < 16 * count; i += 16) for (let k = 0; k < 4; k++) bind[i + 5 * k] = 1; return (W, B) => new bro.rigging.SkinData({ boneWeights: W, boneIndices: B, inverseBindMatrices: bind, boneCount: count }); };
+export const making = ({ names, at, up, skinOf, parts }) => (cell) => { const s = skinOf(cell); return { frame: { bones: names.map((n, i) => [n, at[i], up[i]]), at, of: Object.fromEntries(names.map((n, i) => [n, i])), legs: [] }, mesh: new Mesh({ positions: s.P, normals: s.N, indices: s.I }), skin: heldBy(names.length)(s.W, s.B), parts: parts(), mid: 0, tips: {}, look: [] }; };

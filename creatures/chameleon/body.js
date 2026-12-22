@@ -3,6 +3,7 @@
 // are two bundles of toes, one to each side of the bough. Its tail lies straight back here, and is coiled by its bones.
 import { V, clamp, drawn, smooth } from '../../bodies/vec.js';
 import { evened, neighbours, normalsOf, taubin } from '../../bodies/hide.js';
+import { heldBy, making } from '../../bodies/plain.js';
 
 export const TAIL = 18, TAIL_LONG = 1.12;
 const tailAt = (u) => [0, 0.300 - 0.012 * u, -0.455 - TAIL_LONG * u], BONES = [
@@ -74,7 +75,4 @@ export function skinOf(cell = 0.0050) {
         const d = V.sub([x * s, y, z], EYE.root), h = V.dot(d, EYE.way), r = V.len(V.sub(d, V.mul(EYE.way, h))); if (h > -0.012 && r < 0.068 && z > 0.2) give(OF[s > 0 ? 'eyeL' : 'eyeR'], smooth(0.002, 0.022, h) * smooth(0.060, 0.043, r) * smooth(0.001, 0.009, y - lipAt(z))); }
     return { P, N, I, W, B, near };
 }
-const BIND = new Float32Array(16 * AT.length); AT.forEach((_, i) => { for (let k = 0; k < 4; k++) BIND[16 * i + 5 * k] = 1; });
-export const held = (W, B) => new bro.rigging.SkinData({ boneWeights: W, boneIndices: B, inverseBindMatrices: BIND, boneCount: AT.length });
-/** For the tools here (clay.sh): its plain body. */
-export const make = (cell = 0.0055) => { const s = skinOf(cell), at = AT; return { frame: { bones: BONES.map(([n, a], i) => [n, a, UP[i]]), at, of: OF, legs: [] }, mesh: new Mesh({ positions: s.P, normals: s.N, indices: s.I }), skin: held(s.W, s.B), parts: parts(), mid: 0, tips: {}, look: [] }; };
+export const held = heldBy(AT.length), make = making({ names: NAMES, at: AT, up: UP, skinOf, parts });

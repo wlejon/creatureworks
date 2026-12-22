@@ -16,6 +16,8 @@ button.on{background:#e8c468;color:#1a1608}
 #bar{position:absolute;left:206px;right:14px;bottom:14px;display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:14px;background:rgba(16,18,14,.6);white-space:nowrap;flex-wrap:wrap;justify-content:center}
 .row{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}
 #name{font-weight:600;padding-left:6px}
+#told{display:none;align-items:center}
+#told span{opacity:.75;padding:0 8px}
 #time{width:220px}
 #clock{width:46px;opacity:.75}
 #record{display:flex;align-items:center;gap:7px}
@@ -28,7 +30,7 @@ button.on{background:#e8c468;color:#1a1608}
 </style></head>
 <body><canvas id="stage"></canvas>
 <div id="side"><input id="seek" placeholder="Find" spellcheck="false"><div id="tabs"></div><div id="list"></div></div>
-<div id="bar"><div id="name"></div><div class="row" id="acts"></div><button id="play">Pause</button><input id="time" type="range" min="0" max="1" step="0.001" value="0"><div id="clock"></div><div class="row" id="paces"></div><button id="sound" class="on">Sound</button><button id="tour">Play all</button><button id="record"><i></i><span>Record</span></button></div>
+<div id="bar"><div id="name"></div><div class="row" id="acts"></div><div class="row" id="told"></div><button id="play">Pause</button><input id="time" type="range" min="0" max="1" step="0.001" value="0"><div id="clock"></div><div class="row" id="paces"></div><button id="sound" class="on">Sound</button><button id="tour">Play all</button><button id="record"><i></i><span>Record</span></button></div>
 <div id="saved"><span></span><button>Show file</button></div>
 <div id="wait">Making it...</div>
 <script type="module" src="viewer/main.js"></script></body></html>
