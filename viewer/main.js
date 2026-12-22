@@ -459,5 +459,8 @@ vp.onFrame((went) => {
 });
 // (What the sky gives back, from the eye's side: the way it looks, (0, 0, -1) turned by where it is.)
 vp.onView(() => { const [x, y, z, w] = cam.rot; fill.direction = [-2 * (x * z + w * y), -0.45, -(1 - 2 * (x * x + y * y))]; });
-globalThis.viewer = { film, sound, picks, show, set, play, get shown() { return shown; }, get waiting() { return !!wanted; }, seek(v) { t = v; }, cam, vp, scene, ground, skins: live, spent: 0 };
-set(1); show(picks.find((p) => p.c.id === (bro.app.argv?.find((a) => a !== '--') ?? 'pigeon'))?.c ?? picks[0].c);
+// (Asked by a tool for what it shows already, it goes back to where that begins: some acts take half a minute to make.)
+globalThis.viewer = { film, sound, picks, show(c, act) { if (!wanted && shown?.of === c && shown.act === (act ?? Object.keys(c.acts)[0])) t = 0; else show(c, act); }, set, play, get shown() { return shown; }, get waiting() { return !!wanted; }, seek(v) { t = v; }, cam, vp, scene, ground, skins: live, spent: 0 };
+// (What it is started with: a creature, and among the rest maybe the first words of one of its acts. That one is made, and no other before it.)
+const [whose = 'pigeon', ...words] = (bro.app.argv ?? []).filter((a) => a !== '--'), first = picks.find((p) => p.c.id === whose)?.c ?? picks[0].c;
+set(1); show(first, words.filter((w) => /^[A-Z]/.test(w)).map((w) => Object.keys(first.acts).find((a) => a.startsWith(w))).find(Boolean));
