@@ -44,7 +44,7 @@ pub fn vertex(v: mesh::Vertex) -> mesh::Vertex {
     let d = sway * (much * v.color.z); o.world_pos = v.world_pos + d; o.pos = v.pos + d; o.v0 = v.color; o.v1 = v.instance_color; o.v2 = vec4<f32>(v.rest, length((v.model * vec4<f32>(0.0, 1.0, 0.0, 0.0)).xyz)); return o;
 }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s; let p = seen(v); let q = v.v2.xyz * v.v2.w; let far = v.cam_dist; let n0 = normalize(s.normal); let near = 1.0 - smoothstep(1.2, 4.0, far); let m = sea::fbm(q * 60.0); var c = v.v1.xyz * (0.75 + 0.5 * m); var lift = vec3<f32>(0.0);
+    var o = s; o.alpha = 1.0; /* (or the engine takes its colour's fourth number for how clear it is, and the page behind the picture shows through, sharp over whatever is blurred) */ let p = seen(v); let q =v.v2.xyz * v.v2.w; let far = v.cam_dist; let n0 = normalize(s.normal); let near = 1.0 - smoothstep(1.2, 4.0, far); let m = sea::fbm(q * 60.0); var c = v.v1.xyz * (0.75 + 0.5 * m); var lift = vec3<f32>(0.0);
     if (params.what < 0.5) { let i = q * 210.0; let k = sea::n3(i); c = c * mix(0.62, 1.12, smoothstep(0.35, 0.75, mix(0.5, k, near))); c = mix(c, vec3<f32>(0.80, 0.78, 0.72), 0.75 * smoothstep(0.80, 1.0, v.v0.x)); c = c * mix(0.35, 1.0, smoothstep(0.0, 0.35, v.v0.x)); lift = sea::rise(i) * (0.75 * near); }
     else if (params.what < 1.5) { let w = q * 26.0; let bend = vec3<f32>(sea::n3(w * 0.8), sea::n3(w * 0.8 + vec3<f32>(9.0)), sea::n3(w * 0.8 + vec3<f32>(17.0))); let f = sea::n3(w * 1.6 + bend * 2.6); let ridge = smoothstep(0.02, 0.11, abs(f - 0.5)); c = c * mix(0.42, 1.10, ridge); lift = sea::rise(w * 1.6 + bend * 2.6) * (sign(0.5 - f) * -0.55 * (1.0 - smoothstep(0.06, 0.16, abs(f - 0.5)))) + sea::rise(q * 240.0) * 0.25 * near; }
     else if (params.what < 2.5) { c = c * (0.8 + 0.4 * v.v0.y); }
@@ -56,12 +56,12 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
 const FISH = `${HEAD}
 pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; let a = v.instance_color.w; let u = v.color.x; let w = 0.10 * u * u * sin(v.instance_color.z * 1.0 - 5.0 * u + 40.0 * a); let d = (v.model * vec4<f32>(w, 0.0, 0.0, 0.0)).xyz; o.pos = v.pos + d; o.world_pos = v.world_pos + d; o.v0 = v.color; o.v1 = v.instance_color; o.v2 = vec4<f32>(v.rest, 0.0); return o; }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s; let p = v.v2.xyz; let blue = v.v1.x; let up = smoothstep(-0.12, 0.16, p.y); var c = mix(mix(vec3<f32>(0.55, 0.62, 0.62), vec3<f32>(0.10, 0.30, 0.42), up), mix(vec3<f32>(0.80, 0.44, 0.24), vec3<f32>(0.72, 0.20, 0.07), up), blue); c = mix(c, c * 0.6, v.v0.y); c = mix(c, vec3<f32>(0.01), smoothstep(0.024, 0.018, length(p.yz - vec2<f32>(0.035, 0.375))));
+    var o = s; o.alpha = 1.0; let p = v.v2.xyz; let blue = v.v1.x; let up = smoothstep(-0.12, 0.16, p.y); var c = mix(mix(vec3<f32>(0.55, 0.62, 0.62), vec3<f32>(0.10, 0.30, 0.42), up), mix(vec3<f32>(0.80, 0.44, 0.24), vec3<f32>(0.72, 0.20, 0.07), up), blue); c = mix(c, c * 0.6, v.v0.y); c = mix(c, vec3<f32>(0.01), smoothstep(0.024, 0.018, length(p.yz - vec2<f32>(0.035, 0.375))));
     o.base_color = left(c, v.cam_dist); o.roughness = 0.35; o.specular = 0.7; o.metallic = 0.0; o.snow = 0.0; return o;
 }`;
 // Specks that hang in it.
 const SPECK = `${HEAD}
-pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { var o = s; o.base_color = vec3<f32>(0.75, 0.80, 0.78); o.roughness = 1.0; o.specular = 0.0; o.subsurface = 0.8; o.snow = 0.0; return o; }`;
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { var o = s; o.alpha = 1.0; o.base_color = vec3<f32>(0.75, 0.80, 0.78); o.roughness = 1.0; o.specular = 0.0; o.subsurface = 0.8; o.snow = 0.0; return o; }`;
 // The water itself: how it takes what is far; the light that comes down through it in shafts; and what is let go in it: ink, and silt thrown up (each puff: where, how wide; how thick, how much of it is silt, its own number).
 const WATER = `
 module hook;

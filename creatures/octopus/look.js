@@ -140,20 +140,20 @@ pub fn vertex(v: mesh::Vertex) -> mesh::Vertex {
     var o = v; let i = v.vertex_index as i32; let who = who_of[i]; let h = holds(1, who.y as i32, who.z, v.before); let c = spot_b[i]; let one = v.color.w; let work = 1.0 + 0.16 * sin(params.time * (0.9 + 1.7 * one) + 40.0 * one); let off = (v.rest - c.xyz) * work; let p = put(h, c.xyz + off); o.pos = p; o.world_pos = v.world_pos + (p - v.pos); o.normal = normalize(turned(h, v.normal)); o.v0 = vec4<f32>(v.rest, v.uv.y); o.v1 = v.color; o.v2 = vec4<f32>(v.uv.x, 0.0, 0.0, 0.0); return o;
 }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s; let k = v.v0.w; let r = v.v2.x; let grain = sea::n3(v.v0.xyz * 1500.0); let ray = sea::n3(v.v0.xyz * 700.0); let deep = smoothstep(0.55, 0.95, k);
+    var o = s; o.alpha = 1.0; /* (or the engine takes its colour's fourth number for how clear it is, and the page behind the picture shows through) */ let k = v.v0.w; let r = v.v2.x; let grain = sea::n3(v.v0.xyz * 1500.0); let ray = sea::n3(v.v0.xyz * 700.0); let deep = smoothstep(0.55, 0.95, k);
     var c = mix(vec3<f32>(0.62, 0.47, 0.40), vec3<f32>(0.80, 0.70, 0.60), smoothstep(0.1, 0.5, k)); c = mix(c, vec3<f32>(0.34, 0.135, 0.10), 0.85 * smoothstep(0.55, 0.78, k)); c = mix(c, vec3<f32>(0.06, 0.02, 0.018), smoothstep(0.80, 0.95, k)); c = c * (0.82 + 0.3 * grain) * (0.9 + 0.2 * ray); c = mix(c, vec3<f32>(0.80, 0.80, 0.76), 0.5 * params.pale * (1.0 - deep));
     o.base_color = c; o.roughness = 0.34; o.specular = 0.8; o.metallic = 0.0; o.subsurface = 0.5; return o;
 }${LIGHT}`;
 const PIPE = `${HEAD}${LAID}${VERTEX}
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s; let p = v.v0.xyz; let within = smoothstep(1.0, 1.4, v.v1.w); let m = sea::fbm(p * 160.0); var c = mix(vec3<f32>(0.46, 0.33, 0.26), vec3<f32>(0.20, 0.075, 0.040), smoothstep(0.35, 0.65, m) * (1.0 - params.pale) * 0.8); c = mix(c, vec3<f32>(0.74, 0.74, 0.70), 0.7 * params.pale); c = mix(c, vec3<f32>(0.018, 0.009, 0.009), within);
+    var o = s; o.alpha = 1.0; let p = v.v0.xyz; let within = smoothstep(1.0, 1.4, v.v1.w); let m = sea::fbm(p * 160.0); var c = mix(vec3<f32>(0.46, 0.33, 0.26), vec3<f32>(0.20, 0.075, 0.040), smoothstep(0.35, 0.65, m) * (1.0 - params.pale) * 0.8); c = mix(c, vec3<f32>(0.74, 0.74, 0.70), 0.7 * params.pale); c = mix(c, vec3<f32>(0.018, 0.009, 0.009), within);
     let g = sea::rise(p * 420.0) * 0.16; let n = normalize(s.normal); let l = v.v2.xyz * g.x + v.v3.xyz * g.y; o.normal = normalize(n - (l - n * dot(l, n))); o.base_color = c; o.roughness = 0.36; o.specular = 0.7; o.subsurface = 0.5; return o;
 }${LIGHT}`;
 // Its eye: gold and silver thread under glass, the pupil a level slot with soft corners, that opens when it is afraid.
 const BALL = `${HEAD}${LAID}
 pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; let i = v.vertex_index as i32; let h = bone(who_of[i].y as i32, v.before); let p = put(h, v.rest); o.pos = p; o.world_pos = v.world_pos + (p - v.pos); o.normal = normalize(turned(h, v.normal)); o.v0 = vec4<f32>(v.uv, sign(v.rest.x), 0.0); return o; }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s; let q = v.v0.xy; let r = length(q); let a = atan2(q.y, q.x); let e = -normalize(v.world_pos); let n = normalize(s.normal);
+    var o = s; o.alpha = 1.0; let q = v.v0.xy; let r = length(q); let a = atan2(q.y, q.x); let e = -normalize(v.world_pos); let n = normalize(s.normal);
     let thread = sea::n3(vec3<f32>(a * 15.0, r * 5.0, 1.0)) * 0.6 + sea::n3(vec3<f32>(a * 44.0, r * 9.0, 4.0)) * 0.4; let cloudy = sea::fbm(vec3<f32>(q * 5.0, 3.0));
     var c = mix(vec3<f32>(0.62, 0.40, 0.13), vec3<f32>(0.70, 0.62, 0.42), smoothstep(0.35, 0.75, r)) * (0.40 + 0.95 * thread); c = mix(c, vec3<f32>(0.10, 0.045, 0.022), 0.75 * smoothstep(0.50, 0.66, cloudy + 0.10 * sin(a * 9.0))); c = mix(c, vec3<f32>(0.20, 0.08, 0.03), 0.65 * smoothstep(0.13, 0.05, abs(q.y - 0.02)) * smoothstep(0.35, 0.6, abs(q.x)));
     // (A little lower in its middle, as a smile turned over is not.)
