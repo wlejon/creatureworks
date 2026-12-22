@@ -19,9 +19,12 @@ const along = keys([-6, SD - 15.5], [0, SD - 9.6], [4.6, SD - 3.6], [7.2, SD - 0
 /** How wide it holds its veils: widest as the light goes through it. */
 export const flare = keys([-6, 0], [6.6, 0], [8.4, 0.30], [11.2, 0.25], [12.4, 1], [16.0, 0.8], [18.5, 0]), stroke = keys([-6, 1], [6.2, 0.9], [7.8, 0.25], [11.4, 0.2], [12.6, 1.2], [LONG, 1]);
 
+/** Where that way is for what follows `s` behind its nose: its neck goes where its nose went, and the rest cuts the corners, more and more toward its tail, for a body is not a thread through a hole. */
+const ROUND = [[-1, 0.10], [-0.6, 0.20], [-0.2, 0.20], [0.2, 0.20], [0.6, 0.20], [1, 0.10]], after = (d, s) => { const wide = 0.30 * smooth(0.35, 1.5, s); if (wide < 1e-4) return on(d); let p = [0, 0, 0]; for (const [k, w] of ROUND) p = V.add(p, V.mul(on(d + k * wide), w)); return p; };
+
 /** Its body at t: a place and a turn for its head and each link. */
 export function body(t) {
-    const S = along(t), calm = 0.35 + 0.65 * stroke(t), at = (s) => { const c = on(S - s), a = on(S - s + 0.05), b = on(S - s - 0.05), d = V.unit(V.sub(a, b)), side = V.unit(V.cross([0, 1, 0], d)), w = 2 * Math.PI * (BEAT * t - s / 1.55), big = calm * (0.004 + 0.085 * smooth(0.25, 2.2, s) ** 1.2); const p = V.add(V.add(c, V.mul(side, big * Math.sin(w))), [0, 0.45 * big * Math.sin(w + 1.1) + 0.006 * Math.sin(1.3 * t), 0]);
+    const S = along(t), calm = 0.35 + 0.65 * stroke(t), at = (s) => { const c = after(S - s, s), a = after(S - s + 0.05, s), b = after(S - s - 0.05, s), d = V.unit(V.sub(a, b)), side = V.unit(V.cross([0, 1, 0], d)), w = 2 * Math.PI * (BEAT * t - s / 1.55), big = calm * (0.004 + 0.085 * smooth(0.25, 2.2, s) ** 1.2); const p = V.add(V.add(c, V.mul(side, big * Math.sin(w))), [0, 0.45 * big * Math.sin(w + 1.1) + 0.006 * Math.sin(1.3 * t), 0]);
         // (No part of it goes into the water: it is carried over by as much as it is thick.)
         const keep = 0.015 + 1.15 * girth(s)[0] * smooth(0.02, 0.5, s) + 0.10 * smooth(0.1, 0.6, s) * (1 - smooth(1.2, 2.2, s)), over = p[1] - keep, k = 0.03; p[1] = s < 0.02 ? Math.max(p[1], 0.004) : keep + (over > 0.2 ? over : k * Math.log(1 + Math.exp(clamp(over / k, -30, 30)))) * 1; return p; };
     const lean = (s) => { const a = on(S - s + 0.40), b = on(S - s), c = on(S - s - 0.40); return V.mul(V.add(V.sub(a, V.mul(b, 2)), c), 1 / 0.16); }, turned = (p, q, s) => facing(V.sub(p, q), V.unit(V.add([0, 1, 0], V.mul(lean(s), 0.42))));
