@@ -8,7 +8,7 @@
     "poses": { "stand": {} },
     "who": [
         "a tall lean guardian, 1.5 m at its back and 2.2 to the top of its horns, all plates of old glazed shell over dark sinew, that somebody set to watch a place and nobody has come to relieve",
-        "a long narrow helm drawn down to a prow, with a brow, a band of black glass for a face and a line of amber light in that, two ringed horns laid back in one long curve and two pairs of vanes behind its cheeks; two arms that end in sickles of black glass, poised before its breast; eleven plates down its back, each with a blade out of its ridge, that rise like hackles; pauldrons of three lames, ribs that lap over each other, greaves full at the calf, feet that are points; a ringed tail with a glaive at its end; a gold line inlaid along every edge, and gold in the cracks where it has been mended"
+        "a long narrow helm drawn down to a prow, with a brow, a band of black glass for a face and a line of amber light in that, two horns laid back in one long curve and two pairs of vanes behind its cheeks, each out of a collar; two arms that end in sickles of black glass, poised before its breast; eleven plates down its back, each with a blade out of its ridge, that rise like hackles; pauldrons of three lames, ribs that lap over each other, greaves full at the calf, feet that are points; a ringed tail with a glaive at its end; a gold line inlaid along every edge, and gold in the cracks where it has been mended"
     ],
     "shows": {
         "Wake after a long time": ["course", "warden_wakes", { "where": "ash", "light": "low", "from": [0.6, 0.02], "wider": 0.97, "aside": [0, -0.63, 0.15] }],
@@ -22,7 +22,7 @@
                 "where": "plain",
                 "light": "low",
                 "from": [0.75, 0],
-                "near": ["chest", [0, 1.3, 0.7], 2.85],
+                "near": ["chest", [0, 1.2, 0.7], 2.95],
                 "rides": { "bone": "arm+2", "at": [0.1978, 1.608, 1.1616], "up": [0.989, -0.129, 0.066], "turn": 3.14159265359, "ahead": [0, -0.453, -0.891], "scale": 0.12, "sits": [[8.3, 22.25]] }
             }
         ],

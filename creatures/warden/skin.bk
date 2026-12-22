@@ -14,9 +14,10 @@ fn amber(slant: f32) -> vec3<f32> {
 }
 fn gold(s: mesh::Surface, wear: f32) -> mesh::Surface {
     var o = s;
-    o.base_color = mix(vec3<f32>(0.62, 0.36, 0.09), vec3<f32>(0.24, 0.13, 0.045), wear);
-    o.metallic = 1.0;
-    o.roughness = 0.26 + 0.3 * wear;
+    // (Old gilt, laid on: a mirror of it had nothing but the dark ground to show, and its lines were read as ink.)
+    o.base_color = mix(vec3<f32>(0.74, 0.43, 0.1), vec3<f32>(0.36, 0.2, 0.06), wear);
+    o.metallic = 0.45;
+    o.roughness = 0.38 + 0.22 * wear;
     return o;
 }
 
@@ -87,7 +88,7 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     // Shell. Smoked and stained in clouds; crazed very fine; a few long scores.
     let craze = grain::plates(p * 74.0 + 0.5 * b.xyz);
     let lines = smoothstep(0.045, 0.004, craze.w) * smoothstep(0.42, 0.68, c.w) * fine;
-    let score = smoothstep(0.82, 0.87, grain::noise(vec3<f32>(p.x * 22.0 + p.y * 30.0, p.y * 4.0, p.z * 30.0 - p.y * 20.0)).w) * near;
+    let score = smoothstep(0.86, 0.9, grain::noise(vec3<f32>(p.x * 150.0 + p.y * 80.0, p.y * 7.0, p.z * 190.0 - p.y * 70.0)).w) * smoothstep(0.5, 0.65, b.w) * near;
     let cloud = grain::noise(p * 5.0 + vec3<f32>(3.0, 1.0, 7.0)).w;
     var g = s.base_color * (0.8 + 0.3 * c.w + 0.08 * (a.w - 0.5) * fine);
     g = mix(g, g * vec3<f32>(0.55, 0.43, 0.32), 0.85 * smoothstep(0.36, 0.7, 0.9 * cloud + 0.1 * c.w));
@@ -96,7 +97,7 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     // (Smoked darker toward its feet, and toward its tail.)
     g = g * mix(0.6, 1.0, smoothstep(0.1, 1.15, p.y)) * mix(0.75, 1.0, smoothstep(-1.0, 0.1, p.z));
     g = mix(g, g * vec3<f32>(0.5, 0.42, 0.32), 0.55 * lines);
-    g = mix(g, vec3<f32>(0.16, 0.1, 0.06), 0.5 * score);
+    g = mix(g, g * vec3<f32>(0.5, 0.42, 0.34), 0.7 * score);
     // (Dust of its road on what is low.)
     let dust = smoothstep(0.62, 0.05, p.y);
     g = mix(g, vec3<f32>(0.2, 0.14, 0.09), 0.5 * dust * mix(0.25, 1.0, smoothstep(0.3, 0.7, light)));
@@ -109,7 +110,9 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     let broke = grain::plates(bent * 5.2 + vec3<f32>(11.0, 4.0, 2.0)).w;
     // (Only here and there, and finer than an edge's line: what is mended all over looks like a pattern.)
     let where_broke = smoothstep(0.6, 0.7, grain::noise(p * 3.1 + vec3<f32>(1.0, 8.0, 5.0)).w);
-    let seam = smoothstep(0.014, 0.008, broke / max(where_broke, 0.05)) * step(0.01, where_broke) * shell;
+    // (And none goes all the way round and shuts: each runs out to nothing.)
+    let runs = where_broke * smoothstep(0.44, 0.6, grain::noise(p * 7.0 + vec3<f32>(6.0, 2.0, 9.0)).w);
+    let seam = smoothstep(0.014, 0.008, broke / max(runs, 0.05)) * step(0.12, runs) * shell;
     if (seam > 0.5) { o = gold(o, 0.25 * b.w); rise = b.xyz * 0.06 * near; }
     // Through the front of its helm, below its glass: slits it would breathe by, if it did, and its light behind them.
     if (on_helm && abs(u) < 0.62) {

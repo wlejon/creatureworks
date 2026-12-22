@@ -26,6 +26,12 @@ export function lay({ vertex, sheet }, G, { bone, color, out, round = false }) {
 /** Several sheets made one piece of (by a triangle of no size between them), so that a leg's skin carries them as one (viewer/wear.js). */
 const weld = ({ sheet }, [a, ...rest]) => { for (const b of rest) sheet([[a, a], [b, b]]); };
 
+/** A collar where something comes out of a plate: a ring round `at`, that goes `way`, `tall` along `up` and `wide` across that (m, to the middle of what it is bent of), `thick` and `long` the half of that. */
+export function collar(t, { at, way, up, tall, wide, thick, long, bone, color = () => SHELL }) {
+    const w = unit(way), n = unit(plus(up, w, -dot(up, w))), q = cross(w, n), C = t.coarse ? 12 : 36, R = 10, turn = (i) => [Math.cos(2 * Math.PI * i / C), Math.sin(2 * Math.PI * i / C)], round = (j) => [Math.cos(Math.PI * (1 + 2 * j / R)), Math.sin(Math.PI * (1 + 2 * j / R))], out = (j, i) => { const [c, s] = turn(i), [a, b] = round(j), r = unit(plus(n.map((v) => v * c / tall), q, s / wide)); return plus(r.map((v) => v * a), w, b); };
+    lay(t, Array.from({ length: R + 1 }, (_, j) => Array.from({ length: C + 1 }, (_, i) => { const [c, s] = turn(i), [a, b] = round(j); return plus(plus(plus(at, n, c * (tall + thick * a)), q, s * (wide + thick * a)), w, long * b); })), { bone, color, round: true, out });
+}
+
 /** What `make(t)` lays, held by a limb's bone as at `root`: a hard piece on a leg goes as the skin nearest its first 13 places does (viewer/wear.js), and by a joint that goes half with each of two bones,
  *  so that a greave turned half as far as its shin and hung in the air beside it. Its first places are a bead of 2 mm, in the sinew in the middle of the bone it belongs to. */
 export function rooted(t, root, bone, make) {

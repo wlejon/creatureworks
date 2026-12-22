@@ -30,12 +30,12 @@ export const WARDS = {
 /** Its arms from pose to pose: [[t, [forward, out, elbow, blade, leaned out], over, wind]...] -> its channels. `side`: 'l', 'r', or both alike. */
 // (As it is built its forearms are 0.28 rad lower and its blades 0.51 further over than a pose of nothing but 0 has them: `BUILT`.)
 const BUILT = [0, 0, 0.28, 0.51, 0]; export const arms = (side, keys) => Object.fromEntries((side === 'lr' ? ['l', 'r'] : [side]).flatMap((s) => [0, 1, 2, 3, 4].map((k) => [`${s}${k}`, keys.map(([t, p, over, wind]) => [t, (k === 2 ? Math.max(-0.05, p[k]) /* (shut further, its forearm is in its upper arm) */ : p[k]) - BUILT[k], over, wind])])));
-// Poses: its blades poised before its breast; let down; put out level before it; flung wide; crossed before its helm; drawn back to strike; struck.
-export const GUARD = [0, 0.06, 0.28, 0.5, 0.05], DOWN = [-0.25, 0.04, 0.35, 1.35, 0.05], LEVEL = [0.45, 0.02, 0.25, 1.42, 0.0], WIDE = [0.3, 1.05, 0.15, 0.35, 0.6], CROSS = [0.4, 0.1, -0.35, 0.1, -0.42], BACK = [0.75, 0.5, -0.05, -0.8, 0.45], STRUCK = [0.75, 0.1, 0.75, 1.35, -0.3];
+// Poses: its blades poised before its breast; let down; put out level before it; flung wide; crossed before its breast, clear of its face; drawn back to strike; struck.
+export const GUARD = [0, 0.06, 0.28, 0.5, 0.05], DOWN = [-0.25, 0.04, 0.35, 1.35, 0.05], LEVEL = [0.45, 0.02, 0.25, 1.42, 0.0], WIDE = [0.3, 1.05, 0.15, 0.35, 0.6], CROSS = [0.3, 0.1, 0.1, 0.55, -0.42], BACK = [0.75, 0.5, -0.05, -0.8, 0.45], STRUCK = [0.75, 0.1, 0.75, 1.35, -0.3];
 const SHUT = [[0, 0, 0.1]];
 export const WARDENS = {
     // It has stood so long it is taken for a thing that was made. Then a spark in its glass; that goes out. Again; it stays. It tries itself, a piece at a time, as one would who does not know how long it has been: its plates, all down its back; its neck; one blade, and it has a look at the edge of that; the other.
-    // Then everything at once, as wide as it goes, shut with a clap, and its blades crossed before its face: it is on guard.
+    // Then everything at once, as wide as it goes, shut with a clap, and its blades crossed before it: it is on guard.
     warden_wakes: {
         creature: 'warden', time: 32, marks: {}, alive: 0.7,
         parts: {
@@ -44,7 +44,7 @@ export const WARDENS = {
             look: [[9.6, 0.25, 0.05, 0.6], [10.8, -0.3, 0.0, 0.6], [12.2, 0.2, 0.0, 0.5], [13.2, 0.4, 0.1, 0.5], [15.6, -0.4, 0.1, 0.5], [17.5, 0, 0, 0.6], [26.5, 0.35, 0, 0.9], [29, -0.3, 0, 1.1], [31, 0, 0, 0.8]],
             flare: [[0, -0.12, 0.1], [7, 0.4, 0.5], [7.9, -0.08, 0.5], [11.4, 0.28, 0.35], [12.1, -0.05, 0.4], [18.2, 1, 1.3], [20.75, -0.12, 0.12], [25, 0.05, 1.2]], flank: [[0, -0.1, 0.1], [7.4, 0.5, 0.5], [8.4, 0, 0.5], [18.3, 1, 1.3], [20.75, -0.1, 0.12], [25, 0.05, 1]], rattle: [[7.1, 0.35, 0.2], [8.1, 0, 0.3], [19.9, 0.5, 0.3], [20.7, 0, 0.1]],
             ...arms('l', [[0, DOWN, 0.1], [10.8, GUARD, 1.4], [13.1, [0.5, 0.15, 0.15, 0.95, -0.3], 0.9], [14.2, [0.5, 0.15, 0.15, 0.55, -0.45], 0.5], [14.9, [0.55, 0.2, 0.3, 1.3, -0.1], 0.16, 0.2], [16, GUARD, 0.9], [18.2, WIDE, 1.3, 0.15], [20.75, GUARD, 0.22], [22, CROSS, 0.6, 0.2], [24.8, GUARD, 1]]),
-            ...arms('r', [[0, DOWN, 0.1], [11.3, GUARD, 1.4], [15.5, [0.5, 0.15, 0.15, 0.95, -0.3], 0.8], [16.5, [0.5, 0.15, 0.15, 0.5, -0.45], 0.4], [17.2, GUARD, 0.8], [18.25, WIDE, 1.3, 0.15], [20.78, GUARD, 0.22], [22.05, [0.46, 0.1, -0.35, 0.1, -0.45], 0.6, 0.2], [24.9, GUARD, 1]]),
+            ...arms('r', [[0, DOWN, 0.1], [11.3, GUARD, 1.4], [15.5, [0.5, 0.15, 0.15, 0.95, -0.3], 0.8], [16.5, [0.5, 0.15, 0.15, 0.5, -0.45], 0.4], [17.2, GUARD, 0.8], [18.25, WIDE, 1.3, 0.15], [20.78, GUARD, 0.22], [22.05, [0.36, 0.1, 0.1, 0.55, -0.45], 0.6, 0.2], [24.9, GUARD, 1]]),
             sink: [[0, 0.1, 0.1], [9.5, 0.03, 1.6], [12, 0.005, 1], [17.9, 0.05, 0.6], [18.6, -0.03, 1], [20.75, 0.03, 0.2], [22.4, 0.05, 0.8], [25, 0, 1]], arch: [[0, 0.08, 0.1], [10, 0, 1.2], [18.3, -0.2, 1.2], [20.7, 0.05, 0.2], [22, 0, 0.6]], lift: [[0, -0.25, 0.1], [11.6, 0.2, 1], [18.3, 0.9, 1.2], [20.8, 0.1, 0.5]], curl: [[0, -0.1, 0.1], [18.3, 0.8, 1.2], [20.8, 0.1, 0.4]], lash: [[9, 0.12, 1], [20.8, 0.2, 0.5], [26, 0.1, 1]], breath: [[6.2, 0.8, 1.4], [8.4, -0.5, 1.4], [18, 1.5, 1.2], [20.8, -0.6, 0.3], [22, 0.3, 0.8]], holds: [[0, 1, 0.1], [23, 0, 1]], shake: [[11.3, 0.4, 0.15], [11.9, 0, 0.3]],
         },
     },
