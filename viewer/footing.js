@@ -18,8 +18,9 @@ function patch(home, name, spot, far) {
     const { W, L } = worn(home, name), A = act(home, name), n = W.count, I = L.triangles, nb = W.bones.length, chainOf = new Int8Array(nb).fill(-1); W.chains.forEach((c, k) => { for (const b of c.bones) if (W.bones[b][0] !== 'head') chainOf[b] = k; });
     // (Its skin alone: what grows on it, a fern or a mushroom, bears nobody.)
     const root = Int32Array.from({ length: n }, (_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; }; for (let t = 0; t < I.length; t += 3) { root[find(I[t])] = find(I[t + 1]); root[find(I[t + 1])] = find(I[t + 2]); }
-    const size = new Int32Array(n); let main = 0; for (let i = 0; i < n; i++) size[find(i)]++; for (let i = 0; i < n; i++) if (size[i] > size[main]) main = i;
-    const to = new Int32Array(n).fill(-1), which = [], tri = []; for (let t = 0; t < I.length; t += 3) { const c = [I[t], I[t + 1], I[t + 2]]; if (find(c[0]) !== main || !c.every((i) => Math.hypot(L.place[4 * i] - spot[0], L.place[4 * i + 1] - spot[1], L.place[4 * i + 2] - spot[2]) < far)) continue; for (const i of c) { if (to[i] < 0) { to[i] = which.length; which.push(i); } tri.push(to[i]); } }
+    // (Of one that is of many pieces, a tor of its stones, those that are large there.)
+    const near = Uint8Array.from({ length: n }, (_, i) => (Math.hypot(L.place[4 * i] - spot[0], L.place[4 * i + 1] - spot[1], L.place[4 * i + 2] - spot[2]) < far ? 1 : 0)), size = new Int32Array(n); let most = 0; for (let i = 0; i < n; i++) if (near[i]) most = Math.max(most, ++size[find(i)]);
+    const to = new Int32Array(n).fill(-1), which = [], tri = []; for (let t = 0; t < I.length; t += 3) { const c = [I[t], I[t + 1], I[t + 2]]; if (size[find(c[0])] < 0.2 * most || !(near[c[0]] && near[c[1]] && near[c[2]])) continue; for (const i of c) { if (to[i] < 0) { to[i] = which.length; which.push(i); } tri.push(to[i]); } }
     let same = 0; for (let t = 0; t < tri.length; t += 3) { const [a, b, c] = [0, 1, 2].map((k) => { const i = which[tri[t + k]]; return [...L.place.subarray(4 * i, 4 * i + 3)]; }), i = which[tri[t]]; same += dot(cross(sub(b, a), sub(c, a)), [...L.faces.subarray(4 * i, 4 * i + 3)]); }
     const p = new Float32Array(3 * which.length), pick = (K) => Float32Array.from({ length: 4 * which.length }, (_, k) => K[4 * which[k >> 2] + (k & 3)]), place = pick(L.place), weight = pick(L.weight), bone = pick(L.bone), along = pick(L.along);
     return {
@@ -66,20 +67,22 @@ export function footed(home, ride, host, name) {
     const middle = (m, f) => { const s = carry(m, f.foot, f.sole); return [s[0] + m[own.o], s[1], s[2] + m[own.o + 2]]; };
     /** It leaned and lifted so, of its own. */
     const leaned = (r, [a, b, c]) => { const q = between([0, 1, 0], unit([-a, 1, -b])); return { ...r, q: times(r.q, q), at: (v) => { const w = spun(q, v); w[1] += c; return r.at(w); } }; };
+    // (A foot that would come down past an edge, where nothing is within its reach, is set further in, toward the middle of its feet.)
+    const INWARD = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7], REACH = 0.42, inward = (S, s, u) => [0, 2].map((e) => s[e] + u * (S.reduce((a, q) => a + q[e], 0) / S.length - s[e]));
     const kept = new Map(), last = Math.min(P.time, own.G.time), knot = (i) => {
         if (kept.has(i)) return kept.get(i); const t = clamp(i / OFTEN, 0, last), r = ride(t), m = own.at(t); let v = [0, 0, 0];
-        if (r.sits > 0.01) { const S = legs.map((f) => middle(m, f)); under(r, t); const h = heights(S.map(([x, , z]) => [x, z, 0])); v = plane(S.map(([x, , z], k) => [x, z, h[k]]).filter((q) => q[2] !== null), 0.004); }
+        if (r.sits > 0.01) { const S = legs.map((f) => middle(m, f)); under(r, t); const h = heights(S.flatMap((s) => INWARD.map((u) => [...inward(S, s, u), 0]))), n = INWARD.length, at = S.map((_, k) => { const its = h.slice(n * k, n * (k + 1)), far = its.map((y) => (y === null ? 1 : Math.abs(y))), i = far.findIndex((y) => y < REACH); return i < 0 ? far.indexOf(Math.min(...far)) : i; }); v = [...plane(S.map((s, k) => [...inward(S, s, INWARD[at[k]]), h[n * k + at[k]]]).filter((q) => q[2] !== null), 0.004), ...at.map((i) => INWARD[i])]; }
         else v = null; kept.set(i, v); return v;
     };
-    const lean = (t) => { const f = t * OFTEN, v = [0, 0, 0]; let w = 0; for (let i = Math.floor(f) - 4; i <= Math.floor(f) + 5; i++) { const k = knot(i); if (!k) continue; const g = Math.exp(-(((i - f) / 1.8) ** 2)); w += g; for (let e = 0; e < 3; e++) v[e] += g * k[e]; } return w ? v.map((c) => c / w) : v; };
+    const lean = (t) => { const f = t * OFTEN, v = [0, 0, 0, ...legs.map(() => 0)]; let w = 0; for (let i = Math.floor(f) - 4; i <= Math.floor(f) + 5; i++) { const k = knot(i); if (!k) continue; const g = Math.exp(-(((i - f) / 1.8) ** 2)); w += g; for (let e = 0; e < v.length; e++) v[e] += g * k[e]; } return w ? v.map((c) => c / w) : v; };
     let was = [NaN]; const on = (t) => { if (was[0] === t) return was[1]; const r = ride(t), l = r.sits > 0 ? lean(t).map((v) => v * r.sits) : null; was = [t, l ? leaned(r, l) : r]; return was[1]; };
     on.stand = (t, m) => {
         const r = on(t); if (!(r.sits > 0.01)) return; under(r, t);
-        const S = legs.map((f) => middle(m, f)), all = heights(S.flatMap(([x, , z], k) => RING.map(([a, b]) => [x + legs[k].r * a, z + legs[k].r * b, 0])));
+        const S = legs.map((f) => middle(m, f)), drawn = lean(t).slice(3), T = S.map((s, k) => { const [x, z] = inward(S, s, r.sits * drawn[k]); return [x, s[1], z]; }), all = heights(T.flatMap(([x, , z], k) => RING.map(([a, b]) => [x + legs[k].r * a, z + legs[k].r * b, 0])));
         for (const [k, f] of legs.entries()) {
             const its = RING.map(([a, b], i) => [legs[k].r * a, legs[k].r * b, all[7 * k + i]]).filter((q) => q[2] !== null), down = r.sits * (1 - smooth(0.05, 0.35, S[k][1])); if (!its.length || !down) continue;
             const [a, b, h] = plane(its, 0.3 * f.r * f.r), turn = between([0, 1, 0], unit([-a * down, 1, -b * down])), by = [m[own.o], 0, m[own.o + 2]], c = sub(S[k], by), J = f.line.map((i) => [m[16 * i + 12], m[16 * i + 13], m[16 * i + 14]]), was = J.map((v) => v.slice()), n = J.length - 1;
-            const to = spun(turn, sub(J[n], c)).map((v, e) => v + c[e]); to[1] += down * (h - SINKS / size);
+            const to = spun(turn, sub(J[n], c)).map((v, e) => v + c[e] + (e === 1 ? 0 : down * (T[k][e] - S[k][e]))); to[1] += down * (h - SINKS / size);
             // (Its hip stays; its knee and hock give, as they were bent.)
             const long = J.slice(1).map((v, i) => Math.hypot(...sub(v, J[i]))), hip = J[0].slice(), toward = (a, b, l) => { const d = unit(sub(b, a)); return a.map((v, e) => v + l * d[e]); };
             for (let i = 0; i < 12; i++) { J[n] = to.slice(); for (let j = n - 1; j >= 0; j--) J[j] = toward(J[j + 1], J[j], long[j]); J[0] = hip.slice(); for (let j = 1; j <= n; j++) J[j] = toward(J[j - 1], J[j], long[j - 1]); }
