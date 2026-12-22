@@ -63,14 +63,34 @@ export function slab(t, { at, from, bone, thick = 0.008, edge = 0.0035, rows = 1
     weld(t, [face, back, rim]);
 }
 
-/** A blade down a line of [place, half its breadth (m)], broad along `across(j)`, thin along `flat`. Ground to an edge at its -1 side; its ridge at `ridge` (-1..1); blunt at its back unless `both`. */
-export function blade(t, { line, across, flat, thick, ridge = 0.35, both = false, bone, color = (u, v) => BLADE.map((x) => x * (1 + 7 * ease(-0.55, -1, v))), chips = 0, seed = 1 }) {
-    const M = line.length - 1, hash = (i) => { const h = Math.sin(i * 91.7 + seed * 37.3) * 43758.5; return h - Math.floor(h); };
+/** A great blade: as `blade`, but ground, with a facet of its own `bevel` m broad all along its edge, and `chips` struck out of that here and there: [[how far along it 0..1, half as long (m), how deep (m)]...].
+ *  (A few, each a shallow scoop with a clean rim. A nick at every row of it looked like torn paper.) */
+export function ground(t, { line, across, flat, thick, ridge = 0.35, bone, bevel, chips = [] }) {
+    const M = line.length - 1, long = line.reduce((s, [p], j) => s + (j ? Math.hypot(...sub(p, line[j - 1][0])) : 0), 0), most = Math.max(...line.map(([, w]) => w)), some = t.coarse ? [] : chips.map(([u, half, deep]) => [u * M, half * M / long, deep]);
+    const js = [...line.keys(), ...some.flatMap(([j, half]) => [-1, -0.8, -0.5, -0.2, 0.2, 0.5, 0.8, 1].map((k) => j + k * half))].filter((j) => j >= 0 && j <= M).sort((a, b) => a - b).filter((j, i, a) => !i || j - a[i - 1] > 0.02);
+    const rows = js.map((j) => {
+        const a = Math.min(M - 1, Math.floor(j)), f = j - a, [p, w] = [0, 1].map((k) => (k ? mix(line[a][1], line[a + 1][1], f) : line[a][0].map((v, e) => mix(v, line[a + 1][0][e], f)))), slim = Math.min(1, w / (0.55 * most)) * thick;
+        const bite = some.reduce((s, [c, half, deep]) => Math.max(s, deep * Math.sqrt(Math.max(0, 1 - ((j - c) / half) ** 2))), 0), edge = Math.min(0.3 * w, bite) - w, line_ = Math.max(Math.min(bevel, 0.4 * w) - w, edge + 0.0012), q = unit(across(a).map((v, e) => mix(v, across(a + 1)[e], f)));
+        return { line_, edge, struck: bite > 0.0004, ridge: Math.max(line_, w * ridge), w, put: (v, deep, side) => plus(plus(p, q, v), flat, side * slim * deep) };
+    });
+    const made = [], strip = (V, side, color) => made.push(lay(t, rows.map((r) => V.map((f) => { const [v, d] = f(r); return r.put(v, d, side); })), { bone, color, out: () => flat.map((x) => x * side) }));
+    for (const side of [1, -1]) {
+        strip([(r) => [r.edge, 0.015], (r) => [r.line_, 0.3]], side, (j, i) => BLADE.map((x) => x * (rows[j].struck ? 1 : i ? 3.4 : 7)));   // (what is struck out of it is glass again, dark)
+        // (Hollow from there to its ridge; and from that to its back.)
+        strip([0, 1, 2, 3].map((k) => (r) => [mix(r.line_, r.ridge, k / 3), mix(0.3, 1, (k / 3) ** 1.5)]), side, () => BLADE);
+        strip([0, 0.5, 1].map((k) => (r) => [mix(r.ridge, r.w, k), mix(1, 0.45, k)]), side, () => BLADE);
+    }
+    weld(t, made); lay(t, rows.map((r) => [r.put(r.w, 0.45, 1), r.put(r.w, 0.45, -1)]), { bone, color: () => BLADE, out: (j) => across(Math.round(js[j])) });
+}
+
+/** A blade down a line of [place, half its breadth (m)], broad along `across(j)`, thin along `flat`. Sharp at its -1 side; its ridge at `ridge` (-1..1); blunt at its back unless `both`. */
+export function blade(t, { line, across, flat, thick, ridge = 0.35, both = false, bone, color = (u, v) => BLADE.map((x) => x * (1 + 7 * ease(-0.55, -1, v))) }) {
+    const M = line.length - 1;
     const most = Math.max(...line.map(([, w]) => w)), spot = (j, v, side) => {
-        const [p, w] = line[j], a = across(j), slim = Math.min(1, w / (0.55 * most)) * thick, bite = v === -1 && chips && j > 2 && j < M - 2 ? 1 - chips * Math.max(0, hash(j) - 0.55) / 0.45 : 1;
+        const [p, w] = line[j], a = across(j), slim = Math.min(1, w / (0.55 * most)) * thick;
         const deep = v <= ridge ? (v + 1) / (ridge + 1) : both ? (1 - v) / (1 - ridge) : mix(1, 0.45, (v - ridge) / (1 - ridge));
         // (Hollow ground: its edge is thin a good way in.)
-        return plus(plus(p, a, w * v * bite), flat, side * slim * (v <= ridge ? deep ** 1.35 : deep));
+        return plus(plus(p, a, w * v), flat, side * slim * (v <= ridge ? deep ** 1.35 : deep));
     };
     const strip = (V, side) => lay(t, line.map((_, j) => V.map((v) => spot(j, v, side))), { bone, color: (j, i) => color(j / M, V[i]), out: () => flat.map((x) => x * side) });
     const made = []; for (const side of [1, -1]) made.push(strip([0, 1, 2, 3].map((k) => mix(-1, ridge, k / 3)), side), strip([ridge, mix(ridge, 1, 0.5), 1], side));

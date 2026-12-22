@@ -4,7 +4,7 @@
 // Places are pixels of a drawing from its left side, 2.6 mm each: x back from its nose, y down.
 import { drawn, horn, measured, table } from "../../bodies/measured.js";
 import { skinned, GREY } from "../../bodies/body.js";
-import { slab, blade, lay, rooted, ease, SHELL, SMOKE, BLADE } from "./armour.js";
+import { slab, blade, ground, lay, rooted, ease, SHELL, SMOKE, BLADE } from "./armour.js";
 const K = 0.0026, mix = (a, b, t) => a + (b - a) * t, TAU = 2 * Math.PI, { sin, cos, max, min, abs, PI } = Math;
 const TRUNK = [...drawn([[356, 240, 15], [374, 256, 16], [398, 275, 18], [424, 293, 25], [450, 314, 39], [486, 339, 54], [527, 354, 57], [577, 362, 46], [632, 366, 32], [692, 364, 27], [747, 356, 31], [790, 350, 35], [820, 347, 25]], 32), ...drawn([[836, 346, 14], [880, 350, 10.5], [930, 372, 8.5], [975, 410, 7.5], [1010, 460, 6.5], [1035, 520, 5]], 14)];
 const WIDE = [[356, 14], [398, 16], [424, 23], [450, 36], [486, 46], [527, 46], [577, 36], [632, 25], [692, 22], [747, 29], [790, 33], [820, 23], [836, 14], [880, 10], [1035, 5]];
@@ -19,7 +19,7 @@ const BACK = [[430, 74, 1.12, 26], [464, 88, 1.2, 46], [506, 88, 1.2, 62], [549,
 const SIDE = [[492, 330], [552, 336], [592, 340], [782, 338]];
 const holder = (x) => (x < 440 ? 'neck0' : x < 625 ? 'chest' : x < 735 ? 'loin' : 'pelvis');
 const ARM = [[448, 340, 44], [474, 470, 62], [350, 392, 60]];
-const FORE = { joints: [[520, 372], [548, 490], [500, 668], [479, 852], [456, 936]], out: [36, 50, 52, 52, 52] }, HIND = { joints: [[796, 366], [770, 496], [884, 664], [870, 852], [848, 936]], out: [32, 48, 50, 50, 50] };
+const FORE = { joints: [[520, 372], [548, 490], [500, 668], [479, 852], [456, 936]], out: [37, 53, 59, 53, 58] }, HIND = { joints: [[796, 366], [770, 496], [884, 664], [870, 852], [848, 936]], out: [34, 50, 58, 52, 57] };   // (bowed out at the knee, and in again over its foot: straight, it stood as on stilts)
 const m = measured({
     K, x0: 660, ground: 938, trunk: TRUNK, wide: WIDE, melts: 0.03,
     spine: { pelvis: [790, 350], loin: [690, 365], chest: [560, 356], neck0: [440, 310], neck1: [412, 288], neck2: [382, 264], head: [352, 236], tail: [836, 346], tail1: [884, 352], tail2: [932, 373], tail3: [975, 410], tail4: [1010, 460] },
@@ -66,13 +66,13 @@ const rowAt = (y) => { let j = 0; while (j < ROWS && HELM[j][0] > y) j++; return
 
 /** A plate that lies round its trunk: `where(s, u)` -> [x, how far round from its back (rad), how far off its flesh (px)]. */
 const wrapped = (where) => (s, u) => { const [x, a, off] = where(s, u), o = top(x); return at([x + o.up[0] * cos(a) * (o.r + off), o.y + o.up[1] * cos(a) * (o.r + off)], sin(a) * (o.w + off)); };
-/** A shell round a stretch of limb from a to b ([x, y, out]), r(v) thick, `round` (rad) to each side of its front; a ridge down its front. `lip(v, u)`: how much further along it its ends run there. */
-function shell(t, { a, b, r, bone, s, round = 2.7, ridge = 0.3, deep = 1.15, lip = 0, front = 1, turn = 0, ...rest }) {
+/** A shell round a stretch of limb from a to b ([x, y, out]), r(v) thick, `round` (rad) to each side of its front; a ridge down its front. `lip`: how much further along it its ends run there; `taper`: how much less far round it goes at its end. */
+function shell(t, { a, b, r, bone, s, round = 2.7, ridge = 0.3, deep = 1.15, lip = 0, front = 1, turn = 0, taper = 0, ...rest }) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = [-(b[1] - a[1]) / l * front, (b[0] - a[0]) / l * front], d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
     slab(t, {
         bone, from: at([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], (a[2] + b[2]) / 2 * s), rows: 14, cols: 20, ...rest,
         at: (v, u) => {
-            const q = round * u + turn, c = cos(q), g = v * l + lip * (max(0, c) ** 3) * (v * 2 - 1), k = r(v), f = k * deep * (c + ridge * max(0, c) ** 9), o = mix(a[2], b[2], v) + k * sin(q);
+            const q = round * u * (1 - taper * v * v) + turn, c = cos(q), g = v * l + lip * (max(0, c) ** 3) * (v * 2 - 1), k = r(v), f = k * deep * (c + ridge * max(0, c) ** 9), o = mix(a[2], b[2], v) + k * sin(q);
             return at([a[0] + d[0] * g + w[0] * f, a[1] + d[1] * g + w[1] * f], o * s);
         },
     });
@@ -80,13 +80,13 @@ function shell(t, { a, b, r, bone, s, round = 2.7, ridge = 0.3, deep = 1.15, lip
 /** A blade in the plane of its side: rows of [x, y, out, half its breadth], px. Its edge is to the left of the way it goes, or to its right (`turned`). */
 function sickle(t, rows, { s = 1, turned = false, M = 44, thick = 3.2, ...rest }) {
     const B = drawn(rows, M), way = (j) => { const a = B[max(0, j - 1)], b = B[min(M, j + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = turned ? -1 : 1; return [0, (b[0] - a[0]) / l * k, (a[1] - b[1]) / l * k]; };
-    blade(t, { line: B.map(([x, y, o, w]) => [at([x, y], o * s), max(0.3, w) * K]), across: way, flat: [1, 0, 0], thick: thick * K, ...rest });
+    (rest.bevel ? ground : blade)(t, { line: B.map(([x, y, o, w]) => [at([x, y], o * s), max(0.3, w) * K]), across: (j) => way(min(M, j)), flat: [1, 0, 0], thick: thick * K, ...rest });
 }
 
 export const wardenOpts = {
     melt: 0.008, share: 0.05,
     more: (t) => {
-        const { of, legs } = WARDEN, black = () => BLADE, pale = () => SHELL, smoked = { color: SMOKE, dim: 0.75, worn: 1.7 };
+        const { of, legs } = WARDEN, black = () => BLADE, smoked = { color: SMOKE, dim: 0.75, worn: 1.7 };
         // Down its back, each over the next: longest in its middle, its hinge deep under the one before; a blade out of the ridge of each.
         for (const [k, [x, long, round, high]] of BACK.entries()) {
             const lies = (s, u) => [x + long * (s * (1 - 0.3 * abs(u) ** 1.6) + 0.22 * abs(u) ** 1.6) + 13 * s ** 4 * max(0, 1 - 3 * abs(u)), u * round, 3 + 16 * s + 3 * max(0, 1 - 7 * abs(u)) + 3 * abs(u) ** 3];
@@ -116,7 +116,7 @@ export const wardenOpts = {
                 },
             });
             // Its horns: ringed, laid back in one long curve. Its ears are two pairs of vanes.
-            const horned = (u) => (u > 0.8 ? BLADE : SHELL.map((v) => v * mix(0.55, 1, ease(0, 0.4, u))));
+            const horned = (u) => (u > 0.8 ? BLADE : SHELL.map((v, e) => mix(SMOKE[e], v, ease(0.12, 0.5, u))));
             horn(t, L([[350, 196, 21], [348, 160, 33], [368, 122, 47], [412, 94, 58], [466, 88, 63], [518, 106, 60], [556, 138, 52]]), 12.5 * K, { bone: of.head, color: horned, flat: 0.72, sharp: 0.6, rings: 0.05, U: 96, V: 18 });
             const ear = of[`ear${S}`];
             sickle(t, [[372, 214, 27, 7], [402, 202, 40, 11], [440, 200, 54, 9], [492, 214, 68, 0.4]], { s, bone: ear, color: (v) => (v > 0.75 ? BLADE : SHELL), M: 22, thick: 2.2, both: true, ridge: 0 });
@@ -135,16 +135,17 @@ export const wardenOpts = {
             shell(t, { a: [462, 462, 62], b: [362, 398, 60], r: (v) => 16 + 7 * sin(PI * min(1, v * 1.7)) ** 2 * (v < 0.59 ? 1 : 0) - 5 * v + 6 * v ** 5, bone: n(1), s, round: 2.4, lip: 9, front: -1, dim: 0.6 });
             sickle(t, [[466, 474, 62, 9], [498, 488, 62, 9], [532, 488, 62, 6], [570, 466, 62, 0.4]], { s, bone: n(1), M: 18, thick: 4.5, both: true, ridge: 0 });
             shell(t, { a: [362, 404, 60], b: [338, 376, 60], r: (v) => 17 - 4 * v, bone: n(2), s, round: 2.9, ridge: 0.1, lip: 0, rows: 6, dim: 0.8 });
-            sickle(t, [[352, 394, 60, 8], [318, 356, 64, 16], [276, 304, 70, 21], [226, 254, 74, 20], [166, 218, 74, 14], [96, 206, 70, 0.4]], { s, bone: n(2), M: 90, thick: 4.4, ridge: 0.5, turned: true, chips: 0.09, seed: 3 + s });
+            // (They go out low before it, clear of its chin.)
+            sickle(t, [[352, 396, 60, 8], [312, 376, 64, 16], [256, 342, 70, 21], [194, 304, 74, 20], [126, 274, 74, 14], [54, 268, 70, 0.4]], { s, bone: n(2), M: 56, thick: 4.4, ridge: 0.5, turned: true, bevel: 0.0085, chips: s > 0 ? [[0.31, 0.016, 0.0085], [0.47, 0.008, 0.0042], [0.493, 0.005, 0.0026], [0.71, 0.02, 0.0095]] : [[0.24, 0.007, 0.004], [0.55, 0.021, 0.0105], [0.64, 0.006, 0.003], [0.82, 0.01, 0.005]] });
         }
         // Rings on its neck, open at its throat, each under the next toward its head.
         for (const [k, [n, x, long]] of [['neck0', 426, 32], ['neck1', 409, 30], ['neck1', 393, 28], ['neck2', 378, 27], ['neck2', 363, 26]].entries()) slab(t, { bone: of[n], from: at([x + 10, top(x + 10).y]), rows: 7, cols: 26, thick: 0.006, ...(k % 2 ? smoked : {}), at: wrapped((v, u) => [x + long * v * (1 - 0.3 * abs(u)) + 4 * v * max(0, 1 - 5 * abs(u)), 2.35 * u, 6 + 7 * v + 2.5 * max(0, 1 - 6 * abs(u))]) });
         // Its tail's rings, each into the next; and the glaive at its end.
         const T = 11; for (let i = 0; i < T; i++) { const x = 830 + 18.6 * i, n = x < 876 ? 'tail' : x < 926 ? 'tail1' : x < 968 ? 'tail2' : x < 1003 ? 'tail3' : 'tail4'; slab(t, { bone: of[n], from: at([x + 8, top(x + 8).y]), rows: 6, cols: 18, thick: 0.004, edge: 0.0025, ...(i % 2 ? smoked : {}), at: wrapped((v, u) => [x + 25 * v * (1 - 0.25 * abs(u)) + 7 * v ** 3 * max(0, 1 - 3 * abs(u)), 2.75 * u, 3 + 5.5 * v + 3 * max(0, 1 - 4 * abs(u)) * v]) }); }
-        sickle(t, [[1026, 500, 0, 7], [1042, 544, 0, 15], [1054, 596, 0, 17], [1052, 656, 0, 13], [1026, 730, 0, 0.4]], { bone: of.tail4, M: 40, thick: 4, ridge: 0.3, turned: true, chips: 0.06 });
+        sickle(t, [[1026, 500, 0, 7], [1042, 544, 0, 15], [1054, 596, 0, 17], [1052, 656, 0, 13], [1026, 730, 0, 0.4]], { bone: of.tail4, M: 36, thick: 4, ridge: 0.3, turned: true, bevel: 0.007, chips: [[0.4, 0.013, 0.0065], [0.66, 0.007, 0.0035]] });
 
         // Its helm, its brow, and the crest down the middle of it.
-        const V = 108; lay(t, Array.from({ length: ROWS + 1 }, (_, j) => Array.from({ length: V + 1 }, (_, i) => helm(j, (i / V * 2 - 1) * PI))), { bone: of.head, round: true, color: pale, out: (j, i) => { const p = helm(j, (i / V * 2 - 1) * PI); return [p[0], j < 3 ? 0.1 : j > ROWS - 3 ? -0.1 : 0, p[2] - HEAD[2]]; } });
+        const V = 108; lay(t, Array.from({ length: ROWS + 1 }, (_, j) => Array.from({ length: V + 1 }, (_, i) => helm(j, (i / V * 2 - 1) * PI))), { bone: of.head, round: true, /* (pale is only the mask of it: its skull behind is smoked) */ color: (j, i) => { const k = ease(1.42, 1.56, abs(i / V * 2 - 1) * PI + 0.5 * ease(0.05, 0.1, HELM[j][0])); return SHELL.map((v, e) => mix(v, SMOKE[e], k)); }, out: (j, i) => { const p = helm(j, (i / V * 2 - 1) * PI); return [p[0], j < 3 ? 0.1 : j > ROWS - 3 ? -0.1 : 0, p[2] - HEAD[2]]; } });
         slab(t, { bone: of.head, from: HEAD, rows: 8, cols: 36, thick: 0.007, edge: 0.003, dim: 1, at: (v, u) => { const a = 1.62 * u, low = 0.041 + 0.024 * min(1.3, abs(a)) ** 1.4 - 0.007 * max(0, 1 - 3 * abs(u)), y = mix(0.094 + 0.012 * u * u, low, v), p = helm(rowAt(y), a, 0.004 + 0.015 * v ** 2.2 * (1 - 0.6 * u ** 4)); return p; } });
         sickle(t, [[318, 188, 0, 5], [340, 174, 0, 11], [368, 170, 0, 13], [394, 180, 0, 9], [416, 196, 0, 0.4]], { bone: of.head, M: 18, thick: 4, both: true, ridge: 0 });
 
@@ -153,17 +154,19 @@ export const wardenOpts = {
             const s = leg.side, J = leg.fore ? FORE : HIND, O = J.out, on = (k) => of[`leg${n}.${k}`], P = J.joints, lerp = (k, v) => [mix(P[k][0], P[k + 1][0], v), mix(P[k][1], P[k + 1][1], v), mix(O[k], O[k + 1], v)];
             const held = (k, make) => { const [x, y, o] = lerp(k, k === 3 ? 0.35 : 0.5); rooted(t, at([x, y], o * s), on(k), make); };
             held(0, (t) => shell(t, { a: lerp(0, 0.3), b: lerp(0, 0.93), r: (v) => (leg.fore ? 31 : 34) - 14 * v + 4 * v ** 6, bone: on(0), s, round: 2.2, ridge: 0.16, deep: 1.05, lip: 9, turn: leg.fore ? -0.2 : 0.2, thick: 0.009, ...smoked }));
-            const shin = leg.fore ? 21 : 23;
+            const shin = leg.fore ? 24 : 26;
             // (Full below its knee, as a calf is, then fine, and flared where it sits over the next.)
             held(1, (t) => shell(t, { a: lerp(1, 0.09), b: lerp(1, 0.9), r: (v) => shin * (0.86 + 0.3 * sin(PI * min(1, v / 0.62)) ** 1.5 * (v < 0.62 ? 1 : 0) - 0.42 * ease(0.2, 0.85, v)) + 5 * v ** 7, bone: on(1), s, round: 2.6, ridge: 0.45, lip: 15, rows: 20, cols: 28, dim: 0.6, under: 0.3 }));
-            held(2, (t) => shell(t, { a: lerp(2, 0.1), b: lerp(2, 0.92), r: (v) => 7.8 + 6 * (1 - v) ** 4 + 4.5 * v ** 6, bone: on(2), s, round: 2.7, ridge: 0.5, lip: 14, rows: 20, cols: 22, thick: 0.005, ...smoked }));
-            held(3, (t) => shell(t, { a: lerp(3, 0.1), b: lerp(3, 0.4), r: (v) => 9 + 2.5 * v, bone: on(3), s, round: 2.9, ridge: 0.3, lip: 6, rows: 8, thick: 0.004, edge: 0.0025 }));
-            const [x, y] = P[4], o = O[4] * s; held(3, (t) => horn(t, [at([mix(P[3][0], x, 0.2), mix(P[3][1], y, 0.2)], o), at([mix(P[3][0], x, 0.5) - 2, mix(P[3][1], y, 0.5)], o), at([mix(P[3][0], x, 0.8) - 2, mix(P[3][1], y, 0.8)], o), at([x, y + 1], o)], 8.6 * K, { bone: on(3), color: black, flat: 0.72, sharp: 0.55, U: 26, V: 12 }));
+            held(2, (t) => shell(t, { a: lerp(2, 0.1), b: lerp(2, 0.92), r: (v) => 10.5 + 6 * (1 - v) ** 3 + 5 * v ** 6, bone: on(2), s, round: 2.7, ridge: 0.4, lip: 14, rows: 18, cols: 20, thick: 0.005, ...smoked }));
+            // (Over that a keeled guard, from under its knee two thirds down, run out to a point.)
+            held(2, (t) => shell(t, { a: lerp(2, 0.1), b: lerp(2, 0.62), r: (v) => 14.5 + 5 * (1 - v) ** 3 - 1.5 * v, bone: on(2), s, round: 1.55, taper: 0.62, ridge: 0.6, deep: 1.25, lip: 20, rows: 14, cols: 14, thick: 0.006, dim: 0.5, under: 0.2 }));
+            held(3, (t) => shell(t, { a: lerp(3, 0.06), b: lerp(3, 0.44), r: (v) => 11.5 + 5 * v, bone: on(3), s, round: 2.9, ridge: 0.3, lip: 7, rows: 8, thick: 0.004, edge: 0.0025 }));
+            const foot = (v, d) => { const [x, y, o] = lerp(3, v); return at([x + d, y], o * s); }; held(3, (t) => horn(t, [foot(0.2, 0), foot(0.5, -2), foot(0.8, -2), at([P[4][0], P[4][1] + 1], O[4] * s)], 12 * K, { bone: on(3), color: black, flat: 0.72, sharp: 0.55, U: 26, V: 12 }));
             const fin = (rows, k) => held(k, (t) => sickle(t, rows.map(([x, y, w]) => [x, y, O[2], w]), { s, bone: on(k), M: 18, thick: 4, both: true, ridge: 0 }));
             if (leg.fore) { fin([[552, 512, 13], [576, 502, 12], [604, 482, 8], [634, 446, 0.4]], 1); fin([[494, 700, 9], [512, 690, 9], [528, 668, 6], [538, 632, 0.4]], 2); fin([[482, 866, 5], [496, 858, 5], [508, 842, 3], [514, 818, 0.4]], 3); }
             else { fin([[888, 690, 12], [914, 676, 12], [938, 646, 8], [954, 596, 0.4]], 2); fin([[872, 866, 5], [886, 858, 5], [898, 842, 3], [904, 818, 0.4]], 3); }
             // (The caps of its knees and stifles: a pointed boss, before the joint.)
-            for (const [k, r, up] of leg.fore ? [[2, 17, 26]] : [[1, 22, 34], [2, 13, 22]]) { const [cx, cy] = P[k], c = at([cx, cy], O[k] * s), front = (v, u) => { const y = (v * 2 - 1) * up, w = r * max(0.04, 1 - abs(v * 2 - 1) ** 2.6), q = 1.35 * u; return [c[0] + w * sin(q) * K, c[1] - y * K, c[2] + K * (4 + r * 0.95 * cos(q) * (1 - 0.35 * (v * 2 - 1) ** 2) + 3.5 * max(0, 1 - 4 * abs(u)))]; }; held(k, (t) => slab(t, { bone: on(k), from: at([cx + 30, cy], O[k] * s), rows: 12, cols: 14, thick: 0.007, dim: 1, at: front })); }
+            for (const [k, r, up] of leg.fore ? [[2, 21, 28]] : [[1, 24, 35], [2, 17, 25]]) { const [cx, cy] = P[k], c = at([cx, cy], O[k] * s), front = (v, u) => { const y = (v * 2 - 1) * up, w = r * max(0.04, 1 - abs(v * 2 - 1) ** 2.6), q = 1.35 * u; return [c[0] + w * sin(q) * K, c[1] - y * K, c[2] + K * (4 + r * 0.95 * cos(q) * (1 - 0.35 * (v * 2 - 1) ** 2) + 3.5 * max(0, 1 - 4 * abs(u)))]; }; held(k, (t) => slab(t, { bone: on(k), from: at([cx + 30, cy], O[k] * s), rows: 12, cols: 14, thick: 0.007, dim: 1, at: front })); }
         }
     },
 };

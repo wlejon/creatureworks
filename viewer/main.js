@@ -93,13 +93,15 @@ const MAKE = {
     },
     /** One that is told where to go by whoever looks at it: a click on the ground sends it there (with Shift it hurries), a button has it take a pose. */
     steered(spec) { return { ...MAKE.staged(spec, null, { steered: true }), time: 3600 }; },
-    stride(spec, name, { where } = {}) { const s = gaited(furred(scene, `${HOME}/viewer/worn`, name, FUR), JSON.parse(read(`maps/gait/${spec}.json`))), [y, z, wide = 2.6] = s.look ?? [0.82, 0];
+    // (`own`: [[t, a, b, c, d]...]: what its own skin is told as it goes (its `own`, the first of them how bright), from each to the next and over again after the last. gone.js has it from an act.)
+    stride(spec, name, { where, own } = {}) { const s = gaited(furred(scene, `${HOME}/viewer/worn`, name, FUR), JSON.parse(read(`maps/gait/${spec}.json`))), [y, z, wide = 2.6] = s.look ?? [0.82, 0];
         // (One with a mane: it streams in the wind of its going.)
         const hair = HAIRED.includes(name) && mane(scene, read, JSON.parse(read(`maps/${name}_solid.json`)), { pose: (u) => ({ at: s.at(u / s.time), by: [0, 0, 0] }), time: s.time, loops: true, wind: [0, 0, -s.long / s.time] });
+        const shine = 2 ** lit.ev * (lit.shine ?? 0.6), tells = own && ((u) => { const t = u % own.at(-1)[0], i = own.findLastIndex((k) => k[0] <= t), [a, b] = [own[i], own[i + 1]], q = (t - a[0]) / (b[0] - a[0]), w = q * q * (3 - 2 * q); return [1, 2, 3, 4].map((e) => (a[e] + (b[e] - a[e]) * w) * (e === 1 ? shine : 1)); });
         let around = null;
         // (A garden does not go by: what goes along has the plain's grass go by under it, and is only seen as closely.)
         if (where && where !== 'garden') { around = place(scene, read, where, [[0, 0]], 0.9 * 15000 * lit.bright); ground.visible = false; scene.setAtmosphere(around.air ?? LAND); if (around.haze) scene.setFog(around.haze); }
-        return { time: s.time, loops: true, draw: (u) => { s.pose(u / s.time); if (hair) hair.draw(u); if (around) around.draw(u, [0, (s.long * u / s.time) % 10000]); }, gone: (u) => s.long * u / s.time, centre: [0, y, z], wide: Math.max(wide, 1.15 * s.size), move: s.move, destroy() { s.destroy(); if (hair) hair.destroy(); if (around) { around.destroy(); ground.visible = true; scene.setAtmosphere(LAND); scene.setFog({ mode: 'none' }); } }, count: s.count + (hair ? hair.count : 0) }; },
+        return { time: s.time, loops: true, draw: (u) => { if (tells) s.own(tells(u)); s.pose(u / s.time); if (hair) hair.draw(u); if (around) around.draw(u, [0, (s.long * u / s.time) % 10000]); }, gone: (u) => s.long * u / s.time, centre: [0, y, z], wide: Math.max(wide, 1.15 * s.size), move: s.move, destroy() { s.destroy(); if (hair) hair.destroy(); if (around) { around.destroy(); ground.visible = true; scene.setAtmosphere(LAND); scene.setFog({ mode: 'none' }); } }, count: s.count + (hair ? hair.count : 0) }; },
     /** A winged one standing, its wings opened, beaten a little, and folded again. */
     opening(spec, name, { where } = {}) {
         const d = furred(scene, `${HOME}/viewer/worn`, name, FUR), at = new Float32Array(16 * d.names.length), { bones } = JSON.parse(read(`maps/${name}_body.json`)); bones.forEach((b, i) => { for (const k of [0, 5, 10, 15]) at[16 * i + k] = 1; at.set(b.at, 16 * i + 12); });

@@ -11,10 +11,10 @@
         "a long narrow helm drawn down to a prow, with a brow, a band of black glass for a face and a line of amber light in that, two ringed horns laid back in one long curve and two pairs of vanes behind its cheeks; two arms that end in sickles of black glass, poised before its breast; eleven plates down its back, each with a blade out of its ridge, that rise like hackles; pauldrons of three lames, ribs that lap over each other, greaves full at the calf, feet that are points; a ringed tail with a glaive at its end; a gold line inlaid along every edge, and gold in the cracks where it has been mended"
     ],
     "shows": {
-        "Wake after a long time": ["course", "warden_wakes", { "where": "ash", "light": "low", "from": [0.6, 0.02], "wider": 1.35, "aside": [0, -0.55, 0.1] }],
-        "Come down on what moved": ["course", "warden_leaps", { "where": "ash", "light": "low", "from": [0.8, 0.03], "wider": 1.45, "aside": [0, -0.5, 0.2] }],
-        "Give one warning": ["course", "warden_warns", { "where": "ash", "light": "left", "from": [0.5, 0.04], "wider": 1.45, "aside": [0, -0.52, 0.3] }],
-        "Drill, with nobody there": ["course", "warden_drills", { "where": "snow", "light": "low", "from": [0.45, 0.03], "wider": 1.5, "aside": [0, -0.55, 0.2] }],
+        "Wake after a long time": ["course", "warden_wakes", { "where": "ash", "light": "low", "from": [0.6, 0.02], "wider": 0.92, "aside": [0, -0.58, 0.15] }],
+        "Come down on what moved": ["course", "warden_leaps", { "where": "ash", "light": "low", "from": [0.8, 0.03], "wider": 0.98, "aside": [0, -0.5, 0.2] }],
+        "Give one warning": ["course", "warden_warns", { "where": "ash", "light": "left", "from": [0.5, 0.04], "wider": 0.96, "aside": [0, -0.55, 0.3] }],
+        "Drill, with nobody there": ["course", "warden_drills", { "where": "snow", "light": "low", "from": [0.45, 0.03], "wider": 1.0, "aside": [0, -0.55, 0.2] }],
         "Wait for someone": [
             "course",
             ["warden_holds", "sprite_perches"],
@@ -23,9 +23,14 @@
                 "light": "low",
                 "from": [0.75, 0],
                 "near": ["chest", [0, 1.55, 0.75], 2.5],
-                "rides": { "bone": "arm+2", "at": [0.192, 1.819, 1.096], "up": [0, 0.788, -0.616], "turn": 3.14159265359, "ahead": [0, -0.616, -0.788], "scale": 0.12, "sits": [[8.3, 22.25]] }
+                "rides": { "bone": "arm+2", "at": [0.2, 1.6415, 1.1616], "up": [1, 0, 0], "turn": 3.14159265359, "ahead": [0, -0.453, -0.891], "scale": 0.12, "sits": [[8.3, 22.25]] }
             }
         ],
-        "Walk its round": ["stride", "warden_walk"]
+        // (Its light as it goes: steady, half open; it looks to one side and to the other, and blinks.)
+        "Walk its round": [
+            "stride",
+            "warden_walk",
+            { "own": [[0, 0.8, 0.5, 0.15, 0], [1.6, 0.8, 0.5, 0.15, 0], [2.1, 0.95, 0.6, 0.25, 0.7], [3.4, 0.95, 0.6, 0.25, 0.7], [3.5, 0.9, 0.04, 0.2, 0.5], [3.62, 0.85, 0.5, 0.15, 0.1], [5.6, 0.8, 0.5, 0.15, 0], [6.1, 0.95, 0.6, 0.3, -0.7], [7.3, 0.95, 0.6, 0.3, -0.7], [7.42, 0.9, 0.04, 0.2, -0.5], [7.55, 0.85, 0.5, 0.15, -0.1], [9, 0.8, 0.5, 0.15, 0]] }
+        ]
     }
 }
