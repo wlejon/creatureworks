@@ -1,7 +1,7 @@
 // Scoria drawn: her plain skin, the scales on it, the skin of her wings, her horns, claws and teeth, her eyes, the inside of her mouth. All of one set of bones.
 //   scoria(scene, { cell, close, round }) -> { nodes, count, bones, plain, pose(matrices, { blink, loads: how full of air each wing is, left and right: -1 .. 1 }), tell(name, value), show(k), destroy() }
 //     tell: glow (how hot her throat is: 0 .. 1), wave (how far up it the heat has come: 0 her belly .. 1 her chin), ash (how much lies on her: 0 .. 1), time (s), white (what is as bright as white paper here)
-import { LID, eyeballs, joined, lidAxis, lids } from '../../bodies/eyes.js';
+import { LID, eyeballs, joined, lidAxis, lids, rims } from '../../bodies/eyes.js';
 import { kept } from '../../bodies/kept.js';
 import { V, about, mul as times, smooth } from '../../bodies/vec.js';
 import { AT, EYE, LARGE, LIPS, NAMES, NECK, OF, horn, lipAt, skinOf, webs } from './body.js';
@@ -172,7 +172,7 @@ export function scoria(scene, how) {
     put('skin', skin, SKIN); put('scales', hide, SCALE).setShaderBuffer('tones', dyes);
     const web = webs(), ribs = bro.kernel.createBuffer(web.fold(ONE)); { const n = nodes.web = scene.createMesh({ name: 'scoria web', positions: web.P, normals: web.N, uvs: web.U, colors: web.C, indices: web.I, metallic: 0, roughness: 0.6, color: [1, 1, 1], vertexColorTint: true, subsurface: 0.1, twoSided: true }); n.setShader({ module: WEB, file: 'scoria_web.bk', uniforms: NOW }); n.setShaderBuffer('ribs', ribs); n.cullMargin = 300; }
     put('horn', joined(typed(horn()), typed(teeth)), HORN);
-    const E = [1, -1].map((s) => ({ at: [EYE.at[0] * s, EYE.at[1], EYE.at[2]], way: [EYE.way[0] * s, EYE.way[1], EYE.way[2]], r: EYE.r, much: 0.60, bone: OF.head })), wet = joined(joined(typed(mouth), eyeballs(E, 34)), lids(E.map((e, i) => ({ ...e, reach: 0.40, bone: OF[i ? 'lidR' : 'lidL'] }))));
+    const E = [1, -1].map((s) => ({ at: [EYE.at[0] * s, EYE.at[1], EYE.at[2]], way: [EYE.way[0] * s, EYE.way[1], EYE.way[2]], r: EYE.r, much: 0.60, bone: OF.head })), wet = joined(joined(joined(typed(mouth), eyeballs(E, 34)), rims(E)), lids(E.map((e, i) => ({ ...e, reach: 0.40, bone: OF[i ? 'lidR' : 'lidL'] }))));
     put('wet', { ...wet, C: new Float32Array(wet.P.length / 3 * 4).map((_, i) => mouth.C[i] ?? 1) }, WET, { flesh: true, subsurface: 0.4 });
     const axes = E.map((e) => lidAxis(e.way)), M = new Float32Array(16 * NAMES.length), all = Object.values(nodes); let shown = 0;
     return {
