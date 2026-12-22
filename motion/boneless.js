@@ -10,6 +10,7 @@
 //     firm      how hard each joint goes after it (1/s: 4 lets it hang, 30 is quick)
 //     grip      1 where its suckers may hold: a joint that comes to touch the ground is held there, still, until this is 0 or it is torn off
 //     balls     what of the body it keeps out of
+//     thin      how thick each joint of all of them is now, of what it was made (n + 1 numbers, or none: 1): limbs drawn together into one bundle press each other thin
 //   it.at[l]    its joints now (3 (n + 1) numbers); it.held[l][k] whether joint k holds; it.touch(l, k) how far its sole is off the ground
 //   it.judge    { deepest: [m, when, which], torn, longest, shortest: [times, when, which] }: how far two of them were in each other at worst; what let go because it was pulled off; how far it was drawn out and pressed together; slips: which two were caught in each other and let through, when (judge/boneless.js tells it)
 //   faced(it, l, up0, was, share)       -> how each link is turned about itself, as angles kept from one moment to the next, and its frames: [{ ahead, up, aside }...]: its soles to what they touch, or into the curl it makes, and no more twist than that takes
@@ -28,7 +29,7 @@ export function limbs({ limbs: list, ground, weight = 0.35, stretch = [0.84, 1.2
         let s = D > 1e-12 ? (b * e - c * d) / D : 0; s = s < 0 ? 0 : s > 1 ? 1 : s; let t = (b * s + e) / (c || 1e-12); if (t < 0) { t = 0; s = -d / (a || 1e-12); } else if (t > 1) { t = 1; s = (b - d) / (a || 1e-12); } s = s < 0 ? 0 : s > 1 ? 1 : s; const x = wx + s * ux - t * vx, y = wy + s * uy - t * vy, z = wz + s * uz - t * vz; near[0] = s; near[1] = t; near[2] = Math.sqrt(x * x + y * y + z * z); };
     /** Every two links that may come to touch before the next moment. (Links near each other on one limb are kept apart by how sharply it may bend.) */
     const look = () => { close = []; for (const A of L) for (const B of L) { if (B.i < A.i) continue; for (let i = 1; i + 1 < A.n; i++) { const p = 3 * i, reach = 0.5 * A.lengths[i] + A.thick[i] + 0.006, mx = 0.5 * (A.x[p] + A.x[p + 3]), my = 0.5 * (A.x[p + 1] + A.x[p + 4]), mz = 0.5 * (A.x[p + 2] + A.x[p + 5]); for (let j = A === B ? i + 4 : 1; j + 1 < B.n; j++) { if (A !== B && i < 3 && j < 3) continue; const q = 3 * j, d = reach + 0.5 * B.lengths[j] + B.thick[j], x = 0.5 * (B.x[q] + B.x[q + 3]) - mx, y = 0.5 * (B.x[q + 1] + B.x[q + 4]) - my, z = 0.5 * (B.x[q + 2] + B.x[q + 5]) - mz; if (x * x + y * y + z * z < d * d) close.push(A, i, B, j); } } } };
-    const wide = (A, i, s) => A.thick[i] * (1 - s) + A.thick[i + 1] * s;
+    let thin = null; const wide = (A, i, s) => (thin ? A.thick[i] * thin[i] * (1 - s) + A.thick[i + 1] * thin[i + 1] * s : A.thick[i] * (1 - s) + A.thick[i + 1] * s);
     // (Two that are caught in each other so that one is drawn out by it slip by each other, until they are clear: nothing soft is pulled in two for that. The judge is told of each.)
     const slips = new Uint8Array(L.length ** 2), met = new Uint8Array(L.length ** 2);
     const apart = (last) => { for (let c = 0; c < close.length; c += 4) { const A = close[c], i = close[c + 1], B = close[c + 2], j = close[c + 3], X = A.x, Y = B.x, p = 3 * i, q = 3 * j; nearest(X, p, Y, q); const [s, t, l] = near; let r = wide(A, i, s) + wide(B, j, t); if (A === B) { let along = 0; for (let k = i; k < j; k++) along += A.lengths[k]; r = Math.min(r, 0.6 * along); } else if (i < 6 && j < 6) r *= 0.86 + 0.02 * Math.min(i, j); /* (they come out of one crown, side by side) */ if (l >= r) continue;
@@ -47,7 +48,7 @@ export function limbs({ limbs: list, ground, weight = 0.35, stretch = [0.84, 1.2
     return {
         at: L.map((l) => l.x), held: L.map((l) => l.held), judge, list: L, ground: ground.way, touch: (l, k) => off(L[l], k, L[l].x[3 * k], L[l].x[3 * k + 1], L[l].x[3 * k + 2]),
         step(dt, now) {
-            balls = now.balls ?? []; clock = now.t ?? clock + dt; L.forEach((A, l) => { A.a.set(A.b); A.b.set(now.limbs[l].line); }); if (!begun) { begun = true; for (const A of L) { A.x.set(A.b); A.a.set(A.b); } } look(); const h = dt / steps;
+            balls = now.balls ?? []; thin = now.thin ?? null; clock = now.t ?? clock + dt; L.forEach((A, l) => { A.a.set(A.b); A.b.set(now.limbs[l].line); }); if (!begun) { begun = true; for (const A of L) { A.x.set(A.b); A.a.set(A.b); } } look(); const h = dt / steps;
             for (let l = 0; l < L.length; l++) { const A = L[l], g = now.limbs[l].grip; for (let k = 0; k < A.n; k++) if (A.held[k] && !g[k]) A.held[k] = 0; }
             for (let s = 1; s <= steps; s++) {
                 const u = s / steps;

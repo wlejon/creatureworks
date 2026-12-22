@@ -19,12 +19,6 @@ pub fn n3(p: vec3<f32>) -> f32 {
 pub fn fbm(p: vec3<f32>) -> f32 { let q = vec3<f32>(0.8 * p.x + 0.6 * p.z, p.y, 0.8 * p.z - 0.6 * p.x); return 0.52 * n3(p) + 0.28 * n3(q * 2.03 + vec3<f32>(7.1)) + 0.14 * n3(p * 4.1 + vec3<f32>(3.7)) + 0.06 * n3(q * 8.3); }
 /** Which way noise rises there. */
 pub fn rise(p: vec3<f32>) -> vec3<f32> { let e = 0.12; let a = n3(p); return vec3<f32>(n3(p + vec3<f32>(e, 0.0, 0.0)) - a, n3(p + vec3<f32>(0.0, e, 0.0)) - a, n3(p + vec3<f32>(0.0, 0.0, e)) - a) / e; }
-/** The shadow of a shark going over, 0 .. 1: its body, its fins, its tail. q: from its middle; to: the way it goes. */
-pub fn shark(q: vec2<f32>, to: vec2<f32>) -> f32 {
-    let a = dot(q, to); let b = abs(q.x * to.y - q.y * to.x); let e = 0.05; let body = smoothstep(1.0 + 3.0 * e, 1.0 - 3.0 * e, length(vec2<f32>(a / (0.80 + 0.12 * step(a, 0.0)), b / 0.15)));
-    let f = b - 0.08; let fin = smoothstep(-e, e, 0.30 - 0.85 * f - a) * smoothstep(-e, e, a - 0.06 + 0.62 * f) * smoothstep(0.52 + e, 0.52 - e, b); let tail = smoothstep(-e, e, -0.80 - 0.7 * b - a) * smoothstep(-e, e, a + 0.94 + 0.95 * b) * smoothstep(0.30 + e, 0.30 - e, b);
-    return max(body, max(fin, tail));
-}
 /** The net of light, a quarter .. 1 (more than 1 a light's share cannot be: the sun over it is made that much brighter), its mean near 0.4: where the sun is bent together by the waves. at: a place in the world; sun: the way to it. */
 pub fn net(at: vec3<f32>, sun: vec3<f32>, t: f32) -> f32 {
     let q = (at.xz - sun.xz * (at.y / max(sun.y, 0.2))) * 8.2; let turn = 6.2831853; let wrapped = q - floor(q / turn) * turn - vec2<f32>(250.0); var i = wrapped; var c = 1.0; let s = 0.55 * t + 23.0;

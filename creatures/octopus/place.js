@@ -1,10 +1,11 @@
 // Where the octopus lives: the lee of a reef at midday, some four metres down. Sand in ripples between lumps of old coral, live coral behind them, small fish over it; the waves' net of light on all of it, and the blue that everything far goes into.
-//   reef(scene, act) -> { sun, dark(t, x, z) (how much light is left there: something great goes over), at(t), destroy() }
+//   reef(scene, act) -> { sun, at(t), destroy() }
 import { V, clamp, random, smooth } from '../../bodies/vec.js';
 import { mottle } from '../../bodies/noise.js';
 import { bit, fan, fish, head, staghorn, table, tubes, tuft } from './corals.js';
 import { GROUND, HOLE, HOME, rocky } from './ground.js';
 import { SEA } from './look.js';
+import { moray } from './moray.js';
 import { PUSHES, RATE, WHEN } from './motion.js';
 /** The way to the sun, bent down by the water. */
 export const SUN = V.unit([0.46, 0.84, -0.20]);
@@ -14,16 +15,14 @@ module hook;
 import mesh;
 import scene;
 import sea;
-struct Params { sun: vec3<f32>, time: f32, over: vec4<f32>, what: f32 }
+struct Params { sun: vec3<f32>, time: f32, what: f32 }
 @binding(4, 0) var params: uniform<Params>;
 fn seen(v: mesh::Vertex) -> vec3<f32> { return v.world_pos + scene::camera.eye_world.xyz; }
 /** What so much water leaves of each colour. */
 fn left(c: vec3<f32>, far: f32) -> vec3<f32> { return c * exp(-vec3<f32>(0.20, 0.035, 0.020) * max(far - 0.8, 0.0)); }
-/** What goes over (over.xy: where its middle is, over.zw: the way it goes). */
-fn under(p: vec2<f32>) -> f32 { return 1.0 - 0.86 * sea::shark(p - params.over.xy, params.over.zw); }
-pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { var o = s; let p = seen(v); let far = smoothstep(9.0, 3.0, v.cam_dist); o.sun_visibility = mix(0.40, sea::net(p, params.sun, params.time), far) * under(p.xz); return o; }
+pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { var o = s; let p = seen(v); let far = smoothstep(9.0, 3.0, v.cam_dist); o.sun_visibility = mix(0.40, sea::net(p, params.sun, params.time), far); return o; }
 `;
-const BOTTOM = `${HEAD.replace('* under(p.xz);', '* under(p.xz); o.sky_visibility = s.sky_visibility * mix(1.0, 0.03, v.v0.y) * mix(1.0, 0.55, v.v0.z); o.sun_visibility = o.sun_visibility * mix(1.0, 0.05, v.v0.y); /* (down the hole hardly any light goes) */')}
+const BOTTOM = `${HEAD.replace('params.time), far);', 'params.time), far); o.sky_visibility = s.sky_visibility * mix(1.0, 0.03, v.v0.y) * mix(1.0, 0.55, v.v0.z); o.sun_visibility = o.sun_visibility * mix(1.0, 0.05, v.v0.y); /* (down the hole hardly any light goes) */')}
 pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; o.v0 = v.color; return o; }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s; let p = seen(v); let far = v.cam_dist; let px = far * 0.0011 / max(abs(scene::camera.proj[1][1]), 0.5); let close = 1.0 - smoothstep(0.0004, 0.0012, px); let mid = 1.0 - smoothstep(0.0015, 0.006, px); let n0 = normalize(s.normal);
@@ -71,7 +70,7 @@ module hook;
 import volume;
 import scene;
 import sea;
-struct Params { sun: vec3<f32>, time: f32, over: vec4<f32>, ball: vec4<f32>, many: f32 }
+struct Params { sun: vec3<f32>, time: f32, ball: vec4<f32>, many: f32 }
 @binding(4, 0) var params: uniform<Params>;
 @binding(4, 14) var puffs: read_buffer<vec4<f32>>;
 fn thick(p: vec3<f32>) -> vec2<f32> {
@@ -83,7 +82,7 @@ pub fn volume(ray: volume::Ray) -> volume::Light {
     let far = min(ray.scene_dist, 40.0); let eye = scene::camera.eye_world.xyz; let up = ray.dir.y; let jit = fract(52.98 * fract(0.067 * ray.pixel.x + 0.0058 * ray.pixel.y) + 0.618 * volume::march_index());
     // The blue at the end of it, brighter toward the top and the sun.
     let to = max(dot(ray.dir, params.sun), 0.0); let blue = mix(vec3<f32>(60.0, 780.0, 1750.0), vec3<f32>(420.0, 3300.0, 5200.0), smoothstep(-0.15, 0.70, up)) + vec3<f32>(700.0, 1700.0, 1900.0) * pow(to, 5.0); let T = exp(-0.12 * max(far - 0.7, 0.0));
-    var shaft = 0.0; let reach = min(far, 6.0); for (var i = 0; i < 12; i = i + 1) { let t = reach * ((i as f32) + jit) / 12.0; let p = eye + ray.dir * t; let dark = 1.0 - 0.86 * sea::shark(p.xz - params.over.xy, params.over.zw); let c = (p.xz - params.sun.xz * (p.y / params.sun.y)) * 3.1; let k = sea::n3(vec3<f32>(c, 0.35 * params.time)) * 0.6 + sea::n3(vec3<f32>(c * 2.7, 0.6 * params.time + 9.0)) * 0.4; shaft = shaft + exp(-0.165 * t) * (0.25 + 2.4 * smoothstep(0.50, 0.72, k)) * dark; }
+    var shaft = 0.0; let reach = min(far, 6.0); for (var i = 0; i < 12; i = i + 1) { let t = reach * ((i as f32) + jit) / 12.0; let p = eye + ray.dir * t; let c = (p.xz - params.sun.xz * (p.y / params.sun.y)) * 3.1; let k = sea::n3(vec3<f32>(c, 0.35 * params.time)) * 0.6 + sea::n3(vec3<f32>(c * 2.7, 0.6 * params.time + 9.0)) * 0.4; shaft = shaft + exp(-0.165 * t) * (0.25 + 2.4 * smoothstep(0.50, 0.72, k)); }
     var rad = blue * (1.0 - T) + vec3<f32>(150.0, 480.0, 560.0) * (shaft * reach / 12.0 * 0.16 * (1.0 + 3.0 * to)); var trans = T; var deep = min(far, 8.0) * 0.6;
     if (params.many > 0.5) { let o = eye - params.ball.xyz; let b = dot(o, ray.dir); let h = b * b - dot(o, o) + params.ball.w * params.ball.w; if (h > 0.0) { let s = sqrt(h); let t0 = max(-b - s, 0.0); let t1 = min(-b + s, far); if (t1 > t0) { let n = 40; let dt = (t1 - t0) / (n as f32); var T2 = 1.0; var got = vec3<f32>(0.0); var where = 0.0; var sum = 0.0;
         for (var i = 0; i < n; i = i + 1) { let t = t0 + dt * ((i as f32) + jit); let p = eye + ray.dir * t; let k = thick(p); let all = k.x + k.y; if (all > 0.01) { let a = 1.0 - exp(-all * dt); let l = thick(p + params.sun * 0.05); let lit = exp(-(l.x + l.y) * 0.06); let c = (vec3<f32>(150.0, 120.0, 115.0) * k.x + vec3<f32>(5200.0, 5300.0, 4300.0) * k.y) / all; got = got + c * ((0.25 + 0.75 * lit) * T2 * a); where = where + t * T2 * a; sum = sum + T2 * a; T2 = T2 * (1.0 - a); if (T2 < 0.01) { break; } } }
@@ -99,7 +98,7 @@ export const land = (x, z) => GROUND(x, z) + mound(x, z);
 const eaten = (x, z) => { const k = smooth(0.012, 0.035, rocky(x, z)) * smooth(1.5, 2.3, Math.hypot(x - HOLE.at[0], z - HOLE.at[1]) / HOLE.r); if (k <= 0) return 0; const a = 1.7 * mottle(20 * x, 20 * z, 12), b = mottle(46 * x + a, 46 * z - a, 13), c = mottle(105 * x + b, 105 * z + a, 14), d = mottle(230 * x, 230 * z, 15); return k * (0.0070 * smooth(0.20, 0.62, b) + 0.0050 * smooth(0.12, 0.0, Math.abs(c)) * smooth(-0.2, 0.4, a) + 0.0030 * smooth(0.25, 0.6, c) + 0.0012 * (0.5 + 0.5 * d)); };
 
 export function reef(scene, act) {
-    const made = [], buffers = [], hooked = [], add = (n, module, file, what = 0) => { n.setShader({ module, file, modules: { sea: SEA }, uniforms: { sun: SUN, time: 0, over: [90, 90, 1, 0], what } }); made.push(n); hooked.push(n); return n; }, rnd = random(5), R = () => rnd() - 0.5;
+    const made = [], buffers = [], hooked = [], add = (n, module, file, what = 0) => { n.setShader({ module, file, modules: { sea: SEA }, uniforms: { sun: SUN, time: 0, what } }); made.push(n); hooked.push(n); return n; }, rnd = random(5), R = () => rnd() - 0.5;
     made.push(scene.createLight({ type: 'directional', direction: V.mul(SUN, -1), color: [0.80, 1.0, 0.97], intensity: 215000, castsShadow: true, name: 'sun' })); scene.setAtmosphere({ groundAlbedo: [0.12, 0.34, 0.42], turbidity: 3 }); scene.setBloom({ threshold: 1.3, intensity: 0.22, radius: 1.0 });
     // ── The bottom ──
     { const line = (a, b, d, out, n) => { const L = []; for (let i = n; i > 0; i--) L.push(a - out * (i / n) ** 2.6 - 0.006 * i); for (let v = a; v <= b + 1e-6; v += d) L.push(v); for (let i = 1; i <= n; i++) L.push(b + out * (i / n) ** 2.6 + 0.006 * i); return L; }, X = line(-1.30, 1.25, 0.0030, 26, 130), Z = line(-0.50, 0.60, 0.0030, 26, 130), P = new Float32Array(3 * X.length * Z.length), C = new Float32Array(4 * X.length * Z.length), I = new Uint32Array(6 * (X.length - 1) * (Z.length - 1)); let i = 0, q = 0;
@@ -123,21 +122,23 @@ export function reef(scene, act) {
     const weed = [[], []], bits = [[], [], []]; for (let i = 0; i < 26000; i++) { const x = -1.8 + 3.6 * rnd(), z = -1.1 + 1.75 * rnd(), k = rocky(x, z); if (k < 0.028 || Math.hypot(x - HOLE.at[0], z - HOLE.at[1]) < 2.2 * HOLE.r || mottle(9 * x, 9 * z, 2) + 0.7 * R() < -0.05) continue; const far = clear(x, z, -0.12), s = far ? 0.008 + 0.018 * rnd() ** 2 : 0.0030 + 0.0048 * rnd() ** 2, g = 0.7 + 0.6 * rnd(); set(weed[i % 2], [x, GROUND(x, z) - eaten(x, z) - 0.0006, z], 6.3 * rnd(), s, (mottle(5 * x, 5 * z, 9) > 0.1 ? [0.22, 0.21, 0.065] : [0.27, 0.185, 0.085]).map((v) => v * g), { lean: 0.8, up: face(x, z) }); }
     for (let i = 0; i < 2600; i++) { const far = rnd() < 0.35, x = far ? 9 * R() : -1.6 + 3.2 * rnd(), z = far ? -4.5 + 6 * rnd() : -0.9 + 1.9 * rnd(), m = mound(x, z) + rocky(x, z); if (m > 0.05) continue; const drift = mottle(3 * x, 3 * z, 5) + 0.9 * smooth(0, 0.03, m); if (drift < 0.9 * rnd() - 0.15) continue; const s = 0.0028 + (clear(x, z, -0.1) ? 0.034 : 0.0075) * rnd() ** 3.2, w = 0.8 + 0.4 * rnd(); set(bits[i % 3], [x, land(x, z) + 0.05 * s, z], 6.3 * rnd(), s, [0.62 * w, 0.55 * w, 0.44 * w], { lean: 0.5, up: [R(), 0.6, R()] }); }
     weed.forEach((L, i) => many(`weed ${i}`, tuft(8 + i, 8), L, 4)); bits.forEach((L, i) => many(`rubble ${i}`, bit(3 + 4 * i, [1, 2.6, 1.5][i]), L, 5));
-    // ── What lives over it: small fish, that hang there, and go to ground together when it darkens ──
+    // ── What lives over it: small fish, that hang there, and go to ground together when it flees ──
     const F = Array.from({ length: 130 }, (_, i) => { const s = i % 3, c = [[-0.35, 0.42, -1.15], [0.85, 0.66, -1.05], [0.1, 0.95, -3.0]][s]; return { c: [c[0] + 1.3 * R(), c[1] + 0.55 * R(), c[2] + 0.9 * R()], a: 6.3 * rnd(), v: 0.5 + 0.6 * rnd(), r: 0.10 + 0.16 * rnd(), size: (s === 2 ? 0.085 : 0.055) * (0.75 + 0.5 * rnd()), warm: s === 1 ? 1 : 0, late: 0.35 * rnd(), own: rnd() }; }), school = new Float32Array(16 * F.length), fishes = add(scene.createInstancedMesh({ name: 'fish', mesh: mesh(fish()), capacity: F.length, instances: school, color: [1, 1, 1], roughness: 0.4, twoSided: true }), FISH, 'octopus_fish.bk'); fishes.frustumCulled = false;
-    const goes = (f, t) => { const u = t * f.v * 0.8 + f.a, flee = smooth(WHEN.shadow + 0.05 + f.late, WHEN.shadow + 0.75 + f.late, t) * (1 - 0.8 * smooth(27, 32, t)); return [f.c[0] + f.r * Math.sin(u) + 0.10 * Math.sin(0.31 * t + f.a) + 0.25 * flee * Math.sin(f.a), f.c[1] + 0.35 * f.r * Math.sin(1.3 * u + 1) - 0.42 * flee * f.c[1], f.c[2] + 0.7 * f.r * Math.cos(0.8 * u) - 0.35 * flee]; };
+    const goes = (f, t) => { const u = t * f.v * 0.8 + f.a, flee = smooth(WHEN.gone + 0.05 + f.late, WHEN.gone + 0.75 + f.late, t) * (1 - 0.8 * smooth(27, 32, t)); return [f.c[0] + f.r * Math.sin(u) + 0.10 * Math.sin(0.31 * t + f.a) + 0.25 * flee * Math.sin(f.a), f.c[1] + 0.35 * f.r * Math.sin(1.3 * u + 1) - 0.42 * flee * f.c[1], f.c[2] + 0.7 * f.r * Math.cos(0.8 * u) - 0.35 * flee]; };
     // Specks, that go to and fro with the swell.
     const D = Array.from({ length: 900 }, () => [2.6 * R(), 1.3 * rnd(), 2.4 * R(), 0.00035 + 0.0007 * rnd() ** 3, 6.3 * rnd()]), dust = new Float32Array(16 * D.length), ico = new Mesh({ positions: new Float32Array([0, 1, 0, 0.94, -0.33, 0, -0.47, -0.33, 0.82, -0.47, -0.33, -0.82]), indices: new Uint32Array([0, 2, 1, 0, 3, 2, 0, 1, 3, 1, 2, 3]) }); ico.computeFlatNormals(); const specks = add(scene.createInstancedMesh({ name: 'specks', mesh: ico, capacity: D.length, instances: dust, castsShadow: false, twoSided: true, color: [1, 1, 1] }), SPECK, 'octopus_speck.bk'); specks.frustumCulled = false;
     // ── The water, and what is let go in it ──
-    const MOST = 56, puffs = new Float32Array(8 * MOST), buf = bro.kernel.createBuffer(puffs), water = scene.createVolume({ name: 'water', module: WATER, file: 'octopus_water.bk', modules: { sea: SEA }, uniforms: { sun: SUN, time: 0, over: [90, 90, 1, 0], ball: [0, 0, 0, 0], many: 0 } }); water.setShaderBuffer('puffs', buf); made.push(water); buffers.push(buf);
+    const MOST = 64, puffs = new Float32Array(8 * MOST), buf = bro.kernel.createBuffer(puffs), water = scene.createVolume({ name: 'water', module: WATER, file: 'octopus_water.bk', modules: { sea: SEA }, uniforms: { sun: SUN, time: 0, ball: [0, 0, 0, 0], many: 0 } }); water.setShaderBuffer('puffs', buf); made.push(water); buffers.push(buf);
     // (Each: when, from where, which way, how fast, how wide it gets, how much of it there is, whether silt.)
     const B = []; const from = (t) => { const f = clamp(Math.round(t * RATE), 0, act.count - 1); return [[...act.blow.subarray(6 * f, 6 * f + 3)], [...act.blow.subarray(6 * f + 3, 6 * f + 6)]]; }; PUSHES.forEach(([t0, hard], i) => { const n = [26, 9, 4][i]; for (let k = 0; k < n; k++) { const t = t0 + 0.012 + 0.0125 * k, [p, d] = from(t), wide = 0.10 + 0.22 * k / n; /* (out of its funnel, the way that points: a stream at first, broader as it is used up) */ B.push({ t, p, d: V.unit([Math.max(d[0], 0) + 0.55 + wide * R(), Math.max(d[1], -0.2) + 0.12 + 0.35 * k / n + wide * R(), 0.2 * d[2] + wide * R()]), v: (1.35 - 0.95 * k / n) * (0.8 + 0.4 * rnd()) * hard, r: 0.08 + 0.15 * rnd(), m: [0.26, 0.20, 0.12][i] * (0.6 + 0.8 * rnd()), silt: 0, own: rnd() }); } });
     { const f = Math.round((WHEN.gone + 0.05) * RATE), c = [...act.chest.subarray(3 * f, 3 * f + 3)]; for (let k = 0; k < 9; k++) { const a = 6.3 * k / 9 + rnd(), p = [c[0] + 0.12 * Math.cos(a), 0, c[2] + 0.12 * Math.sin(a)]; p[1] = GROUND(p[0], p[2]) + 0.01; B.push({ t: WHEN.gone + 0.02 + 0.08 * rnd(), p, d: V.unit([Math.cos(a), 0.55, Math.sin(a)]), v: 0.28, r: 0.09 + 0.05 * rnd(), m: 0.055, silt: 1, own: rnd() }); } const g = Math.round((WHEN.down + 0.25) * RATE), e = [...act.chest.subarray(3 * g, 3 * g + 3)]; for (let k = 0; k < 7; k++) { const a = 6.3 * k / 7, p = [e[0] + 0.17 * Math.cos(a), 0, e[2] + 0.17 * Math.sin(a)]; p[1] = GROUND(p[0], p[2]) + 0.008; B.push({ t: WHEN.down + 0.2 + 0.2 * rnd(), p, d: V.unit([Math.cos(a), 0.5, Math.sin(a)]), v: 0.14, r: 0.07, m: 0.022, silt: 1, own: rnd() }); } }
-    /** Something great goes over, between it and the light. */
-    const over = (t) => { const u = 1.75 * (t - WHEN.shadow - 0.30); return [0.22 - 0.945 * u, 0.14 + 0.327 * u, -0.945, 0.327]; };
+    // (What its bite throws up out of the hole.)
+    for (let k = 0; k < 8; k++) { const a = 6.3 * k / 8 + rnd(), p = [HOLE.at[0] + 0.022 * Math.cos(a), 0, HOLE.at[1] + 0.022 * Math.sin(a)]; p[1] = GROUND(HOLE.at[0] - 1.7 * HOLE.r, HOLE.at[1]) - 0.004; B.push({ t: WHEN.bite + 0.01 + 0.05 * rnd(), p, d: V.unit([0.6 * Math.cos(a), 0.8, 0.6 * Math.sin(a)]), v: 0.20 + 0.12 * rnd(), r: 0.045 + 0.025 * rnd(), m: 0.022, silt: 1, own: rnd() }); }
+    B.sort((a, b) => b.silt - a.silt);
+    const own = moray(scene, add, HEAD);
     let eye = [0, 0.3, 1], last = null;
-    return { sun: SUN, seen(e) { const cut = V.len(V.sub(e, eye)) > 0.3; eye = e; if (cut && last !== null) this.at(last); }, dark(t, x, z) { const [a, b, c, d] = over(t), p = x - a, q = z - b; return 1 - 0.80 * smooth(1.35, 0.75, Math.hypot((p * c + q * d) / 0.85, (p * d - q * c) / 0.30)); },
-        at(t) { last = t; const o = over(t); for (const n of hooked) { n.setShaderUniform('time', t); n.setShaderUniform('over', o); } water.setShaderUniform('time', t); water.setShaderUniform('over', o);
+    return { sun: SUN, seen(e) { const cut = V.len(V.sub(e, eye)) > 0.3; eye = e; if (cut && last !== null) this.at(last); },
+        at(t) { last = t; for (const n of hooked) n.setShaderUniform('time', t); water.setShaderUniform('time', t); own.at(t);
             F.forEach((f, i) => { const p = goes(f, t), q = goes(f, t + 0.05), d = V.sub(q, p), z = V.unit([d[0], 0.5 * d[1], d[2]]), x = V.unit(V.cross([0, 1, 0], z)), y = V.cross(z, x), s = f.size, k = 16 * i; for (let r = 0; r < 3; r++) { school[k + 4 * r] = x[r] * s; school[k + 4 * r + 1] = y[r] * s; school[k + 4 * r + 2] = z[r] * s; school[k + 4 * r + 3] = p[r]; } school[k + 12] = f.warm; school[k + 13] = 0; school[k + 14] = 13 * t * f.v; school[k + 15] = f.own; }); fishes.setInstances(school);
             // (None right before the eye: it would be seen as the four-sided thing it is.)
             D.forEach(([x, y, z, s0, a], i) => { const k = 16 * i, w = 0.03 * Math.sin(0.9 * t + a); dust[k + 3] = x + 0.045 * Math.sin(1.1 * t) + w; dust[k + 7] = 0.02 + ((y - 0.012 * t + 9.1) % 1.3) + 0.01 * Math.sin(1.3 * t + a); dust[k + 11] = z + 0.02 * Math.cos(0.9 * t + a); const s = s0 * smooth(0.55, 1.1, Math.hypot(dust[k + 3] - eye[0], dust[k + 7] - eye[1], dust[k + 11] - eye[2])); dust[k] = dust[k + 5] = dust[k + 10] = s; dust[k + 12] = dust[k + 13] = dust[k + 14] = dust[k + 15] = 1; }); specks.setInstances(dust);

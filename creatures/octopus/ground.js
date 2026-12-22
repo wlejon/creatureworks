@@ -2,9 +2,9 @@
 import { smooth } from '../../bodies/vec.js';
 import { mottle } from '../../bodies/noise.js';
 /** Where it sits at first; where it stands before the hole; the hole: where, how wide, how deep. */
-export const HOME = [-0.64, -0.02], STAND = [0.25, 0.09], HOLE = { at: [0.560, 0.070], r: 0.029, deep: 0.130 };
+export const HOME = [-0.52, -0.02], STAND = [0.25, 0.09], HOLE = { at: [0.560, 0.070], r: 0.029, deep: 0.130 };
 /** Each lump: where, how far it goes each way, how high, how flat its top (the share of it that is), its own number. */
-const ROCKS = [[-0.80, -0.02, 0.360, 0.330, 0.088, 0.62, 3], [0.88, -0.12, 0.40, 0.36, 0.38, 0.12, 8], [0.590, 0.040, 0.195, 0.165, 0.142, 0.55, 17], [-0.32, -0.62, 0.22, 0.17, 0.12, 0.2, 14], [-1.45, -0.55, 0.36, 0.30, 0.26, 0.2, 21], [0.12, 0.62, 0.10, 0.08, 0.035, 0.2, 33], [-0.33, 0.33, 0.09, 0.07, 0.03, 0.2, 41]];
+const ROCKS = [[-0.68, -0.02, 0.360, 0.330, 0.088, 0.62, 3], [0.88, -0.12, 0.40, 0.36, 0.38, 0.12, 8], [0.590, 0.040, 0.195, 0.165, 0.142, 0.55, 17], [-0.32, -0.62, 0.22, 0.17, 0.12, 0.2, 14], [-1.45, -0.55, 0.36, 0.30, 0.26, 0.2, 21], [0.12, 0.62, 0.10, 0.08, 0.035, 0.2, 33], [-0.33, 0.33, 0.09, 0.07, 0.03, 0.2, 41]];
 /** How much of its height there is old reef. */
 export const rocky = (x, z) => { let y = 0; for (const [cx, cz, rx, rz, high, flat, seed] of ROCKS) { const d0 = Math.hypot((x - cx) / rx, (z - cz) / rz); if (d0 > 1.6) continue; const a = Math.atan2(x - cx, z - cz), d = d0 / (1 + 0.13 * mottle(1.3 * Math.cos(a) + seed, 1.3 * Math.sin(a), seed)); if (d < 1.1) y += high * smooth(1.10, flat, d) * (1 + 0.20 * mottle(5.5 * x + seed, 5.5 * z, 2)); } return y; };
 function made(x, z) {

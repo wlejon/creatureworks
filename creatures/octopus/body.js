@@ -12,7 +12,7 @@ const TAU = 2 * Math.PI, LESS = 0.955, first = LONG * (1 - LESS) / (1 - LESS ** 
 /** How long each link of an arm is, shorter toward its end; how far along it each begins. */
 export const LINK = Array.from({ length: LINKS }, (_, k) => first * LESS ** k), ALONG = LINK.reduce((l, v) => [...l, l.at(-1) + v], [0]);
 /** How thick an arm is (half) s along it. */
-export const thick = (s) => 0.0124 * Math.max(0, 1 - s / LONG) ** 0.88 + 0.0007;
+export const thick = (s) => 0.0132 * Math.max(0, 1 - s / LONG) ** 0.86 + 0.0007;
 /** Which way each arm goes out: 0 and 7 foremost, 0..3 its left. */
 export const way = (i) => (i + 0.5) * TAU / ARMS, outward = (i) => [Math.sin(way(i)), 0, Math.cos(way(i))], aside = (i) => [Math.cos(way(i)), 0, -Math.sin(way(i))];
 export const EYE = { at: [0.0282, 0.0600, 0.0060], r: 0.0110, way: V.unit([0.96, 0.16, 0.22]) };
