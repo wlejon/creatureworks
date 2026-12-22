@@ -25,7 +25,7 @@ const planted = (side, k) => { const t = whenPhase(k + (side > 0 ? 0 : 0.5) + DU
 /** A hind foot at t: { x, y, z (the ball of it), yaw, heel (how far that is up, rad), down }. */
 function foot(side, t) {
     const p = read(PHI, t) - (side > 0 ? 0 : 0.5), k = Math.floor(p), f = p - k, a = planted(side, k); if (f < DUTY) return { ...a, y: 0, heel: 0.62 * smooth(0.70, 1, f / DUTY) ** 1.5 * clamp(pace(clamp(t, 0, LONG)) / 0.3), down: true };
-    const b = planted(side, k + 1), u = (f - DUTY) / (1 - DUTY), e = smooth(0.02, 0.98, u), still = clamp(Math.hypot(b.x - a.x, b.z - a.z) / 0.05); return { x: a.x + (b.x - a.x) * e, z: a.z + (b.z - a.z) * e, y: 0.034 * Math.sin(Math.PI * u ** 0.85) * still, yaw: a.yaw + (b.yaw - a.yaw) * e, heel: 0.62 * (1 - smooth(0, 0.45, u)) - 0.22 * Math.sin(Math.PI * clamp((u - 0.35) / 0.65)), down: false };
+    const b = planted(side, k + 1), u = (f - DUTY) / (1 - DUTY), e = smooth(0.02, 0.98, u), still = clamp(Math.hypot(b.x - a.x, b.z - a.z) / 0.05); return { x: a.x + (b.x - a.x) * e, z: a.z + (b.z - a.z) * e, y: 0.034 * Math.sin(Math.PI * u ** 0.85) * still, yaw: a.yaw + (b.yaw - a.yaw) * e, heel: 0.62 * (1 - smooth(0, 0.45, u)) * clamp(pace(clamp(t, 0, LONG)) / 0.3) - 0.22 * Math.sin(Math.PI * clamp((u - 0.35) / 0.65)), down: false };
 }
 /** Its footfalls: [{ t, side, x, z, yaw, hard }...]. */
 export const FALLS = []; for (const side of [1, -1]) for (let k = 0; k < 60; k++) { const t = whenPhase(k + (side > 0 ? 0 : 0.5)); if (t > 0.05 && t < LONG && !(t > TIMES.HIT && t < TIMES.UP)) { const q = planted(side, k), was = planted(side, k - 1); if (Math.hypot(q.x - was.x, q.z - was.z) > 0.01) FALLS.push({ t, side, x: q.x, z: q.z, yaw: q.yaw, hard: 0.5 + 0.5 * clamp(pace(t) / 0.3) }); } } FALLS.sort((a, b) => a.t - b.t);
@@ -45,13 +45,19 @@ export function fruit(t) {
 const { HIT, BALL, OUT, UP: RISE, SHAKE, GO, EAT } = TIMES;
 /** How far it is rolled up: its trunk; its neck and head; its tail. */
 // (It is on its side before it is round, and out straight before it is up: rolled up on its feet it would stand on its nose.)
-const curl = keys([HIT, 0], [HIT + 0.12, 0], [HIT + 0.32, 0.24], [HIT + 0.66, 0.92], [BALL, 1], [OUT + 0.8, 0.985], [OUT + 1.6, 0.93], [RISE - 0.45, 0.86], [RISE + 0.10, 0.40], [RISE + 0.55, 0.06], [RISE + 0.95, 0]);
-const tuck = keys([HIT, 0], [HIT + 0.10, 0], [HIT + 0.30, 0.30], [HIT + 0.56, 0.94], [BALL - 0.2, 1], [OUT - 0.1, 1], [OUT + 0.5, 0.62], [OUT + 0.95, 0.42], [OUT + 1.5, 0.36], [RISE - 0.45, 0.32], [RISE + 0.10, 0.16], [RISE + 0.60, 0]);
-const wrap = keys([HIT, 0], [HIT + 0.26, 0.03], [HIT + 0.80, 0.92], [BALL + 0.25, 1], [OUT - 0.9, 1], [OUT - 0.4, 0.98], [OUT + 0.3, 0.95], [OUT + 1.2, 0.92], [RISE - 0.35, 0.88], [RISE + 0.45, 0.10], [RISE + 1.0, 0]);
+const curl = keys([HIT, 0], [HIT + 0.12, 0], [HIT + 0.32, 0.24], [HIT + 0.66, 0.92], [BALL, 1], [OUT + 0.8, 0.985], [OUT + 1.6, 0.95], [RISE - 0.70, 0.91], [RISE - 0.10, 0.62], [RISE + 0.30, 0.42], [RISE + 0.70, 0.28], [RISE + 1.40, 0]);
+const tuck = keys([HIT, 0], [HIT + 0.10, 0], [HIT + 0.30, 0.30], [HIT + 0.56, 0.94], [BALL - 0.2, 1], [OUT - 0.1, 1], [OUT + 0.5, 0.62], [OUT + 0.95, 0.42], [OUT + 1.5, 0.36], [RISE - 0.10, 0.34], [RISE + 0.30, 0.26], [RISE + 0.70, 0.12], [RISE + 1.30, 0]);
+const wrap = keys([HIT, 0], [HIT + 0.26, 0.03], [HIT + 0.80, 0.92], [BALL + 0.25, 1], [OUT - 0.9, 1], [OUT - 0.4, 0.98], [OUT + 0.3, 0.95], [OUT + 1.2, 0.94], [RISE - 0.75, 0.90], [RISE - 0.15, 0.34], [RISE + 0.20, 0.04], [RISE + 0.45, 0]);
 /** How much of it its feet bear: 1 standing, 0 lying as it rolled. */
-const stands = keys([HIT, 1], [HIT + 0.08, 1], [HIT + 0.34, 0], [RISE + 0.40, 0], [RISE + 1.10, 1]);
-/** Over onto its side as it lands, and the rocking after. */
-const over = (t) => { const s = t - HIT; if (s < 0) return 0; return (1 - smooth(RISE + 0.30, RISE + 1.12, t)) * (1.22 * smooth(0.04, 0.36, s) + 0.20 * Math.exp(-(s - 0.45) / 0.5) * Math.sin(7.2 * (s - 0.45)) * smooth(0.40, 0.60, s) + 0.016 * Math.sin(TAU * 0.42 * t) * smooth(1.5, 3, s)) + 0.05 * bump(t, OUT + 0.1, 0.25); };
+const stands = keys([HIT, 1], [HIT + 0.08, 1], [HIT + 0.34, 0], [RISE + 0.05, 0], [RISE + 0.70, 1]);
+/** How far its hind feet are where they stand and not folded in: they are down before it rolls up onto them. */
+const steps = keys([HIT, 1], [HIT + 0.08, 1], [HIT + 0.34, 0], [RISE - 0.25, 0], [RISE + 0.20, 1]);
+/** How far its hands are drawn in under its breast. */
+const folded = keys([HIT + 0.08, 0], [HIT + 0.56, 1], [RISE - 0.40, 1], [RISE + 0.70, 0]);
+/** It gets up hunched over its hind feet, its breast lifted off the ground by its hips, its tail out behind to weigh against that; then it is let out straight. */
+const hunch = (t) => span(RISE - 0.05, RISE + 0.55, RISE + 0.65, RISE + 1.45, t);
+/** Over onto its side as it lands, and the rocking after; flat on it as it loosens, so that its tail goes out along the ground and not down into it. */
+const over = (t) => { const s = t - HIT; if (s < 0) return 0; return (1 - smooth(RISE - 0.08, RISE + 0.72, t)) * (1.22 * smooth(0.04, 0.36, s) + 0.30 * smooth(OUT + 1.0, RISE - 0.70, t) + 0.20 * Math.exp(-(s - 0.45) / 0.5) * Math.sin(7.2 * (s - 0.45)) * smooth(0.40, 0.60, s) + 0.016 * Math.sin(TAU * 0.42 * t) * smooth(1.5, 3, s)) + 0.05 * bump(t, OUT + 0.1, 0.25); };
 const digs = (t) => Math.max(...TIMES.DIG.map(([a, n]) => span(a - 0.45, a - 0.08, a + n * STROKE - 0.05, a + n * STROKE + 0.30, t)));
 /** How far it is let down before to its work: to smell at it, to dig, to eat. */
 const bows = keys([5.6, 0], [6.6, 0.55], [7.4, 0.62], [7.8, 0.85], [9.6, 0.88], [9.9, 0.98], [10.2, 0.90], [11.5, 0.92], [12.1, 1], [EAT[1], 1], [HIT + 0.02, 0.96], [HIT + 0.5, 0.2], [HIT + 0.8, 0]);
@@ -84,8 +90,8 @@ export function bake() {
         const t = f * dt, T = Math.max(t, 0), here = way(t), phi = read(PHI, Math.max(t, 0)) + Math.min(t, 0) * pace(0) / STRIDE, w = TAU * (phi - DUTY / 2), going = clamp(pace(T) / 0.28), c = curl(t), tk = tuck(t), wr = wrap(t), st = stands(t), bow = bows(t), dig = digs(t), shake = shaking(t), breathes = breath(t);
         const jolt = STROKES.reduce((s, q) => s + q.side * bump(t, q.t + 0.10, 0.075), 0), startled = bump(t, HIT + 0.08, 0.05);
         // Its hips: over the foot that bears it, highest as it passes over that; let down and forward to its work.
-        const head = ry(here.yaw), sway = 0.020 * going * Math.cos(w), high = 0.181 + going * (0.0045 * Math.cos(2 * w) - 0.003) - 0.016 * bow * (1 - c) + 0.004 * startled - 0.030 * smooth(0, 0.5, c) * st;
-        const wag = shake * Math.sin(TAU * 6.4 * t), root = mul(head, euler(0.10 * bow * (1 - c) + 0.012 * Math.sin(2 * w) * going + 0.10 * c, 0.11 * going * Math.sin(w) + 0.03 * jolt, -0.075 * going * Math.cos(w) + 0.10 * wag + over(t)));
+        const head = ry(here.yaw), sway = 0.020 * going * Math.cos(w), high = 0.181 + going * (0.0045 * Math.cos(2 * w) - 0.003) - 0.016 * bow * (1 - c) + 0.004 * startled - 0.030 * smooth(0, 0.5, c) * st - 0.012 * hunch(t);
+        const wag = shake * Math.sin(TAU * 6.4 * t), root = mul(head, euler(0.10 * bow * (1 - c) + 0.012 * Math.sin(2 * w) * going + 0.10 * c - 0.50 * hunch(t), 0.11 * going * Math.sin(w) + 0.03 * jolt, -0.075 * going * Math.cos(w) + 0.10 * wag + over(t)));
         set('pelvis', root, [here.x + Math.cos(here.yaw) * sway, high, here.z - Math.sin(here.yaw) * sway - 0.110]);
         // Its back, from joint to joint: turned against its hips as it walks; hollowed or rolled up.
         const back = (bend) => { spine.forEach((n, i) => { const u = i / 7, neck = i >= 5, k = neck ? tk : c, late = 0.35 * i, gaze = look(t);
@@ -94,7 +100,7 @@ export function bake() {
         let goal = 0; if (st > 0.001) { let a = -0.9, b = 0.9; const want = noses(t); for (let k = 0; k < 18; k++) { const m = (a + b) / 2; if (back(m) > want) a = m; else b = m; } goal = Math.min(1, 2.5 * st) * (a + b) / 2; } bent = f === -120 ? goal : bent + Math.max(-0.045, Math.min(0.045, goal - bent)); back(bent);
         // Its tail, each joint late after the last: out behind it, down to prop it as it digs, or wrapped about it.
         let r = root; for (let i = 0; i <= TAILS; i++) { const u = i / TAILS, q = tail[i], stiff = 15 - 5 * u + 22 * smooth(HIT, HIT + 0.2, t) * (1 - smooth(BALL, BALL + 1, t)), D = 1.25 * stiff;
-            const prop = -0.115 * bow * (1 - c) * (i < 4 ? 1 : -0.35), want = (1 - wr) * ((i === 0 ? 0.10 : 0.012) + prop - 0.030 * u + 0.020 * Math.sin(2 * w - 1.2 - 0.4 * i) * going * (i < 5 ? 0.6 : 0.3)) - wr * WRAPPED[i], side = (1 - wr) * (-0.034 * going * Math.sin(w - 0.8 - 0.25 * i) + 0.012 * Math.sin(0.9 * t + 0.5 * i) - 0.02 * jolt) + 0.018 * wr + 0.075 * shake * Math.sin(TAU * 6.4 * t - 1.2 - 0.6 * i);
+            const prop = -0.115 * bow * (1 - c) * (i < 4 ? 1 : -0.35), want = (1 - wr) * ((i === 0 ? 0.10 : 0.012) + (i < 4 ? 0.125 * hunch(t) : 0) + prop - 0.030 * u + 0.020 * Math.sin(2 * w - 1.2 - 0.4 * i) * going * (i < 5 ? 0.6 : 0.3)) - wr * WRAPPED[i], side = (1 - wr) * (-0.034 * going * Math.sin(w - 0.8 - 0.25 * i) + 0.012 * Math.sin(0.9 * t + 0.5 * i) - 0.02 * jolt) + 0.018 * wr + 0.075 * shake * Math.sin(TAU * 6.4 * t - 1.2 - 0.6 * i);
             if (f === -120) { q.a = want; q.b = side; } for (let n = 0; n < 2; n++) { const d = dt / 2; q.v += ((want - q.a) * stiff * stiff - D * q.v) * d; q.a += q.v * d; q.w += ((side - q.b) * stiff * stiff - D * q.w) * d; q.b += q.w * d; }
             r = mul(r, euler(q.a, q.b, 0.04 * wag)); hang(TAILED[i], r); }
         if (f < 0) continue;
@@ -106,7 +112,7 @@ export function bake() {
         // Its hind legs: to where its feet are set down; rolled up, folded in against its belly.
         for (const [l, s] of [[0, 1], [2, -1]]) {
             const at = foot(s, t), J = LEG.hind.map(([x, y, z]) => [x * s, y, z]), pel = OF.pelvis, hip = place(pel, J[0]), slip = 0; let ball = [at.x, J[3][1] + at.y, at.z - 0.030], R2 = mul(ry(at.yaw), rx(at.heel)), R3 = ry(at.yaw); if (at.heel < 0) R3 = R2;
-            if (st < 1) { const inn = place(pel, [0.056 * s, 0.075, 0.030]), fold = mul(R[pel], rx(-0.35)); ball = V.mix(inn, ball, st); ball[1] = Math.max(ball[1], 0.017); R2 = blend(fold, R2, st); R3 = blend(fold, R3, st); }
+            const set_ = steps(t); if (set_ < 1) { const inn = place(pel, [0.056 * s, 0.075, 0.030]), fold = mul(R[pel], rx(-0.35)); ball = V.mix(inn, ball, set_); ball[1] = Math.max(ball[1], 0.017); R2 = blend(fold, R2, set_); R3 = blend(fold, R3, set_); }
             const ankle = V.add(ball, turn(R2, V.sub(J[2], J[3]))), it = limb(J, { from: hip, to: ankle, held: R[pel], pole: turn(R[pel], [0.35 * s, 0, 1]), slack: 0.03 }); if (st > 0.99 && it.short > judge.short) { judge.short = it.short; judge.when = t; judge.whose = `leg${l}`; }
             set(`leg${l}.0`, it.upper, hip); set(`leg${l}.1`, it.lower, it.knee); set(`leg${l}.2`, R2, it.ankle); hang(`leg${l}.3`, R3);
         }
@@ -118,7 +124,7 @@ export function bake() {
             if (dig > 0) { let k = 0.72; for (const q of STROKES) if (q.side === s) { const d = (t - q.t) / STROKE; if (d > -1 && d <= 1) k = (d + 1) / 2; } // (0 as it goes forward, a half as it strikes, 1 drawn back under it.)
                 const [hx, , hz] = HOLE, A = [hx + 0.030 * s, 0.082, hz - 0.112], S = [hx + 0.020 * s, 0.056, hz - 0.082], E = [hx + 0.050 * s, 0.040, hz - 0.175], g = k < 0.5 ? smooth(0.05, 0.5, k) : 0, path = k < 0.32 ? V.mix(E, A, smooth(0, 0.32, k)) : k < 0.5 ? V.mix(A, S, smooth(0.32, 0.5, k)) : V.mix(S, E, smooth(0.5, 1, k)); if (k < 0.32) path[1] += 0.030 * Math.sin(Math.PI * k / 0.32);
                 to = V.mix(to, path, dig); hand = blend(hand, mul(head, rx(-0.55 + 1.55 * smooth(0.36, 1, k) * (k > 0.3 ? 1 : 0) + 1.0 * (1 - smooth(0, 0.3, k)))), dig); claws = claws * (1 - dig) + dig * 0.35 * smooth(0.45, 0.8, k); }
-            if (c > 0) { to = V.mix(to, place(ch, [0.034 * s, 0.092, 0.150]), smooth(0, 0.6, c)); hand = blend(hand, mul(R[ch], rx(1.3)), smooth(0, 0.6, c)); }
+            const inward = folded(t); if (inward > 0) { to = V.mix(to, place(ch, [0.034 * s, 0.092, 0.150]), inward); hand = blend(hand, mul(R[ch], rx(1.3)), inward); }
             const it = limb(J, { from: sh, to, held: R[ch], pole: turn(R[ch], [0.75 * s, 0.15, -1]), slack: 0.03 }); set(`leg${l}.0`, it.upper, sh); set(`leg${l}.1`, it.lower, it.knee); set(`leg${l}.2`, hand, it.ankle); hang(`leg${l}.3`, mul(hand, rx(claws)));
             if (dig > 0.9 && it.short > (judge.dig ?? 0)) judge.dig = it.short;
         }
