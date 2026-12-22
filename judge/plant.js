@@ -7,6 +7,11 @@
 //   stiff   { keep: 0..1, bones: 'regexp' }    those joints keep only so much of their turning; its feet stay where they were
 //   stutter { holds (s), every (s) }           all of it slows until it stands and then hurries after, every so often; it goes nowhere else than it went
 //   weight  { keep: 0..1 }                     its trunk goes up and down only so much of what it did: no fall, no give; its feet stay where they were
+//   lift    { leg, up (m) }                    the end of a leg goes so much higher all the while, and never comes to the ground
+//   halt    { of (s), at: how fast }           from `from` on it goes `at` times as fast until it is where it was at `of`, and there all of it stands dead still
+//   bolt    { of (s) }                         all of it stands as it is at `of` until then, and is off at once
+//   once    { bones: 'regexp' }                every joint of a tail does what its first does, at the same moment
+//   twin    { bone: 'arm-' }                   what hangs on that joint does just what the other side's does (names in + for -), mirrored, at the same moment
 // (A kept motion: `steps` rows of `wide` numbers; a 4x4 for each bone, then its legs' work, then where it is; viewer/gone.js.)
 const fs = require('fs'), ease = (a, b, t) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], len = (a) => Math.hypot(a[0], a[1], a[2]);
@@ -54,6 +59,15 @@ export function planted(home, name, raw, fault) {
     } else if (kind === 'weight') {
         const mid = names.flatMap((n, i) => (/^(pelvis|loin|chest)$/.test(n) ? [i] : [])), high = (s) => mid.reduce((v, b) => v + was[s * wide + 16 * b + 13], 0) / mid.length; let mean = 0; for (let s = first; s <= last; s++) mean += high(s) / (last - first + 1);
         for (let s = first; s <= last; s++) { const t = s / rate, k = (1 - fault.keep) * ease(from, from + 0.3, t) * (1 - ease(to - 0.3, to, t)), go = k * (mean - high(s)); for (let b = 0; b < nb; b++) A[s * wide + 16 * b + 13] += go; feet(s); }
+    } else if (kind === 'lift') {
+        for (let s = first; s <= last; s++) { const t = s / rate, k = ease(from, from + 0.3, t) * (1 - ease(to - 0.3, to, t)), p = at(A, s, chains[fault.leg][3]); reach(s, fault.leg, [p[0], p[1] + k * fault.up, p[2]]); }
+    } else if (kind === 'halt' || kind === 'bolt') {
+        for (let s = first; s <= last; s++) { const t = s / rate, f = (kind === 'bolt' ? Math.max(fault.of, t) : Math.min(fault.of, from + (t - from) * fault.at)) * rate, i = Math.min(steps - 2, Math.floor(f)), k = f - i; for (let e = 0; e < wide; e++) A[s * wide + e] = was[i * wide + e] * (1 - k) + was[(i + 1) * wide + e] * k; }
+    } else if (kind === 'once') {
+        const re = new RegExp(fault.bones), list = names.flatMap((n, i) => (re.test(n) ? [i] : [])).sort((x, y) => x - y), lead = local(was, first, list[0]).q, own = list.map((b) => local(was, first, b).q), inv = ([x, y, z, w]) => [-x, -y, -z, w], mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
+        for (let s = first; s <= last; s++) { const go = mul(local(was, s, list[0]).q, inv(lead)); list.forEach((b, i) => set(s, b, { q: mul(go, own[i]), d: local(was, s, b).d })); }
+    } else if (kind === 'twin') {
+        const list = hung[of(fault.bone)].sort((x, y) => x - y); for (let s = first; s <= last; s++) { const t = s / rate, k = ease(from, from + 0.3, t) * (1 - ease(to - 0.3, to, t)); for (const i of list) { const l = local(was, s, of(names[i].replace(/-$/, '+'))), own = local(was, s, i); set(s, i, { q: mixed(own.q, [l.q[0], -l.q[1], -l.q[2], l.q[3]], k), d: own.d }); } }
     } else throw new Error(`there is no fault called ${kind}`);
     return new Uint8Array(A.buffer);
 }
