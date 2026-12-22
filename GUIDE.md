@@ -1,6 +1,6 @@
 # Making a creature
 
-A creature here is a body of our own, invented in code, that an image model's pictures help to shape and that moves because of what its feet and wings push on. Nothing is downloaded, and no picture ships: pictures are only looked at and measured.
+A creature here is a body of our own, made in code, that moves because of what its feet and wings push on. Nothing is downloaded, and no picture is generated.
 
 You cannot see motion in a still. Every motion is therefore measured by a judge, and the judge's word decides. Stills are for shape, colour and light.
 
@@ -11,27 +11,15 @@ Every command is run from this folder in Git Bash. The `.sh` files pick the GPU 
     bash tools/run.sh cpu 100 judge/pushed.js . giant_frights 7.4
     bash tools/run.sh gpu 100 1280 800 viewer/frames.js giant film/frames Laugh 3 6
 
-What is made goes to `film/` (pictures to look at), `draw/` (the image model's, and the briefs it was given), `maps/` (bodies, flesh, gaits), `viewer/worn/` (skins) and `viewer/gone/` (acts worked out).
+What is made goes to `film/` (pictures to look at), `maps/` (bodies, flesh, gaits), `viewer/worn/` (skins) and `viewer/gone/` (acts worked out).
 
 ## 1. Decide what it is
 
-Write down how heavy it is, where it lives, how it gets about and what it does there. The shape follows from that. Then ask the image model for a few different ones in words (`pictures/zoo.js`, see `gliders` and `hunters`; or `pictures/wonders.js`) and choose one:
+Write down how heavy it is, where it lives, how it gets about and what it does there. The shape follows from that: write its proportions down as numbers (joints, lengths, how thick it is at each) before any of it is built. Judge it by its outline: can you tell at a glance what it is?
 
-    bash tools/pictures.sh <sheet> <job> <job>...      (the jobs are names in those files, gathered in pictures/all.js; film/<sheet>.jpg)
-
-Any image model will do, and none is required. `pictures/ask.js` writes the jobs as a brief (`draw/ask/<time>.md`): each picture's prompt, its reference pictures by path, and where it is saved. `PICTURES` in `tools/env.sh` says who draws it:
-
-- `agy` (the default) is an agent with a strong image model that reads the brief and the pictures it names, and draws each job. It may draw 18 pictures in five hours; `ask.js` keeps the count and will not ask for more. It also makes textures that tile (`tile: true` in a job) and cut-outs on a transparent ground (`cutout: true`).
-- `brief` only writes the brief and says where it is. Draw it with whatever image model you have, into `draw/<job>.png`, and go on.
-- `qwen` draws on this machine with Qwen-Image 2.1 (`pictures/qwen.js`): its weights, and a free GPU with 24 GB.
-
-One job is one picture of one thing. Never put several views or several things into one picture to save pictures: what is packed in comes out like a toy. Prompts are short and ask for one thing. A mid-grey background keeps a dark or pale coat's true tone; a white one bleaches it. A picture given as a reference keeps its pose, so ask for a new view in words alone. An exact side view of a long-legged animal comes with two legs: ask for all four, each a little apart from the next.
-
-**From words alone**, with no body first (the dragons, the giant, the reef): write the jobs in `pictures/wonders.js`, `pictures/blooms.js` or `pictures/blades.js`, one sentence for what it is and one for the view, and draw its side, its front and its back or head (`bash tools/pictures.sh <sheet> <job>...`). Read the proportions off the side view: joints, lengths, how thick it is at each. By eye is enough for most (`creatures/giant/body.js`); `pictures/readout.js` measures how thick each limb is along the whole of it, from places you give in pixels (`maps/great_side_read.json`, which `creatures/dragon/body.js` is built from). The body in `bodies/<name>.js` is built to those numbers, and the pictures are put away. Judge it by its outline against them, and by whether you can tell at a glance what it is.
+Some bodies are built to measurements kept in `maps/<name>_read.json` (`bodies/measured.js` reads them), and some say in pixels where their places are: their numbers were read off pictures that are not kept.
 
 **The young of one that is made** is not a small one: its head, its shanks and its trunk are each at another size. `bodies/young.js` draws a measured body over into that, a warp for each of those, from a dozen numbers (how much its skull, its muzzle, its trunk, its legs and its joints are grown; the fawn, `SMALL` in `bodies/deer.js`). Its bones, its muscles, its mouth and its hooves come through the warp, and so do the marks of the grown one's coat (`grown(place)`: where on the grown one that is). Read the numbers off a picture of it beside hers. `tools/make.sh` needs a finer cell for it: `FINE=0.0046`.
-
-A body may also go with no pictures fitted to it at all: the giant's moss, the shag's coat and the warden's plates are our own shape and shading.
 
 ## 2. Block it in
 
@@ -39,18 +27,18 @@ A creature is a folder, `creatures/<name>/`, and nothing outside it is touched t
 
 - `body.js`: a frame (spine, fore, hind joints), parts (round-ended limbs, each on a bone) and what is put on it (eyes, claws), and `export const make = (cell, real) => ...`, the body made of them
 - `coat.js`: `export const coat`, its colour and hairiness at every place (from 0 to 1 of `hair.length`), its hair. What is put on its head counts as eye, and is painted black and wet, unless the coat says `parts`: then only what was made black is, and teeth and lids keep their own colours. Without one it is coloured as its family is (below)
-- `creature.jsonc` (JSON with `//` comments): `family`; `poses` (`{ "stand": {} }`); `rate`, how it breathes, blinks and looks about; `how`, its pace, its weight and its steps when it acts (`motion/act.js`); `who`, what it is and what the picture must show (for the studies); `sound`, how it is heard, its voice too (§ Its sound); `looks`; later `skins`, `title`, `group` and `shows`
+- `creature.jsonc` (JSON with `//` comments): `family`; `poses` (`{ "stand": {} }`); `rate`, how it breathes, blinks and looks about; `how`, its pace, its weight and its steps when it acts (`motion/act.js`); `who`, what it is and what must be seen of it, in words; `sound`, how it is heard, its voice too (§ Its sound); `looks`; later `skins`, `title`, `group` and `shows`
 - `skin.bk`, once it is worn: its skin's fine detail
 
 Its `family` (`lib/families.js`: hoofed, rodent, reptile, dragon, insect and the rest) stands in for whatever it does not make itself: how it is heard, the coat it is coloured with if it has no `coat.js` (`bodies/coats.js`: darker over the back, paler under, darker flecks, bare feet, spots or stripes), and whose `skin.bk` it is drawn with close up if it has none. `looks` in `creature.jsonc` changes only what it says (`{ "coat": { "back": [0.1, 0.05, 0.02] } }`), the rest still its family's. So a creature made in a hurry still looks and sounds like what it is; one that matters gets its own coat and skin. An invented creature that is like no family may have none, and then says it all itself.
 
 `bash tools/creatures.sh <name>` says what is missing or wrong in the folder, and what each field is. Many of one kind share their making: the deer (`bodies/deer.js`) and the stilts (`bodies/stilt.js`) are each one body made with other numbers, and their folders only call it.
 
-Draw a long body's sections out into many through a smooth curve, as the glider's trunk is. The image model reads the seams between a few straight ones as folds of skin.
+Draw a long body's sections out into many through a smooth curve, as the glider's trunk is. A few straight ones show their seams as folds of skin.
 
 ## 3. Shape it
 
-There are three ways. **Covered** makes all of it in code, with no pictures, and its scales are real shapes: the chameleon and Lull are made so. **Sculpted** looks better of the two that use pictures, and the glider is made so: its shape, its coat and its skin are ours throughout. **From studies** has the image model finish a blocked-in body and fits the skin to its pictures; what comes of it is sound and rather plain.
+There are two ways. **Covered**: a plain skin with real shapes grown on it, scales and spines; the chameleon and Lull are made so. **Sculpted**: a body of muscles and bones with a coat of hair or a shaded skin; the glider is made so. (Some older creatures' skins were fitted to pictures. Those skins are kept, in `maps/<name>_flesh.bin`, and cannot be fitted again: a new body for one of them is sculpted, with `own`.)
 
 ### Covered
 
@@ -89,12 +77,7 @@ Work in plain clay until the shape is right with no colour to help it. It takes 
 - What is finer than the cell (8.5 mm) cannot be built of parts. Lids and ears are thin sheets laid on (`bodies/lids.js`, `bodies/pinna.js`). Lids belong in the face's own fur: sunk a little, as dark and as dull as what is about them. Shiny or standing out, they are a ball stuck on.
 - One animal, one covering. A bare reptile's head on a furred body does not hold together, however good each is. Carry the coat over the face and down to the toes, thinning; let an edge between two colours be uneven, and pass through a third.
 
-Then let the image model say what it might look like, from the clay alone. Put what it is in `HOW` in `pictures/paints.js`:
-
-    bash tools/clay.sh <name> 0.0085 1 side,quarter,head,mouth
-    bash tools/pictures.sh paints <name>_paint_side <name>_paint_quarter <name>_paint_head <name>_paint_mouth
-
-These pictures are something to aim at, never put on the body. They also show what the shape lacks: where the model has drawn a thing that is not in the clay, build it. Show it the clay and nothing else: beside an older picture it draws the older picture again.
+When the clay is right:
 
     bash tools/make.sh <name> bones own skin
 
@@ -105,25 +88,13 @@ These pictures are something to aim at, never put on the body. They also show wh
     bash tools/run.sh cpu 60 viewer/eyesat.js . <name>                        where its eyes, lids, teeth and ears lie, against the skin there: an eye that is not seen
     bash tools/run.sh gpu 60 2560 1440 viewer/actcost.js <name> <act's first word>                        what a frame of it costs
 
-### From studies
-
-    bash tools/make.sh <name> bones studies
-
-Look at the body's depth maps before you spend the time: `bash tools/study.sh maps <name>`, then `maps/<name>_stand_*_softer.png`. A leg that is lost in them is lost in every picture made from them.
-
-`bones` may print an unhandled `setCamera` error even when all is well; what counts is its `DUMP` line. `studies` takes some minutes and nine pictures (twelve with `TAUT=1`): see that there are that many left to ask for. Whenever the body changes, do both again: pictures of the old one do not fit it.
-
-Look at `film/<name>_studies.jpg`. Top row: the finished body. Below: the same slack, and the same with its muscles clenched. All nine must be in one pose and one outline. If not, change the body or its words and do it again. On a thick-skinned creature "clenched" comes out as wrinkles: add `...taut('<name>')` to `ZOO` in `pictures/zoo.js` and put `TAUT=1` before both `studies` and `flesh`. Those pictures are then its muscles clenched, the finished studies its muscles slack, and the sheet has six.
-
-    bash tools/make.sh <name> flesh skin
-
-`flesh` says how far the outlines agree; 98% is good. `FINE=0.006` before it makes the skin finer than its usual 8 mm, for a small creature. Then put the creature in `ALL` in `viewer/main.js` and look at it:
+`bones` may print an unhandled `setCamera` error even when all is well; what counts is its `DUMP` line. `FINE=0.006` before `own` makes the skin finer than its usual 8 mm, for a small creature. Whenever the body changes, do all three again. Then look at it:
 
     bash viewer/look.sh <name> <act's first word> <times, comma between> [turn] [nearer] [aim x,y,z]
 
 Turn 0 looks it in the face, 1.57 at its left side, 3.14 from behind.
 
-Ears, lids or hooves made otherwise after that do not need new pictures: `bash tools/run.sh body 100 bodies/refit.js maps/<name>_flesh.bin <name>` keeps the fitted skin and lays the new ones on it. "Flesh ... is of another mesh" is what is said until then.
+Ears, lids or hooves made otherwise on a creature whose skin was fitted to pictures: `bash tools/run.sh body 100 bodies/refit.js maps/<name>_flesh.bin <name>` keeps the fitted skin and lays the new ones on it. "Flesh ... is of another mesh" is what is said until then.
 
 Its skin's fine detail (pores, scales, lips, eyes) is `creatures/<name>/skin.bk`; a creature that says `"kin"` uses its kin's, one with neither its family's kin's, and `lib/look/skins/plain.bk` is used if there is none of those (`lib/look/looks.js` skinOf). Long hair is shaded by `grain::strands(p, at.n, close, long)`, one sheet for each way the skin faces: noise drawn through the body instead cuts every strand on a slope into bricks. Colours in a coat use `mottle` (`bodies/noise.js`), never `noise`, whose upright boxes show.
 
@@ -204,7 +175,7 @@ An act is one creature meaning something for half a minute. It is a score: what 
 | goes hand over hand | `SWUNG` | `motion/hung.js` | `swings.js` |
 | is many-armed, or a plant | `REEFS` | `motion/reach.js`, `motion/limp.js` | `reefs.js`, `plants.js` |
 
-For the postures of a great moment (a leap, a landing, a strike), ask the image model for that moment in five or six pictures, one posture each, with a picture of the finished creature given for its looks (`pictures/leaps.js`; from words alone it draws another animal). Read from them where the feet, back, neck and toes are, and key those by the time from the event (`GOES` in `acts/cliffcourse.js`). Path, timing, weight and footfalls are still worked out. Its wings are not drawn well: keep your own.
+For the postures of a great moment (a leap, a landing, a strike), write down where the feet, back, neck and toes are in five or six of its moments, and key those by the time from the event (`GOES` in `acts/cliffcourse.js`). Path, timing, weight and footfalls are still worked out.
 
 Then:
 
@@ -312,7 +283,7 @@ Smoke, flame, paper, cloth, stones, wire, a drop, a hill, a constellation: each 
 - A forefoot used as a hand (the mouse at its wash) has to be told which way its palm is, or it stays turned as if to be put down, palm out: `palm: { f, n, share }` in what `air(t)` gives (`motion/course.js`); its forearm turns over with it.
 - A skin that goes soft as it moves and sharp as it stops, with temporal antialiasing on (whoever looks may have it on; it is off in a headless run): `bash tools/trail.sh <creature> <act> <at> 0 1 0,0,0 30 taa` shows it. A hook that places its vertices from a buffer a kernel writes (`drawn`, `places`, `thread`) has to place them from the buffer's `_then` as well, where `v.before` is set.
 - Long hair that swings (a mane, a tail) is `viewer/mane.js`: guides set on its bones in its body's own file (`HORSE_HAIR` in `creatures/horse/body.js`), kept in `maps/<name>_solid.json` by the `bones` stage, worked out for a whole act as it opens. `off` is how far a guide is held off the body's parts: the finished skin lies 1 to 3 cm outside them, so hair that goes in under it wants more. For one that is ridden or driven, so that nobody knows where it will be next, `swinging()` in the same file works it out as it goes (`step(dt, at, by, facing)`, `reset()`); `viewer/ridden.js` judges it.
-- One that is also seen from far off: `tools/further.sh <creature> <name> <cell> <evens>` makes it again with a coarser skin, from the same pictures. `viewer/costskins.js` tells what each costs the GPU, pass by pass, and pictures them. The shells of a coat are the most of it: `furred(..., { shells })` draws fewer.
+- One that is also seen from far off: `tools/further.sh <creature> <name> <cell> <evens>` makes it again with a coarser skin, as it is sculpted. `viewer/costskins.js` tells what each costs the GPU, pass by pass, and pictures them. The shells of a coat are the most of it: `furred(..., { shells })` draws fewer.
 - Before a new file is written: is there one of that name? `motion/solid.js` was once written over, and the robin's worm was broken by it; `motion/reach.js`, and the reef and the bloom could not be judged. `cpu 60 judge/whole.js $H` finds it in two seconds: every name that a file takes out of another is there, and every script this guide calls. After a file that many share is changed, `viewer/checkall.js` opens every act of every creature.
 - Lips that gape at the corner of a shut mouth, or a line as straight as a cut: give `mouth()` (`bodies/jaw.js`) a curved `line`, and `meets: true`, which draws each lip's measured edge onto that line. Fat round lips have their edges far apart: lay a slim roll along each, widest close by the line, and give `groove: 7` (the croon). Without `meets` a jaw is swung shut about its hinge.
 - A folded leg gets the corners of its bones by itself (`k_joints` in `lib/look/carry.bk`): knees, elbows, hocks and wrists of bones named `leg<n>.1` and `.2`. A limb named otherwise bends like a hose.

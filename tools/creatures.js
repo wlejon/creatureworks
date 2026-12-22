@@ -79,8 +79,7 @@ export const FIELDS = {
     breath: [(v) => isObj(v) && isStr(v.bone), 'what fire it breathes: { bone, at, way, kindles, how }'],
     how: [isObj, 'how it carries itself in act.js: its feet, weight and parts'],
     poses: [(v) => isObj(v) && Object.values(v).every(isObj), '{ pose: { bone: [x, y, z] } } for the studio'],
-    who: [(v) => Array.isArray(v) && v.length === 2 && v.every(isStr), '[what it is, what its blocked-in body has wrong]: for the image model'],
-    like: [(v) => isStr(v) || isObj(v),'pictures of its own for the image model: a path, or { side, front, rear }'],
+    who: [(v) => Array.isArray(v) && v.length === 2 && v.every(isStr), '[what it is, what must be seen of it], in words'],
     shows: [(v) => isObj(v) && Object.values(v).every((s) => Array.isArray(s) && isStr(s[0]) && (isStr(s[1]) || (Array.isArray(s[1]) && s[1].every(isStr))) && (s[2] === undefined || isObj(s[2]))), "{ 'What it does': [kind, score or [scores], { where, light, from, ... }] } in the viewer"],
 };
 
@@ -119,8 +118,6 @@ export async function check(name) {
     }
     if (m.sound) for (const w of soundWrong(m.sound)) wrong.push(`creature.jsonc's ${w}`);
     if (m.looks) for (const w of looksWrong(m.looks)) wrong.push(`creature.jsonc's ${w}`);
-    // (What is drawn is not kept in git: a picture `like` names must be drawn again on each machine, or it is not there.)
-    for (const p of new Set(typeof m.like === 'string' ? [m.like] : Object.values(m.like ?? {}))) if (!fs.existsSync(`${CREATURES}/../${p}`)) wrong.push(`its like, ${p}, is not there: draw it again, or take it out`);
     if (fs.existsSync(`${dir}/sounds.js`)) {
         try {
             const mod = await own(name, 'sounds.js');

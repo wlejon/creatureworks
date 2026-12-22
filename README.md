@@ -1,6 +1,6 @@
 # creatureworks
 
-Living things built in code by coding agents, real and invented, with how they move, act and sound. Every body is our own: nothing is downloaded, no motion is captured, and no generated picture ships. An image model's pictures are only looked at and measured as a guide to shape and coat. An agent cannot watch motion or hear sound, so every motion and every sound is measured by a judge, and stills are looked at for shape, colour and light.
+Living things built in code by coding agents, real and invented, with how they move, act and sound. Every body is our own: nothing is downloaded, no motion is captured, and no picture is generated. An agent cannot watch motion or hear sound, so every motion and every sound is measured by a judge, and stills are looked at for shape, colour and light.
 
 It runs on [bro](https://github.com/wlejon/bro), a native runtime for apps and games in HTML, CSS and JavaScript, and is plain JavaScript and GPU programs (`.bk`) compiled by bro's own compiler.
 
@@ -47,7 +47,6 @@ Every creature and act, to look at and listen to. From this folder:
 | `acts/` | what they do: scores, courses and gaits |
 | `motion/` | what makes motion of those: courses, upright, swimming, flight, crowds, cloth, goo |
 | `sound/` | what they and what they touch sound like |
-| `pictures/` | what the image model is asked for |
 | `judge/` | the measuring tools |
 | `tools/` | the shell scripts that run everything |
 | `viewer/` | the app they are seen and heard in |
@@ -55,7 +54,7 @@ Every creature and act, to look at and listen to. From this folder:
 
 ## Needs
 
-[bro](https://github.com/wlejon/bro), built, and [broworkshop](https://github.com/wlejon/broworkshop), checked out beside this folder; Git Bash; and `ffmpeg`. Making a new creature's pictures needs an image model of some kind: by default the `agy` agent, or any other that can be given a written brief and its reference pictures (`PICTURES` in `tools/env.sh`; Qwen-Image 2.1 on a 24 GB GPU is one choice). Fitting a skin to pictures reads their surfaces with DSINE (`../brovisionml/weights/dsine`).
+[bro](https://github.com/wlejon/bro), built, and [broworkshop](https://github.com/wlejon/broworkshop), checked out beside this folder; Git Bash; and `ffmpeg`.
 
 What is made here (skins, motion worked out, pictures) is not kept in git. The finished skins are in the dataset [wlejon/bro-assets](https://huggingface.co/datasets/wlejon/bro-assets), from which `lib/` fetches them.
 

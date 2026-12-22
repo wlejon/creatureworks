@@ -2,7 +2,7 @@
 //   . tools/env.sh; cpu 60 judge/whole.js $H        (a second or two; after a file is made, moved or renamed. A new file written over an old one of the same name is found by what the old one gave to others.)
 const fs = require('fs'), [home] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`);
 const there = (p) => { try { return fs.statSync(p); } catch { return null; } }, listed = (dir, end) => (there(`${home}/${dir}`) ? fs.readdirSync(`${home}/${dir}`) : []).filter((f) => f.endsWith(end)).map((f) => (dir ? `${dir}/${f}` : f));
-const DIRS = ['lib', 'bodies', 'acts', 'motion', 'sound', 'pictures', 'judge', 'tools', 'viewer'];
+const DIRS = ['lib', 'bodies', 'acts', 'motion', 'sound', 'judge', 'tools', 'viewer'];
 const deeper = (d) => [d, ...(there(`${home}/${d}`) ? fs.readdirSync(`${home}/${d}`) : []).filter((f) => !['worn', 'gone', 'skins'].includes(f) && there(`${home}/${d}/${f}`).isDirectory()).flatMap((f) => deeper(`${d}/${f}`))];
 const files = DIRS.flatMap(deeper).flatMap((d) => listed(d, '.js')), text = new Map(), read = (p) => { if (!text.has(p)) text.set(p, fs.readFileSync(p, 'utf8')); return text.get(p); };
 /** The names a file gives to others; null if it passes on all of another's (then nothing is said of it). */

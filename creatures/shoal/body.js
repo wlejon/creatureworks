@@ -1,5 +1,5 @@
 // The shoal: an invented solitary four-legged wader of wide open tidal mudflats, as heavy as a small horse (~380 kg). Life size.
-// Built from its studies (draw/shoal_side, _front, _face, _above): four long lean wading legs ending in broad flat four-toed webbed
+// Four long lean wading legs ending in broad flat four-toed webbed
 // mud-shoes so it never sinks in soft silt; a deep chest and broad arched back armoured with smooth overlapping shell-grey dorsal
 // shingles against predators from the sky; a long supple cantilevered neck; a wide flat slightly upturned crescent skimmer snout
 // with an articulated jaw and pleated coral throat pouch beneath it; high-set hooded sky-watching eyes; and a laterally flattened

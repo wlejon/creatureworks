@@ -1,4 +1,4 @@
-// A body from a measured picture: what readout.js read of its side and its top, turned to metres, bones and flesh. Places are given in pixels of its side picture.
+// A body from a picture's measurements (maps/<name>_read.json: each limb's middle and how thick it is there, from its side and its top), turned to metres, bones and flesh. Places are given in pixels of its side picture.
 //   const m = measured({ name, K, x0, ground, wide, trunk, spine, legs }) -> { frame, at, tube, limb, parts, ... }
 // K metres a pixel; x0, ground: the pixels that are z = 0 and y = 0; wide: [[x, half its width]...]; trunk: [[x, y, half its height]...] from its nose's root to its tail's tip;
 // spine: { bone: [x, y] } from its pelvis forward, then its tail back; legs: { fore, hind }: { joints: [[x, y]...5], out: [how far out each is], rows: [[x, y, half thickness]...], flat }

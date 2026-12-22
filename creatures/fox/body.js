@@ -1,5 +1,5 @@
 // A red fox, life size: 0.4 m at its withers, 1 m from its nose to the tip of its brush. Built to what its picture measures
-// (draw/fox_c_side.png: maps/fox_side_read.json, read by pictures/readout.js); its legs by eye, where the far legs lie behind the near.
+// (maps/fox_side_read.json); its legs by eye, where the far legs lie behind the near.
 // Its mouth does not open: its muzzle and jaw are one.
 import { drawn, measured, horn } from "../../bodies/measured.js";
 import { lids } from "../../bodies/lids.js";
@@ -18,8 +18,6 @@ const LEGS = {
     hind: { joints: [[765, 382], [748, 505], [838, 605], [836, 704], [802, 745]], out: [42, 48, 42, 42, 44], flat: [0.62, 0.7, 0.85, 1.15],
         rows: drawn([[765, 382, 66], [756, 440, 64], [752, 500, 50], [770, 540, 34], [800, 572, 25], [834, 604, 18], [837, 650, 15], [836, 704, 15], [818, 732, 17], [804, 742, 12]], 26) },
 };
-/** Its numbers as they are, in draw/fox_c_side.png's pixels: what pictures/fit.js starts from. */
-export const ROWS = { picture: 'draw/fox_c_side.png', trunk: TRUNK, wide: WIDE, head: HEAD, jaw: JAW, legs: LEGS, ear: [[228, 236, 20], [222, 190, 13], [216, 140, 2]] };
 const m = measured({
     K: 0.00095, x0: 600, ground: 748, trunk: TRUNK, wide: WIDE, melts: 0.012,
     spine: { pelvis: [772, 348], loin: [660, 345], chest: [500, 352], neck0: [385, 335], neck1: [310, 292], head: [240, 262], tail: [822, 352], tail1: [880, 384], tail2: [950, 404], tail3: [1030, 412], tail4: [1100, 402] },

@@ -1,4 +1,4 @@
-// The grazer: made from words alone. Its picture came first (words.js), and this is that picture measured (readout.js: maps/grazer_{side,front}_read.json):
+// The grazer: made from words alone. Its picture came first, and this is that picture measured (maps/grazer_{side,front}_read.json):
 // the middles of its limbs are its bones, how thick they are there its flesh. All that is said here is where in the picture its joints are, in pixels.
 import { frameOf } from "/lib/nature/beast.js";
 import { HOME } from "../../tools/home.js";
