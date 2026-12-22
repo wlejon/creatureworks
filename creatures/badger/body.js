@@ -105,6 +105,8 @@ function held(P, w, b, start, to) {
     const n = P.length / 3, used = [...new Set(b)].sort((x, y) => x - y), K = used.length, of = Object.fromEntries(used.map((x, i) => [x, i])); let A = new Float32Array(n * K), Z = new Float32Array(n * K); const times = new Int32Array(n);
     for (let v = 0; v < n; v++) { for (let k = 0; k < 4; k++) A[v * K + of[b[4 * v + k]]] += w[4 * v + k]; const name = NAMES[b[4 * v]], y = P[3 * v + 1], z = P[3 * v + 2];
         if ((name === 'head' || name === 'jaw') && z > 0.300) { const h = v * K + of[OF.head], j = v * K + of[OF.jaw], all = A[h] + A[j], u = onJaw([P[3 * v], y, z]); A[h] = all * (1 - u); A[j] = all * u; }
+        // (A paw holds nothing above its wrist or its hock: that goes with the bone over it.)
+        if (y > 0.050) for (const [paw, over] of [['leg1.4', 'leg1.2'], ['leg3.4', 'leg3.2'], ['leg0.3', 'leg0.1'], ['leg2.3', 'leg2.1']]) { const a = v * K + of[OF[paw]]; A[v * K + of[OF[over]]] += A[a]; A[a] = 0; }
         times[v] = name === 'jaw' || (name === 'head' && z > 0.300 && y < 0.196) ? 2 : name === 'head' ? 6 + Math.round(90 * smooth(0.300, 0.262, z)) : name.startsWith('leg') ? 4 + Math.round(70 * smooth(0.085, 0.150, y)) : name.startsWith('tail') ? 20 + Math.round(60 * smooth(-0.31, -0.25, z)) : 96; }
     for (let r = 0; r < 96; r++) { for (let v = 0; v < n; v++) { const a = start[v], e = start[v + 1], s = v * K; if (r >= times[v] || e === a) { for (let k = 0; k < K; k++) Z[s + k] = A[s + k]; continue; } const g = 0.6 / (e - a); for (let k = 0; k < K; k++) Z[s + k] = 0.4 * A[s + k]; for (let j = a; j < e; j++) { const u = to[j] * K; for (let k = 0; k < K; k++) Z[s + k] += g * A[u + k]; } } [A, Z] = [Z, A]; }
     const W = new Float32Array(4 * n), B = new Uint32Array(4 * n);

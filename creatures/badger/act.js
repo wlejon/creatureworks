@@ -17,6 +17,8 @@ const back = falls(first(T.slips), 0, 0, 9, 0.16), on = falls(1.28, 1.15, -9, Ma
 /** How far the stone is turned (rad), and when it comes down: the first time back in its bed, then on its back. */
 export const tilt = (t) => (t < T.slips ? first(t) + strain(t) * smooth(13.3, 14, t) * smooth(T.slips, T.slips - 0.1, t) : t < T.heaves ? back.at(t - T.slips) : t < T.over ? second(t) + strain(t) * smooth(T.heaves, 21.2, t) * smooth(23.6, 23.2, t) : on.at(t - T.over));
 export const THUD = [T.slips + back.hit, T.over + on.hit];
+/** Where the stone stands then, for its own far lower edge as its middle: it goes over that edge until it is upright, and from there over the next, out of its bed onto the leaves. */
+export const lies = (t) => { const a = tilt(t); if (a <= Math.PI / 2) return [0, -STONE.sunk, STONE.deep]; return [0, -STONE.sunk + (STONE.sunk - 0.003) * smooth(Math.PI / 2, 2.6, a) - STONE.thick * Math.cos(a), STONE.deep + STONE.thick - STONE.thick * Math.sin(a)]; };
 /** A place of its underside `s` from its far edge (and x), in the world; and which way that side faces. */
 export const under = (t, s, x = 0) => { const a = tilt(t); return [x, -STONE.sunk + s * Math.sin(a), STONE.deep - s * Math.cos(a)]; }, faces = (t) => { const a = tilt(t); return [0, -Math.cos(a), -Math.sin(a)]; };
 const ALONG = keys([20, 0.245], [21.6, 0.243], [22.4, 0.232], [23.2, 0.238], [24.2, 0.250]);

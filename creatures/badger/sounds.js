@@ -8,7 +8,7 @@ export const SOUNDS = {
     badger(time, kit) {
         const { tread, air, throat, struck, pipe } = kit, out = [], add = (at, graph, gain, seed, more = {}) => out.push({ at, graph, gain, seed, ...more });
         // Its feet: some five kilos on each, the hind ones softer. In the bed of the stone there are no leaves.
-        FALLS.filter((f) => !f.dig).forEach((f, i) => { const bare = f.z > -0.2 && f.t > T.dug; add(f.t - 0.01, tread(f.fore ? 0.15 : 0.13, bare ? 'soil' : 'litter', { hard: 0.55 + 0.15 * (i % 3), long: 0.42, foot: 'pad' }), (f.fore ? 0.12 : 0.09), 3 + i, { pan: f.x > 0 ? 0.06 : -0.06 }); });
+        FALLS.filter((f) => !f.dig).forEach((f, i) => { const bare = f.z > -0.2 && f.t > T.dug; add(f.t - 0.01, tread(f.fore ? 0.15 : 0.13, bare ? 'soil' : 'litter', { hard: 0.55 + 0.15 * (i % 3), long: 0.42, foot: 'pad' }), (f.fore ? 0.16 : 0.12), 3 + i, { pan: f.x > 0 ? 0.06 : -0.06 }); });
         // Its nose: quick short breaths in, one longer out.
         const sniff = (t, many, loud, k) => { for (let i = 0; i < many; i++) add(t + 0.145 * i + 0.015 * Math.sin(5 * i + k), air({ long: 0.105, f: [[0, 1300], [0.008, 2700 + 300 * Math.sin(2 * i + k), 0.06]], a: [[0, 0], [0.008, 1, 0.03], [0.048, 0, 0.05]], q: 0.7, color: 'white' }), loud * (0.65 + 0.35 * Math.sin(3 * i + k) ** 2), 60 + 11 * k + i); add(t + 0.145 * many + 0.09, air({ long: 0.34, f: [[0, 1300], [0.03, 620, 0.28]], a: [[0, 0], [0.02, 0.9, 0.06], [0.09, 0, 0.23]], q: 0.55 }), 0.85 * loud, 61 + 11 * k); };
         [[0.7, 3, 0.018], [2.0, 2, 0.022], [3.3, 3, 0.026], [4.7, 3, 0.03], [5.75, 5, 0.040], [6.85, 4, 0.040], [8.22, 2, 0.022], [12.62, 2, 0.032], [19.35, 3, 0.026], [25.95, 3, 0.036], [26.75, 5, 0.040], [27.6, 1, 0.034], [33.25, 3, 0.020]].forEach(([t, n, g], k) => sniff(t, n, g, k));
@@ -31,7 +31,7 @@ export const SOUNDS = {
         // It shakes itself: loose hide and long hair, eleven times over, and earth flying off into the leaves.
         for (let t = T.shakes + 0.02, k = 0; t < T.shakes + 0.95; t += 1 / 10.8, k++) { const much = shaking(t + 0.03); if (much > 0.04) add(t, air({ long: 0.095, f: [[0, 700], [0.01, 1500 + 200 * (k % 2), 0.03], [0.05, 650, 0.04]], a: [[0, 0], [0.012, 1, 0.022], [0.04, 0, 0.05]], q: 0.45 }), 0.085 * much ** 0.7, 650 + k, { pan: k % 2 ? 0.06 : -0.06 }); }
         for (let k = 0; k < 16; k++) add(T.shakes + 0.25 + 0.055 * k + 0.02 * Math.sin(8 * k), tread(0.002, 'litter', { hard: 0.8 }), 0.024, 670 + k, { pan: 0.4 * Math.sin(2.3 * k) });
-        // It eats: soft, wet, close to; then its tongue over its nose.
+        // It eats: soft, wet, close to; then it smacks its lips.
         add(T.takes - 0.02, tread(0.004, 'mud', { hard: 0.7 }), 0.040, 700); [28.95, 29.30, 29.68, 30.05, 30.46, 30.86, 31.30].forEach((t, i) => { add(t + 0.07, tread(0.006, 'mud', { hard: 0.8 - 0.05 * i }), 0.052 - 0.004 * i, 701 + i); add(t - 0.07, tread(0.003, 'mud', { hard: 0.5 }), 0.022, 710 + i); }); add(T.licks + 0.13, { matter: 'rub', weight: 0.02, ground: 'mud', long: 0.16 }, 0.028, 720); add(T.licks + 0.52, tread(0.003, 'mud', { hard: 0.6 }), 0.026, 721);
         // The wood: a breath of wind high up in what leaves are left; a robin, far off.
         out.push(kit.weather.wind(0, 11, 0.030, 380, 950), kit.weather.wind(9, 12, 0.024, 340, 820), kit.weather.wind(19, 9, 0.028, 380, 900), kit.weather.wind(26, 8, 0.026, 360, 900));

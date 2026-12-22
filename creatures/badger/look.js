@@ -102,7 +102,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
         o.roughness = 0.045;
         o.specular = 1.0;
         // (What it stands under is not in the engine's reflections: a gap among the trees, bright, twigs across it. \`white\` is what the camera takes for white.)
-        let back = reflect(-e, n); let gap = normalize(vec3<f32>(0.42, 0.62, 0.66)); let side = normalize(cross(gap, vec3<f32>(0.0, 1.0, 0.0))); let q = vec2<f32>(dot(back, side), dot(back, cross(side, gap)));
+        var back = reflect(-e, n); back.x = abs(back.x); let gap = normalize(vec3<f32>(0.42, 0.62, 0.66)); let side = normalize(cross(gap, vec3<f32>(0.0, 1.0, 0.0))); let q = vec2<f32>(dot(back, side), dot(back, cross(side, gap)));
         let open = smoothstep(0.30, 0.20, abs(q.x + 0.15 * q.y)) * smoothstep(0.36, 0.26, abs(q.y)) * step(0.0, dot(back, gap)) * (1.0 - 0.75 * smoothstep(0.05, 0.02, abs(q.x - 0.06 + 0.3 * q.y)));
         o.emissive = vec3<f32>(0.42, 0.45, 0.47) * (open * params.white);
     } else if (v.uv.x > 15.0 && v.uv.x < 25.0) {
@@ -111,9 +111,9 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
         let b = vec3<f32>(sin(q.x + 2.0 * sin(q.y * 0.7)), sin(q.y * 1.1 + 2.0 * sin(q.z * 0.8)), sin(q.z + 1.7 * sin(q.x * 0.9)));
         o.normal = normalize(s.normal + b * 0.13);
         o.roughness = 0.40;
-        let m = 0.1 + n3(v.rest * 800.0) * 0.4 + n3(v.rest * 280.0 + vec3<f32>(3.0)) * 0.5;
-        let on = smoothstep(0.98 - 0.45 * params.soil, 1.06 - 0.45 * params.soil, m + 0.10 * n.y);
-        o.base_color = mix(o.base_color, vec3<f32>(0.048, 0.031, 0.021), on * 0.8);
+        let m = 0.1 + n3(v.rest * 1900.0) * 0.5 + n3(v.rest * 520.0 + vec3<f32>(3.0)) * 0.4;
+        let on = smoothstep(0.96 - 0.38 * params.soil, 1.16 - 0.38 * params.soil, m + 0.10 * n.y);
+        o.base_color = mix(o.base_color, vec3<f32>(0.040, 0.027, 0.019), on * 0.7);
         o.roughness = mix(o.roughness, 0.9, on);
     } else if (v.uv.x > 25.0 && v.uv.x < 35.0) {
         let m = n3(v.rest * 600.0);
@@ -128,11 +128,11 @@ export function badger(scene, { hairs = 1, cell = 0.0034 } = {}) {
     const it = made({ hairs, cell }), nodes = {}, hold = heldBy(AT.length), eight = NAMES.length;
     const make = (name, g, more, module) => { const n = scene.createSkinnedMesh({ name, mesh: new Mesh({ positions: g.P, normals: g.N, colors: g.C, indices: g.I, ...(g.U ? { uvs: g.U } : {}), ...(g.T ? { tangents: g.T } : {}) }), skin: hold(g.W, g.B), metallic: 0, color: [1, 1, 1], vertexColorTint: true, ...more }); if (module) n.setShader({ module, file: `badger_${name}.bk` }); nodes[name] = n; };
     make('body', it.body, { roughness: 0.9, subsurface: 0.3, flesh: true }); make('hard', it.hard, { roughness: 0.6, twoSided: true }, REST); make('wet', it.wet, { twoSided: true }, REST); make('whisk', it.whisk, { twoSided: true, castsShadow: false, roughness: 0.4 });
-    make('fur', it.fur, { alphaCutoff: 0.12, alphaToCoverage: true, twoSided: true, castsShadow: false, flesh: true, subsurface: 0.5 }, FUR);
+    make('fur', it.fur, { alphaCutoff: 0.12, alphaToCoverage: true, twoSided: true, castsShadow: false, subsurface: 0.5 }, FUR);
     const all = Object.values(nodes), pose = (M) => { for (const n of all) n.setSkinningMatrices(M); };
     return { nodes, count: it.fur.count, bones: eight, pose,
-        /** Its hair's lag (a way, m a m of hair) and how much earth is on it (0..1). */
-        coat(sway, soil) { nodes.fur.setShaderUniform('sway', sway); for (const n of ['fur', 'hard', 'wet']) nodes[n].setShaderUniform('soil', soil); },
+        /** Its hair's lag (a way, m a m of hair) and how much earth is on it (0..1), and on its nose, which is clean before the rest. */
+        coat(sway, soil, nose = soil) { nodes.fur.setShaderUniform('sway', sway); for (const n of ['fur', 'hard']) nodes[n].setShaderUniform('soil', soil); nodes.wet.setShaderUniform('soil', nose); },
         /** It as it stands, its lids shut by `lid`, its mouth open by `jaw` (0..1). */
         stand(o = {}) { const turns = shut(o), M = new Float32Array(16 * eight), R = [], P = []; for (let i = 0; i < eight; i++) { const own = turns[NAMES[i]] ?? ONE, u = UP[i]; R[i] = u < 0 ? own : mulled(R[u], own); P[i] = u < 0 ? AT[i] : V.add(P[u], turn(R[u], V.sub(AT[i], AT[u]))); write(M, i, R[i], P[i]); } pose(M); },
         show(lid) { this.stand({ lid: lid % 1, jaw: Math.floor(lid) }); }, destroy() { for (const n of all) n.destroy(); } };

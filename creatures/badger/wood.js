@@ -1,6 +1,6 @@
 // What the wood is made of, as meshes to be set down many times: a fallen leaf, a tuft, a fern's frond, a beech's foot and
 // trunk, a spray of leaves on a twig; and the stone.
-import { V, clamp, random, smooth } from '../../bodies/vec.js';
+import { V, clamp, smooth } from '../../bodies/vec.js';
 import { mottle } from '../../bodies/noise.js';
 class Sheets { constructor() { this.p = []; this.c = []; this.i = []; } get n() { return this.p.length / 3; } put(q, c) { this.p.push(...q); this.c.push(...c); return this.n - 1; } mesh() { const m = new Mesh({ positions: new Float32Array(this.p), indices: new Uint32Array(this.i), colors: new Float32Array(this.c) }); m.computeNormals(); return m; } }
 
@@ -22,4 +22,3 @@ export function stoneMesh({ deep, wide, thick }) {
         const moss = up * smooth(-0.25, 0.35, mottle(8 * X + 4, 3, 8 * Z) + 0.45 * up - 0.5 * smooth(0.8, 1, nz)), soil = smooth(0.25, -0.55, d[1] * n + 0.25 * mottle(16 * X, 5, 16 * Z)); S.put([p[0], p[1] + thick / 2, p[2] + deep / 2], [moss, soil, 0.5 + 0.5 * mottle(12 * X, 7, 12 * Z), 1]); if (i < K && j < J) { const b = i * (J + 1) + j; S.i.push(b, b + J + 1, b + 1, b + 1, b + J + 1, b + J + 2); }
     } return S.mesh();
 }
-void random;
