@@ -2,6 +2,7 @@
 #   tools/see.sh <creature>                 film/see_<creature>.jpg (it from all round, and close), film/see_<creature>_goes.jpg (what it does, in strips), and its judges
 #   tools/see.sh <creature> <what>...       film/see_<creature>.jpg of just these, as viewer/see.js has them:  walk@2..3/6:all/side   rest:head   graze@1.5:head/side
 #       (one that stages itself instead: <t[:camera[:part]]>..., as tools/staged.sh has them)
+#       (one whose acts were worked out beforehand: <act's first word> <times, comma between> [turn] [nearer] [aim], as viewer/look.sh has them; told nothing, its first act, and four of its courses judged)
 #   tools/see.sh <creature> judge           only its judges
 # W, T: each picture's size; C: how many across; S: how wide each is on the sheet; TO: another name for the sheet
 . "$(dirname "$0")/env.sh"; a=$1; shift; M=creatures/$a/creature.jsonc; [ -f "$M" ] || { echo "FAIL: there is no creatures/$a"; exit 1; }
@@ -18,4 +19,7 @@ elif grep -q '"staged"' "$M"; then
   if [ $# = 0 ]; then C=${C:-3} bash tools/staged.sh $a look see_$a "$(cpu 60 viewer/seen.js $a | grep -oE "WHAT .*" | cut -d' ' -f2-)"
   elif [ "$1" != judge ]; then C=${C:-3} bash tools/staged.sh $a look ${TO:-see_$a} "$(IFS=,; echo "$*")"; exit; fi
   if grep -q "motion/chains.js" creatures/$a/motion.js; then cpu 90 judge/veils.js $a | say; fi
-else echo "its acts are seen with viewer/look.sh (and judged with tools/judge_all.sh)"; bash viewer/look.sh $a "$@"; fi
+else
+  if [ "$1" != judge ]; then TO=${TO:-see_$a} bash viewer/look.sh $a "$@"; fi
+  if [ $# = 0 ] || [ "$1" = judge ]; then A=$(grep -oE '\["course", *"[a-z_0-9]+"' "$M" | grep -oE '[a-z_0-9]+"$' | tr -d '"' | sort -u | head -4); if [ -n "$A" ]; then bash tools/judge_all.sh $A; else echo "JUDGE $a: no course of its own to judge (a gait is judged as it is made: tools/make.sh $a gait)"; fi; fi
+fi

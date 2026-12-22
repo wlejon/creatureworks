@@ -1,11 +1,12 @@
 // Pictures of one act at given moments, its controls hidden, from a given side.
 //   bro-headless . viewer/look.js -- <creature> <out dir> <act (its first word)> <times, comma between> [turn about it (rad)] [nearer (times)]
 // (aim: x,y,z to look aside of its middle by, m.)
-const [id, out, word, times, turn, near, aim] = bro.app.argv, { orbitRotation } = await import("/kit/viewport3d.js");
+// (No act: its first. No times: nine, evenly through it.)
+const [id, out, word = '', asked, turn, near, aim] = bro.app.argv, { orbitRotation } = await import("/kit/viewport3d.js");
 const until = (test, what) => { if (!waitUntil(() => globalThis.viewer?.failed || test(), 12000) || globalThis.viewer?.failed) throw new Error(`LOOK FAIL: ${what}`); };
 until(() => globalThis.viewer?.shown, 'nothing is shown');
 const { viewer } = globalThis, { c } = viewer.picks.find((p) => p.c.id === id), act = Object.keys(c.acts).find((a) => a.startsWith(word)); if (!act) throw new Error(`LOOK FAIL: no act begins with ${word}: ${Object.keys(c.acts).join(', ')}`);
-viewer.show(c, act); until(() => !viewer.waiting && viewer.shown.act === act, 'it is not made'); viewer.play(false);
+viewer.show(c, act); until(() => !viewer.waiting && viewer.shown.act === act, 'it is not made'); viewer.play(false); const times = asked || Array.from({ length: 9 }, (_, i) => (viewer.shown.time * (i + 0.5) / 9).toFixed(2)).join(',');
 for (const e of ['side', 'bar']) document.getElementById(e).style.display = 'none';
 const { cam, vp } = viewer, step = (n) => { for (let i = 0; i < n; i++) { advanceTime(1000 / 60); flush(); } };
 step(3); vp.reframe([...cam.pivot], cam.dist / Number(near ?? 1.25)); step(3);
