@@ -66,7 +66,7 @@ There are two ways. **Covered**: a plain skin with real shapes grown on it, scal
 
 ### Covered
 
-The body is a plain smooth skin. What is seen is what grows on it: scales, granules, plates, spines, each a small solid with edges, fitted between its neighbours and carried by the bones under it. The creature draws itself and stages its own act, in files of its own (`creatures/chameleon/` and `creatures/lull/` are the two to read):
+The body is a plain smooth skin. What is seen is what grows on it: scales, granules, plates, spines, each a small solid with edges, fitted between its neighbours and carried by the bones under it. The creature draws itself and stages its own act, in files of its own (`creatures/chameleon/` and `creatures/lull/` are the two to read; for one in fur, every hair a strand, `creatures/fox/` and `creatures/badger/`; for one with no bones to speak of, `creatures/octopus/`):
 
 | File | What it says |
 | --- | --- |
@@ -101,7 +101,7 @@ What the tools ask of each by name. The act is worked out once for the film and 
     bash tools/staged.sh <name> clay <sheet> <t[:side],...> [bones]     its act in clay on its bare ground, in seconds: for while its motion is worked on, before its coat and its place are there; those bones drawn over it
     bash tools/staged.sh <name> limb <bones> <from> <to> [moments]    what those bones do then, in numbers: how fast, how bent, how long, how turned. A judge says when and which; look here for why, before guessing
     bash tools/staged.sh <name> draft [from] [to]       a small quick film of it, about a second for each of its own: see it move before the great one is made
-    bash tools/staged.sh <name> film       its film, 4K and 1080 lines, with its sound (sound: that alone made afresh and laid under the films it has)
+    bash tools/staged.sh <name> film       its film, 4K and 1080 lines, with its sound (sound: that alone made afresh and laid under the films it has). In VP9, by the processor: the card's own AV1 encoder lays squares of green and red into moving fur, and only the film shows them, no still. So look at frames cut from the film too, late in a second
     bash tools/staged.sh <name> judge [from s] [to s]       whether what it touches bears it: hangs, topples, glides, sinks, jumps
     bash tools/bald.sh <name> [from s] [to s] [every s]       where a feathered one shows bare skin as it moves: how much, when, where that is at rest, how far it is drawn out
     . tools/env.sh; cpu 90 judge/veils.js <name> [from s] [to s]       whether long thin things sweep or shake, and how fast the bones they hang from turn
@@ -259,6 +259,7 @@ What makes motion look alive, as the user has judged it: muscles work hardest wh
     bash tools/all.sh [creatures,] [how far through, 0..1]                          every creature in the viewer, named, twelve to a sheet
     bash tools/near.sh <name> [stops,] [nearer]          any skin of `viewer/worn`, insect, spider or bird, or one drawn its own way (`creatures/<name>/look.js`: the wraith, the fox; the wraith also at a moment of an act, `wraith@wraith_rises:18.5`), gone round from near by as it is made, in seconds: its head from four sides, its eye open, half shut and shut, its mouth open, its hide, each part of it by its bones' names
     bash tools/near.sh <name> <stop> <across> <down>     what is at a spot of one of those pictures (per cent across and down it): what it is drawn by, each piece under it and where that was made, and the picture taken apart: its colour, how it faces, how rough, it with no shadows, and without each thing drawn there. What is not in its colour is light or shadow; what goes with a part is that part
+    bash tools/beside.sh <stop> [names]                  one stop of near.sh (head, face, eye, foot0 ...) of many creatures beside each other, named: the weakest shows at once
     bash tools/faults.sh [names]                         what is wrong with how a creature is made and that nothing else says: pieces inside out, unlit or buried, a skin with loose bits or holes right through it (and where), thinner than its cells, several balls taken for one eye, skin that goes with a bone of another part (TIED: a shoulder with an ear)
     bash tools/plates.sh <names>                         how the hard parts of a creature are joined as it stands: which hang free of it (FREE), only graze what carries them (LOOSE), or go through each other however thin (THROUGH), both named, and by how many mm (ALL=y: all that are joined)
     bash tools/platesmove.sh <name> [from s] [to s] [every s]      whether the plates of one that stages itself still cover it as it moves, from twelve sides and the film's camera: skin seen that they cover at rest (PARTS: where, how much, from which side), their roots seen (ROOTS), plates on edge or across each other (ON END), through each other more than at rest (THROUGH), bare skin while its motion.js says it is shut up, export const SHUT = [[from, to]] (OPEN); and what it has not judged (TABLE=y: every moment)
@@ -368,7 +369,7 @@ Most of it comes from the act by itself (`sound/heard.js`):
 - **Feet, wings, landings:** read off the motion. Judged acts keep their steps (`sound/mouths.js` trodden); the rest tell theirs as they are made (`sound/marks.js`), and `sound/goings.js` and `sound/perched.js` turn that into sound for each kind of going, the same for any creature. A creature with a new way of going needs its touches there, or it is silent.
 - **A sound you cannot place:** `judge/listheard.js` says what is heard of an act between two times, and what made each. A judged act keeps its real footfalls (`falls`); without them they are guessed from a foot's height, and a creature pulling out of a dive is heard to land.
 - **What is touched:** `lib/sound/matter.js`. A footfall takes a weight, the ground it is given and how hard. There are also a bill in soil, feathers shaken, wings beaten or humming, something pulled free, something soft that falls.
-- **Its own:** what only it makes is in its folder, `creatures/<name>/sounds.js`: `ACTS` (how it is heard in one act, laid over the rest), `also` (heard besides what it is given), `stepped` (each footfall as it is to be heard instead), `SOUNDS` (an act's whole sound written by hand; `kit.given()` is what it would have had). `sound/kit.js` has what sounds are made of.
+- **Its own:** what only it makes is in its folder, `creatures/<name>/sounds.js`: `ACTS` (how it is heard in one act, laid over the rest), `also` (heard besides what it is given), `stepped` (each footfall as it is to be heard instead), `SOUNDS` (an act's whole sound written by hand; `kit.given()` is what it would have had). `sound/kit.js` has what sounds are made of (`struck` takes its `modes` as `[ratio to freq, seconds it rings, gain]`). How long a self-staged act is heard is its show's `time` in `creature.jsonc`.
 
 How to make a sound that is not there yet:
 
