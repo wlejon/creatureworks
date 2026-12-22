@@ -8,7 +8,7 @@ const SIDES = [1, -1];
 export const HEAD_BONES = [['jaw', [402, 214], 0, 'head'], ['nose', [356, 170], 0, 'head'], ['nose1', [338, 190], 0, 'nose'], ['ear+', [430, 160], 72, 'head'], ['ear-', [430, 160], -72, 'head'], ['gum', [352, 240], 0, 'head'], ['gumj', [352, 246], 0, 'jaw'],
     ...SIDES.map((s) => [`brow${s > 0 ? '+' : '-'}`, [376, 144], 34 * s, 'head']), ...SIDES.map((s) => [`smile${s > 0 ? '+' : '-'}`, [380, 238], 40 * s, 'head'])];
 export function gianthead({ at, K, piece, pair, add }) {
-    const M = mouth({ at, K, line: [[316, 247], [333, 247], [346, 245], [358, 239.5]], hinge: [402, 214], wide: 44, gap: 2.2, meets: true, deep: [396, 26] });
+    const M = mouth({ at, K, line: [[316, 247], [333, 247], [346, 245], [358, 239.5]], hinge: [402, 214], wide: 44, gap: 2.2, meets: true, deep: [388, 22] });
     const eye = { at: at([369, 166], 32), r: 12.5 * K };
     const build = () => {
         // Its skull: round and long behind; a broad forehead that slopes; what is under its crown's hair.
