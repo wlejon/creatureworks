@@ -27,6 +27,9 @@ ended() { case $1 in 0|1) ;; 124) echo "FAIL $3: stopped, it had not finished in
 export -f ended
 # (What a picture is asked of, looked up before its turn is waited for and before the last picture is thrown away: asked acts <creature> <act> [<creature> <act>]..., asked stops <creature> <stops>. What is not there is told, and that ends the tool.)
 asked() { local o; o=$("$RUN" --no-gpu --grant files "$BRO/tests/_smoke_app" "$H/judge/asked.js" -- "$H" "$@" < /dev/null 2>&1 | grep -E "ASKED|rror" | grep -v permissions | sed 's/.*ASKED //' | cut -c1-600); [ -z "$o" ] || { echo "$o"; exit 1; }; }
+# (A worn skin is kept as it was made: what has been changed since then is told, or an old one is looked at for the new.  older <creature>)
+older() { local w=viewer/worn/$1.json f n=; [ -f "$w" ] || return 0; for f in creatures/$1/body.js creatures/$1/coat.js; do [ -f "$f" ] && [ "$f" -nt "$w" ] && n="$n $f"; done
+  [ -z "$n" ] || echo "OLD: $1's skin was made $(date -r "$w" '+%d %b %H:%M'), before$n was changed: this is how it was then (tools/make.sh $1 own skin, or refit skin where it was fitted; tools/cover.sh for a covered one)"; }
 cpu() { local s=$1 f=$2; shift 2; turn cpu "$CPUS" nice -n 10 timeout "$s" "$RUN" --no-gpu --grant files "$BRO/tests/_smoke_app" "$H/$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }
 body() { local s=$1 f=$2; shift 2; turn cpu "$CPUS" nice -n 10 timeout "$s" "$RUN" --no-gpu --grant files "$SHOP/demos/menagerie" "$H/$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }
 gpu() { local s=$1 w=$2 h=$3 f=$4; shift 4; BRO_VK_DEVICE=${DEV:-1} turn gpu "$(places "$f" "$w")" timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H" "$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }

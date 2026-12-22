@@ -44,12 +44,13 @@ export function measured({ K, x0, ground, wide, trunk, spine, legs, more = [], m
 
 const sub = (a, b) => a.map((v, i) => v - b[i]), unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** A horn, a claw, a spike: round a line of places, `r` thick at its root and fine at its tip, `flat` times as wide as it is deep, its breadth along `across`. */
-export function horn({ sheet, vertex }, line, r, { bone, color, flat = 1, across = [1, 0, 0], sharp = 0.8, rings = 0, U = 12, V = 10 }) {
-    const P = drawn(line, U);
+export function horn({ sheet, vertex }, line, r, { bone, color, flat = 1, across = [1, 0, 0], sharp = 0.8, rings = 0, blunt = false, U = 12, V = 10 }) {
+    // (blunt: its end is round, and so has more of its rings toward it.)
+    const share = (j) => (blunt ? 1 - (1 - j / U) ** 2.6 : j / U), fine = blunt && drawn(line, 40 * U), P = blunt ? Array.from({ length: U + 1 }, (_, j) => fine[Math.round(40 * U * share(j))]) : drawn(line, U);
     const at = P.map((p, j) => {
-        const u = j / U, way = unit(sub(P[Math.min(U, j + 1)], P[Math.max(0, j - 1)])), n = unit(cross(way, across)), w = unit(cross(n, way)), thick = (r * (1 - u) ** sharp + 0.0004) * (1 + rings * Math.sin(u * 40));
+        const u = share(j), way = unit(sub(P[Math.min(U, j + 1)], P[Math.max(0, j - 1)])), n = unit(cross(way, across)), w = unit(cross(n, way)), thick = (r * (1 - u) ** sharp + 0.0004) * (1 + rings * Math.sin(u * 40));
         return Array.from({ length: V + 1 }, (_, i) => { const v = i / V * 2 * Math.PI, c = Math.cos(v), s = Math.sin(v); return p.map((x, k) => x + (c * w[k] * flat + s * n[k]) * thick); });
     });
     // (Its normals from its own surface: a stout cone's lean well forward.)
-    sheet(at.map((row, j) => row.map((p, i) => { const round = sub(row[i === V ? 1 : i + 1], row[i === 0 ? V - 1 : i - 1]), along = sub(at[Math.min(U, j + 1)][i], at[Math.max(0, j - 1)][i]); return vertex(p, unit(cross(round, along)), color(j / U), 0, bone); })));
+    sheet(at.map((row, j) => row.map((p, i) => { const round = sub(row[i === V ? 1 : i + 1], row[i === 0 ? V - 1 : i - 1]), along = sub(at[Math.min(U, j + 1)][i], at[Math.max(0, j - 1)][i]); return vertex(p, unit(cross(round, along)), color(share(j)), 0, bone); })));
 }

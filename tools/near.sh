@@ -4,7 +4,7 @@
 #   tools/near.sh <creature> <stop> <across> <down> [nearer]     what is there (per cent of that stop's picture): what it is drawn by, each piece under it with where it was made,
 #                                                          and film/near_<creature>.jpg taken apart: its colour, how it faces, how rough, it with no shadows, and without each thing that is drawn there
 # TO=<name>: film/<name>.jpg; C: how many across; W, T: each picture's size
-. "$(dirname "$0")/env.sh"; a=$1; asked stops "$a" "${2:--}"; TO=${TO:-near_$a}; D=film/$TO; mkdir -p $D; rm -f $D/n_*.png film/$TO.jpg; w=${W:-1200}; t=${T:-880}
+. "$(dirname "$0")/env.sh"; a=$1; asked stops "$a" "${2:--}"; TO=${TO:-near_$a}; D=film/$TO; mkdir -p $D; rm -f $D/n_*.png film/$TO.jpg; w=${W:-1200}; t=${T:-880}; older "$a"
 if [ $# -ge 4 ]; then set -- spot "$a" "$2" "$3" "$4" "${5:-1}"; C=${C:-3}; else set -- tour "$a" "${2:--}" "${3:-1}"; if [ "$3" = - ]; then C=${C:-5}; else n=$(tr ',' '\n' <<< "$3" | wc -l); C=${C:-$(( n < 3 ? n : 3 ))}; fi; fi
 bare 115 $w $t viewer/near.js "$H" $D "$@" | grep -E "NEAR|SPOT|rror|    at|\.bk" | grep -v permissions | cut -c1-600
 N=$(ls $D/n_*.png 2>/dev/null | wc -l); [ "$N" -gt 0 ] || { echo "FAIL: no pictures"; exit 1; }
