@@ -64,7 +64,8 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     // (It shines, but as a coat does: broadly, and broken along its hairs.)
     // (Its muzzle is skin more than hair: soft, dull, with a pebbled grain.)
     let bare = smoothstep(0.3, 0.12, at.hair) * head;
-    o.roughness = mix(0.4 + 0.2 * tone + 0.06 * broad, 0.62, bare);
-    o.specular = mix(0.45, 0.3, bare);
+    // (Further off, where a hair is less than a pixel, duller: single hairs would else flash white all over it.)
+    o.roughness = mix(mix(0.62, 0.42 + 0.2 * tone, seen) + 0.06 * broad, 0.62, bare);
+    o.specular = mix(mix(0.2, 0.4, seen), 0.3, bare);
     return grain::Painted { s: o, rise: (fine.xyz * 0.1 * seen + lock.xyz * 0.1 * seen) * way + vein * 0.35 * near };
 }

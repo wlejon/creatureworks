@@ -87,10 +87,10 @@ export const HORSE_HAIR = (() => {
     // (A few long locks down the middle of its brow, the rest shorter: not a fringe.)
     const lock = [-2, -1, 0, 1, 2].map((k) => ({ bones: [of.head, of.head, 0], at: at([184, 64], 4 * k), way: [0.07 * k + 0.05, 0.5, 0.86], long: [0.22, 0.31, 0.36, 0.28, 0.2][k + 2], off: 0.04, out: [0.12 * k, 0.5, 0.85] }));
     const DOCK = drawn([[905, 305], [926, 319], [944, 345], [954, 378], [959, 410], [960, 426]], 12), bones = [['tail', 905], ['tail1', 930], ['tail2', 949], ['tail3', 957]], on = ([x, y]) => (y > 398 ? 'tail3' : y > 352 ? 'tail2' : x > 925 ? 'tail1' : 'tail');
-    const tail = Array.from({ length: 25 }, (_, i) => { const s = i / 12 - 1, k = [1, 5, 3, 8, 11, 6, 10][i % 7], p = DOCK[k], r = [20, 17, 15, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4][k], b = of[on(p)], c = Math.cos(s * 1.45), n = Math.sin(s * 1.45); return { bones: [b, b, 0], at: at([p[0] + r * 0.8 * c, p[1]], r * n), way: [0.5 * n, 0.1, -0.85 * c - 0.1], long: 0.95 - (p[1] - 305) * K * 0.95, out: [n, 0.15, -c] }; });
+    const tail = Array.from({ length: 25 }, (_, i) => { const s = i / 12 - 1, k = [1, 5, 3, 8, 11, 6, 10][i % 7], p = DOCK[k], r = [20, 17, 15, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4][k], b = of[on(p)], c = Math.cos(s * 1.45), n = Math.sin(s * 1.45); return { bones: [b, b, 0], at: at([p[0] + r * 0.8 * c, p[1]], r * n), way: [0.22 * n, -0.55, -0.6 * c - 0.12] /* (down along its dock, not out from it: or it stands off its rump as a shelf) */, long: (0.98 - (p[1] - 305) * K * 0.8) * (1 - 0.3 * s * s), out: [n, 0.15, -c] }; });
     return {
         // (locks: how many it goes in; spread: how far about its guides they stand, out of it and along it, m.)
-        sets: [{ name: 'mane', hairs: 11000, locks: 420, spread: [0.026, 0.02], guides: neck }, { name: 'forelock', hairs: 1100, locks: 34, spread: [0.02, 0.014], guides: lock }, { name: 'tail', hairs: 10000, locks: 320, spread: [0.05, 0.05], guides: tail }],
+        sets: [{ name: 'mane', hairs: 14000, locks: 1500, uneven: 0.5, spread: [0.024, 0.02], guides: neck }, { name: 'forelock', hairs: 1500, locks: 130, uneven: 0.55, spread: [0.022, 0.014], tapers: 0.4, guides: lock }, { name: 'tail', hairs: 12000, locks: 1100, uneven: 0.62, spread: [0.036, 0.036], tapers: 0.75, guides: tail }],
         meets: { mane: '^(neck\\d|head|chest)$', forelock: '^head$', tail: '^(pelvis|tail\\d?|leg[02]\\.[012])$' }, colour: [0.0075, 0.0058, 0.0052], tip: [0.0145, 0.0088, 0.006], fine: 0.7, dull: 0.55, loose: 0.72,
     };
 })();

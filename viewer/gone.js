@@ -26,7 +26,7 @@ export function gone(scene, home, name, sources, place, ride, small = 1, shine =
     /** How bright the light in its skin is (0..1, more as it flares), if it has any. */
     const glows = about.life > 8 && !about.skin && !about.owns && ((t) => at(t, 0, wide)[wide - about.life + 8]);
     // (Its mane, worked out for all of the act. One that rides on another, or is drawn at another size, goes without.)
-    const hair = HAIRED.includes(name.split('_')[0]) && !ride && !place && mane(scene, (f) => fs.readFileSync(`${home}/${f}`, 'utf8'), JSON.parse(fs.readFileSync(`${home}/maps/${name.split('_')[0]}_solid.json`, 'utf8')), { pose: (t) => { const p = at(t, 0, wide), o = 16 * nb + legs; return { at: p, by: [p[o], 0, p[o + 2]] }; }, time: (steps - 1) / rate });
+    const hair = HAIRED.includes(name.split('_')[0]) && !ride && !place && mane(scene, (f) => fs.readFileSync(`${home}/${f}`, 'utf8'), JSON.parse(fs.readFileSync(`${home}/maps/${name.split('_')[0]}_solid.json`, 'utf8')), { pose: (t) => { const p = at(t, 0, wide), o = 16 * nb + legs; return { at: p, by: [p[o], 0, p[o + 2]] }; }, time: (steps - 1) / rate, floor: 0 });
     // (One that flies is far from where it stands: its bones are kept about its own middle, and it is moved up and down too. What its wings do is kept with it.)
     if (about.wings) {
         const o = 16 * nb + legs;
