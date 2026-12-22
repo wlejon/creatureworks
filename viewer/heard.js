@@ -6,9 +6,9 @@ export function heard() {
     const start = (t, pace) => { const src = ctx.createBufferSource(); src.buffer = buffer; src.loop = loops; src.playbackRate.value = pace; src.connect(out); src.start(0, Math.min(t, buffer.duration - 0.01)); playing = { src, began: ctx.currentTime, from: t, pace }; state.starts++; };
     return {
         state, get on() { return on; }, set on(v) { on = v; if (!v) stop(); }, get failed() { return failed; },
-        /** What is to be heard from now on. (It comes a second or so after.) */
+        /** What is to be heard from now on. (It comes a second or so after.) Nothing, if no name is given. */
         of(name, how) {
-            stop(); buffer = null; failed = null; loops = !!how.loops; const mine = ++id;
+            stop(); buffer = null; failed = null; loops = !!how?.loops; const mine = ++id; if (!name) return;
             try {
                 ctx ??= new AudioContext(); if (!out) { out = ctx.createGain(); out.gain.value = 0.8; out.connect(ctx.destination); }
                 if (!worker) { worker = new Worker(new URL('./sounder.js', import.meta.url), { type: 'module' }); worker.onerror = (e) => { failed = e.message; console.log(`SOUND failed: ${e.message}`); }; worker.onmessage = ({ data }) => { if (data.id !== id) return; if (data.failed) { failed = data.failed; console.log(`SOUND failed: ${data.failed}`); return; } buffer = ctx.createBuffer(2, data.left.length, data.rate); buffer.copyToChannel(data.left, 0); buffer.copyToChannel(data.right, 1); let peak = 0; for (let i = 0; i < data.left.length; i += 3) peak = Math.max(peak, Math.abs(data.left[i])); state.peak = peak; state.made++; }; }
