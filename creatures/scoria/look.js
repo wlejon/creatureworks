@@ -1,6 +1,6 @@
 // Scoria drawn: her plain skin, the scales on it, the skin of her wings, her horns, claws and teeth, her eyes, the inside of her mouth. All of one set of bones.
 //   scoria(scene, { cell, close, round }) -> { nodes, count, bones, plain, pose(matrices, { blink, loads: how full of air each wing is, left and right: -1 .. 1 }), tell(name, value), show(k), destroy() }
-//     tell: glow (how hot her throat is: 0 .. 1), wave (how far up it the heat has come: 0 her belly .. 1 her chin), ash (how much lies on her: 0 .. 1), time (s), white (what is as bright as white paper here)
+//     tell: air (how far out over the cloud she is, lit from it: 0 .. 1), fore, hind (the two ends of her trunk from where it is seen, m: what shades her wings then), glow (how hot her throat is: 0 .. 1), wave (how far up it the heat has come: 0 her belly .. 1 her chin), ash (how much lies on her: 0 .. 1), time (s), white (what is as bright as white paper here)
 import { LID, eyeballs, joined, lidAxis, lids } from '../../bodies/eyes.js';
 import { HANGS, sockets } from './eyelid.js';
 import { kept } from '../../bodies/kept.js';
@@ -25,9 +25,15 @@ fn n3(p: vec3<f32>) -> f32 {
 const COMMON = `
 module hook;
 import mesh;
-struct Params { glow: f32, wave: f32, ash: f32, time: f32, white: f32, lid: f32 }
+struct Params { glow: f32, wave: f32, ash: f32, time: f32, white: f32, lid: f32, air: f32, pad: f32, fore: vec4<f32>, hind: vec4<f32> }
 @binding(4, 0) var params: uniform<Params>;
 ${NOISE}
+/** Over the cloud (air: 1): what comes off that floor of light onto all of her that faces down, broad and pale; a little sky from over her; and the low sun round her edges. n, seen: how she faces, and how squarely it is seen; base: her colour; gloss: how much of it a place gives back. */
+fn aloft(n: vec3<f32>, seen: f32, base: vec3<f32>, gloss: f32) -> vec3<f32> {
+    let under = smoothstep(0.70, -0.75, n.y); let edge = 1.0 - seen; let floor_ = vec3<f32>(0.90, 0.68, 0.64) * under + vec3<f32>(0.15, 0.17, 0.27) * (1.0 - under);
+    let rim = edge * edge * smoothstep(-0.35, 0.60, dot(n, ${WGSL(SUN)}));
+    return params.air * params.white * (floor_ * (base * 2.0 + vec3<f32>(gloss * (0.030 + 0.13 * edge * edge * edge))) + vec3<f32>(1.0, 0.56, 0.28) * rim * gloss * 0.55);
+}
 /** Grain for what is seen from near by: noise of three sizes, each turned another way, so that none of its boxes show. */
 fn grit(p: vec3<f32>) -> f32 {
     let a = vec3<f32>(dot(p, vec3<f32>(0.36, 0.48, 0.80)), dot(p, vec3<f32>(-0.80, 0.60, 0.0)), dot(p, vec3<f32>(-0.48, -0.64, 0.60))); let b = vec3<f32>(dot(p, vec3<f32>(0.667, -0.333, 0.667)), dot(p, vec3<f32>(0.667, 0.667, -0.333)), dot(p, vec3<f32>(-0.333, 0.667, 0.667)));
@@ -50,7 +56,7 @@ fn hot(heat: f32, up: f32, p: vec3<f32>) -> f32 {
 }
 /** The colour of heat: 0 dark .. 1 yellow. */
 fn coal(k: f32) -> vec3<f32> { return vec3<f32>(1.0, 0.17, 0.020) * k + vec3<f32>(1.0, 0.45, 0.10) * k * k * 1.3; }`;
-const NOW = { glow: 0, wave: 0.6, ash: 0, time: 0, white: 10000, lid: 0.2 }, ONE = new Float32Array(16 * NAMES.length).map((_, i) => (i % 16 % 5 ? 0 : 1));
+const NOW = { glow: 0, wave: 0.6, ash: 0, time: 0, white: 10000, lid: 0.2, air: 0, pad: 0, fore: [0, 0, 0, 0], hind: [0, 0, 0, 0] }, ONE = new Float32Array(16 * NAMES.length).map((_, i) => (i % 16 % 5 ? 0 : 1));
 
 const SCALE = `${COMMON}
 @binding(4, 14) var tones: read_buffer<vec4<f32>>;
@@ -91,7 +97,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     o.roughness = mix(o.roughness, 0.92, max(0.85 * small, 0.6 * brink)); o.specular = o.specular * (1.0 - 0.8 * small) * (1.0 - 0.75 * brink);
     // Heat, from between them.
     let h = hot(v.v1.x, v.v1.y, p); let seam = smoothstep(0.60, 1.0, f);
-    o.emissive = coal(h * (0.10 + 1.0 * seam * seam)) * params.white * 0.55;
+    o.emissive = coal(h * (0.10 + 1.0 * seam * seam)) * params.white * 0.55 + aloft(o.normal, ne, c, (1.0 - 0.80 * smoothstep(0.70, 1.0, f)) * (0.6 + 0.8 * grain) * (1.0 - 0.4 * small));
     return o;
 }
 pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { var o = s; o.sky_visibility = min(o.sky_visibility, mix(1.0, 0.25, smoothstep(0.66, 1.0, v.v2.w))); return o; }`;
@@ -104,7 +110,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     o.base_color = v.v0.xyz * (0.72 + 0.56 * g) * (0.8 + 0.4 * w) * (0.45 + 2.5 * dome); o.roughness = 0.60 + 0.2 * g; o.specular = 0.6; o.subsurface = 0.1;
     let near = 1.0 - smoothstep(4.0, 11.0, v.cam_dist);
     o.normal = normalize(s.normal + (vec3<f32>(n3(p * 150.0), n3(p * 150.0 + vec3<f32>(31.0)), n3(p * 150.0 + vec3<f32>(67.0))) - vec3<f32>(0.5)) * 0.3 * near - b.xyz * 1.3 * near);
-    o.emissive = coal(1.25 * hot(v.v1.w, v.v2.x, p)) * params.white * 0.55;
+    o.emissive = coal(1.25 * hot(v.v1.w, v.v2.x, p)) * params.white * 0.55 + aloft(o.normal, max(dot(normalize(s.normal), -normalize(v.world_pos)), 0.0), o.base_color, 0.4); o.specular = o.specular * (1.0 - 0.85 * params.air); o.roughness = mix(o.roughness, 0.95, params.air); /* (from so far the low sun made white spots of her wrists) */
     return o;
 }`;
 const WEB = `${COMMON}
@@ -137,7 +143,12 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     o.base_color = c * vec3<f32>(1.0, 0.74, 0.70); o.roughness = 0.56 + 0.14 * fine; o.specular = 0.10; o.leaf = 1.0; /* (Never none at all: a leaf that says 0 is given a green leaf's share by the engine, and where ash lay thick on it it shone yellow.) */ o.subsurface = 0.004 + 0.46 * thin * mix(1.0, 0.12, smoothstep(0.24, 0.42, v.v0.w)) /* (shut, it lies in many folds, and little comes through them all; and where it is rooted it is thick) */ * mix(0.06, 1.0, smoothstep(0.03, 0.15, q.y)) * (1.0 - 0.85 * v1) * (1.0 - 0.45 * v2) * (1.0 - lies);
     let rough = (vec3<f32>(n3(p * 85.0), n3(p * 85.0 + vec3<f32>(31.0)), n3(p * 85.0 + vec3<f32>(67.0))) - vec3<f32>(0.5)) * 0.10 * near;
     // (Not where the sun only grazes it: a shadow is looked for a little off the side the sun is on, and grain that turns that side about from place to place breaks the shadow into flakes.)
-    o.normal = normalize(s.normal + rough * smoothstep(0.06, 0.30, abs(dot(s.normal, ${WGSL(SUN)}))));
+    let faces = abs(dot(normalize(s.normal), ${WGSL(SUN)})); o.normal = normalize(s.normal + rough * smoothstep(0.06, 0.30, faces));
+    // (Over the cloud: it is bright where the sun stands behind it, dull where it goes along it; dark by its bones and where it comes off her side; and her own trunk shades it, softly, wherever that is between it and the sun.)
+    var shade = 0.0; for (var i = 0; i < 6; i = i + 1) { let d = mix(params.fore.xyz, params.hind.xyz, i as f32 * 0.2) - v.world_pos; let on = dot(d, ${WGSL(SUN)}); shade = max(shade, smoothstep(0.62, 0.16, length(d - on * ${WGSL(SUN)})) * smoothstep(0.0, 0.3, on)); }
+    let gives = (0.10 + 1.05 * smoothstep(0.05, 0.85, faces)) * (0.35 + 0.65 * smoothstep(0.02, 0.42, m)) * (0.30 + 0.70 * smoothstep(0.35, 1.70, abs(p.x))) * (1.0 - 0.80 * shade);
+    o.subsurface = max(0.004, o.subsurface * mix(1.0, gives, params.air)); o.base_color = o.base_color * mix(1.0, 1.0 - 0.55 * shade, params.air);
+    o.emissive = aloft(o.normal, 1.0, c, 0.12) * 0.34 * (1.0 - 0.4 * shade); o.specular = o.specular * (1.0 - 0.8 * params.air);
     return o;
 }`;
 const HORN = `${COMMON}
@@ -151,7 +162,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     if (kind > 1.5) { c = mix(vec3<f32>(0.220, 0.120, 0.060), vec3<f32>(0.560, 0.470, 0.340), smoothstep(0.05, 0.55, u)); rough = 0.22; }
     let lies = params.ash * smoothstep(0.1, 0.8, s.normal.y) * step(kind, 1.5) * smoothstep(0.2, 0.6, k + 0.3); c = mix(c * (0.72 + 0.56 * g), vec3<f32>(0.20, 0.19, 0.18), 0.85 * lies);
     o.base_color = c; o.roughness = mix(rough + 0.15 * (g - 0.5), 0.95, lies); o.specular = 0.9; o.subsurface = select(kind > 1.5, 0.45, 0.10);
-    o.normal = normalize(s.normal + (vec3<f32>(g, k, g) - vec3<f32>(0.5)) * 0.16);
+    o.normal = normalize(s.normal + (vec3<f32>(g, k, g) - vec3<f32>(0.5)) * 0.16); o.emissive = aloft(o.normal, max(dot(normalize(s.normal), -normalize(v.world_pos)), 0.0), c, 0.8);
     return o;
 }`;
 const WET = `${COMMON}
@@ -238,8 +249,8 @@ export function scoria(scene, how) {
             M.set(m); for (const [i, k] of ['lidL', 'lidR'].entries()) { const o = 16 * OF[k], h = 16 * OF.head, H = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => m[h + 4 * c + r])), q = times(H, about(axes[i], LID * (0.80 * blink + 0.20))), c = E[i].at, p = [0, 1, 2].map((r) => m[h + 12 + r] + H[3 * r] * c[0] + H[3 * r + 1] * c[1] + H[3 * r + 2] * c[2] - (q[3 * r] * c[0] + q[3 * r + 1] * c[1] + q[3 * r + 2] * c[2])); for (let r = 0; r < 3; r++) { for (let e = 0; e < 3; e++) M[o + 4 * e + r] = q[3 * r + e]; M[o + 12 + r] = p[r]; } }
             for (const n of all) if (n !== nodes.web) n.setSkinningMatrices(M); ribs.write(web.fold(M, loads));
         },
-        // (From the shot over the cloud on, that begins 1.85 s after she leaps (show.js), none falls on her wings either: the sun goes along them there, and what shades them comes and goes in hard-edged stains as they beat.)
-        tell(name, value) { if (name === 'time') nodes.web.receivesShadow = value < LEAP + 1.85; for (const n of all) n.setShaderUniform(name, value); },
+        // (From the shot over the cloud on, that begins 2.20 s after she leaps (show.js), none falls on her wings either: the sun goes along them there, and what shades them comes and goes in hard-edged stains as they beat.)
+        tell(name, value) { if (name === 'time') nodes.web.receivesShadow = value < LEAP + 2.20; for (const n of all) n.setShaderUniform(name, value); },
         destroy() { for (const n of all) n.destroy(); dyes.destroy?.(); ribs.destroy?.(); },
     };
 }

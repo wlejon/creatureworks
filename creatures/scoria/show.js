@@ -27,18 +27,19 @@ export function stage(scene, opts = {}) {
         [34.75, (t) => { const c = soft(act.chest, t, 1), u = smooth(32, 34.75, t); return [[-4.3 - 0.7 * u, 0.80 - 0.1 * u, -7.0 - 0.4 * u], V.add(c, [0.2 * u, 0.55, 0]), 46 + 6 * u]; }],
         [37.35, (t) => { const h = soft(act.head, t, 0.7), u = smooth(34.75, 37.3, t); /* (wide enough that her fire burns out within it) */ return [[-3.9 + 0.4 * u, 1.75, 4.6], V.add(h, [0.75, -0.10, 0.75]), 50]; }],
         // She goes; and is seen going, out over the cloud.
-        [40.55, (t) => { const c = soft(act.chest, t, 0.4), u = smooth(LEAP - 0.2, 40.5, t); return [[-3.6, 1.5 + 0.2 * u, -4.2], V.mix(V.add(c, [0, 0.35, 0.4]), c, u), 50 - 14 * u]; }],
+        [40.90, (t) => { const c = soft(act.chest, t, 0.4), u = smooth(LEAP - 0.2, 40.8, t); return [[-3.6, 1.5 + 0.2 * u, -4.2], V.mix(V.add(c, [0, 0.35, 0.4]), c, u), 50 - 23 * u]; }],
         // (Along with her till it is behind her; then it is left behind, slower and slower, and she grows small before the sun.)
-        [99, (t) => { const s = Math.min(t, LEFT) + (t > LEFT ? (1 - Math.exp(-0.7 * (t - LEFT))) / 0.7 : 0), c = soft(act.chest, t, 0.5), b = soft(act.chest, s, 0.5), u = smooth(40.55, 46.5, t); return [V.add(b, [-6.6 + 7.6 * u /* (from the side she was seen from as she went: she flies the same way across the cut) */, 1.5 + 1.9 * Math.sin(Math.PI * u) + 0.4 * u, -5.2 - 2.8 * u]) /* (never from ahead of her: the red cliff would be behind her, and she is as red) */, V.add(c, [0, -0.1 + 0.5 * u, -0.5 + 1.2 * u]), 44]; }],
+        [99, (t) => { const s = Math.min(t, LEFT) + (t > LEFT ? (1 - Math.exp(-0.7 * (t - LEFT))) / 0.7 : 0), c = soft(act.chest, t, 0.5), b = soft(act.chest, s, 0.5), u = smooth(40.90, 46.5, t); return [V.add(b, V.mul([-6.6 + 7.6 * u /* (from the side she was seen from as she went: she flies the same way across the cut) */, -0.3 + 0.9 * Math.sin(Math.PI * u) + 1.3 * u /* (from under her at first, and never far over her: she is great against the sky) */, -5.2 - 2.8 * u], 1.32)) /* (never from ahead of her: the red cliff would be behind her, and she is as red) */, V.add(c, [0, 0.35 + 0.05 * u, -0.5 + 1.2 * u]), 32]; }],
     ];
-    const film = []; for (let f = 0; f < LONG * 60; f++) film.push([f / 60, 'film']);
+    let now = 0; const film = []; for (let f = 0; f < LONG * 60; f++) film.push([f / 60, 'film']);
     return { time: LONG, film, act, it, nodes: it.nodes, count: it.count, middle: (t) => V.mix(at3(act.chest, t), at3(act.hips, t), 0.45), wide: 6.2,
         eye(t) { const [, shot, near] = SHOTS.find(([until]) => t < until), [from, to, fov] = shot(t), on = near ? to : V.mix(at3(act.head, t), at3(act.chest, t), 0.5), d = V.len(V.sub(on, from)); return [from, to, fov, d, near ? 0.25 : 2, near ? 4 : t < 6.6 ? 0.6 : t > 34.75 && t < 37.35 ? 0 /* (all sharp: her fire, before the sky, is taken to be as far off as that) */ : 0.9]; },
-        seen(eye) { here.eye(eye); },
+        seen(eye) { here.eye(eye); for (const [n, b, p] of [['fore', 'chest', [0, 1.38, 0.70]], ['hind', 'pelvis', [0, 1.36, -1.10]]]) it.tell(n, [...V.sub(spot(now, b, p), eye), 0]); },
         destroy() { it.destroy(); here.destroy(); },
         draw(t) {
+            now = t;
             const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k, A = act.all; for (let i = 0; i < N; i++) m[i] = A[N * k + i] * (1 - u) + A[N * (k + 1) + i] * u;
-            it.pose(m, { blink: blink(t), loads: [load(t, 0), load(t, 1)], high: t > LEAP + 0.3 }); for (const [n, v] of [['time', t], ['glow', glow(t)], ['wave', wave(t)], ['ash', ash(t)]]) it.tell(n, v);
+            it.pose(m, { blink: blink(t), loads: [load(t, 0), load(t, 1)], high: t > LEAP + 0.3 }); for (const [n, v] of [['time', t], ['glow', glow(t)], ['wave', wave(t)], ['ash', ash(t)], ['air', smooth(LEAP + 0.3, LEAP + 1.7, t)]]) it.tell(n, v);
             const mouth = spot(t, 'head', hd([0, 2.60, 1.98])); here.tell('mouth', [...mouth, glow(t) * smooth(0.6, 1.05, wave(t)) * (0.25 + 0.75 * smooth(2, 25, jaw(t)))]); here.at(t);
         } };
 }
