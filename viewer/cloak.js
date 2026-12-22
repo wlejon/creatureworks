@@ -1,22 +1,11 @@
-// The wraith (cloth.js), as workwraith.js kept it: its threads where they are now, the sheet over them (cloak.bk), the two lights in its hood and what they shed.
-//   cloak(scene, home, name, { read, bright (nits) }) -> { time, count, draw(t), middle(t), destroy() }
-const fs = require('fs'), FINE = 3, APART = 0.041;
-export function cloak(scene, home, name, { read, bright, light = [1, 0.5, 0.12] }) {
-    const { time, rate, N, M, R, steps } = JSON.parse(read(`viewer/gone/${name}.json`)), raw = fs.readFileSync(`${home}/viewer/gone/${name}.bin`), all = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength), Q = new Int16Array(all, 0, 3 * N * steps), E = new Float32Array(all, Math.ceil(Q.byteLength / 4) * 4, 16 * steps);
-    const thread = bro.kernel.createBuffer(16 * N), x = new Float32Array(4 * N), w = FINE * (M - 1) + 1, h = FINE * (R - 1) + 1, P = new Float32Array(3 * w * h), U = new Float32Array(2 * w * h), G = new Float32Array(3 * w * h), I = new Uint32Array(6 * (w - 1) * (h - 1)); let k = 0, n = 0;
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { U.set([i / (w - 1), j / (h - 1)], 2 * k); P.set([i / (w - 1) - 0.5, 2 - 2 * j / (h - 1), 0], 3 * k); G[3 * k + 2] = 1; k++; }
-    for (let j = 0; j + 1 < h; j++) for (let i = 0; i + 1 < w; i++) { const a = j * w + i; I.set([a, a + w, a + 1, a + 1, a + w, a + w + 1], n); n += 6; }
-    const look = (one) => ({ module: read('viewer/cloak.bk'), file: 'cloak.bk', modules: { grain: read('lib/look/skins/common.bk') }, uniforms: { size: [M, R, (R - 1) * 0.021, one], left: [0, 0, 0, 0], right: [0, 0, 0, 0], light: [...light, 0.06], eye: [0, 0, 1, 0] } });
-    const node = scene.createMesh({ name: 'cloak', data: new Mesh({ positions: P, normals: G, uvs: U, indices: I }), roughness: 0.9, metallic: 0, twoSided: true, cullMargin: 6 }); node.setShader(look(0)); node.setShaderBuffer('thread', thread);
-    const eyes = [1, -1].map((s) => { const e = scene.createMesh({ name: 'light', mesh: 'sphere', radius: 1, roughness: 1, metallic: 0, castsShadow: false }); e.setShader(look(1)); e.setShaderBuffer('thread', thread); return e; }), lamp = scene.createLight({ type: 'point', position: [0, 1.6, 0], color: light, intensity: 0, range: 1.6, castsShadow: false });
-    const frame = (t) => { const f = Math.max(0, Math.min(steps - 1.001, t * rate)), i = Math.floor(f); return [i, f - i]; }, of = (t) => { const [i, u] = frame(t), o = 16 * i; return (e) => E[o + e] + (E[o + 16 + e] - E[o + e]) * u; };
-    const middle = (t) => { let w = 0; const p = [0, 0, 0]; for (let i = -10; i <= 10; i++) { const k = Math.exp(-((i / 5) ** 2)), v = of(t + 0.08 * i); w += k; p[0] += k * v(0); p[2] += k * v(2); p[1] += k * Math.max(0.4, Math.min(2.2, v(1))); } return p.map((v) => v / w); };
-    return { time, count: w * h, middle, draw(t) {
-        const [i, u] = frame(t), o = 3 * N * i, o2 = o + 3 * N; for (let k = 0; k < N; k++) { const a = o + 3 * k, b = o2 + 3 * k; x[4 * k] = (Q[a] + (Q[b] - Q[a]) * u) / 8000; x[4 * k + 1] = (Q[a + 1] + (Q[b + 1] - Q[a + 1]) * u) / 8000; x[4 * k + 2] = (Q[a + 2] + (Q[b + 2] - Q[a + 2]) * u) / 8000; } thread.write(x);
-        const v = of(t), glow = Math.max(0, v(12)) * (1 + 0.05 * Math.sin(23 * t) + 0.04 * Math.sin(37.7 * t + 1)), put = (q) => [0, 1, 2].map((r) => v(r) + v(3 + 3 * r) * q[0] + v(4 + 3 * r) * q[1] + v(5 + 3 * r) * q[2]), m = (r, c) => v(3 + 3 * r + c), at = [1, -1].map((s) => put([APART * s, 0.0, 0.075]));
-        // (Which way its head is, as a turn about a line.)
-        const W = Math.sqrt(Math.max(1e-6, 1 + m(0, 0) + m(1, 1) + m(2, 2))) / 2, turn = [(m(2, 1) - m(1, 2)) / (4 * W), (m(0, 2) - m(2, 0)) / (4 * W), (m(1, 0) - m(0, 1)) / (4 * W), W], lids = [v(13), v(14)], lit = lids.map((l) => glow * bright * 4 * Math.max(0, 1 - Math.max(0, l) ** 2));
-        eyes.forEach((e, k) => { const big = 1 - 0.25 * Math.min(0, lids[k]); e.setPosition(...at[k]); e.setRotation(...turn); e.setScale(0.0185 * big, 0.0175 * big, 0.012); e.setShaderUniform('left', [...at[k], glow * bright * 4]); e.setShaderUniform('eye', [lids[k], v(15), k ? -1 : 1, t]); e.visible = glow > 0.01 && lids[k] < 0.97; });
-        node.setShaderUniform('left', [...at[0], lit[0]]); node.setShaderUniform('right', [...at[1], lit[1]]); lamp.setPosition(...put([0, -0.02, 0.2])); lamp.intensity = 0.02 * (lit[0] + lit[1]);
-    }, destroy() { node.destroy(); for (const e of eyes) e.destroy(); lamp.destroy(); thread.destroy?.(); } };
+// The wraith at what it does, as judge/workwraith.js kept it: its threads, its bones and what it feels where they are at a time (creatures/wraith/look.js draws all of it).
+//   cloak(scene, home, name, { bright (nits) }) -> { time, count, draw(t), middle(t), destroy() }
+import { FACE } from '../creatures/wraith/body.js';
+import { played, wraith } from '../creatures/wraith/look.js';
+export function cloak(scene, home, name, { bright }) {
+    const act = played(home, name), it = wraith(scene, { bright }), face = (t) => act.on(t, 'head', FACE);
+    const middle = (t) => { let w = 0; const p = [0, 0, 0]; for (let i = -10; i <= 10; i++) { const k = Math.exp(-((i / 5) ** 2)), v = face(t + 0.08 * i); w += k; p[0] += k * v[0]; p[2] += k * v[2]; p[1] += k * Math.max(0.4, Math.min(2.2, v[1])); } return p.map((v) => v / w); };
+    // (Its flame leans back from where it is carried, and a little late.)
+    const lags = (t) => { const a = act.on(t - 0.16, 'chest', FACE), b = act.on(t - 0.02, 'chest', FACE), c = (v) => Math.max(-0.75, Math.min(0.75, v)); return [c(2.6 * (a[0] - b[0])), c(2.6 * (a[2] - b[2]))]; };
+    return { time: act.time, count: it.count, middle, draw(t) { const { threads, bones, told } = act.at(t); it.pose(bones); it.cloth(threads); it.feel(told, t, lags(t)); }, destroy: () => it.destroy() };
 }

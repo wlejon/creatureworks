@@ -1,0 +1,74 @@
+// Old linen torn in strips: how it is woven, frayed, worn through and stained; and what light comes through a cloth from behind it.
+module linen;
+import grain;
+
+pub struct Piece {
+    color: vec3<f32>,
+    alpha: f32,
+    slope: vec2<f32>,   // how its face is tilted, along it and across it
+    thin: f32,          // how much light gets through it, 0 to 1
+}
+
+/// A plain weave of threads `pitch` apart: its slope along and across, and how high it stands (0 to 1). Gone smooth where a thread is less than a pixel.
+pub fn weave(q: vec2<f32>, pitch: f32, px: f32) -> vec3<f32> {
+    let t = q / pitch;
+    let c = floor(t);
+    let f = fract(t) - 0.5;
+    let over = step(0.5, fract(0.5 * (c.x + c.y)));
+    let a = 6.2831853 * f.x;
+    let b = 6.2831853 * f.y;
+    let round = mix(vec2<f32>(0.35 * sin(a), sin(b)), vec2<f32>(sin(a), 0.35 * sin(b)), over);
+    let high = mix(0.65 * cos(b) + 0.35 * cos(a), 0.65 * cos(a) + 0.35 * cos(b), over);
+    let near = 1.0 - smoothstep(0.25, 0.7, px / pitch);
+    return vec3<f32>(-round * near, 0.5 + 0.5 * high * near);
+}
+
+/// How far inside a strip's own edge a place is (m; less than nothing: outside it): torn along its sides, in long threads at its ends, eaten through here and there.
+pub fn inside(along: f32, x: f32, half: f32, end: f32, chance: f32, old: f32) -> f32 {
+    let s = 40.0 * chance;
+    let side = select(x > 0.0, 7.0, 0.0);
+    let rough = grain::noise(vec3<f32>(along * 60.0, side, s)).w;
+    let teeth = grain::noise(vec3<f32>(along * 620.0, side, s + 3.0)).w;
+    let edge = (1.0 - abs(x)) * half - (0.0012 + 0.0045 * rough * rough + 0.0022 * teeth * teeth) * min(1.0, half / 0.012);
+    let ends = end - (0.004 + 0.05 * old * grain::noise(vec3<f32>(x * half * 700.0, 5.0, s)).w * grain::noise(vec3<f32>(x * half * 90.0, 2.0, s)).w);
+    // Holes, with a few threads still across them.
+    let q = vec2<f32>(along, x * half);
+    let hole = 0.86 - 0.14 * old - grain::noise(vec3<f32>(q * 42.0, s + 9.0)).w * (0.75 + 0.35 * grain::noise(vec3<f32>(q * 150.0, s)).w);
+    let left = 0.0006 - abs(fract(q.x / 0.0034 + 0.6 * rough) - 0.5) * 0.0034;
+    return min(min(edge, ends), max(hole * 0.02, left));
+}
+
+/// A strip of it: along it and half its width in metres, across it -1 to 1, `end`: how far to its nearer end, `old`: 0 whole .. 1 in tatters.
+pub fn strip(along: f32, x: f32, half: f32, end: f32, chance: f32, old: f32, px: f32) -> Piece {
+    var o: Piece;
+    let q = vec2<f32>(along, x * half);
+    let s = 40.0 * chance;
+    let w = weave(q + 0.0012 * vec2<f32>(0.0, sin(along * 31.0 + s)), 0.00135, px);
+    let within = inside(along, x, half, end, chance, old);
+    o.alpha = smoothstep(-0.6 * px, 0.6 * px, within);
+    // Folded along itself, never twice alike.
+    let run = grain::noise(vec3<f32>(along * 9.0, x * 1.6, s));
+    let fold = grain::noise(vec3<f32>(along * 16.0 + 2.0 * x, x * 5.0 + 3.0 * run.w, s + 5.0));
+    let fine = grain::noise(vec3<f32>(along * 30.0, x * half * 900.0, s + 7.0));
+    let far = 1.0 - smoothstep(0.0006, 0.004, px);
+    o.slope = 0.30 * w.xy + vec2<f32>(0.10 * fold.x, 0.34 * fold.y) + far * vec2<f32>(0.02 * fine.x, 0.12 * fine.y);
+    // (A stain creeps aslant and ragged: one that ran straight across a strip would cut it into bricks.)
+    let creep = grain::noise(vec3<f32>(q.x * 26.0, q.y * 70.0, s + 11.0)).xy;
+    let stain = 0.68 * grain::noise(vec3<f32>(q.x * 6.5 + 0.35 * creep.x, q.y * 34.0 + 0.35 * creep.y + q.x * 5.0, s)).w + 0.32 * grain::noise(vec3<f32>(q.x * 38.0, q.y * 130.0, s + 13.0)).w;
+    let ring = smoothstep(0.10, 0.0, abs(stain - 0.56)) * 0.35;
+    var c = mix(vec3<f32>(0.40, 0.335, 0.235), vec3<f32>(0.52, 0.46, 0.35), chance);
+    c = mix(c, vec3<f32>(0.17, 0.115, 0.066), clamp(0.9 * smoothstep(0.38, 0.80, stain) + 0.5 * ring, 0.0, 0.8));
+    c = mix(c, vec3<f32>(0.10, 0.082, 0.066), (0.35 + 0.3 * old) * smoothstep(0.10, 0.0, end));
+    c *= (0.72 + 0.5 * w.z * mix(0.6, 1.0, far)) * (0.80 + 0.34 * fine.w);
+    c *= 0.62 + 0.38 * smoothstep(0.0, 0.005, within);
+    o.color = c;
+    o.thin = (0.45 + 0.75 * (1.0 - w.z)) * (0.55 + 0.75 * smoothstep(0.006, 0.0, within)) * (1.15 - 0.6 * stain);
+    return o;
+}
+
+/// The light of a small lamp (where, and how bright) that falls on the far side of a face: `n` the way it faces him who looks. A cloth lets a little of that through.
+pub fn behind(p: vec3<f32>, n: vec3<f32>, lamp: vec4<f32>) -> f32 {
+    let d = lamp.xyz - p;
+    let l = dot(d, d);
+    return lamp.w * smoothstep(-0.12, 0.7, -dot(n, d) / sqrt(l + 1e-6)) / (l + 0.0009);
+}

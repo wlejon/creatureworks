@@ -1,14 +1,18 @@
-// The wraith's cloth: placed between the threads cloth.js moved, by a smooth sheet over them; heavy night-blue wool with silver worked along its edges, lined with red silk. And the lights in its hood.
+// The wraith's cloak, and the strips that hang under it, each placed between the threads creatures/wraith/motion.js moved, by a smooth sheet over them.
+// The cloak: heavy night-blue wool with tarnished silver worked along its edges, lined with red silk; old, eaten by moths, its hem in tatters. params.size.w: 0 the cloak, 1 the strips.
 module hook;
 import mesh;
+import scene;
 import grain;
+import linen;
 
 struct Params {
-    size: vec4<f32>,   // how many threads across, how many down, how long it is (m), 1: one of its lights
-    left: vec4<f32>,   // its lights: where (world), how bright
+    size: vec4<f32>,    // threads across, threads down, how long it is (m), 1: strips
+    first: vec4<f32>,   // its first thread's number; where its hood ends (m down); time
+    heart: vec4<f32>,   // the lights in it: where (world), how bright
+    left: vec4<f32>,
     right: vec4<f32>,
-    light: vec4<f32>,  // their colour, and how much the cloth about them takes of it
-    eye: vec4<f32>,    // of a light: how shut, its slant, which side, time
+    light: vec4<f32>,   // their colour, and how much of it a cloth lets through
 }
 @binding(4, 0) var params: uniform<Params>;
 @binding(4, 14) var thread: read_buffer<vec4<f32>>;
@@ -18,19 +22,19 @@ fn held(i: i32, then: bool) -> vec3<f32> {
     if (then) { return thread_then[i].xyz; }
     return thread[i].xyz;
 }
-fn at(i: i32, j: i32, then: bool) -> vec3<f32> {
+fn at(i: i32, j: i32, o: i32, then: bool) -> vec3<f32> {
     let m = params.size.x as i32;
     let r = params.size.y as i32;
     var a = i;
     var b = j;
     // (Over the fold of its hood it goes on down its other side.)
-    if (b < 0) { b = -b; a = m - 1 - a; }
+    if (b < 0 && params.size.w < 0.5) { b = -b; a = m - 1 - a; }
     let c = clamp(a, 0, m - 1);
-    let d = min(b, r - 1);
-    let p = held(d * m + c, then);
+    let d = clamp(b, 0, r - 1);
+    let p = held(o + d * m + c, then);
     // (Past an edge: as far beyond as the one before it is short of it.)
-    if (a != c) { let q = held(d * m + clamp(2 * c - a, 0, m - 1), then); return 2.0 * p - q; }
-    if (b != d) { let q = held(max(0, 2 * d - b) * m + c, then); return 2.0 * p - q; }
+    if (a != c) { let q = held(o + d * m + clamp(2 * c - a, 0, m - 1), then); return 2.0 * p - q; }
+    if (b != d) { let q = held(o + clamp(2 * d - b, 0, r - 1) * m + c, then); return 2.0 * p - q; }
     return p;
 }
 fn weights(u: f32) -> vec4<f32> {
@@ -41,16 +45,20 @@ fn slopes(u: f32) -> vec4<f32> {
     let v = 1.0 - u;
     return vec4<f32>(-v * v, 3.0 * u * u - 4.0 * u, -(3.0 * v * v - 4.0 * v), u * u) * 0.5;
 }
+fn wide_at(down: f32) -> f32 { let d = down - params.first.y; return select(d < 0.0, mix(0.74, 0.66, smoothstep(0.2, params.first.y, down)), 0.66 + 2.2 * pow(max(d, 0.0), 0.82)); }
 
 pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     var v = v_in;
-    v.v0 = vec4<f32>(v_in.uv.x, v_in.uv.y, 0.0, 0.0);
-    v.v1 = vec4<f32>(v_in.pos, 0.0);
-    if (params.size.w > 0.5 || thread.len() == 0) { return v; }
+    v.v0 = vec4<f32>(v_in.uv, 0.0, 0.0);
+    v.v1 = v_in.color * vec4<f32>(2.0, 1.0, 1.0, 1.0);
+    if (thread.len() == 0) { return v; }
     let x = v_in.uv.x * (params.size.x - 1.0);
     let y = v_in.uv.y * (params.size.y - 1.0);
     let i = min(floor(x), params.size.x - 2.0);
     let j = min(floor(y), params.size.y - 2.0);
+    // (A strip's colour: how long it is / 2, half how wide x 10, its own chance, which it is of all.)
+    var o = params.first.x as i32;
+    if (params.size.w > 0.5) { o = o + (floor(v_in.color.w * params.first.z) as i32) * 3 * (params.size.y as i32); }
     let a = weights(x - i);
     let b = weights(y - j);
     let da = slopes(x - i);
@@ -60,96 +68,177 @@ pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     var ty = vec3<f32>(0.0);
     let then = v_in.before && thread_then.len() > 0;
     for (var r = 0; r < 4; r += 1) {
-        let q0 = at(i as i32 - 1, j as i32 + r - 1, then);
-        let q1 = at(i as i32, j as i32 + r - 1, then);
-        let q2 = at(i as i32 + 1, j as i32 + r - 1, then);
-        let q3 = at(i as i32 + 2, j as i32 + r - 1, then);
+        let q0 = at(i as i32 - 1, j as i32 + r - 1, o, then);
+        let q1 = at(i as i32, j as i32 + r - 1, o, then);
+        let q2 = at(i as i32 + 1, j as i32 + r - 1, o, then);
+        let q3 = at(i as i32 + 2, j as i32 + r - 1, o, then);
         let row = a.x * q0 + a.y * q1 + a.z * q2 + a.w * q3;
         let along = da.x * q0 + da.y * q1 + da.z * q2 + da.w * q3;
         p += b[r] * row;
         tx += b[r] * along;
         ty += db[r] * row;
     }
-    let n = cross(tx, ty);
+    var n = cross(tx, ty);
+    n = n / max(length(n), 1e-9);
+    if (params.size.w < 0.5) {
+        // Sewn to its other half over the crown of its head: there the two meet halfway.
+        if (y < 1.0) {
+            let e = params.size.x as i32 - 1;
+            let c = i as i32;
+            let own = a.x * at(c - 1, 0, o, then) + a.y * at(c, 0, o, then) + a.z * at(c + 1, 0, o, then) + a.w * at(c + 2, 0, o, then);
+            let mate = a.x * at(e - c + 1, 0, o, then) + a.y * at(e - c, 0, o, then) + a.z * at(e - c - 1, 0, o, then) + a.w * at(e - c - 2, 0, o, then);
+            p += (mate - own) * (0.5 * (1.0 - y));
+        }
+        // Gathered into the seam at its neck: small pleats, deepest just under it, running out over its shoulders. And its edge is rolled, thick, about a cord.
+        let down = v_in.uv.y * params.size.z;
+        let d = down - params.first.y;
+        let much = 0.0065 * smoothstep(-0.07, 0.03, d) * exp(-max(d, 0.0) * 5.5);
+        let k = 188.0;
+        let sway = 2.2 * sin(v_in.uv.x * 23.0) + 1.3 * sin(v_in.uv.x * 57.0 + 2.0);
+        let q = v_in.uv.x * k + sway;
+        let slope = much * cos(q) * (k + 50.6 * cos(v_in.uv.x * 23.0) + 74.0 * cos(v_in.uv.x * 57.0 + 2.0)) / (params.size.x - 1.0);
+        let side = min(v_in.uv.x, 1.0 - v_in.uv.x) * wide_at(down);
+        let roll = 0.0055 * (1.0 - smoothstep(0.004, 0.011, side)) * smoothstep(-0.004, 0.003, side + 0.002);
+        // (cross(tx, ty) is into the cloak.)
+        p -= n * (much * sin(q) + roll);
+        n = normalize(n + tx * (slope / max(dot(tx, tx), 1e-12)));
+    }
+    v.v4 = vec4<f32>(n, 0.0);
     v.pos = p;
-    v.normal = n / max(length(n), 1e-9);
-    // (Where it is goes along in what is left of these: its place across them, v0.zw and v1.w.)
-    v.v0 = vec4<f32>(v_in.uv.x, v_in.uv.y, p.x, p.y);
-    v.v1 = vec4<f32>(v.normal, p.z);
+    v.normal = n;
+    v.v2 = vec4<f32>(tx / max(length(tx), 1e-9), 0.0);
+    v.v3 = vec4<f32>(ty / max(length(ty), 1e-9), 0.0);
     return v;
 }
 
-fn near(p: vec3<f32>, l: vec4<f32>) -> f32 {
-    let d = p - l.xyz;
-    return l.w * exp(-length(d) * 14.0) / (0.15 + 40.0 * dot(d, d));
+/// How far inside the cloak's own edge a place on it is (m): its hem torn in tongues and long rents, moths through it, more the lower down.
+fn whole(u: f32, down: f32) -> f32 {
+    let x = (u - 0.5) * wide_at(down);
+    let low = params.size.z - down;
+    let hang = smoothstep(0.75, 0.0, low);
+    let tongues = 0.02 + 0.24 * smoothstep(0.42, 0.80, grain::noise(vec3<f32>(x * 6.5, 1.0, 2.0)).w) + 0.055 * grain::noise(vec3<f32>(x * 27.0, 1.0, 4.0)).w + 0.018 * grain::noise(vec3<f32>(x * 120.0, 1.0, 6.0)).w;
+    let threads = 0.016 * grain::noise(vec3<f32>(x * 900.0, low * 20.0, 8.0)).w;
+    var d = low - tongues - threads;
+    // Rents, up from it.
+    let c = floor(x / 0.21);
+    let h = grain::noise(vec3<f32>(c * 5.37, 2.5, 1.5)).w;
+    let g = grain::noise(vec3<f32>(c * 9.13, 6.5, 3.5)).w;
+    let top = 0.12 + 0.62 * h * h;
+    let rent = abs(x - (c + 0.25 + 0.5 * g) * 0.21 - 0.016 * sin(low * 15.0 + 9.0 * h) - 0.005 * sin(low * 71.0)) - 0.017 * max(0.0, 1.0 - low / top);
+    d = min(d, select(low < top, rent, 1.0));
+    // Moths. (None at its face.)
+    for (var k = 0; k < 2; k += 1) {
+        let size = select(k == 1, 0.052, 0.13);
+        let q = vec2<f32>(x, down) / size;
+        let e = floor(q);
+        let r = grain::noise(vec3<f32>(e.x * 7.31 + 0.5, e.y * 3.77 + 0.5, 9.0 + (k as f32))).w;
+        let r2 = grain::noise(vec3<f32>(e.x * 3.17 + 0.5, e.y * 8.39 + 0.5, 19.0)).w;
+        let off = (q - e - 0.5 - 0.5 * vec2<f32>(r2 - 0.5, 0.5 - r2)) * size;
+        let big = size * 0.17 * smoothstep(0.80 - 0.26 * hang, 1.0, r) * step(params.first.y - 0.1, down);
+        let ragged = 1.0 + 0.6 * (grain::noise(vec3<f32>(off * 300.0, r * 30.0)).w - 0.5);
+        if (big > 0.0012) { d = min(d, length(off * vec2<f32>(1.0, 0.7)) - big * ragged); }
+    }
+    return d;
+}
+pub fn opacity(v: mesh::Vertex) -> f32 {
+    if (params.size.w > 0.5) { return select(linen::inside(v.v0.y * v.v1.x, 2.0 * v.v0.x - 1.0, 0.1 * v.v1.y, (1.0 - v.v0.y) * v.v1.x, v.v1.z, 1.0) > 0.0, 1.0, 0.0); }
+    return select(whole(v.v0.x, v.v0.y * params.size.z) > 0.0, 1.0, 0.0);
 }
 fn stroke(d: f32, w: f32, px: f32) -> f32 { return 1.0 - smoothstep(w - px, w + px, abs(d)); }
 
 pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
     var s = s_in;
+    s.snow = 0.0;
     let see = normalize(v.world_pos);
+    let p = v.world_pos + scene::camera.eye_world.xyz;
+    let made = normalize(v.v4.xyz);
+    let outside = step(0.0, dot(made, see));
+    let n = select(outside > 0.5, -made, made);
+    let across = normalize(v.v2.xyz);
+    let along = normalize(v.v3.xyz);
+    let px = max(length(dpdx(v.world_pos)), length(dpdy(v.world_pos)));
+    let u = v.v0.x;
     if (params.size.w > 0.5) {
-        // One of its lights: hot in its middle, a lid of dark drawn over it, aslant.
-        let p = v.v1.xyz;
-        let edge = mix(1.15, -1.1, params.eye.x) - params.eye.y * 0.75 * p.x * params.eye.z;
-        let open = smoothstep(edge + 0.16, edge - 0.16, p.y) * smoothstep(-1.1 - 0.0 * params.eye.x, -0.75, p.y);
-        let face = clamp(-dot(normalize(s.normal), see), 0.0, 1.0);
-        s.base_color = vec3<f32>(0.0);
-        s.specular = 0.0;
-        s.roughness = 1.0;
-        s.emissive = (params.light.rgb * (0.1 + 0.5 * face * face) + vec3<f32>(0.35, 0.28, 0.12) * pow(face, 8.0)) * (params.left.w * open);
+        let got = linen::strip(v.v0.y * v.v1.x, 2.0 * u - 1.0, 0.1 * v.v1.y, (1.0 - v.v0.y) * v.v1.x, v.v1.z, 1.0, px);
+        s.normal = normalize(n - along * got.slope.x - across * got.slope.y);
+        s.base_color = got.color * mix(1.0, 0.5, smoothstep(0.35, 1.0, v.v0.y));
+        s.roughness = 0.93;
+        s.specular = 0.25;
+        s.metallic = 0.0;
+        s.alpha = got.alpha;
+        s.emissive = params.light.rgb * vec3<f32>(1.0, 0.74, 0.42) * (0.10 * linen::behind(p, n, params.heart) * params.light.w * got.thin);
         return s;
     }
-    let u = v.v0.x;
     let down = v.v0.y * params.size.z;
-    let wide = select(down < 0.46, 0.7, 0.64 + 2.35 * pow(max(down - 0.46, 0.0), 0.82));
+    let wide = wide_at(down);
     let side = min(u, 1.0 - u) * wide;
     let low = params.size.z - down;
-    let n = normalize(v.v1.xyz);
-    let outside = step(0.0, dot(n, see));
     let q = vec2<f32>((u - 0.5) * wide, down);
-    let px = max(fwidth(side), fwidth(down));
-    let far = length(v.world_pos);
+    let within = whole(u, down);
+    s.alpha = smoothstep(-0.6 * px, 0.6 * px, within);
     let shade = grain::noise(vec3<f32>(q.x * 7.0, q.y * 5.0, 1.0)).w;
-    let fuzz = grain::noise(vec3<f32>(q.x * 260.0, q.y * 190.0, 4.0)).w;
-    // Outside: wool, its nap catching light where it turns away. Worn at its hem.
-    let rimmed = pow(1.0 - abs(dot(n, see)), 3.0);
-    var wool = vec3<f32>(0.05, 0.085, 0.22) * (0.7 + 0.6 * shade) * (0.75 + 0.5 * fuzz);
-    wool += vec3<f32>(0.05, 0.065, 0.11) * rimmed;
-    wool = mix(wool, vec3<f32>(0.05, 0.042, 0.036), 0.6 * smoothstep(0.16, 0.0, low + 0.07 * shade));
-    // Silver worked along its edge: two lines, and between them a vine with leaves; at its hem, stars over it.
-    let run = select(low < side, down, (u - 0.5) * wide);
-    let hem = min(side, low);
-    let w = max(px, 0.0006);
-    var silver = max(stroke(hem - 0.012, 0.0022, w), stroke(hem - 0.062, 0.0016, w));
-    let wave = 0.037 + 0.0125 * sin(run * 52.0);
-    silver = max(silver, stroke(hem - wave, 0.0013, w));
-    let cell = run / 0.0604;
-    let k = floor(cell);
-    let f = (cell - k - 0.5) * 0.0604;
-    let way = select(fract(k * 0.5) < 0.25, 1.0, -1.0);
-    let leaf = vec2<f32>(f * 0.8 + 0.6 * (hem - 0.037) * way, (hem - 0.037) * 0.8 - 0.6 * f * way);
-    silver = max(silver, 1.0 - smoothstep(-w, w, length(vec2<f32>(leaf.x / 2.1, leaf.y)) - 0.0056));
-    let sg = vec2<f32>(q.x, low) / 0.17;
-    let sc = floor(sg);
-    let h = grain::noise(vec3<f32>(sc.x * 7.31, sc.y * 3.77, 9.0)).w;
-    let d = (sg - sc - 0.5 - 0.5 * vec2<f32>(h - 0.5, 0.5 - h)) * 0.17;
-    let ray = min(abs(d.x) + 7.0 * abs(d.y), abs(d.y) + 7.0 * abs(d.x));
-    let star = (1.0 - smoothstep(-w, w, ray - (0.012 + 0.016 * h))) * step(0.085, low) * smoothstep(0.75, 0.35, low + 0.5 * h) * step(0.1, side);
-    silver = max(silver, star);
-    silver *= 0.75 + 0.5 * fuzz;
-    // Inside: silk, red as wine, darker the further up in it.
-    let sheen = pow(1.0 - abs(dot(n, see)), 2.0);
-    var silk = vec3<f32>(0.2, 0.006, 0.016) * (0.75 + 0.4 * shade) + vec3<f32>(0.16, 0.02, 0.03) * sheen;
-    silk *= mix(0.012, 1.0, smoothstep(0.34, 0.85, down));
-    s.base_color = mix(silk, mix(wool, vec3<f32>(0.62, 0.64, 0.68), silver), outside);
-    s.metallic = 0.85 * silver * outside;
-    s.roughness = mix(0.5, mix(0.92, 0.36, silver), outside);
-    s.specular = mix(0.22 * smoothstep(0.34, 0.85, down), 0.25, outside);
-    // What light of its own falls on the inside of its hood.
-    let here = vec3<f32>(v.v0.z, v.v0.w, v.v1.w);
-    let glow = near(here, params.left) + near(here, params.right);
-    s.emissive = params.light.rgb * (glow * params.light.w * mix(0.5, 0.02, outside)) * (0.6 + 0.8 * fuzz);
-    s.leaf = 0.0;
+    let cloud = grain::noise(vec3<f32>(q.x * 22.0, q.y * 15.0, 3.0)).w;
+    let fuzz = grain::noise(vec3<f32>(q.x * 520.0, q.y * 380.0, 4.0));
+    let near = 1.0 - smoothstep(0.0005, 0.0025, px);
+    // Small creases, more where it is gathered and where it has lain.
+    let crease = grain::noise(vec3<f32>(q.x * 24.0 + 1.5 * sin(q.y * 6.0), q.y * 5.0, 11.0));
+    let crumple = grain::noise(vec3<f32>(q.x * 15.0, q.y * 17.0, 13.0));
+    // (Rubbed: in small flecks that crowd together, never a patch with an edge.)
+    let fleck = grain::noise(vec3<f32>(q.x * 130.0, q.y * 48.0, 17.0)).w;
+    let worn = smoothstep(0.66, 1.05, 0.30 * cloud + 0.45 * shade + 0.55 * fleck) * smoothstep(params.first.y - 0.05, params.first.y + 0.5, down);
+    if (outside > 0.5) {
+        // Wool, its nap catching light where it turns away; twilled, seen near; rubbed thin in places, and grey with ash and dust toward its hem.
+        let rimmed = pow(1.0 - abs(dot(n, see)), 3.0);
+        let twill = fract((q.x + q.y) / 0.0030);
+        let rib = (1.0 - smoothstep(0.0006, 0.0014, px)) * (0.5 + 0.5 * cos(6.2831853 * twill));
+        var wool = vec3<f32>(0.023, 0.033, 0.070) * (0.65 + 0.7 * shade) * (0.72 + 0.56 * mix(0.5, fuzz.w, near)) * (0.88 + 0.24 * rib);
+        wool = mix(wool, vec3<f32>(0.085, 0.080, 0.082), 0.55 * worn);
+        wool += vec3<f32>(0.055, 0.068, 0.105) * (rimmed * (0.6 + 0.8 * mix(0.5, fuzz.w, near)));
+        wool = mix(wool, vec3<f32>(0.10, 0.088, 0.074), 0.75 * smoothstep(0.62, 0.02, low + 0.40 * shade + 0.12 * cloud - 0.1));
+        // Silver worked along its edge: two lines, and between them a vine with leaves; at its hem, stars over it. Much of it has come away.
+        let run = select(low < side, down, (u - 0.5) * wide);
+        let hem = min(side, low);
+        let w = max(px, 0.0004);
+        var silver = max(stroke(hem - 0.017, 0.0021, w), stroke(hem - 0.066, 0.0015, w));
+        silver = max(silver, stroke(hem - 0.0715, 0.0008, w));
+        let wave = 0.0415 + 0.0125 * sin(run * 52.0);
+        silver = max(silver, stroke(hem - wave, 0.0012, w));
+        let cell = run / 0.0604;
+        let k = floor(cell);
+        let f = (cell - k - 0.5) * 0.0604;
+        let way = select(fract(k * 0.5) < 0.25, -1.0, 1.0);
+        let leaf = vec2<f32>(f * 0.8 + 0.6 * (hem - 0.0415) * way, (hem - 0.0415) * 0.8 - 0.6 * f * way);
+        silver = max(silver, (1.0 - smoothstep(-w, w, length(vec2<f32>(leaf.x / 2.1, leaf.y)) - 0.0056)) * (0.55 + 0.45 * smoothstep(0.0003, 0.0014, abs(leaf.y))));
+        let sg = vec2<f32>(q.x, low) / 0.17;
+        let sc = floor(sg);
+        let h = grain::noise(vec3<f32>(sc.x * 7.31, sc.y * 3.77, 9.0)).w;
+        let d = (sg - sc - 0.5 - 0.5 * vec2<f32>(h - 0.5, 0.5 - h)) * 0.17;
+        let ray = min(abs(d.x) + 7.0 * abs(d.y), abs(d.y) + 7.0 * abs(d.x));
+        silver = max(silver, (1.0 - smoothstep(-w, w, ray - (0.012 + 0.016 * h))) * step(0.10, low) * smoothstep(1.35, 0.6, low + 0.7 * h) * step(0.1, side));
+        let lost = smoothstep(0.40, 0.62, grain::noise(vec3<f32>(q * 21.0, 21.0)).w + 0.22 * smoothstep(0.8, 0.0, low) + 0.12 * (grain::noise(vec3<f32>(q * 190.0, 22.0)).w - 0.5));
+        silver *= 1.0 - 0.94 * lost;
+        // (Laid thread by thread, aslant.)
+        let laid = 0.5 + 0.5 * cos(6.2831853 * (q.x - 0.6 * q.y) / 0.0011) * (1.0 - smoothstep(0.0003, 0.0008, px));
+        s.base_color = mix(wool, vec3<f32>(0.46, 0.45, 0.42) * (0.55 + 0.65 * laid) * (0.7 + 0.5 * cloud), silver);
+        s.metallic = 0.80 * silver;
+        s.roughness = mix(0.94, 0.42, silver);
+        s.specular = mix(0.22, 1.0, silver);
+        s.normal = normalize(n - across * (0.20 * crease.x + 0.10 * crumple.x + near * 0.10 * fuzz.x + 0.12 * silver * (laid - 0.5)) - along * (0.05 * crease.y + 0.09 * crumple.y + near * 0.10 * fuzz.y));
+        s.emissive = params.light.rgb * vec3<f32>(1.0, 0.60, 0.30) * ((linen::behind(p, n, params.heart) + linen::behind(p, n, params.left) + linen::behind(p, n, params.right)) * params.light.w * (0.004 + 0.16 * worn * (0.4 + 1.2 * fuzz.w) + 0.35 * smoothstep(0.007, 0.0, within)));
+    } else {
+        // Inside: silk, red as wine, dull with age, split along its folds.
+        let sheen = pow(1.0 - abs(dot(n, see)), 2.0);
+        let split = smoothstep(0.045, 0.0, abs(crease.w - 0.5)) * smoothstep(0.45, 0.7, cloud);
+        var silk = vec3<f32>(0.135, 0.008, 0.014) * (0.6 + 0.7 * shade) + vec3<f32>(0.10, 0.016, 0.022) * sheen;
+        silk = mix(silk, vec3<f32>(0.045, 0.012, 0.012), 0.8 * split);
+        silk *= mix(0.55, 1.0, smoothstep(params.first.y - 0.1, params.first.y + 0.2, down));
+        silk = mix(silk, vec3<f32>(0.07, 0.048, 0.038), 0.6 * smoothstep(0.35, 0.0, low + 0.2 * shade));
+        s.base_color = silk;
+        s.metallic = 0.0;
+        s.roughness = 0.46 + 0.2 * cloud;
+        s.specular = 0.45;
+        s.normal = normalize(n + across * (0.26 * crease.x + 0.12 * crumple.x) + along * (0.06 * crease.y + 0.10 * crumple.y));
+        s.emissive = vec3<f32>(0.0);
+    }
     return s;
 }
