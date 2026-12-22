@@ -48,6 +48,6 @@ export function stage(scene, opts = {}) {
     const NEAR = { eye: (t) => { const e = eyes(t); return [V.add(e, [0.06, 0.05, 0.25]), e, 20, V.add(e, [0, 0, 0.02])]; }, wide: (t) => { const c = chest(t, 0.4); return [V.add(c, [0.25, 0.45, 1.15]), c, 38, c]; }, high: (t) => { const c = chest(t, 0.4); return [V.add(c, [0.02, 1.35, 0.5]), c, 38, c]; }, hole: () => [[hole[0] - 0.12, hole[1] + 0.16, hole[2] + 0.30], hole, 28, hole], behind: (t) => { const c = chest(t, 0.4); return [V.add(c, [-0.5, 0.35, -0.75]), c, 38, c]; } };
     return { time: LONG, film, act, it, nodes: it.nodes, count: it.count, middle: (t) => chest(t), wide: 0.55,
         eye(t, camera = 'film') { const [from, to, fov, at] = NEAR[camera] ? NEAR[camera](t) : SHOTS.find(([until]) => t < until)[1](t); from[1] = Math.max(from[1], land(from[0], from[2]) + 0.03); const d = V.dot(V.sub(at, from), V.unit(V.sub(to, from))); return [from, to, fov, Math.max(0.08, d), 0.55, 6]; },
-        destroy() { it.destroy(); here.destroy(); },
+        seen: (eye) => here.seen(eye), destroy() { it.destroy(); here.destroy(); },
         draw(t) { const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k, A = act.all; for (let i = 0; i < M; i++) m[i] = A[M * k + i] * (1 - u) + A[M * (k + 1) + i] * u; it.pose(m); const c = chest(t); for (const [name, of] of Object.entries(SKIN)) it.tell(name, of(t)); it.tell('stone', 1); it.tell('cloud', cloud(t)); it.tell('gape', clamp(breath(t))); it.tell('time', t); it.tell('sun', here.sun); it.tell('shade', here.dark(t, c[0], c[2])); here.at(t); } };
 }

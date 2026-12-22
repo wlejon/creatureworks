@@ -71,6 +71,20 @@ The body is a plain smooth skin. What is seen is what grows on it: scales, granu
 
 `kept(name, files, make)` (`bodies/kept.js`) keeps what takes long to work out in `maps/`, until a file it is made from changes.
 
+What the tools ask of each by name. The act is worked out once for the film and for every judge, if `show.js` keeps it as `<name>_act` from the same `FROM`:
+
+| File | It exports |
+| --- | --- |
+| `body.js` | `NAMES`, `AT`, `UP`: its bones, where each is, and which carries it (−1: none); `skinOf(cell)` → `{ P, N, I, W, B }`; `make` (`making()` in `bodies/plain.js`); `EYE` |
+| `motion.js` | `bake()` → `{ count, bones, rate, all }`, `all` being 16 numbers a bone a moment, column by column; `FROM`: the files it is made from; `RATE`. If it has them: `GROUND(x, z)`, how high its ground is; `ACTS`; `ALIVE`; `BLOWN` |
+| `look.js` | `<name>(scene, opts)` → `{ nodes, count, bones, pose(M), destroy() }`, `bones` a number; for stills also `show(shown)` and `stand({ lid, jaw })` |
+| `views.js` | `VIEWS`: `{ name: [eye, target, fov] }` |
+| `show.js` | `stage(scene, { act })` → `{ time, film: [[t, camera]...], act, it, nodes, count, middle(t), wide, eye(t, camera), draw(t), destroy() }`; `eye` gives `[from, to, fov, how far off it is sharp, how deep, how soft the rest]` |
+| `sounds.js` | `SOUNDS`: `{ <act>: (time, kit) => [{ at, graph, gain, pan, far, seed }...] }` |
+
+- What goes through what is told part by part, and a part is what its bones' names have before their number: `leg0.1` and `leg1.1` are two, but `arm0.1` and `arm1.1` are both `arm`, and are never told of going through each other. Name eight arms `limba0`, `limbb0`...
+- In the engine's shaders `select(when, a, b)` gives `a` when it is so: the condition comes first. `sun_visibility`, given back from `light`, is a share: over 1 it is 1, so light drawn together by waves needs a brighter sun and less of it everywhere else.
+
     bash tools/still.sh <name> <view[:shown[:part]]>...       it at rest, from the sides its views.js names
     bash tools/staged.sh <name> look <sheet> <t[:camera[:part]],...>       moments of its act on one sheet
     bash tools/staged.sh <name> film       its film, 4K and 1080 lines
@@ -101,6 +115,15 @@ What such bodies and acts share is made already:
 
 - A foot leaves the ground before its time when the leg cannot reach: `judge` says it hangs. Carry the body lower there, or set the steps closer.
 - A limb blended by the way it points and the way it faces, each by itself, turns inside out somewhere between; `between()` does not.
+
+**Limbs without bones** (arms with suckers, a trunk, a tentacle): `creatures/octopus/motion.js` is the one to read. Say only where its trunk goes, and what an arm is for when it is for something. `motion/boneless.js` is their matter: each limb goes after the shape it means to have, late, as in water; it holds by its suckers where it touches, without sliding; it keeps out of the ground, the body, itself and the others; and it is torn off where it is pulled too far. `motion/arms.js` walks on them: which lets go next, where it is laid down again, of many ways the one that crosses no other; `reaching()` is an arm that goes through places you say, its end rolled up and let out. `tuck` winds all of them about the body.
+
+    . tools/env.sh; cpu 110 judge/boneless.js <creature> [each]      how far two were in each other, what was drawn out or torn off, and when; each: a line for every second
+
+- One arm steps every three seconds if eight take turns three at a time, each for a second. If it goes further in that time than half an arm's length, its arms only trail: take shorter steps or let more go at once.
+- Eight arms wound flat about a body need room: as a spiral of 65° off straight out (`tuck: 1.14`) they just fit side by side. Wound tighter they push each other apart.
+- What the body lies on includes its own arms. Hold the body up by their thickness, measured by the same balls that push them away, or it presses them out from under it, drawn out many times their length.
+- `caught in each other and let through` should be 0: two arms so wound about each other that one was being pulled in two. Lift an arm higher than two are thick where it goes over its neighbours.
 
 **One that goes in worlds** (`creatures/moloch/`, the thorny devil, is the one to read) has no act worked out beforehand: the engine's rig walks it where it is sent. What it is told in its show is in its `motion.js`, which says `ALIVE`, and how high its ground is (`GROUND`); its `bake()` plays that once where there is a scene and writes it down, so that `through.sh`, `worst.sh` and `staged.sh <name> judge` can judge it like the others. Its bones are named as `lib/rig.js` has them, its `hide.js` exports `make(level)`, and its `creature.jsonc` has a `game`, with `"covered": true` and what it `goes` on (`four legs`, or `four legs out to its sides`). Its look is `creatures/<name>/cover.bk`.
 

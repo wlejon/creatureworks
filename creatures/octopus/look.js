@@ -65,6 +65,8 @@ fn laid(i: i32, n0: vec3<f32>, rest: vec3<f32>, back: f32, before: bool) -> Laid
     // What stands up on it, and its mantle's edge, open as it draws breath.
     var up = 0.0; if (kind < 2) { let l = lift_of[i]; let e = clamp(params.stand * (0.75 + 0.7 * sea::n3(rest * 46.0)), 0.0, 1.25); up = l.x * e; p = p + n * up; n = normalize(n - (h.x * l.y + h.y * l.z + h.z * l.w) * (0.9 * e)); }
     if (kind == 0) { let edge = smoothstep(0.0892, 0.0912, rest.y) * smoothstep(0.112, 0.093, rest.y) * smoothstep(0.012, -0.012, rest.z); p = p + n * (edge * 0.0042 * params.gape); }
+    // (In the web, how far it is drawn out instead, less than nothing: its bags of colour are not to be seen as streaks.)
+    if (f > 0.0 && who.w >= 0.0) { let b = spot_b[i]; let g = holds(kind, who.w as i32, who.z, before); up = up - max(length(put(g, b.xyz) - put(h, a.xyz)) / max(length(b.xyz - a.xyz), 0.0004) - 1.0, 0.0) * smoothstep(0.0, 0.10, f); }
     return Laid(p, n, x, y, up);
 }`.replace(/LIMB/g, '12').replace(/LINKS/g, '26');
 const VERTEX = `
@@ -95,7 +97,7 @@ fn bags(p: vec3<f32>, how: f32, seed: f32, px: f32) -> f32 {
     return mix(best, mean, far);
 }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s; let p = v.v0.xyz; let up = v.v0.w; let back = v.v1.x; let along = v.v1.y; let web = v.v1.z; let e = -normalize(v.world_pos); let t = params.time;
+    var o = s; let p = v.v0.xyz; let up = max(v.v0.w, 0.0); let drawn = 1.0 + 1.2 * max(-v.v0.w, 0.0); let back = v.v1.x; let along = v.v1.y; let web = v.v1.z; let e = -normalize(v.world_pos); let t = params.time;
     let px = v.cam_dist * 0.0011 / max(abs(scene::camera.proj[1][1]), 0.5) * 1080.0 / 1080.0;
     // How far from its eyes, along it: what changes begins there.
     let eye = length(vec3<f32>(abs(p.x), p.y, p.z) - EYE_AT); let far = clamp(length(p - vec3<f32>(0.0, 0.055, 0.0)) / 0.34, 0.0, 1.0) + 0.30 * (sea::fbm(p * 38.0) - 0.5) + 0.10 * (sea::n3(p * 300.0) - 0.5);
@@ -117,7 +119,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     // (A dark bar runs through its eye at any time; it is paler beneath.)
     dark = dark + 0.30 * smoothstep(0.0135, 0.010, eye) * (1.0 - fear) + 0.22 * smoothstep(0.0040, 0.0015, abs(p.y - 0.0585 - 0.10 * (p.z - 0.005))) * smoothstep(0.034, 0.018, eye) * (1.0 - stone);
     let beneath = 1.0 - back; let shy = mix(1.0, 0.35, beneath); dark = clamp(dark * shy, 0.0, 1.0); red = clamp(red * mix(1.0, 0.55, beneath), 0.0, 1.0); gold = clamp(gold, 0.0, 1.0);
-    let k1 = bags(p * 780.0, gold, 3.0, px * 780.0); let k2 = bags(p * 640.0 + vec3<f32>(17.3), red, 11.0, px * 640.0); let k3 = bags(p * 560.0 + vec3<f32>(41.7), dark, 29.0, px * 560.0);
+    let wide = max(px, 0.0006 * (drawn - 1.0)); let k1 = bags(p * 780.0, gold, 3.0, wide * 780.0); let k2 = bags(p * 640.0 + vec3<f32>(17.3), red, 11.0, wide * 640.0); let k3 = bags(p * 560.0 + vec3<f32>(41.7), dark, 29.0, wide * 560.0);
     // What is under them: white in its thick skin, with a cold sheen on it that comes and goes with how it is looked at; greener when it is a stone.
     let ne = max(dot(normalize(s.normal), e), 0.0); let sheen = 0.5 + 0.5 * cos(6.2832 * (1.3 * ne + 2.0 * m1) + vec3<f32>(0.4, 2.0, 3.1)); var c = mix(vec3<f32>(0.62, 0.55, 0.46), vec3<f32>(0.44, 0.60, 0.62) * (0.5 + 0.8 * sheen), 0.26 * (1.0 - stone)); c = mix(c, mix(vec3<f32>(0.40, 0.34, 0.22), vec3<f32>(0.17, 0.19, 0.075), smoothstep(0.45, 0.62, sea::fbm(p * 44.0 + vec3<f32>(61.0)))), 0.75 * stone);
     c = mix(c, vec3<f32>(0.56, 0.58, 0.54), 0.75 * fear); c = mix(c, vec3<f32>(0.66, 0.55, 0.50), 0.55 * beneath * (1.0 - fear)); c = mix(c, vec3<f32>(0.52, 0.26, 0.27), stone * 0.55 * smoothstep(0.60, 0.68, sea::fbm(p * 40.0 + vec3<f32>(80.0))));
