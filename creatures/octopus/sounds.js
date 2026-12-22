@@ -8,7 +8,7 @@ const G = WHEN.gone;
 const stone = (time, kit) => {
     const { air, struck, bloop, swish } = kit, out = [], { steps } = kept('octopus_act', FROM, bake);
     // The swell, to and fro over the reef: low, and never the same twice; and under it the weight of the sea.
-    for (let t = 0, i = 0; t < time; t += 3.1 + 1.6 * some(i, 0.37), i++) { const pan = 0.5 * (some(i, 0.29) - 0.5); out.push({ at: t, graph: air({ long: 5.2, f: [[0, 130], [2.2, 240 + 90 * some(i, 0.53)], [5.2, 120]], a: [[0, 0], [2.1, 1], [5.2, 0]], q: 0.5, color: 'brown' }), gain: 0.30 + 0.10 * some(i, 0.71), pan, seed: 1 + i }, { at: t + 0.4, graph: air({ long: 4.6, f: [[0, 48], [2.0, 82], [4.6, 44]], a: [[0, 0], [1.9, 1], [4.6, 0]], q: 0.7, color: 'brown' }), gain: 0.30, pan: -pan, seed: 40 + i }); }
+    for (let t = 0, i = 0; t < time; t += 3.1 + 1.6 * some(i, 0.37), i++) { const pan = 0.5 * (some(i, 0.29) - 0.5); out.push({ at: t, graph: air({ long: 5.2, f: [[0, 130], [2.2, 240 + 90 * some(i, 0.53)], [5.2, 120]], a: [[0, 0], [2.1, 1], [5.2, 0]], q: 0.5, color: 'brown' }), gain: 0.30 + 0.10 * some(i, 0.71), pan, seed: 1 + i }, { at: t + 0.4, graph: air({ long: 4.6, f: [[0, 48], [2.0, 82], [4.6, 44]], a: [[0, 0], [1.9, 1], [4.6, 0]], q: 0.7, color: 'brown' }), gain: 0.20, pan: -pan, seed: 40 + i }); }
     // Small claws shutting, all over it, near and far; they stop when it goes dark, and begin again.
     const snaps = Math.floor(time * 9); for (let i = 0; i < snaps; i++) { const t = time * (i + some(i, 0.417)) / snaps, hush = t > WHEN.shadow && t < WHEN.shadow + 2.6 ? 0.12 : 1, near = some(i, 0.733) ** 5; if (hush < 1 && some(i, 0.91) > 0.3) continue; out.push({ at: t, graph: struck({ freq: 2300 + 3600 * some(i, 0.271), hard: 0.0007, modes: [[1, 0.0035, 1], [1.83, 0.0022, 0.7], [2.9, 0.0015, 0.4]] }), gain: (0.010 + 0.062 * near) * hush, pan: 1.6 * (some(i, 0.613) - 0.5), far: 0.9 - 0.7 * near, seed: 1 + i % 19 }); }
     // Its suckers: each lets go with a small wet tick, a run of them as an arm is peeled off what it held.
@@ -31,6 +31,6 @@ const stone = (time, kit) => {
     out.push({ at: WHEN.down - 0.02, graph: struck({ freq: 62, hard: 0.022, color: 'brown', modes: [[1, 0.13, 1], [1.6, 0.07, 0.5], [2.7, 0.03, 0.25]] }), gain: 0.42, pan: -0.2, seed: 9 }, { at: WHEN.down - 0.05, graph: air({ long: 0.9, f: [[0, 240], [0.12, 700], [0.9, 220]], a: [[0, 0], [0.09, 1], [0.9, 0]], q: 0.6, color: 'brown' }), gain: 0.38, pan: -0.2, seed: 13 });
     for (let i = 0; i < 14; i++) out.push({ at: WHEN.down + 0.02 + 0.055 * i, graph: bloop(0.04, 420 + 200 * some(i, 0.47), 300), gain: 0.050 * (0.4 + 0.6 * some(i, 0.83)), pan: -0.25, seed: 2 + i });
     // (All of it as loud as a film is, near -20 LUFS: what is quiet is brought up, and the few great blows not.)
-    return out.filter((e) => e.at < time).map((e) => ({ ...e, gain: e.gain * 1.65 / (1 + 0.6 * e.gain) }));
+    return out.filter((e) => e.at < time).map((e) => ({ ...e, gain: e.gain * 2.0 / (1 + 0.8 * e.gain) }));
 };
 export const SOUNDS = { octopus: stone };
