@@ -50,13 +50,13 @@ export const FLOCK = {
             const f = fine(p, 8), g = 0.5 + 0.5 * fine(p, 60), up = Math.sin(a), neck = smooth(0.43, 0.52, t + 0.015 * f) * smooth(0.76, 0.68, t + 0.01 * f);
             let c = over(GREY, PALE, 0.75 * smooth(0.0, 0.5, up) * smooth(0.45, 0.3, t)); c = over(c, [0.42, 0.43, 0.44], smooth(0.2, 0.5, up) * gauss(t - 0.13, 0.06)); c = over(c, HEAD, smooth(0.6, 0.7, t));
             // (Its neck's sheen: green above, plum below, going over into each other as it turns from us.)
-            c = over(c, over(PLUM, GREEN, smooth(0.5, 0.62, t + 0.05 * f + 0.07 * out[0])), 0.85 * neck); const near = Math.hypot(Math.abs(p[0]) - 0.09, p[1] - E[1], p[2] - E[2]), bare = smooth(0.05, 0.034, near); c = over(c, [0.2, 0.17, 0.16], 0.7 * bare);
+            c = over(c, over(PLUM, GREEN, smooth(0.5, 0.62, t + 0.05 * f + 0.07 * out[0])), 0.85 * neck); const near = Math.hypot(Math.abs(p[0]) - 0.09, p[1] - E[1], p[2] - E[2]), bare = smooth(0.042, 0.03, near); c = over(c, [0.2, 0.17, 0.16], 0.7 * bare);
             return { c: shade(c, g), h: t > 0.985 ? 0.05 : (1 - bare) * mix(1, 0.3, smooth(0.6, 0.85, t)) * smooth(0, 0.08, t) };
         });
         turned('head', [[0, 1.14, 0.575, 0.034, 0.026, 0.014], [0, 1.138, 0.61, 0.025, 0.02, 0.008], [0, 1.13, 0.645, 0.018, 0.018, 0.007], [0, 1.118, 0.675, 0.01, 0.012, 0.006], [0, 1.106, 0.689, 0.002, 0.003, 0.002]], () => ({ c: [0.05, 0.045, 0.045] }), { n: 30, m: 24 });
         turned('jaw', [[0, 1.126, 0.575, 0.03, 0.01, 0.018], [0, 1.126, 0.62, 0.02, 0.004, 0.012], [0, 1.12, 0.65, 0.011, 0.005, 0.008], [0, 1.113, 0.675, 0.003, 0.002, 0.002]], () => ({ c: [0.06, 0.052, 0.05] }), { n: 30, m: 24 });
         for (const s of [1, -1]) turned('head', [[0.008 * s, 1.156, 0.592, 0.008, 0.006], [0.012 * s, 1.163, 0.61, 0.016, 0.012], [0.011 * s, 1.156, 0.634, 0.01, 0.008]], (t, a, p) => ({ c: [0.5, 0.48, 0.46], d: 0.0015 * fine(p, 120) }), { n: 16, m: 16 });
-        eyes(m, body, { y: E[1], z: E[2], r: 0.03, deep: 0.5, ring: [0.5, 0.12, 0.012], pupil: 0.5, lid: [0.17, 0.15, 0.15] });
+        eyes(m, body, { y: E[1], z: E[2], r: 0.041, open: 0.02, rise: 0.0005, wide: 0.0065, ring: [0.5, 0.12, 0.012], pupil: 0.5, lid: [0.17, 0.15, 0.15] });
         const F = [], put = (f, kind, color, tone) => F.push({ ...f, kind, color, tone }); // (kinds: as dress.js's PLAIN has them)
         for (let i = 9; i >= 0; i--) put({ on: 'hand', u: (i + 0.5) / 10, shut: -105 + 1.1 * i, spread: mix(-80, -10, (i / 9) ** 1.1), up: 0, low: 0.035 + 0.007 * i, rise: 0.012, long: mix(0.56, 0.74, smooth(0, 7, i)) - (i > 8 ? 0.03 : 0), wide: 0.135, lead: mix(0.4, 0.22, i / 9), bends: 1 }, 3, over(GREY, BLACK, 0.45), 0.35);
         // (Two dark bars, over the long ones of its forearm and over the row above.)
@@ -77,7 +77,7 @@ export const FLOCK = {
         const hip = [0.12, 0.44, 0.05], foot = [0.105, 0.028, 0.08], leg = [0.27, 0.25], toes = [{ turn: 0, long: 0.2 }, { turn: 27, long: 0.165 }, { turn: -27, long: 0.165 }, { turn: 4, long: 0.11, back: true }];
         const thighs = legs(m, { hip, foot, leg, toes, thick: 0.0155, thigh: [[0, 0.1], [0.3, 0.105], [0.6, 0.07], [0.85, 0.036], [1, 0.026]], down: (t, a, p) => ({ c: shade(GREY, 0.5 + 0.5 * fine(p, 40)), h: 0.75 * smooth(0.97, 0.75, t) }), color: PINK, dark: [0.2, 0.04, 0.04], nail: 0.9 });
         const coat = (t, up, p) => {
-            const near = Math.hypot(Math.abs(p[0]) - 0.09, p[1] - E[1], p[2] - E[2]); if (t < 0.03 || near < 0.037) return null; if (p[2] > 0.565) return { long: 0.024, wide: 0.36, rise: 0.0016, sink: 0.0008, kind: 0, tone: 0.2, soft: 0.3 };
+            const near = Math.hypot(Math.abs(p[0]) - 0.09, p[1] - E[1], p[2] - E[2]); if (t < 0.03 || near < 0.0275) return null; if (p[2] > 0.565) return { long: 0.024, wide: 0.36, rise: 0.0016, sink: 0.0008, kind: 0, tone: 0.2, soft: 0.3 };
             const head = smooth(0.6, 0.76, t), low = smooth(0.1, -0.7, up), sheen = smooth(0.43, 0.52, t) * smooth(0.76, 0.68, t) > 0.5, long = mix(mix(0.09, 0.125, low * smooth(0.6, 0.4, t)), 0.034, head);
             return { ...(near < 0.06 ? { color: HEAD } : {}), long: near < 0.045 ? 0.022 : long, wide: mix(0.54, 0.44, head), rise: mix(0.1, 0.08, head) * long, sink: 0.05 * long, tip: 0.6, kind: sheen ? 8 : 0, tone: sheen ? smooth(0.5, 0.63, t) : 0.3, soft: sheen ? 0.35 : mix(mix(0.6, 1, low), 0.55, head) };
         };
@@ -96,7 +96,7 @@ export const FLOCK = {
         });
         turned('head', [[0, Y + 0.008, 0.4, 0.013, 0.011, 0.005], [0, Y + 0.007, 0.5, 0.0085, 0.008, 0.003], [0, Y + 0.003, 0.64, 0.007, 0.007, 0.003], [0, Y - 0.006, 0.755, 0.002, 0.002]], () => ({ c: [0.016, 0.014, 0.013] }), { n: 40, m: 16 });
         turned('jaw', [[0, Y + 0.005, 0.4, 0.012, 0.003, 0.009], [0, Y + 0.005, 0.5, 0.008, 0.003, 0.006], [0, Y + 0.002, 0.64, 0.0065, 0.003, 0.005], [0, Y - 0.007, 0.745, 0.002, 0.002]], () => ({ c: [0.02, 0.017, 0.015] }), { n: 40, m: 16 });
-        eyes(m, body, { y: E[0], z: E[1], r: 0.019, deep: 0.45, lid: [0.022, 0.02, 0.018] });
+        eyes(m, body, { y: E[0], z: E[1], r: 0.022, open: 0.0128, rise: 0.0016, wide: 0.004, lid: [0.022, 0.02, 0.018] });
         const F = [], BROWN = [0.075, 0.062, 0.056];
         for (let i = 9; i >= 0; i--) F.push({ on: 'hand', u: 0.1 + 0.9 * i / 9, shut: -99 + i, spread: mix(-82, -10, (i / 9) ** 0.95), up: 0, long: mix(0.2, 0.46, (i / 9) ** 1.1), wide: 0.088, lead: mix(0.45, 0.25, i / 9), tip: 0.5, bends: 1, kind: 3, color: BROWN, tone: 0.4 });
         for (let i = 0; i < 6; i++) F.push({ on: 'fore', u: i / 6, shut: -99, spread: -86 - 4 * i, up: 0.002, long: 0.165 - 0.016 * i, wide: 0.065, lead: 0.45, tip: 0.5, kind: 3, color: BROWN, tone: 0.4 });
@@ -106,7 +106,7 @@ export const FLOCK = {
         const hip = [0.035, Y - 0.1, -0.08], leg = [0.05, 0.035], toes = [{ turn: 0, long: 0.045 }, { turn: 25, long: 0.04 }, { turn: -25, long: 0.04 }, { turn: 4, long: 0.035, back: true }];
         const thighs = legs(m, { hip, foot: hip, leg, toes, thick: 0.004, thigh: [[0, 0.022], [0.6, 0.016], [1, 0.007]], down: () => ({ c: WHITE, h: 0.5 }), color: [0.03, 0.026, 0.024], dark: [0.015, 0.013, 0.012] });
         const coat = (t, up, p, c) => {
-            const near = Math.hypot(Math.abs(p[0]) - 0.07, p[1] - E[0], p[2] - E[1]); if (t < 0.03 || p[2] > 0.412 || near < 0.022) return null; 
+            const near = Math.hypot(Math.abs(p[0]) - 0.07, p[1] - E[0], p[2] - E[1]); if (t < 0.03 || p[2] > 0.412 || near < 0.017) return null;
             const front = p[2] > 0.39, head = smooth(0.6, 0.78, t), red = front ? up < 0 : c[0] > 3 * Math.max(c[1], c[2]) && c[0] > 0.02, green = front ? !red : c[1] > 1.4 * c[0], long = near < 0.032 ? 0.013 : mix(mix(0.05, 0.021, head), 0.013, smooth(0.33, 0.4, p[2]));
             return { long, wide: mix(0.56, 0.7, head), rise: 0.09 * long, sink: 0.05 * long, tip: 0.6, kind: red ? 8 : green ? 9 : 0, color: red ? RUBY : front ? GREEN : c, tone: 0.3, soft: red ? 0.15 : green ? 0.3 : 0.9 };
         };
@@ -116,11 +116,13 @@ export const FLOCK = {
     eagle() {
         const m = bird(), { hang, turned } = m, Y = 2.2, DARK = [0.036, 0.022, 0.013], BROWN = [0.07, 0.041, 0.021], GOLD = [0.24, 0.115, 0.035], PALE = [0.16, 0.115, 0.07], YELLOW = [0.5, 0.3, 0.02];
         hang('body', [0, Y, 0]); neck(m, [0, Y + 0.005, 0.19], [0, Y + 0.025, 0.325]); hang('jaw', [0, Y + 0.015, 0.395], 'head'); hang('tail', [0, Y, -0.29], 'body');
-        const R = [[0, Y, -0.4, 0.02, 0.015], [0, Y, -0.31, 0.065, 0.045, 0.05], [0, Y - 0.005, -0.17, 0.1, 0.08, 0.085], [0, Y - 0.01, 0, 0.126, 0.1, 0.115], [0, Y - 0.005, 0.12, 0.122, 0.1, 0.115], [0, Y + 0.005, 0.21, 0.092, 0.085, 0.09], [0, Y + 0.018, 0.28, 0.068, 0.068, 0.07], [0, Y + 0.028, 0.335, 0.056, 0.054, 0.056], [0, Y + 0.028, 0.385, 0.044, 0.04, 0.042], [0, Y + 0.022, 0.415, 0.027, 0.026, 0.026]], E = [Y + 0.04, 0.373];
+        const R = [[0, Y, -0.4, 0.02, 0.015], [0, Y, -0.31, 0.065, 0.045, 0.05], [0, Y - 0.005, -0.17, 0.1, 0.08, 0.085], [0, Y - 0.01, 0, 0.126, 0.1, 0.115], [0, Y - 0.005, 0.12, 0.122, 0.1, 0.115], [0, Y + 0.005, 0.21, 0.092, 0.085, 0.09], [0, Y + 0.018, 0.28, 0.061, 0.063, 0.068], [0, Y + 0.028, 0.335, 0.047, 0.046, 0.054], [0, Y + 0.028, 0.385, 0.0365, 0.034, 0.04], [0, Y + 0.022, 0.415, 0.026, 0.027, 0.026]], E = [Y + 0.04, 0.373], EX = 0.037;
+        // (Its head's colours, front to back, with no step in them: dusky at its bill, brown over its eyes, gold from there down its nape.)
+        const aged = (z, f, g) => over(over(over([0.075, 0.068, 0.055], DARK, 0.6), BROWN, smooth(0.415, 0.36, z + 0.008 * f)), over(GOLD, BROWN, 0.45 * g), smooth(0.4, 0.29, z + 0.012 * f));
         const body = trunk(m, R, [0.48, 0.81], (t, a, p) => {
-            const f = fine(p, 16), g = 0.5 + 0.5 * fine(p, 70), up = Math.sin(a), nape = smooth(0.5, 0.68, t + 0.03 * f) * smooth(-0.75, 0.1, up + 0.25 * f), near = Math.hypot(Math.abs(p[0]) - 0.043, p[1] - E[0], p[2] - E[1]), bare = smooth(0.021, 0.015, near);
-            let c = over(DARK, BROWN, 0.3 + 0.7 * g); c = over(c, over(GOLD, BROWN, 0.45 * g), 0.85 * nape); c = over(c, DARK, 0.6 * smooth(0.03, 0.018, near)); c = over(c, over([0.075, 0.068, 0.055], DARK, 0.7 + 0.3 * fine(p, 170)), 0.9 * smooth(0.375, 0.392, p[2] + 0.004 * f)); /* (dusky skin before its eyes) */ const q = 0.5 + 0.5 * Math.sin(95 * p[2]) * Math.sin(9 * a + (Math.floor(95 * p[2] / Math.PI) % 2) * 1.6);
-            return { c: shade(c, 0.5 * g + 0.6 * q), h: t > 0.985 ? 0.05 : (1 - bare) * mix(1, 0.75, smooth(0.6, 0.85, t)) * smooth(0, 0.08, t) };
+            const f = fine(p, 16), g = 0.5 + 0.5 * fine(p, 70), up = Math.sin(a), nape = smooth(0.5, 0.68, t + 0.03 * f) * smooth(-0.75, 0.1, up + 0.25 * f), near = Math.hypot(Math.abs(p[0]) - EX, p[1] - E[0], p[2] - E[1]), bare = smooth(0.021, 0.015, near), high = p[1] - (Y + 0.055), crown = high > 0 ? high * high / (high + 0.006) * smooth(0.27, 0.33, p[2]) : 0; // (its crown is flat)
+            let c = over(DARK, BROWN, 0.3 + 0.7 * g); c = over(c, aged(p[2], f, g), 0.9 * Math.max(nape, smooth(0.31, 0.37, p[2]))); c = over(c, DARK, 0.5 * smooth(0.03, 0.016, near)); const q = 0.5 + 0.5 * Math.sin(95 * p[2]) * Math.sin(9 * a + (Math.floor(95 * p[2] / Math.PI) % 2) * 1.6);
+            return { c: shade(c, 0.5 * g + 0.6 * q), d: -0.75 * crown, h: t > 0.985 ? 0.05 : (1 - bare) * mix(1, 0.75, smooth(0.6, 0.85, t)) * smooth(0, 0.08, t) };
         });
         // Its bill: deep, hooked, horn blue out of yellow.
         // (Soft yellow skin over its root, with its nostrils in it and a step where that ends; the horn grown forward in layers, near black at its hook; its gape yellow, back to under its eye.)
@@ -131,9 +133,9 @@ export const FLOCK = {
         };
         turned('head', [[0, Y + 0.022, 0.388, 0.026, 0.027, 0.014], [0, Y + 0.0255, 0.412, 0.0225, 0.0265, 0.013], [0, Y + 0.0255, 0.433, 0.0175, 0.0245, 0.012], [0, Y + 0.02, 0.454, 0.0125, 0.021, 0.012], [0, Y + 0.009, 0.472, 0.0085, 0.0145, 0.0125], [0, Y - 0.004, 0.482, 0.0055, 0.0085, 0.01], [0, Y - 0.016, 0.4855, 0.003, 0.0045, 0.005], [0, Y - 0.0245, 0.4845, 0.0008, 0.0012, 0.0012]], horn, { n: 150, m: 96 });
         turned('jaw', [[0, Y + 0.008, 0.36, 0.034, 0.006, 0.013], [0, Y + 0.008, 0.395, 0.0245, 0.005, 0.013], [0, Y + 0.008, 0.43, 0.0165, 0.003, 0.0105], [0, Y + 0.006, 0.466, 0.006, 0.002, 0.005]], horn, { n: 90, m: 60 });
-        eyes(m, body, { y: E[0], z: E[1], r: 0.0125, deep: 0.62, ring: [0.42, 0.16, 0.014], pupil: 0.46, lid: [0.05, 0.035, 0.022] });
+        eyes(m, body, { y: E[0], z: E[1], r: 0.0155, open: 0.0102, rise: 0.0008, wide: 0.0022, ring: [0.42, 0.16, 0.014], pupil: 0.48, lid: [0.05, 0.035, 0.022] });
         // (Its brow: a ridge of bone over each eye, out of its forehead and back into its crown, that gives it its frown.)
-        const brows = [1, -1].map((s) => turned('head', [[0.014 * s, Y + 0.045, 0.404, 0.005, 0.004, 0.004], [0.026 * s, Y + 0.0495, 0.392, 0.0115, 0.0065, 0.006], [0.034 * s, Y + 0.0525, 0.374, 0.0145, 0.008, 0.0065], [0.0325 * s, Y + 0.0535, 0.35, 0.0145, 0.009, 0.008], [0.026 * s, Y + 0.052, 0.325, 0.012, 0.008, 0.006]], (t, a, p) => ({ c: shade(over(over(GOLD, BROWN, 0.35 + 0.3 * fine(p, 60)), DARK, 0.8 * smooth(0.0, -0.4, Math.sin(a))), 0.5 + 0.5 * fine(p, 150)), d: 0.0007 * fine(p, 190) }), { n: 60, m: 36 }));
+        const brows = [1, -1].map((s) => turned('head', [[0.014 * s, Y + 0.0445, 0.407, 0.004, 0.004, 0.003], [0.0205 * s, Y + 0.049, 0.394, 0.0135, 0.0055, 0.004], [0.0255 * s, Y + 0.053, 0.375, 0.0185, 0.0055, 0.0045], [0.026 * s, Y + 0.055, 0.35, 0.018, 0.0065, 0.007], [0.025 * s, Y + 0.0545, 0.32, 0.014, 0.0075, 0.008], [0.024 * s, Y + 0.052, 0.3, 0.004, 0.003, 0.003]], (t, a, p) => ({ c: shade(over(aged(p[2], fine(p, 16), 0.5 + 0.5 * fine(p, 70)), DARK, 0.8 * smooth(-0.1, -0.5, Math.sin(a))), 0.5 + 0.5 * fine(p, 150)), d: 0.0007 * fine(p, 190) }), { n: 60, m: 36 }));
         // (Its feathers' kinds, as EAGLE has them: 0 its coat, 1 a hackle, 2 a covert, 3 a flight feather, 4 its tail's.)
         const F = [], flight = (color, tone) => ({ kind: 3, color, tone }), covert = (color, tone) => ({ kind: 2, color, tone });
         for (let i = 9; i >= 0; i--) F.push({ on: 'hand', u: 0.06 + 0.94 * i / 9, shut: -99 + 1.1 * i, spread: mix(-82, 2, (i / 9) ** 1.05), up: 0, long: [0.37, 0.39, 0.42, 0.46, 0.51, 0.55, 0.57, 0.56, 0.52, 0.45][i], wide: 0.094, lead: mix(0.42, 0.26, i / 9), notch: i > 3 ? 0.42 : 0, tip: 0.3, bends: mix(0.35, 1, i / 9), droop: 0.05, ...flight(DARK, 0.7) });
@@ -158,8 +160,8 @@ export const FLOCK = {
         const hip = [0.05, Y - 0.075, -0.08], leg = [0.15, 0.11], toes = [{ turn: 0, long: 0.075 }, { turn: 28, long: 0.062 }, { turn: -28, long: 0.062 }, { turn: 4, long: 0.055, back: true }];
         const thighs = legs(m, { hip, foot: hip, leg, toes, thick: 0.0105, thigh: [[0, 0.052], [0.35, 0.06], [0.75, 0.042], [1, 0.022]], down: (t, a, p) => ({ c: shade(BROWN, 0.5 + 0.5 * fine(p, 60)), h: 0.8 }), color: YELLOW, dark: [0.25, 0.13, 0.015], claw: [0.01, 0.01, 0.011], nail: 1.8 });
         const coat = (t, up, p, c) => {
-            const near = Math.hypot(Math.abs(p[0]) - 0.043, p[1] - E[0], p[2] - E[1]), z = p[2]; if (near < (z > E[1] ? 0.0165 : 0.0098) || z > 0.432 || z < (up > 0 ? -0.345 : -0.385)) return null;
-            if (z > 0.386) return { long: 0.013, wide: 0.26, rise: 0.0014, sink: 0.001, kind: 0, color: over([0.075, 0.068, 0.055], DARK, 0.5), tone: 0.1 }; // (bristles over the skin before its eyes)
+            const near = Math.hypot(p[1] - E[0], p[2] - E[1]), side = Math.abs(p[0]) > 0.02, z = p[2]; if ((side && near < (z > E[1] ? 0.0125 : 0.0105)) || z > 0.432 || z < (up > 0 ? -0.345 : -0.385)) return null;
+            if (z > 0.398) return { long: 0.013, wide: 0.28, rise: 0.0013, sink: 0.0008, kind: 0, tone: 0.3 }; // (bristles over the skin at its bill)
             const head = smooth(0.325, 0.375, z), nape = smooth(0.17, 0.27, z), long = mix(mix(0.062, 0.046, nape), 0.0135, head), gold = smooth(0.09, 0.15, c[0]);
             return { long, wide: mix(0.5, 0.3, nape * (1 - 0.4 * head)), rise: mix(0.12, 0.09, head) * long, sink: 0.05 * long, kind: gold > 0.4 ? 1 : 0, tone: 0.5, soft: mix(mix(1, 0.7, smooth(-0.3, 0.4, up)), 0.6, nape), tip: mix(0.55, 0.75, nape), point: mix(2, 1.3, nape) };
         }, legging = (long) => (t) => (t > 0.97 ? null : { long, wide: 0.42, rise: 0.09 * long, sink: 0.002, kind: 0, color: over(BROWN, PALE, long < 0.04 ? 0.45 : 0.15), tone: 0.4, soft: 1 });

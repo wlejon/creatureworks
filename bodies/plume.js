@@ -42,8 +42,32 @@ export function sides(m, { first, n, m: round }, { y: Y0 = 0.15, z: Z0 = -0.95, 
     for (let q = 0; q < 5; q++) { const H = G.slice(); for (let j = 1; j < W - 1; j++) for (let i = 1; i < W - 1; i++) { const t = (2 * H[j * W + i] + H[j * W + i + 1] + H[j * W + i - 1] + H[(j + 1) * W + i] + H[(j - 1) * W + i] - H[j * W + i]) / 5; G[j * W + i] = q < 1 ? Math.max(H[j * W + i], t) : t; } }
     return (y, z) => { const i = I(z), j = J(y), a = Math.floor(i), b = Math.floor(j), u = i - a, v = j - b; return Math.max(least, mix(mix(G[b * W + a], G[b * W + a + 1], u), mix(G[(b + 1) * W + a], G[(b + 1) * W + a + 1], u), v)); };
 }
-/** Two eyes seated in its head's skin at a height and a place along it, each with two lids. ring: the colour round its pupil. Gives where the left one is. */
-export function eyes(m, skin, { y, z, r, deep = 0.4, ring, pupil = 0.6, lid }) {
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** Two eyes sunk in its head, square to its skin there, so that only `open` (m, half across) of each ball (r) is seen; a lid's rim round that, `rise` (m) proud of its skin (less than none: down in it), runs out into it over `wide` (m). */
+function seated(m, skin, { y, z, r, open, rise = 0.002, wide = 0.005, ring, pupil, lid }) {
+    // (Which way its skin faces there: from how far out it is above, below, ahead and behind.)
+    const out = (h, l) => m.face(skin, [0.01, h, l], [1, 0, 0])[0], tilt = (h, l) => [0.5, 0.75, 1].reduce((v, k) => v + (out(y - h * k, z - l * k) - out(y + h * k, z + l * k)) / (2 * k * (h + l)) / 3, 0), d = open + wide;
+    const n = unit([1, 0.8 * tilt(d, 0) /* (it looks out rather than up) */, tilt(0, d)]), P = [out(y, z), y, z], low = Math.sqrt(r * r - open * open), C = add(P, n.map((v) => v * (rise - low))), U = unit(cross([0, 0, 1], n)), V = cross(n, U), R2 = r * 1.03;
+    const place = (up, ahead, off) => add(C, [0, 1, 2].map((e) => U[e] * up + V[e] * ahead + n[e] * off)), N = 48, Q = 8;
+    for (const [k, s] of [['+', 1], ['-', -1]]) {
+        const over1 = (p) => [p[0] * s, p[1], p[2]], e = over1(C);
+        // (Of its ball and its lids no more than its opening shows: the rest would come out through its head where that is narrower.)
+        const b = m.of('head'), A = Math.min(1.4, Math.asin(open / r) + 0.09); m.sheet(28, N, (q, j) => {
+            const w = A * q / 28, a = 2 * Math.PI * j / N, far = r * Math.sin(w) / open, c = ring ? over(over([0.004, 0.003, 0.003], ring, smooth(pupil - 0.05, pupil + 0.05, far)), [0.01, 0.007, 0.005], smooth(0.86, 0.97, far)) : [0.006, 0.0035, 0.0025];
+            return { p: over1(place(r * Math.sin(w) * Math.cos(a), r * Math.sin(w) * Math.sin(a), r * Math.cos(w))), c: [...c, 1], b, b2: b, w: 0 };
+        }, s > 0, 1);
+        for (const [name, way] of [['lid', 1], ['under', -1]]) { const i = m.hang(`${name}${k}`, e, 'head'), L = 18; m.sheet(12, L, (q, j) => { const b = -0.05 + (A + 0.04) * q / 12, a = (2 * j / L - 1) * Math.acos(Math.min(1, Math.cos(A) / Math.cos(b))); return { p: over1(place(way * R2 * Math.cos(a) * Math.sin(b), R2 * Math.sin(a), R2 * Math.cos(a) * Math.cos(b))), c: [...over(lid, lid.map((v) => 0.35 * v), smooth(1.5, 0, q)), 1], b: i, b2: i, w: 0 }; }, s * way > 0, 0); }
+        // (The rim: up off the ball, round, and down into the skin.)
+        m.sheet(Q, N, (q, j) => {
+            const a = 2 * Math.PI * j / N, u = q / Q, wave = 1 + 0.05 * Math.sin(3 * a + 1), far = open + (wide * u - 0.0006) * wave, ball = Math.sqrt(Math.max(0, r * r - Math.min(far, open) ** 2)), from = place(far * Math.cos(a), far * Math.sin(a), 0.3 * low), skinAt = q > 1 ? dot(sub(m.face(skin, from, n), C), n) : 0, lip = 0.05 * open, h = q < 2 ? ball + (q ? lip : -0.7 * lip) : mix(ball + lip * Math.sin(Math.PI * Math.min(1, 0.5 + u)), skinAt - 0.0012, smooth(0.15, 1, u));
+            return { p: over1(place(far * Math.cos(a), far * Math.sin(a), h)), c: [...over([0.012, 0.009, 0.008], lid, smooth(0, 0.3, u)), 1], b, b2: b, w: 0 };
+        }, s > 0, 0);
+    }
+    return P;
+}
+/** Two eyes seated in its head's skin at a height and a place along it, each with two lids. ring: the colour round its pupil. open: sunk and rimmed (above), pupil then a share of what is seen. Gives where the left one is. */
+export function eyes(m, skin, { y, z, r, deep = 0.4, ring, pupil = 0.6, lid, open, ...rim }) {
+    if (open) return seated(m, skin, { y, z, r, open, ring, pupil, lid, ...rim });
     const x = m.face(skin, [0.01, y, z], [1, 0, 0])[0] - deep * r;
     for (const [k, s] of [['+', 1], ['-', -1]]) {
         const e = [x * s, y, z], R2 = r * 1.06;

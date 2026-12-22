@@ -23,14 +23,14 @@ export const BIRD = {
             let c = over(SLATE, DARK, 0.3 * g); c = over(c, over(BRICK, [0.24, 0.05, 0.008], 0.6 * g), under); c = over(c, WHITE, smooth(-0.35, -0.6, up) * vent); c = over(c, SLATE, Math.max(smooth(-0.6, -0.35, up) * vent, smooth(-0.37, -0.41, p[2]))); /* (its hind end comes out over its tail's root as that goes up) */ c = over(c, HEAD, hood);
             c = over(c, WHITE, 0.8 * hood * smooth(-0.35, -0.6, up) * smooth(0.96, 0.9, t) * smooth(0.25, 0.75, Math.sin(30 * a + 3 * f)));
             // (A broken white ring about its eye, open before and behind it; a short white line from its bill.)
-            const dy = p[1] - E[0], dz = p[2] - E[1], near = Math.hypot(dy, dz), side = smooth(0.03, 0.045, x), ring = side * smooth(0.021, 0.025, near) * smooth(0.037, 0.032, near) * smooth(0.35, 0.6, Math.abs(dy) / (near + 1e-6)); c = over(c, [0.6, 0.59, 0.56], 0.95 * ring);
+            const dy = p[1] - E[0], dz = p[2] - E[1], near = Math.hypot(dy, dz), side = smooth(0.03, 0.045, x), ring = side * smooth(0.017, 0.02, near) * smooth(0.035, 0.03, near) * smooth(0.35, 0.6, Math.abs(dy) / (near + 1e-6)); c = over(c, [0.6, 0.59, 0.56], 0.95 * ring);
             return { c: shade(c, g), h: t > 0.975 ? 0.1 : (1 - side * smooth(0.058, 0.046, near)) * mix(1, 0.3, smooth(0.66, 0.85, t)) * smooth(0, 0.08, t) };
         });
         // Its bill: two halves, the lower on its jaw.
         const horn = (t, a, p) => ({ c: over(BILL, [0.05, 0.035, 0.02], 0.8 * smooth(0.425, 0.455, p[2])) });
         turned('head', [[0, 0.944, 0.3, 0.032, 0.026, 0.012], [0, 0.944, 0.34, 0.021, 0.018, 0.006], [0, 0.941, 0.395, 0.013, 0.014, 0.005], [0, 0.932, 0.443, 0.006, 0.008, 0.004], [0, 0.924, 0.46, 0.002, 0.002]], horn, { n: 34, m: 24 });
         turned('jaw', [[0, 0.936, 0.3, 0.03, 0.008, 0.02], [0, 0.937, 0.34, 0.019, 0.005, 0.012], [0, 0.934, 0.395, 0.011, 0.004, 0.008], [0, 0.926, 0.445, 0.002, 0.002]], horn, { n: 30, m: 24 });
-        eyes(m, skin, { y: E[0], z: E[1], r: 0.0205, deep: 0.45, ring: [0.03, 0.012, 0.006], pupil: 0.6, lid: [0.03, 0.028, 0.028] });
+        eyes(m, skin, { y: E[0], z: E[1], r: 0.032, open: 0.0148, rise: 0.0006, wide: 0.0045, ring: [0.03, 0.012, 0.006], pupil: 0.62, lid: [0.03, 0.028, 0.028] });
         // Its wings, as long as its back: nine great feathers on its hand, nine on its forearm, and rows over their roots, smaller and smaller to its shoulder.
         const F = [], ink = (dark, tone, kind = 3) => ({ kind, color: over(DARK, SLATE, dark), tone });
         for (let i = 8; i >= 0; i--) F.push({ on: 'hand', u: (i + 0.5) / 9, shut: -103 + 1.1 * i, spread: mix(-80, -12, (i / 8) ** 1.1), up: 0, low: 0.036 + 0.005 * i, rise: 0.02, long: mix(0.56, 0.78, smooth(0, 6.5, i)) - (i > 7 ? 0.03 : 0), wide: 0.08, lead: mix(0.4, 0.22, i / 8), bends: 1, ...ink(0.15, 0.7) });
@@ -42,14 +42,14 @@ export const BIRD = {
         const hip = [0.09, 0.38, -0.05], foot = [0.1, 0.02, 0], leg = [0.22, 0.28], toes = [{ turn: 0, long: 0.15 }, { turn: 25, long: 0.118 }, { turn: -25, long: 0.118 }, { turn: 4, long: 0.1, back: true }];
         const thighs = legs(m, { hip, foot, leg, toes, thick: 0.0098, thigh: [[0, 0.06], [0.3, 0.058], [0.6, 0.038], [0.85, 0.02], [1, 0.014]], down: (t, a, p) => ({ c: shade(over(over(BRICK, SLATE, 0.35 + 0.65 * smooth(0.1, 0.5, t)), [0.12, 0.118, 0.115], smooth(0.4, 0.8, t)), 0.5 + 0.5 * fine(p, 40)), h: 0.75 * smooth(0.97, 0.75, t) }), color: [0.115, 0.07, 0.045], dark: [0.05, 0.03, 0.02] });
         const coat = (t, up, p, c) => {
-            const near = Math.hypot(p[1] - E[0], p[2] - E[1]), side = Math.abs(p[0]) > 0.03; if ((side && near < 0.0225) || t < 0.004) return null;
+            const near = Math.hypot(p[1] - E[0], p[2] - E[1]), side = Math.abs(p[0]) > 0.03; if ((side && near < 0.0185) || t < 0.004) return null;
             if (p[2] > 0.306) return { long: 0.02, wide: 0.34, rise: 0.0014, sink: 0.0006, kind: 0, tone: 0.2, soft: 0.3 }; // (bristles about its bill)
             if (side && near < 0.042) return { long: 0.017, wide: 0.5, rise: 0.0012, sink: 0.0006, kind: 6, soft: 0.3 }; // (the ring about its eye)
             const head = smooth(0.6, 0.76, t), low = smooth(0.1, -0.7, up), throat = smooth(0.79, 0.83, p[1] + 0.7 * (p[2] - 0.275)) * smooth(-0.3, -0.5, up) * smooth(0.97, 0.94, t) > 0.5, long = mix(mix(0.082, 0.115, low * smooth(0.65, 0.4, t)), 0.03, head);
             return { long, wide: mix(0.52, 0.42, head), rise: mix(0.1, 0.08, head) * long, sink: 0.05 * long, tip: 0.6, tone: 0.5, kind: 0, soft: mix(mix(0.6, 1, low), 0.55, head), ...(throat ? { kind: 1, color: HEAD, tone: 0.95 } : {}) };
         };
         return finish(m, skin, { y: 0.52, z: -0.14, fov: 10.5, rough: 0.75, dye: PLAIN }, { hip, foot, leg, toes, bill: [0, 0.026, 0.243], folds: { throat: [[0, 0.875, 0.303], [0, 0.69, 0.305]], nape: [[0, 0.975, 0.175], [0, 0.8, 0.02]] }, lids: [1.0, 0], tail: T, wing: { at: [0.13, 0.75, 0.13], shutAt: [0.22, 0.685, 0.1], arm: [0.17, 0.21, 0.17], lie: [78, 34, 2], pads: [], feathers: F } }, {
-            wears: { name: 'robin', body: coat, pieces: [...thighs.map((q) => [q, (t) => (t < 0.93 ? { long: mix(0.06, 0.035, t), wide: 0.45, rise: 0.004, sink: 0.002, soft: 1 } : null)]), [rump, (t) => (t < 0.85 ? { long: 0.09, wide: 0.5, rise: 0.006, tone: 0.5, soft: 0.6 } : null)]] }, over: 0.004, much: 0.032, share: (t) => mix(1, 0.2, smooth(0.6, 0.8, t)) * smooth(0, 0.12, t),
+            wears: { name: 'robin', body: coat, fluff: 1.05 /* (ruffled all the way its feathers ride out over each other, not up like slats with its skin between) */, pieces: [...thighs.map((q) => [q, (t) => (t < 0.93 ? { long: mix(0.06, 0.035, t), wide: 0.45, rise: 0.004, sink: 0.002, soft: 1 } : null)]), [rump, (t) => (t < 0.85 ? { long: 0.09, wide: 0.5, rise: 0.006, tone: 0.5, soft: 0.6 } : null)]] }, over: 0.004, much: 0.032, share: (t) => mix(1, 0.2, smooth(0.6, 0.8, t)) * smooth(0, 0.12, t),
         });
     },
 };
