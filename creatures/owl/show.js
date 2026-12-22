@@ -33,6 +33,6 @@ export function stage(scene, opts = {}) {
     return { time: LONG, film, act, it, nodes: it.nodes, count: it.count, middle: (t) => spot(act.chest, t), wide: 1.3,
         eye(t, camera = 'film') { const [from, to, fov] = camera === 'slow' ? [[-0.42, 0.34, CATCH + 1.45], V.mix(V.add(spot(act.head, t, 0.12), [0, -0.12, 0]), ground, smooth(15.5, 16.0, t)), 30] : NEAR[camera] ? NEAR[camera](t) : SHOTS.find(([until]) => t < until)[1](t), h = spot(act.head, t), d = V.len(V.sub(V.mix(h, spot(act.chest, t), 0.15), from)); return [from, to, fov, Math.max(0.5, d - 0.05), 1.6 / Math.max(0.6, 0.7 * d), 1.5]; },
         destroy() { for (const n of made) n.destroy(); },
-        draw(t) { const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k, A = act.all; for (let i = 0; i < M; i++) m[i] = A[M * k + i] * (1 - u) + A[M * (k + 1) + i] * u; it.pose(m, { shut: one(act.shut, t), blink: blink(t), fluff: one(act.fluff, t), wide: pupil(t) }); it.tell('snow', white(t)); here.at(t); } };
+        draw(t) { const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k, A = act.all; for (let i = 0; i < M; i++) m[i] = A[M * k + i] * (1 - u) + A[M * (k + 1) + i] * u; it.pose(m, { shut: [0, 1].map((e) => act.shut[2 * k + e] * (1 - u) + act.shut[2 * k + 2 + e] * u), blink: blink(t), fluff: one(act.fluff, t), wide: pupil(t) }); it.tell('snow', white(t)); here.at(t); } };
 }
 const touchOf = (act) => act.touch;

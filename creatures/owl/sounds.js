@@ -1,6 +1,6 @@
 // What is heard of the owl: next to nothing, and that is what it is. Its feathers as it shakes them, the snow that falls from it, its claws on dead wood, the bough let go of.
 // Its wings are soft at their edges: a breath of low air where they push hardest, no more. What it listens for, small and dull under the snow; and its coming down on that.
-import { GO, SHAKE, SPEC } from './motion.js';
+import { GO, SETTLE, SHAKE, SPEC } from './motion.js';
 import { some, tread } from '../../sound/kit.js';
 const [F] = SPEC.flights, LEAVE = GO + F.sink + F.push, TOUCH = LEAVE + F.air;
 
@@ -25,7 +25,7 @@ const hunts = (time, kit) => {
     out.push({ at: TOUCH - 0.01, graph: tread(0.34, 'snow', { hard: 1.5, long: 0.20 }), gain: 0.34, seed: 5 }, { at: TOUCH + 0.09, graph: air({ long: 0.42, f: [[0, 900], [0.10, 1700], [0.42, 640]], a: [[0, 0], [0.05, 1], [0.18, 0.4], [0.42, 0]], q: 0.6 }), gain: 0.15, seed: 7 }); patter(TOUCH + 0.25, TOUCH + 1.05, 60, 0.024, 21);
     out.push({ at: TOUCH + 0.06, graph: pipe({ long: 0.075, f: [[0, 5200], [0.03, 6100], [0.075, 4700]], a: [[0, 0], [0.008, 1], [0.05, 0.6], [0.075, 0]], second: 0.10, air: 0.10 }), gain: 0.012, seed: 2 });
     // It shifts on what it holds; folds its wings; settles.
-    out.push({ at: 16.55, graph: tread(0.16, 'snow', { hard: 0.6, long: 0.25 }), gain: 0.06, seed: 8 }, { at: TOUCH + F.fold[0], graph: { matter: 'ruffle', long: F.fold[1] * 0.8, often: 4, hz: 1700 }, gain: 0.035, seed: 9 });
+    out.push({ at: 16.55, graph: tread(0.16, 'snow', { hard: 0.6, long: 0.25 }), gain: 0.06, seed: 8 }, { at: TOUCH + F.fold[0], graph: { matter: 'ruffle', long: F.fold[1] * 0.8, often: 4, hz: 1700 }, gain: 0.035, seed: 9 }); for (const [i, t] of SETTLE.entries()) out.push({ at: t, graph: { matter: 'ruffle', long: i ? 0.26 : 0.42, often: 5, hz: 1600 }, gain: i ? 0.014 : 0.018, seed: 10 + i });
     return out.filter((e) => e.at < time);
 };
 export const SOUNDS = { owl: hunts };

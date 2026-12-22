@@ -12,6 +12,8 @@ export const UPRIGHT = 66, MIDDLE = [0, 0.27, 0];
 /** Where a place on it as it stands is with its body laid level, as its rig has it. */
 const laid = (p) => V.add(MIDDLE, turn(rx(UPRIGHT * RAD), V.sub(p, MIDDLE)));
 export const HEAD = [0, 0.452, 0.014], EYE = { at: [0.0290, 0.4830, 0.0625], way: V.unit([0.10, -0.02, 0.99]), r: 0.0128 }, NECKS = 12;
+/** Its eyes themselves: great tubes that cannot turn, set deep, of which only the front shows in its face; `seen`: how much of a ball's half that is. */
+export const BALL = { at: [EYE.at[0], EYE.at[1], 0.0497], r: 0.0168, seen: 0.68 };
 
 // ── Its wings' and its tail's feathers: where each is on its bones ───────────
 const across = (i, n, shift, low, high, round = 0) => { const a = (i + shift) / (n - 0.5), mid = 0.45 * low + 0.55 * high; return mix(mix(low, mid, round), mix(high, mid, round), a); };
@@ -65,8 +67,9 @@ export const UP = NAMES.map((n) => { const k = n.at(-1) === '+' || n.at(-1) === 
 // ── Its flesh ────────────────────────────────────────────────────────────────
 export function parts() {
     const L = [], put = (bone, a, b, ra, rb, more = {}) => L.push({ a, b, ra, rb, bone: OF[bone], ...more }), both = (bone, a, b, ra, rb, more) => { for (const s of [1, -1]) put(bone + (s > 0 ? '+' : '-'), [a[0] * s, a[1], a[2]], [b[0] * s, b[1], b[2]], ra, rb, more); }, two = (bone, a, b, ra, rb, more) => { for (const s of [1, -1]) put(bone, [a[0] * s, a[1], a[2]], [b[0] * s, b[1], b[2]], ra, rb, more); };
-    const B = { melt: 0.03, run: 1 }; put('body', [0, 0.128, -0.060], [0, 0.190, -0.018], 0.044, 0.092, { flat: 1.12, ...B }); put('body', [0, 0.190, -0.018], [0, 0.275, 0.012], 0.094, 0.106, { flat: 1.10, ...B }); put('body', [0, 0.275, 0.012], [0, 0.345, 0.004], 0.104, 0.099, { flat: 1.10, ...B });
-    for (let i = 0; i < NECKS; i++) { const u = i / NECKS, w = (i + 1) / NECKS, at = (t) => [0, mix(0.345, 0.455, t), mix(0.006, 0.010, t)], r = (t) => mix(0.099, 0.080, smooth(0, 1, t)); put(`neck${i}`, at(u), at(w), r(u), r(w), { flat: 1.04, ...B }); }
+    const B = { melt: 0.03, run: 1 }; put('body', [0, 0.128, -0.060], [0, 0.182, -0.014], 0.046, 0.098, { flat: 1.14, ...B }); put('body', [0, 0.182, -0.014], [0, 0.265, 0.014], 0.101, 0.116, { flat: 1.14, ...B }); put('body', [0, 0.265, 0.014], [0, 0.345, 0.006], 0.115, 0.109, { flat: 1.13, ...B });
+    // (Its neck is as thick as its head is wide, for all that shows of it: down.)
+    for (let i = 0; i < NECKS; i++) { const u = i / NECKS, w = (i + 1) / NECKS, at = (t) => [0, mix(0.345, 0.455, t), mix(0.006, -0.004, t)], r = (t) => mix(0.109, 0.087, smooth(0, 1, t)); put(`neck${i}`, at(u), at(w), r(u), r(w), { flat: 1.04, ...B }); }
     // Its head: broad, round above, its face a shallow dish about each eye with a ridge between them.
     put('head', [0, 0.474, 0.002], [0, 0.478, 0.012], 0.078, 0.076, { flat: 1.16, melt: 0.02 }); two('head', [0.026, 0.478, 0.020], [0.030, 0.476, 0.034], 0.058, 0.050, { melt: 0.02 });
     for (const s of [1, -1]) put('head', V.add([EYE.at[0] * s, EYE.at[1], EYE.at[2]], [0.010 * s, 0, 0.078]), V.add([EYE.at[0] * s, EYE.at[1], EYE.at[2]], [0.010 * s, 0, 0.079]), 0.078, 0.078, { cut: true, melt: 0.010 });
@@ -83,7 +86,9 @@ export function parts() {
 export function skinOf(cell = 0.0045) {
     const made = bro.creature.flesh(parts().filter((p) => !p.own), { cell, melt: 0.012, share: 0.030, parents: UP }), P = Float32Array.from(made.positions), I = Uint32Array.from(made.indices), n = P.length / 3, near = neighbours(I, n), b = made.bones, name = (v) => NAMES[b[4 * v]];
     const N = normalsOf(P, I); taubin(P, near, () => 1, 6); normalsOf(P, I, N);
-    const { W, B } = evened(made.weights, b, NAMES.length, near, (v) => { const k = name(v), y = P[3 * v + 1]; if (y > 0.33 && y < 0.430) return Math.round(mix(40, 2, smooth(0.395, 0.430, y))); /* (Where its chin lies on its neck, skin that goes with its head is next to skin that does not: what is drawn out as it reaches is spread wide.) */ return /^head/.test(k) ? 2 : /^neck/.test(k) ? 24 : /^(toe|nail|foot)/.test(k) ? 4 : /^sh/.test(k) ? 14 : 24; });
+    const { W, B } = evened(made.weights, b, NAMES.length, near, (v) => { const k = name(v), y = P[3 * v + 1]; if (y > 0.33 && y < 0.450) return Math.round(mix(28, 2, smooth(0.405, 0.450, y))); /* (Where its chin lies on its neck, skin that goes with its head is next to skin that does not: what is drawn out as it reaches is spread wide.) */ return /^head/.test(k) ? 2 : /^neck/.test(k) ? 24 : /^(toe|nail|foot)/.test(k) ? 4 : /^sh/.test(k) ? 14 : 24; });
+    // (Its neck is wrung right round: all of it that is at one height goes with the same two bones, or next to each other two places of it would be turned by different amounts and what is between drawn out.)
+    for (let v = 0; v < n; v++) { const y = P[3 * v + 1], k = name(v); if (y < 0.340 || y > 0.455 || !/^(body|neck|head)/.test(k) || (k === 'head' && y > 0.412)) continue; const f = clamp((y - 0.345) / 0.110 * NECKS - 0.5, -1, NECKS - 0.001), i = Math.floor(f), u = f - i, of = (j) => (j < 0 ? OF.body : j >= NECKS ? OF.head : OF[`neck${j}`]); W.set([1 - u, u, 0, 0], 4 * v); B.set([of(i), of(i + 1), 0, 0], 4 * v); }
     return { P, N, I, W, B };
 }
 /** The flesh of its wings, by itself (it lies under its feathers, against its side). */
@@ -96,12 +101,21 @@ export function armsOf(cell = 0.004) {
 // ── Its feathers ─────────────────────────────────────────────────────────────
 const PALE = [0.46, 0.44, 0.41], GREY = [0.20, 0.185, 0.170], DARK = [0.040, 0.034, 0.029], WHITE = [0.68, 0.67, 0.64], BLACK = [0.012, 0.010, 0.009];
 /** What grows at a place of its skin. Kinds: 0 its back, 1 its breast, 2 its face, 3 flight and tail, 4 plain, 5 its crown and nape. */
-export const coat = (p, n) => { const g = grows(p, n); return g && { soft: [0.75, 1, 0.7, 0, 0.8, 0.7][g.kind], ...g }; };
+const chance = ([x, y, z], k = 0) => { const v = Math.sin(x * 9173 + y * 7411 + z * 5387 + k * 1.7) * 43758.5453; return v - Math.floor(v); };
+export const coat = (p, n) => { const g = grows(p, n); return g && { soft: [0.75, 1, 0.7, 0, 0.8, 0.7][g.kind], ...g, rise: g.rise * (g.kind === 2 ? 1 : 0.75 + 0.8 * chance(p) ** 2) }; };
+/** Over those, further apart: loose ones, all barbs, that stand off it and break its outline. */
+export const loose = (p, n) => {
+    const g = grows(p, n), [x, y, z] = p, X = Math.abs(x); if (!g || g.kind === 2 || y < 0.05 || (z > 0.02 && y > 0.40 && Math.hypot(X - EYE.at[0], y - EYE.at[1]) < 0.088)) return null;
+    const r = chance(p, 1), head = smooth(0.40, 0.46, y), leg = smooth(0.13, 0.09, y);
+    // (Its flanks': long ones that hang out over the front edges of its shut wings.)
+    if (Math.abs(n[0]) > 0.62 && z > 0.004 && z < 0.080 && y > 0.17 && y < 0.385) return { ...g, close: 0.55, free: true, soft: 0.9, long: 0.062, wide: 0.46, kind: 1, color: PALE, tone: smooth(0.15, 0.36, y), rise: 0.017 + 0.014 * r, curl: -0.1 + 0.25 * chance(p, 2), way: [0, -1, -0.45 - 0.5 * chance(p, 3)] };
+    return { ...g, close: 1, free: true, soft: 1, long: g.long * mix(1.15, 0.95, head), wide: 0.42, rise: mix(mix(0.013, 0.008, head), 0.012, leg) * (0.5 + 1.1 * r), curl: -0.15 + 0.3 * chance(p, 2), way: V.add(V.unit(g.way), [0.5 * (chance(p, 3) - 0.5), 0, 0.3 * (chance(p, 4) - 0.5)]) };
+};
 function grows(p, n) {
-    const [x, y, z] = p, X = Math.abs(x), ex = X - EYE.at[0], ey = y - EYE.at[1], d = Math.hypot(ex, ey), s = Math.sign(x) || 1, face = z > 0.030 && n[2] > 0.12 && y > 0.40;
+    const [x, y, z] = p, X = Math.abs(x), ex = X - EYE.at[0], ey = y - EYE.at[1], d = Math.hypot(ex, ey), s = Math.sign(x) || 1, jowl = smooth(-0.012, -0.034, ey) /* (below, its face's rim lies further round) */, face = z > 0.030 - 0.034 * jowl && n[2] > 0.12 - 0.40 * jowl && y > 0.40, under = jowl * smooth(0.040, 0.050, X), disc = X < 0.046 && ey < -0.03 ? (X < 0.016 ? 0.058 : 0.076) : 0.071 + 0.002 * under, rim = 0.080 + 0.003 * under;
     if (y < 0.034) return { long: 0.017, wide: 0.5, rise: 0.0035, way: V.add([0, -0.4, 0], [n[0] * 0.2, 0, n[2] >= 0 ? 1 : -1]), kind: 4, color: PALE, tone: 0.5 };
     if (y < 0.115 && z > -0.045) return { long: 0.040, wide: 0.5, rise: 0.0085, way: [0, -1, 0.05], kind: 1, color: PALE, tone: 0.25 };
-    if (face && d < 0.071) {
+    if (face && d < disc) {
         if (d < 0.0105) return null;
         const mid = X < 0.0125, bill = Math.hypot(X, (y - 0.452) * 0.75);
         // Between its eyes two white bows, back to back; about its bill dark bristles.
@@ -109,24 +123,24 @@ function grows(p, n) {
         if (y < 0.468 && bill < 0.019) return { long: 0.024, wide: 0.17, rise: 0.0070, way: [x * 45 + 0.15 * s, -1, 0.5], kind: 4, color: y < 0.448 ? BLACK : [0.10, 0.09, 0.08], tone: 0.2, tip: 0.8 };
         if (ex < -0.003 && Math.abs(d - 0.0215) < 0.0062) return { long: 0.0165, wide: 0.30, rise: 0.0035, way: [ex * s, ey, 0.004], kind: 4, color: WHITE, tone: 0.8, tip: 0.7 };
         if (mid && y > 0.50) return { long: 0.014, wide: 0.4, rise: 0.002, way: [0.2 * s, 1, -0.2], kind: 5, color: GREY, tone: 0.3 };
-        const u = smooth(0.015, 0.070, d); return { long: mix(0.0150, 0.0230, u), wide: mix(0.36, 0.42, u), rise: 0.0024, sink: 0.0015, way: [ex * s, ey, -0.1 * u], kind: 2, color: PALE, tone: 0.5, tip: 0.6 };
+        const u = smooth(0.015, 0.070, d); return { long: mix(0.0150, mix(0.0230 - 0.009 * under, 0.034, smooth(0.050, 0.040, X) * smooth(-0.040, -0.050, ey)), u), wide: mix(0.36, 0.42, u), rise: 0.0024, sink: 0.0015, way: [ex * s, ey, -0.1 * u], kind: 2, color: PALE, tone: 0.5, tip: 0.6 };
     }
     // (Under its chin is a crease that opens as it reaches out: many there, and long.)
-    if (z > 0.0 && y < 0.425 && y > 0.365 && X < 0.085 && !(face && d < 0.080)) return { long: 0.044, close: 0.42, wide: 0.5, rise: 0.0060, way: [x * 2, -1, 0.1], kind: 1, color: X < 0.044 && y > 0.395 ? WHITE : PALE, tone: y > 0.395 ? 0.15 : 0.9 };
-    if (z > 0.015 && y < 0.455 && y > 0.385 && X < 0.052 && n[1] < 0.1 && !(face && d < 0.080)) return { long: 0.030, close: 0.6, wide: 0.45, rise: 0.0045, way: [x * 3, -1, 0.25], kind: 4, color: X < 0.044 ? WHITE : PALE, tone: 1, soft: 0.6 };
+    if (z > 0.0 && y < 0.425 && y > 0.365 && X < 0.085 && !(face && d < rim)) return { long: 0.044, close: 0.42, wide: 0.5, rise: 0.0060, way: [x * 2, -1, 0.1], kind: 1, color: X < 0.044 && y > 0.395 ? WHITE : PALE, tone: y > 0.395 ? 0.15 : 0.9 };
+    if (z > 0.015 && y < 0.455 && y > 0.385 && X < 0.052 && !(face && d < rim)) return { long: 0.030, close: 0.6, wide: 0.45, rise: 0.0045, way: [x * 3, -1, 0.25], kind: 4, color: X < 0.044 ? WHITE : PALE, tone: 1, soft: 0.6 };
     // The dark ruff that rims its face; under it, white to either side of a black chin.
-    if (face && d < 0.080) { const chin = ey < -0.030; return chin && X < 0.046 ? { long: 0.040, close: 0.6, soft: 0.5, free: true, wide: 0.42, rise: 0.0045, way: [x * 3, -1, 0], kind: 4, color: WHITE, tone: 1 } : { long: mix(0.0165, 0.034, smooth(0.0, -0.045, ey)), close: 0.75, soft: 0.45, free: true, wide: 0.42, rise: 0.0035, way: [ex * s, ey, -0.5], kind: 4, color: DARK, tone: 0.3 }; }
-    const edge = y + 0.012 * Math.sin(91 * x + 37 * z) + 0.010 * Math.sin(7919 * (x + 3 * z + 5 * y)); if (edge > 0.395 && !(z > 0.03 && y < 0.43)) { const low = smooth(0.47, 0.40, y); return { long: mix(0.022, 0.034, low), wide: 0.5, rise: mix(0.0030, 0.0050, low), way: [0.4 * x, -1, z > 0 && y > 0.52 ? -1.5 : -0.9], kind: 5, color: GREY, tone: 0.5 }; }
+    if (face && d < rim) { const chin = ey < -0.030; return chin && X < 0.046 ? { long: 0.046, close: 0.42, soft: 0.5, free: true, wide: 0.42, rise: 0.0045, way: [x * 3, -1, 0], kind: 4, color: WHITE, tone: 1 } : { long: mix(0.0165, 0.021, smooth(0.0, -0.045, ey)), close: 0.75, soft: 0.45, free: true, wide: 0.42, rise: 0.0035 + 0.0045 * under, way: [ex * s, ey, -0.5], kind: 4, color: DARK, tone: 0.3 }; }
+    const edge = y + 0.012 * Math.sin(91 * x + 37 * z) + 0.010 * Math.sin(7919 * (x + 3 * z + 5 * y)); if (edge > 0.395 && !(z > 0.03 && y < 0.43)) { const low = smooth(0.47, 0.40, y); return { long: mix(0.024, 0.042, low), wide: 0.5, rise: mix(0.0040, 0.0080, low), way: [0.4 * x, -1, z > 0 && y > 0.52 ? -1.5 : -0.9], kind: 5, color: GREY, tone: 0.5 }; }
     const front = smooth(-0.25, 0.25, n[2] + 0.35 * smooth(0.2, 0.1, y)); return front > 0.5 ? { long: mix(0.052, 0.036, smooth(0.32, 0.40, y)), wide: 0.52, rise: 0.0075, way: [0.25 * n[0], -1, -0.15], kind: 1, color: PALE, tone: smooth(0.15, 0.36, y) } : { long: 0.044, wide: 0.52, rise: 0.0065, way: [-0.1 * n[0], -1, -0.25], kind: 0, color: GREY, tone: 0.5 };
 }
 /** All of them: on its skin; and its wings' and its tail's, each on a bone (or two) of its own, with how far each point of those is carried to lie against its side with its wings shut. */
 export function plumage(skin, arms, { apart = 0.175 } = {}) {
     const f = feathers(), F = BODY.rig.wing.feathers, one = (b) => [[1, 0, 0, 0], [b, 0, 0, 0]], col = (M, e) => [M[e], M[3 + e], M[6 + e]], big = [];
-    f.grow(skin, coat, { seed: 11, apart });
+    f.grow(skin, coat, { seed: 11, apart }); f.grow(skin, loose, { seed: 23, apart: 0.40 });
     const skins = sideOf(skin); for (const [k, s] of [['+', 1], ['-', -1]]) { const g = feathers(), lies = []; F.forEach((q, i) => {
         const b = OF[`f${k}${i}`], M = STAND.M[b], b2 = q.bends ? OF[`g${k}${i}`] : b, flight = /prime|second|third/.test(q.row), under = q.row === 'under';
         g.quill({ at: AT[b], x: col(M, 0), y: col(M, 1), z: col(M, 2), side: s, long: q.long, wide: q.wide, lead: q.lead ?? 0.5, tip: q.tip, notch: q.notch ?? 0, cup: q.cup ?? 0.12, droop: q.droop ?? 0.08, twist: 0, n: flight ? 16 : 8, a: 6,
-            hold: (u) => { const w = b2 === b ? 0 : smooth(TIP - 0.3, TIP + 0.4, u); return [[1 - w, w, 0, 0], [b, b2, 0, 0]]; }, kind: flight ? 3 : under ? 1 : 0, color: flight || !under ? GREY : PALE, tone: under ? 0.1 : { less: 0.75, middle: 0.6, great: 0.45 }[q.row] ?? 0.4 }); lies.push({ s, rise: q.rise, M, at: AT[b], n: flight ? 16 : 8, w: 7 });
+            hold: (u) => { const w = b2 === b ? 0 : smooth(TIP - 0.3, TIP + 0.4, u); return [[1 - w, w, 0, 0], [b, b2, 0, 0]]; }, kind: flight ? 3 : under ? 1 : 0, color: flight || !under ? GREY : PALE, tone: under ? 0.1 : { less: 0.75, middle: 0.6, great: 0.45 }[q.row] ?? 0.4 }); lies.push({ s, rise: q.rise, over: flight || under ? 0 : 0.78 /* (its coverts lie over its great feathers from their very roots) */, M, at: AT[b], n: flight ? 16 : 8, w: 7 });
     });
     // (Small ones over its arms, where its wings' leading edges are; shut, they lie under the rest.)
     const fluff = g.grow(arms, ([x]) => (x * s < 0 ? null : { long: 0.026, free: true, wide: 0.5, rise: 0.003, way: [0, -1, -0.2], kind: 0, color: GREY, tone: 0.6 }), { seed: 5, apart: 0.24, r: 0.008 }); for (let i = 0; i < fluff; i++) lies.push({ rise: 0.004, n: 7, w: 5 });
@@ -143,7 +157,7 @@ function sideOf(skin) {
     return side;
 }
 function draped(big, lies, side) {
-    const drape = new Float32Array(8 * big.P.length / 3); let v = 0; for (const q of lies) { const from = v, w = q.w, D = []; q.s ??= Math.sign(big.P[3 * v]); q.M ??= [0, 0, 0, 0, 0, 0, 0, 0, 0]; q.at ??= [0, 0, 0]; for (let i = 0; i <= q.n; i++) for (let j = 0; j < w; j++, v++) { const p = [big.P[3 * v], big.P[3 * v + 1], big.P[3 * v + 2]], u = i / q.n, across = V.dot(V.sub(p, q.at), [q.M[0], q.M[3], q.M[6]]) * q.s; D.push([q.s * (side(p[1], p[2]) + 0.002 + q.rise * u ** 0.65 + 0.12 * across), p[1], p[2]]); }
+    const drape = new Float32Array(8 * big.P.length / 3); let v = 0; for (const q of lies) { const from = v, w = q.w, D = []; q.s ??= Math.sign(big.P[3 * v]); q.M ??= [0, 0, 0, 0, 0, 0, 0, 0, 0]; q.at ??= [0, 0, 0]; for (let i = 0; i <= q.n; i++) for (let j = 0; j < w; j++, v++) { const p = [big.P[3 * v], big.P[3 * v + 1], big.P[3 * v + 2]], u = i / q.n, across = V.dot(V.sub(p, q.at), [q.M[0], q.M[3], q.M[6]]) * q.s; D.push([q.s * (side(p[1], p[2]) + 0.002 + q.rise * mix(u ** 0.65, 1, q.over ?? 0) + 0.12 * across) * (1 - 0.52 * smooth(0.362, 0.405, p[1])) /* (its top is in under the down of its neck, which leaves it bare as it reaches aside otherwise) */, p[1], p[2]]); }
         for (let i = 0; i <= q.n; i++) for (let j = 0; j < w; j++) { const at = (a, b) => D[clamp(a, 0, q.n) * w + clamp(b, 0, w - 1)], o = from + i * w + j, n = V.unit(V.cross(V.sub(at(i + 1, j), at(i - 1, j)), V.sub(at(i, j + 1), at(i, j - 1)))), c = at(i, j); drape.set([c[0] - big.P[3 * o], c[1] - big.P[3 * o + 1], c[2] - big.P[3 * o + 2], 1, ...n, 0], 8 * o); } }
     return drape;
 }

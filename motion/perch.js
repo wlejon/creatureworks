@@ -27,12 +27,12 @@ export const TIP = 0.4;
  * In the air (o): { fore, hand: how far those are raised on what they hang from, twist, bend (degrees) }, and it folds flat, without lying down on its side.
  * Gives [{ name: [upper | arm | hand | f (feather) | g (its tip), which], at, M }]. */
 export function winged(wing, open, flap = 0, twist = 0, o) {
-    const [r, p, y] = wing.lie, shut = o ? o.lie ?? 0 : Math.max(0, 1 - open), lie = shut /* (o.lie: how far one in the air is laid on its side, as it is shut or opened) */, F = mul(ry(y * RAD * lie), mul(rx(-p * RAD * lie), rz(-r * RAD * lie + flap))), D = (a) => [Math.cos(a * RAD), 0, Math.sin(a * RAD)], g = (a, b) => mix(a, b, open), n = [0, 1, 0], bones = [];
-    const A = (wing.shut ?? [-104, 80, -98]).map((a, i) => g(a, (wing.spread ?? [-22, 28, 2])[i])), F1 = o ? mul(F, rz(o.fore * RAD)) : F, F2 = o ? mul(F1, mul(rz(o.hand * RAD), rx(o.twist * RAD))) : F, [a0, a1, a2] = A.map(D).map((d, i) => app([F, F1, F2][i], d).map((v) => v * wing.arm[i])), E = a0, W = add(E, a1);
+    const [r, p, y] = wing.lie, shut = o ? o.lie ?? 0 : Math.max(0, 1 - open), lie = shut /* (o.lie: how far one in the air is laid on its side, as it is shut or opened) */, F = mul(ry(y * RAD * lie), mul(rx(-p * RAD * lie), rz(-r * RAD * lie + flap))), D = (a) => [Math.cos(a * RAD), 0, Math.sin(a * RAD)], g = (a, b) => mix(a, b, open), gh = (a, b) => mix(a, b, o?.wrist ?? open) /* (o.wrist: how far its hand is open, where that is not as far as the rest) */, n = [0, 1, 0], bones = [];
+    const A = (wing.shut ?? [-104, 80, -98]).map((a, i) => (i === 2 ? gh : g)(a, (wing.spread ?? [-22, 28, 2])[i])), F1 = o ? mul(F, rz(o.fore * RAD)) : F, F2 = o ? mul(F1, mul(rz(o.hand * RAD), rx(o.twist * RAD))) : F, [a0, a1, a2] = A.map(D).map((d, i) => app([F, F1, F2][i], d).map((v) => v * wing.arm[i])), E = a0, W = add(E, a1);
     const on = { upper: [F, E, a0.map((v) => -v)], fore: [F1, W, a1.map((v) => -v)], cover: [F1, W, a1.map((v) => -v)], hand: [F2, W, a2] }, pads = { upper: [F, a0.map((v) => v / 2), A[0]], arm: [F1, add(E, a1, 0.5), A[1]], hand: [F2, add(W, a2, 0.5), A[2]] };
     for (const k of wing.pads ?? ['arm']) { const [G, at, a] = pads[k], d = D(a); bones.push({ name: [k, ''], at, M: mul(G, cols(d, n, [-d[2], 0, d[0]])) }); }
     wing.feathers.forEach((f, i) => {
-        const [G, from, way] = on[f.on], d = D(g(f.shut, f.spread)), z = d.map((v) => -v), x = cross(n, z), tip = f.on === 'hand' ? twist * f.u : 0;
+        const [G, from, way] = on[f.on], d = D((f.on === 'hand' ? gh : g)(f.shut, f.spread)), z = d.map((v) => -v), x = cross(n, z), tip = f.on === 'hand' ? twist * f.u : 0;
         // (Its length runs along -z as it is built; its leading side is +x.)
         const at = add(add(from, way, f.u), app(G, [(f.low ?? 0) * shut, f.up * mix(1, 0.35, open), (f.back ?? 0) * shut])), M = mul(G, mul(cols(x, n, z), mul(rz(tip + (f.roll ?? 9) * RAD), rx((f.lift ?? 0) * open * RAD))));
         bones.push({ name: ['f', i], at, M }); if (f.bends) bones.push({ name: ['g', i], at: add(at, app(M, [0, 0, -TIP * f.long])), M: o ? mul(M, rx(o.bend * f.bends * RAD)) : M });
