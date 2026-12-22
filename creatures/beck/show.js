@@ -21,11 +21,11 @@ export function stage(scene, opts = {}) {
         [6.3, (t) => { const c = soft(act.chest, t, 0.8), u = smooth(0, 6.3, t); return [[1.35, 0.55, 3.9 - 0.1 * u], [0.80 * c[0] + 0.08, 0.66, c[2]], 27 + 5 * u]; }],
         // Its face, from three quarters.
         [9.9, (t) => { const h = soft(act.head, t, 0.6); return [[1.62 - 0.02 * (t - 6.3), 1.50, 1.28], [h[0] + 0.03, h[1] - 0.07, h[2] + 0.03], 21]; }],
-        [15.75, (t) => { const c = soft(act.chest, t, 0.8); return [[-1.15 + 0.10 * (t - 9.9), 0.72, 4.35], [0.5 * c[0], 0.86, c[2] - 0.1], 34]; }],
+        [15.75, (t) => { const c = soft(act.chest, t, 0.8); return [[-1.15 + 0.10 * (t - 9.9), 0.72, 4.35], [0.85 * c[0], 0.90, c[2] - 0.1], 27]; }],
         // Round: from a little over it, so that the ring its train makes is seen.
-        [20.4, (t) => { const u = smooth(15.75, 20.4, t); return [[2.1 - 0.9 * u, 1.75 - 0.4 * u, 4.7], [0, 0.86, 0], 45]; }],
-        [23.85, (t) => { const c = soft(act.chest, t, 0.5); return [[-0.5, 0.36, 5.0], [0.5 * c[0], 0.90 + 0.55 * (c[1] - 0.95), c[2]], 42]; }],
-        [TURNS, (t) => { const u = smooth(23.85, 27.4, t); return [[0.75 - 0.25 * u, 0.95, 5.0 - 0.75 * u], [0.04, 1.12, 0.1], 41]; }],
+        [20.4, (t) => { const u = smooth(15.75, 20.4, t); return [[2.1 - 0.9 * u, 1.55 - 0.4 * u, 4.5], [0, 0.94, 0], 32]; }],
+        [23.85, (t) => { const c = soft(act.chest, t, 0.5); return [[-0.5, 0.36, 4.7], [0.8 * c[0], 0.98 + 0.7 * (c[1] - 0.95), c[2]], 32]; }],
+        [TURNS, (t) => { const u = smooth(23.85, 27.4, t); return [[0.75 - 0.25 * u, 0.95, 4.9 - 0.7 * u], [0.04, 1.10, 0.1], 35]; }],
         [ANSWERS, (t) => { const c = soft(act.chest, t, 0.8), u = smooth(TURNS, ANSWERS, t); return [[2.15, 1.20, 2.9 - 0.2 * u], [c[0] - 0.05, 0.98, c[2]], 34]; }],
         // And from behind it, over the water to where it looks.
         [99, (t) => { const u = smooth(ANSWERS, LONG, t); return [[2.62 - 0.12 * u, 1.05, 3.75 - 0.15 * u], [-1.05, 1.02, -3.6], 32]; }],

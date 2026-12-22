@@ -69,7 +69,7 @@ const FEATHER = vane(`
     let deep = mix(0.45, 1.0, smoothstep(0.05, 0.62, u) );
     var lit = c * falls(nn) * deep * 1.7 + gloss * sheen * evening(vec3<f32>(-e.x, abs(e.y) * 0.6 + 0.08, -e.z)) * pow(1.0 - ne, 2.0) * 0.75 + sheen * falls(nn) * gloss * 0.20 * smoothstep(0.3, 0.9, u);
     // Its edges, where the afterglow comes round them.
-    lit = lit + (c * 1.2 + vec3<f32>(0.055)) * evening(vec3<f32>(0.0, 0.035, -1.0)) * 1.5 * pow(1.0 - ne, 2.5) * smoothstep(0.55, -0.35, nn.z) * smoothstep(0.2, 0.7, u);
+    lit = lit + (c * 1.4 + vec3<f32>(0.085)) * evening(vec3<f32>(0.0, 0.035, -1.0)) * 2.8 * pow(1.0 - ne, 2.2) * smoothstep(0.55, -0.35, nn.z) * smoothstep(0.2, 0.7, u);
     // Light that comes through: a fan before the west is a window.
     let glass = step(2.5, kind) * step(kind, 3.5); let behind = evening(vec3<f32>(-e.x, abs(e.y) + 0.03, -e.z)); lit = lit + c * behind * mix(0.22 * soft, 1.75, glass) + c * behind * 1.1 * pow(1.0 - ne, 3.0);
     lit = lit + c * LAMP * params.turn0.z * 0.11 * smoothstep(0.6, -0.9, nn.z) * smoothstep(1.6, 0.6, v.v1.y);
@@ -94,7 +94,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     c = mix(c, bare * (1.0 - 0.9 * hole) * (1.0 - 0.75 * mouth), nose);
     o.base_color = c; o.roughness = mix(0.55, 0.34, nose); o.specular = 0.6;
     let ne = max(dot(n, vec3<f32>(e.x, select(params.under > 0.5, -e.y, e.y), e.z)), 0.0); let back = evening(vec3<f32>(-e.x, abs(e.y) + 0.05, -e.z));
-    o.emissive = (c * falls(n) * 1.5 + back * (0.03 + 0.80 * pow(1.0 - ne, 3.0)) * mix(0.5, 1.0, max(leg, nose))) * params.white; return o;
+    o.emissive = (c * falls(n) * 1.5 + back * (0.03 + mix(0.80, 1.7, leg) * pow(1.0 - ne, mix(3.0, 2.0, leg))) * mix(0.5, 1.0, max(leg, nose))) * params.white; return o;
 }`;
 const EYES = `
 module hook;
