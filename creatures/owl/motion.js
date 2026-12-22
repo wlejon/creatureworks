@@ -1,0 +1,45 @@
+// The owl's act, as its bones have it: on a snag with its back to us it turns its head right round to look; shakes the snow off; weaves its head to tell how far off a sound is;
+// lets itself drop, glides in on it without a stroke, throws its feet ahead of its face and goes in; sits over it with its wings spread; looks up.
+// How it flies is motion/trip.js's; what only an owl's neck can do is done here.
+import { V, clamp, keys, mul, ry } from '../../bodies/vec.js';
+import { trip } from '../../motion/trip.js';
+import { BODY, FLY, NAMES, OF, UPRIGHT, gone } from './body.js';
+
+export const LONG = 22, RATE = 120, SNAG = [2.55, 0], ROUND = 0.036, CATCH = 13.2, SHAKE = [5.55, 6.75], GO = 12.35;
+/** What its act is worked out from: when one of them changes it is worked out again. */
+export const FROM = ['creatures/owl/motion.js', 'creatures/owl/body.js', 'motion/trip.js', 'motion/perch.js', 'bodies/vec.js'];
+const RAD = Math.PI / 180;
+
+export const SPEC = {
+    time: LONG, gravity: 9.81, breath: 0.42, heave: 1.0, tailHz: 2.8, tailGive: 0.4, fans: 5, clear: 0.12,
+    perches: [{ at: [SNAG[0] - ROUND, SNAG[1]], round: ROUND, lean: -UPRIGHT, sag: 0.012, hz: 2.2 }, { at: [0, CATCH], lean: -56, stand: 0.090, soft: true }],
+    flights: [{ go: GO, sink: 0.46, push: 0.20, air: 2.75, catch: 0.55, dip: -16, leap: [0.9, 74], land: [-1.7, 1.3], reach: 46, lift: [-0.75, 0.35], brake: [0.55, -0.70], after: 0.10, fold: [2.6, 1.5], down: 0.75, glides: [[0.45, 2.35]], early: 1.5, late: 0.6, deep: 0.45, most: 58, raise: 34 }],
+    fly: FLY,
+    moves: {
+        // (Down at what it hears; level as it comes; down at its feet, then up at us.)
+        pitch: [[1.0, -4, 0.5], [3.95, 0, 0.4], [7.6, 10, 0.4], [9.4, 26, 0.35], [11.2, 30, 0.3], [12.6, 22, 0.4], [14.2, 14, 0.8], [15.5, 4, 0.3], [16.25, 32, 0.4], [17.9, 2, 0.32], [20.4, -3, 0.5]],
+        lean: [[7.4, 6, 0.6], [9.2, 16, 0.7], [11.0, 26, 0.6], [15.8, 14, 0.25], [16.9, 0, 0.7]], crouch: [[9.2, 0.012, 0.6], [11.0, 0.022, 0.5]],
+        fluff: [[4.95, 1.0, 0.5], [6.75, 0.35, 0.8], [9.0, 0, 0.7], [18.9, 0.5, 1.0]], fan: [[15.7, 5, 0.3], [18.4, 1, 0.8]], cock: [[-1, 0, 0.1], [15.6, 24, 0.35]],
+    },
+    flicks: [[5.0, 'fold', -0.07, 0.7], [6.9, 'fold', -0.10, 0.8], [6.95, 'cock', 8, 0.6], [7.2, 'cock', 5, 0.5]],
+    shakes: [[SHAKE[0], SHAKE[1], 13, 7.2]],
+};
+// Its head's own turn, right round over its back; quick, then held as only a bird holds it. Its tilt; and its weaving: aside, up and round, to see how what it hears moves against what is behind it.
+const yaw = keys([0, 12], [0.95, 12], [1.95, 172], [3.95, 172], [4.75, 24], [5.3, 6], [7.5, 6], [7.85, -34], [8.7, -34], [9.05, -6], [15.7, -5], [17.55, -5], [17.95, 63], [LONG, 63]);
+const roll = keys([0, 0], [2.35, 0], [2.75, 17], [3.6, 17], [3.95, 0], [9.3, 0], [9.65, -13], [10.2, -13], [10.55, 12], [11.2, 12], [11.5, 0], [19.2, 0], [19.6, -14], [LONG, -14]);
+const aside = keys([0, 0], [9.2, 0], [9.62, 0.040], [9.95, 0.040], [10.42, -0.042], [10.72, -0.042], [11.12, 0.022], [11.5, 0], [LONG, 0]), up = keys([0, 0], [0.95, 0], [1.4, 0.024], [2.35, 0.022], [2.75, 0.034], [3.6, 0.034], [3.95, 0.022], [4.75, 0], [9.2, 0], [9.62, 0.012], [10.18, 0.030], [10.42, 0.010], [10.92, -0.016], [11.4, 0.006], [11.8, 0], [LONG, 0]), out = keys([0, 0], [9.2, 0], [9.9, 0.014], [10.6, -0.004], [11.1, 0.024], [11.8, 0], [LONG, 0]);
+const BLINKS = [[2.95, 0.36], [4.05, 0.26], [5.5, 1.2], [7.6, 0.24], [9.0, 0.24], [15.32, 0.55], [17.6, 0.24], [18.7, 0.60], [20.6, 0.85]];
+export const blink = (t) => { let b = 0; for (const [at, long] of BLINKS) { const u = (t - at) / long; if (u > 0 && u < 1) b = Math.max(b, u < 0.3 ? u / 0.3 : u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45); } return b * b * (3 - 2 * b); };
+/** How wide its pupils are: small in the light, open as it hunts. */
+export const pupil = keys([0, 0.40], [9.0, 0.40], [9.6, 0.52], [10.0, 0.47], [11.2, 0.60], [15.6, 0.62], [17.8, 0.50], [18.4, 0.38], [LONG, 0.40]);
+
+export function bake() {
+    const F = trip(BODY, SPEC), count = LONG * RATE + 1, bones = NAMES.length, all = new Float32Array(count * 16 * bones), one = new Float32Array(16 * bones), track = () => new Float32Array(3 * count), head = track(), chest = track(), feet = track(), shut = new Float32Array(count), fluff = new Float32Array(count);
+    const goes = NAMES.map((n) => (n === 'head' || /^(jaw|lid|under)/.test(n) ? 1 : /^neck/.test(n) ? Math.min(1, (+n.slice(4) + 1) / 8) : 0)) /* (all of its turn is done by where its head's rim lies over its neck) */.map((u) => u * u * (3 - 2 * u));
+    for (let k = 0; k < count; k++) {
+        const t = k / RATE, s = F.pose(t), c = s.at[OF.head], by = [aside(t), up(t), out(t)], Y = yaw(t) * RAD, R = roll(t) * RAD, co = Math.cos(R), si = Math.sin(R), tip = [co, si, 0, -si, co, 0, 0, 0, 1];
+        for (let i = 0; i < bones; i++) { const w = goes[i]; if (!w) continue; const Q = ry(Y * w), rolls = w === 1 ? tip : [Math.cos(R * w), Math.sin(R * w), 0, -Math.sin(R * w), Math.cos(R * w), 0, 0, 0, 1], M = mul(Q, rolls), d = V.sub(s.at[i], c); s.M[i] = mul(M, s.M[i]); s.at[i] = V.add(V.add(c, w === 1 ? [M[0] * d[0] + M[1] * d[1] + M[2] * d[2], M[3] * d[0] + M[4] * d[1] + M[5] * d[2], M[6] * d[0] + M[7] * d[1] + M[8] * d[2]] : d), V.mul(by, w)); }
+        all.set(gone(s, one), k * one.length); head.set(s.at[OF.head], 3 * k); chest.set(s.at[OF.body], 3 * k); feet.set(V.mix(s.at[OF['foot+']], s.at[OF['foot-']], 0.5), 3 * k); shut[k] = clamp(F.shut(t)[0]); fluff[k] = F.fluff(t);
+    }
+    const [f] = SPEC.flights, leave = f.go + f.sink + f.push; return { all, count, bones, head, chest, feet, shut, fluff, leave, touch: leave + f.air };
+}

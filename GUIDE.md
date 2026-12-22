@@ -59,6 +59,7 @@ The body is a plain smooth skin. What is seen is what grows on it: scales, granu
     bash tools/staged.sh <name> look <sheet> <t[:camera[:part]],...>       moments of its act on one sheet
     bash tools/staged.sh <name> film       its film, 4K and 1080 lines
     bash tools/staged.sh <name> judge [from s] [to s]       whether what it touches bears it: hangs, topples, glides, sinks, jumps
+    bash tools/bald.sh <name> [from s] [to s] [every s]       where a feathered one shows bare skin as it moves: how much, when, where that is at rest, how far it is drawn out
     . tools/env.sh; cpu 90 judge/veils.js <name> [from s] [to s]       whether long thin things sweep or shake, and how fast the bones they hang from turn
 
 In `creature.jsonc`, `"shows": { "<act>": ["staged", "<name>", {}] }` puts it in the viewer, and `{ "filmed": true }` shows it there by its film's cameras.
@@ -68,6 +69,7 @@ What such bodies and acts share is made already:
 | File | What it makes |
 | --- | --- |
 | `bodies/hide.js` | the scales, spines and granules on a skin |
+| `bodies/feathers.js` | feathers as real shapes: small ones grown over a skin, `quill()` for a wing's and a tail's, each on its own bone, and the shader that draws their barbs (the owl) |
 | `bodies/plain.js` | a skin's hold on its bones, and the plain body the tools take |
 | `bodies/eyes.js` | eyeballs, and lids that shut over them |
 | `motion/ways.js` | a way through places, by length, that a spine follows: each link where the nose was |
@@ -144,7 +146,7 @@ Do not pose a body through a motion by hand. If the judge says a foot cannot pus
 
 - **Walls and slopes:** give `tilt(t)`, and stances with `up`, `lies` and `cling` (`acts/cliffcourse.js`). The feet and the drawn ground must ask the same function where the surface is (`bodies/cliff.js`).
 - **Gliding:** `motion/glide.js` finds the whole path at once, held at both ends. Shooting it forward from the start does not arrive.
-- **Wings of skin:** `lib/look/wing.js`. **Feathers:** `bodies/plume.js`, with `motion/perch.js` (on the ground), `motion/soar.js` (flying) and `motion/trip.js` (from place to place).
+- **Wings of skin:** `lib/look/wing.js`. **Feathers:** `bodies/feathers.js`, each a shape of its own, for one seen from near; `bodies/plume.js`, painted; with `motion/perch.js` (on the ground), `motion/soar.js` (flying) and `motion/trip.js` (from place to place).
 - **Hand over hand:** `motion/hung.js`, its scores in `acts/swings.js` (`pendle_swings`). Say only which boughs (`ways`); when it lets go and where it flies come out of its weight on its arm. What it costs to reach each is printed: over 5, move the bough. What hangs straight down by itself is `slack` in its chain, or it stands out sideways.
 - **Many legs:** `motion/crawl.js`. **Insects that fly:** `motion/flight.js`. Their bodies are pieces, each on a bone (`bodies/bugs.js`, `bodies/flies.js`). Of its `look`, `hair` grows hairs wherever its colours say it is hairy (`bodies/fuzz.js`), `facets` is how wide the small eyes in its eyes are, and `grain` how pitted its shell is.
 - **Two creatures:** judge each alone, then together: `tools/judge_pair.sh`, `judge/judgeduo.js`, `judge/judgehunt.js`.

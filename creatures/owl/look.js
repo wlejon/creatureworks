@@ -1,0 +1,108 @@
+// The owl drawn: its skin, which hardly shows; its feathers, small and great; its eyes, their lids, its bill and its claws. All one set of bones,
+// each drawn by how it has gone from where it is as it stands.
+import { V, about, mul as times } from '../../bodies/vec.js';
+import { kept } from '../../bodies/kept.js';
+import { eyeballs, lids, lidAxis, LID } from '../../bodies/eyes.js';
+import { carry, few, vane, worn } from '../../bodies/feathers.js';
+import { AT, EYE, NAMES, OF, STAND, armsOf, gone, opened, hardOf, plumage, skinOf } from './body.js';
+const FROM = ['creatures/owl/body.js', 'bodies/feathers.js', 'bodies/hide.js', 'bodies/vec.js', 'motion/trip.js', 'motion/perch.js'];
+
+const DYE = `
+    let r = abs(x) / max(half, 0.0001); let pale = vec3<f32>(0.47, 0.45, 0.42); let dark = vec3<f32>(0.036, 0.030, 0.026);
+    let wave = n2(x * 260.0 + seed * 31.0, s * 210.0, seed * 77.0) - 0.5;
+    var c = color;
+    if (kind < 0.5) {
+        // Its back: grey, a dark middle, broken pale bars toward the rim.
+        let bar = smoothstep(0.05, 0.65, sin((s + 0.0035 * wave) * 560.0 / (0.6 + 0.9 * tone) + 6.0 * seed) + 0.7 * wave);
+        c = mix(color * 0.62, pale * 0.92, bar * smoothstep(0.10, 0.60, r) * (0.35 + 0.5 * tone));
+        c = mix(c, dark, 0.80 * smoothstep(0.42, 0.10, r + 0.35 * wave) * smoothstep(0.15, 0.5, u));
+        c = c * (0.80 + 0.40 * seed);
+    } else if (kind < 1.5) {
+        // Its breast: pale, a dark streak down the middle of each, wide toward its tip; faint wavering bars across.
+        let bar = smoothstep(0.35, 0.9, sin((s + 0.004 * wave) * 720.0 + 6.0 * seed) + 0.5 * wave);
+        c = mix(color * 1.02, color * 0.42, 0.55 * bar * (1.0 - 0.45 * tone));
+        c = mix(c, dark * 1.3, (0.35 + 0.65 * tone) * smoothstep(0.40, 0.18, r + 0.45 * wave + 0.12 * (1.0 - u)) * smoothstep(0.25, 0.55, u) * step(0.22, seed));
+        c = c * (0.88 + 0.24 * fract(seed * 7.0));
+    } else if (kind < 2.5) {
+        // Its face: rings about each eye, fine and dark on grey, unbroken from feather to feather.
+        let d = length(vec2<f32>(abs(at.x) - 0.0290, at.y - 0.4830));
+        let turn = atan2(at.y - 0.4830, abs(at.x) - 0.0290); let stray = n2(turn * 5.0 + 9.0, d * 260.0, 3.0) - 0.5;
+        let ring = sin((d + 0.0010 * wave + 0.0022 * stray - 0.0165) * 6.2832 / 0.0068) + 0.55 * (n2(turn * 14.0 + 20.0, d * 500.0, 7.0) - 0.5);
+        c = mix(vec3<f32>(0.40, 0.375, 0.345), vec3<f32>(0.052, 0.043, 0.036), smoothstep(-0.35, 0.85, ring) * (0.88 - 0.25 * smoothstep(0.03, 0.07, d)));
+        c = mix(vec3<f32>(0.020, 0.016, 0.014), c, smoothstep(0.0165, 0.0205, d + 0.004 * smoothstep(0.0, -0.02, at.y - 0.4830)));
+        c = c * (0.90 + 0.20 * seed);
+    } else if (kind < 3.5) {
+        // Wing and tail: broad bars, dark and paler, wavering and finely freckled.
+        let bar = smoothstep(-0.25, 0.35, sin((s + 0.006 * wave + 0.10 * abs(x)) * 6.2832 / 0.046 + 1.5 * seed));
+        let fleck = n2(x * 900.0, s * 620.0, seed * 13.0);
+        c = mix(vec3<f32>(0.060, 0.051, 0.044), vec3<f32>(0.255, 0.235, 0.212) * (0.70 + 0.6 * fleck), bar * (0.55 + 0.45 * smoothstep(0.1, 0.8, r)));
+        c = mix(c, pale * 0.8, 0.5 * smoothstep(0.93, 1.0, u));
+    } else if (kind < 4.5) { c = color * (0.86 + 0.28 * seed); }
+    else {
+        // Crown and nape: small bars across, pale on dark.
+        let bar = smoothstep(-0.15, 0.45, sin((s + 0.002 * wave) * 6.2832 / 0.0085 + 6.0 * seed) + 0.5 * wave);
+        c = mix(dark * 1.7, pale * 0.78, bar * 0.85); c = c * (0.85 + 0.30 * seed);
+    }
+    return c;`;
+// (Its great feathers, its wings shut, are carried in against its side and bent as it is; let go as they open.)
+const CLOSE = `
+    let j = 2 * v.vertex_index; let by = lie[j]; let nn = lie[j + 1]; let much = by.w * params.shut;
+    let go = vec3<f32>(dot(params.turn0.xyz, by.xyz), dot(params.turn1.xyz, by.xyz), dot(params.turn2.xyz, by.xyz)) * much;
+    o.pos = o.pos + go; o.world_pos = o.world_pos + go;
+    o.normal = normalize(mix(v.normal, vec3<f32>(dot(params.turn0.xyz, nn.xyz), dot(params.turn1.xyz, nn.xyz), dot(params.turn2.xyz, nn.xyz)), much));`;
+const small = vane(DYE), great = vane(DYE, { vertex: CLOSE }).replace('fn h11', '@binding(4, 15) var lie: read_buffer<vec4<f32>>;\nfn h11');
+const SKIN = `
+module hook;
+import mesh;
+pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; o.v0 = vec4<f32>(v.rest, 1.0); return o; }
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { var o = s; let d = length(vec2<f32>(abs(v.v0.x) - 0.0290, v.v0.y - 0.4830)); let front = smoothstep(-0.01, 0.03, v.v0.z) * smoothstep(0.44, 0.41, v.v0.y); o.base_color = mix(vec3<f32>(0.060, 0.052, 0.046), vec3<f32>(0.26, 0.24, 0.22), front) * mix(0.12, 1.0, max(smoothstep(0.018, 0.026, d), step(v.v0.z, 0.02))); o.roughness = 0.95; o.specular = 0.1; return o; }`;
+const HORN = `
+module hook;
+import mesh;
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s; let claw = step(1.5, v.uv.x); let u = fract(v.uv.x);
+    let grown = sin(u * 140.0) * 0.05;
+    o.base_color = mix(mix(vec3<f32>(0.50, 0.40, 0.13), vec3<f32>(0.62, 0.50, 0.17), smoothstep(0.2, 0.9, u)) * (1.0 + grown), vec3<f32>(0.012, 0.011, 0.012), claw);
+    o.roughness = 0.38; o.specular = 0.7; o.subsurface = 0.35 * (1.0 - claw); return o; }`;
+const EYES = `
+module hook;
+import mesh;
+struct Params { wide: f32 }
+@binding(4, 0) var params: uniform<Params>;
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s; o.specular = 1.0;
+    if (v.uv.x > 1.5) { o.base_color = vec3<f32>(0.075, 0.066, 0.060); o.roughness = 0.7; o.specular = 0.3; return o; }
+    let e = -normalize(v.world_pos); let n = normalize(v.normal); let back = n * (2.0 * dot(n, e)) - e;
+    let r = length(v.uv); let a = atan2(v.uv.y, v.uv.x);
+    let ray = 0.5 + 0.28 * sin(a * 61.0 + 2.0 * sin(a * 13.0) + r * 5.0) + 0.22 * sin(a * 97.0 - 1.5 * sin(a * 7.0));
+    var iris = mix(vec3<f32>(0.90, 0.52, 0.020), vec3<f32>(0.84, 0.60, 0.050), smoothstep(params.wide, 0.80, r)) * (0.74 + 0.32 * ray);
+    iris = iris * mix(0.55, 1.0, smoothstep(params.wide, params.wide + 0.10, r)) * smoothstep(0.99, 0.80, r);
+    o.base_color = mix(vec3<f32>(0.003), iris, smoothstep(params.wide - 0.015, params.wide + 0.015, r));
+    // Its lid's shade across the top.
+    o.base_color = o.base_color * mix(1.0, 0.34, smoothstep(0.25, 0.80, v.uv.y));
+    let sky = smoothstep(-0.1, 1.0, back.y) * (0.10 + 0.5 * pow(1.0 - max(dot(n, e), 0.0), 3.0));
+    o.base_color = mix(o.base_color, vec3<f32>(0.50, 0.56, 0.64), sky);
+    let up = normalize(vec3<f32>(e.x, 0.0, e.z) + vec3<f32>(0.22, 0.62, 0.0));
+    o.base_color = mix(o.base_color, vec3<f32>(0.94, 0.96, 1.0), 0.85 * smoothstep(0.985, 0.996, dot(back, up)));
+    o.roughness = 0.03; return o; }`;
+
+const ONE = new Float32Array(16 * NAMES.length).map((_, i) => (i % 16 % 5 ? 0 : 1));
+export function owl(scene, { cell = 0.0045 } = {}) {
+    const it = kept('owl_made', FROM, () => { const skin = skinOf(cell), arms = armsOf(); return { skin, arms, ...plumage(skin, arms) }; }, String(cell)), nodes = {}, carried = {}, put = (name, part, more, module) => { const n = scene.createSkinnedMesh({ name: `owl ${name}`, mesh: new Mesh({ positions: part.P, normals: part.N, ...(part.U ? { uvs: part.U } : {}), indices: part.I }), skin: few(part), metallic: 0, color: [1, 1, 1], ...more }); n.setShader({ module, file: `owl_${name}.bk`, ...(name === 'eyes' ? { uniforms: { wide: 0.42 } } : {}) }); n.frustumCulled = false; nodes[name] = n; carried[name] = part; return n; }, great_ = () => [nodes.left, nodes.right];
+    put('skin', it.skin, { roughness: 0.9 }, SKIN); put('arms', it.arms, { roughness: 0.9 }, SKIN); put('hard', hardOf(), { roughness: 0.4, twoSided: true }, HORN);
+    const E = [1, -1].map((s) => ({ at: [EYE.at[0] * s, EYE.at[1], EYE.at[2]], way: [EYE.way[0] * s, EYE.way[1], EYE.way[2]], r: EYE.r })), ball = eyeballs(E.map((e) => ({ ...e, bone: OF.head, much: 0.55 })), 40), lid = lids(E.map((e, i) => ({ ...e, bone: OF[i ? 'lid-' : 'lid+'] })), 24);
+    put('eyes', ball, { roughness: 0.04, twoSided: true, castsShadow: false }, EYES); put('lids', lid, { roughness: 0.7, twoSided: true, castsShadow: false }, EYES);
+    nodes.coat = worn(scene, 'owl coat', it.small, small); carried.coat = it.small; it.big.forEach((q, i) => { const k = i ? 'right' : 'left', n = nodes[k] = worn(scene, `owl ${k} wing`, q, great); carried[k] = q; n.setShaderBuffer('lie', bro.kernel.createBuffer(q.drape)); });
+    const axes = E.map((e) => lidAxis(e.way)), M = new Float32Array(16 * NAMES.length), tell = (n, v) => { for (const k of ['coat', 'left', 'right']) nodes[k].setShaderUniform(n, v); };
+    let shown = 0;
+    return {
+        /** k: how far its lids are shut, where nothing else says; 2 and over: its wings open. */ show(k) { shown = k % 1; const open = Math.floor(k) / 2; this.pose(open ? gone(opened(open)) : ONE, { shut: 1 - open }); },
+        nodes, count: it.small.count + it.big[0].count + it.big[1].count, bones: NAMES.length, plain: it.skin, tell,
+        /** m: each bone by how it has gone from where it is as it stands. shut: how far its wings are; blink: its lids. */
+        pose(m, { shut = 1, blink = shown, fluff = 0, wide = 0.42 } = {}) {
+            M.set(m); for (const [i, k] of ['lid+', 'lid-'].entries()) { const o = 16 * OF[k], h = 16 * OF.head, H = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => m[h + 4 * c + r])), q = times(H, about(axes[i], LID * (1.42 * blink - 0.42))), c = E[i].at, p = [0, 1, 2].map((r) => m[h + 12 + r] + H[3 * r] * c[0] + H[3 * r + 1] * c[1] + H[3 * r + 2] * c[2] - (q[3 * r] * c[0] + q[3 * r + 1] * c[1] + q[3 * r + 2] * c[2])); for (let r = 0; r < 3; r++) { for (let e = 0; e < 3; e++) M[o + 4 * e + r] = q[3 * r + e]; M[o + 12 + r] = p[r]; } }
+            for (const k in nodes) carry(nodes[k], carried[k], M); const b = 16 * OF.body; for (const n of great_()) n.setShaderUniform('turn0', [m[b], m[b + 4], m[b + 8], 0]); for (const n of great_()) n.setShaderUniform('turn1', [m[b + 1], m[b + 5], m[b + 9], 0]); for (const n of great_()) n.setShaderUniform('turn2', [m[b + 2], m[b + 6], m[b + 10], 0]); for (const n of great_()) n.setShaderUniform('shut', shut); nodes.arms.visible = shut < 0.6; tell('fluff', fluff); nodes.eyes.setShaderUniform('wide', wide);
+        },
+        destroy() { for (const n of Object.values(nodes)) n.destroy(); },
+    };
+}

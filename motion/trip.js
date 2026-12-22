@@ -3,7 +3,7 @@
 // Its way through the air is given by where it leaves and arrives and how fast; what its wings must push with follows from that (what speeds and slows it, and its weight),
 // and from that how its body is tipped, which way its wings beat and how hard. Nothing of its flight is posed.
 //
-// spec.perches: [{ at: [y, z], round: a branch's radius (0: the ground), lean: its body's slope as it stands there (degrees, - up), sag: how far it bends the branch, standing (m), hz: how fast that swings }...]
+// spec.perches: [{ at: [y, z], round: a branch's radius (0: the ground), lean: its body's slope as it stands there (degrees, - up), sag: how far it bends the branch, standing (m), hz: how fast that swings, soft: its tail may go into it (snow) }...]
 // spec.flights: [{ go, sink, push, air, catch: how long each lasts (s); dip: its slope as it sinks; leap: [how fast (m/s), how far ahead of straight up (degrees)], land: [vy, vz], reach: how far ahead its feet are as they touch (degrees),
 //   lift: [ay, az], brake: [ay, az]: what it is sped up by as it leaves and as it touches (of its weight); glides: [[from, to]...] after it leaves; after: how long it beats on once it has hold; fold: [from, long] after it touches }...], one fewer than its perches
 // spec.fly: { cruise (m/s), rate: [cruising, hard] (beats a second), amp: [cruising, hard], mid: [..], fold: [..], wrist: [..], pitch: [down, up], bend, down, hold: { flap, hand, fore, bend }, soft: how quickly its body tips (s), tuck: how soon its legs are up (s) }
@@ -28,7 +28,7 @@ export function trip(body, spec) {
     /** How high its heel is as it goes up on its toes to leave. */
     const toe = rig.toes[0].long * 0.42, heel = (f, t) => toe * held((t - f.sunk - 0.3 * f.push) / (0.7 * f.push), 0, 1) ** 2;
     /** The steepest its body can be, over what is flat, with its tail clear of it (degrees). */
-    const tailed = len(sub(rest('tail'), rig.middle)) + 0.97 * Math.max(...rig.tail.feathers.map((f) => f.long)), steep = (t, i) => { const f = now(t); let most = 90; if (f) for (const k of [f.k, f.k + 1]) if (!P[k].round) most = Math.min(most, Math.asin(held((y[i] - P[k].at[0] + 0.5 * Math.max(0, Math.abs(z[i] - P[k].at[1]) - 0.3 * span)) / tailed, 0.05, 1)) / RAD); if (f?.via) most = Math.min(most, Math.asin(held((y[i] - f.via.take[0] - 0.04) / tailed, 0.05, 1)) / RAD); return most; };
+    const tailed = len(sub(rest('tail'), rig.middle)) + 0.97 * Math.max(...rig.tail.feathers.map((f) => f.long)), steep = (t, i) => { const f = now(t); let most = 90; if (f) for (const k of [f.k, f.k + 1]) if (!P[k].round && !P[k].soft) most = Math.min(most, Math.asin(held((y[i] - P[k].at[0] + 0.5 * Math.max(0, Math.abs(z[i] - P[k].at[1]) - 0.3 * span)) / tailed, 0.05, 1)) / RAD); if (f?.via) most = Math.min(most, Math.asin(held((y[i] - f.via.take[0] - 0.04) / tailed, 0.05, 1)) / RAD); return most; };
     // --- its way: standing over its feet, pushed off them, through the air, caught on them again; gone over until it agrees with how its body is tipped ---
     const blur = (A, s) => { const r = Math.max(1, Math.round(s * HZ)), o = A.slice(); for (let pass = 0; pass < 3; pass++) { const c = new Float64Array(N + 1); for (let i = 0; i < N; i++) c[i + 1] = c[i] + o[i]; for (let i = 0; i < N; i++) { const a = Math.max(0, i - r), b = Math.min(N, i + r + 1); A[i] = (c[b] - c[a]) / (b - a); } o.set(A); } };
     for (let i = 0; i < N; i++) nose[i] = P[0].lean;

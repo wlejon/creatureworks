@@ -1,0 +1,15 @@
+{
+    "title": "Great grey owl",
+    "group": "Birds",
+    "order": 1,
+    "says": "A great grey owl of the northern forests, life size: most of it feathers, every one of them a shape of its own, about a face made to gather sound.",
+    // (Both are show.js: seen from wherever one likes, and as it was filmed.)
+    "shows": {
+        "A vole under the snow": ["staged", "owl", { "from": [1.1, 0.10] }],
+        "The same, as it was filmed": ["staged", "owl", { "filmed": true }]
+    },
+    "who": [
+        "an adult great grey owl in full winter plumage",
+        "a very large round head with a wide flat face ringed in fine dark circles, small yellow eyes close together, two white bows between them, a yellow bill over a black chin, a grey streaked breast, broad barred wings, a long barred tail, and feet feathered to the claws"
+    ]
+}
