@@ -9,18 +9,19 @@
 //   back: what comes before that time is worked out backwards from there: it falls down empty, and is shown the other way about. So it gathers itself up off the ground, filled from beneath,
 //   the cloth before what is in it, and is just as it should hang by the time it stands. (Pushed up from under, a heap comes up in a knot.) It has to be still at that time.
 import { acted, add, app, ease, mul, rx, ry, rz } from '../../motion/cloth.js';
+import { keeper } from './keep.js';
 import { AT, CLASP, EYE, FACE, FORE, HEART, NAMES, OF, RAGS, UPPER } from './body.js';
 const TAU = 2 * Math.PI, mix = (a, b, t) => a + (b - a) * t, less = (a, b) => a.map((v, i) => v - b[i]), unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 // ── Its body ─────────────────────────────────────────────────────────────────
 /** What it does with the body it has not got. up: 1 standing, 0 sunk in the ground; will: how firmly its hood and clasp are held; look, nod, tilt: its head; lean, sway, twist: its trunk;
  * lx ly lz, rx ry rz: its hands from their shoulders, out, up, ahead (m); lroll: how its palm is turned, 0 behind it, 1.57 to its own side, 3.1 up or ahead; lwrist, lcurl: how far its hand is let hang and
- * its fingers shut; grip: how firmly its hands have hold of the cloak's two edges; glow: its eyes, lidl, lidr (1: shut), slant (above 0: sorry, below: cross); heart: the light in its breast; breath, shiver. */
-export const OWN = { up: 1, will: 1, look: 0, nod: 0.10, tilt: 0, lean: 0.05, sway: 0, twist: 0, lx: -0.10, ly: -0.42, lz: 0.25, rx: -0.09, ry: -0.44, rz: 0.24, lroll: 0.9, rroll: 0.9, lwrist: 0.55, rwrist: 0.5, lcurl: 0.42, rcurl: 0.5, glow: 1, lidl: 0.12, lidr: 0.12, slant: 0.25, heart: 1, breath: 1, shiver: 0, grip: 0 };
-const SOON = { lidl: 60, lidr: 60, glow: 30, will: 40, heart: 20, grip: 14 }, ONE = [1, 0, 0, 0, 1, 0, 0, 0, 1], from = (a, b) => less(AT[OF[b]], AT[OF[a]]);
+ * its fingers shut; grip: how firmly its hands have hold of the cloak's two edges (lgrip, rgrip: one hand alone); glow: its eyes, lidl, lidr (1: shut), slant (above 0: sorry, below: cross); heart: the light in its breast; breath, shiver. */
+export const OWN = { up: 1, will: 1, look: 0, nod: 0.10, tilt: 0, lean: 0.05, sway: 0, twist: 0, lx: -0.10, ly: -0.42, lz: 0.25, rx: -0.09, ry: -0.44, rz: 0.24, lroll: 0.9, rroll: 0.9, lwrist: 0.55, rwrist: 0.5, lcurl: 0.42, rcurl: 0.5, glow: 1, lidl: 0.12, lidr: 0.12, slant: 0.25, heart: 1, breath: 1, shiver: 0, grip: 0, lgrip: 0, rgrip: 0 };
+const SOON = { lidl: 60, lidr: 60, glow: 30, will: 40, heart: 20, grip: 14, lgrip: 14, rgrip: 14 }, ONE = [1, 0, 0, 0, 1, 0, 0, 0, 1], from = (a, b) => less(AT[OF[b]], AT[OF[a]]);
 const [HIPS_CHEST, CHEST_NECK, NECK_HEAD] = [from('hips', 'chest'), from('chest', 'neck'), from('neck', 'head')];
 export function bodied(c, t) {
-    const breath = c('breath') * Math.sin(TAU * t / 4.1), shiver = c('shiver'), jit = (f, k) => 0.006 * shiver * Math.sin(TAU * f * t + k), Y = ry(c('yaw')), at = [], turn = [], put = (name, p, m) => { at[OF[name]] = p; turn[OF[name]] = m; };
+    const breath = c('breath') * Math.sin(TAU * t / 4.1), shiver = c('shiver'), jit = (f, k) => 0.0035 * shiver * Math.sin(TAU * 0.45 * f * t + k), Y = ry(c('yaw')), at = [], turn = [], put = (name, p, m) => { at[OF[name]] = p; turn[OF[name]] = m; };
     const Bh = mul(Y, mul(rz(-0.45 * c('sway')), mul(rx(0.4 * c('lean')), ry(0.35 * c('twist'))))), Bc = mul(Y, mul(rz(-c('sway')), mul(rx(c('lean') - 0.012 * breath), ry(c('twist')))));
     const hips = [c('x'), AT[0][1] + 0.022 * breath + (c('up') - 1) * 1.95, c('z')], chest = add(hips, app(Bh, add(HIPS_CHEST, [jit(11, 0), 0, 0]))), neck = add(chest, app(Bc, add(CHEST_NECK, [jit(11, 1), 0.006 * breath, 0])));
     const N = mul(Bc, mul(ry(0.4 * c('look')), rx(0.35 * c('nod')))), H = mul(Bc, mul(ry(c('look')), mul(rx(c('nod') + 0.02 * breath + 0.3 * jit(13, 2)), rz(c('tilt'))))), head = add(neck, app(N, NECK_HEAD));
@@ -41,8 +42,8 @@ export const placed = (b, bone, p) => { const i = OF[bone]; return add(b.at[i], 
 /** What is kept of each step: its bones, 16 numbers each down their columns, as a skinned mesh takes them; then these. */
 export const TELLS = ['glow', 'lidl', 'lidr', 'slant', 'heart', 'breath'], EACH = 16 * NAMES.length + 8;
 function told(out, o, b, c, t) { b.at.forEach((p, i) => { const m = b.turn[i], q = app(m, AT[i]); for (let k = 0; k < 3; k++) for (let r = 0; r < 3; r++) out[o + 16 * i + 4 * k + r] = m[3 * r + k]; for (let r = 0; r < 3; r++) out[o + 16 * i + 12 + r] = p[r] - q[r]; out[o + 16 * i + 15] = 1; }); TELLS.forEach((k, i) => { out[o + 16 * NAMES.length + i] = k === 'breath' ? c('breath') * Math.sin(TAU * t / 4.1) : c(k); }); }
-/** What the cloth lies on: round bars, [a, b, radius at a, radius at b]. The last two, where legs would be and across its shoulder blades, only hold the cloak. */
-export const bars = (b) => { const on = (n) => b.at[OF[n]], mid = placed(b, 'head', add(FACE, [0, 0.012, -0.034])), low = placed(b, 'head', add(FACE, [0, -0.045, -0.012])); return [[mid, low, 0.094, 0.074], [on('neck'), on('chest'), 0.062, 0.115], [on('chest'), on('hips'), 0.118, 0.108], ...['L', 'R'].flatMap((k) => { const tip = placed(b, `hand${k}`, add(AT[OF[`hand${k}`]], [0, -0.12, -0.012])); return [[on('neck'), on(`upper${k}`), 0.055, 0.060], [on('chest'), on(`upper${k}`), 0.09, 0.056], [on(`upper${k}`), on(`fore${k}`), 0.054, 0.040], [on(`fore${k}`), on(`hand${k}`), 0.038, 0.028], [on(`hand${k}`), tip, 0.030, 0.022]]; }), [on('hips'), add(on('hips'), app(b.turn[0], [0, -0.55, 0]).map((v, e) => (e === 1 ? v : 0.4 * v))), 0.12, 0.17], [placed(b, 'chest', [0.09, 1.34, -0.035]), placed(b, 'chest', [-0.09, 1.34, -0.035]), 0.092, 0.092]]; };
+/** What the cloth lies on: round bars, [a, b, radius at a, radius at b]. The last two, where legs would be and across its shoulder blades, only hold the cloak. (sleeve: how much further off its forearms it lies, where a gale draws it hard over them.) */
+export const bars = (b, sleeve = 0) => { const on = (n) => b.at[OF[n]], mid = placed(b, 'head', add(FACE, [0, 0.012, -0.034])), low = placed(b, 'head', add(FACE, [0, -0.045, -0.012])); return [[mid, low, 0.094, 0.074], [on('neck'), on('chest'), 0.062, 0.105], /* (it is broader than it is deep) */ ...[1, -1].flatMap((s) => [[placed(b, 'chest', [0.055 * s, 1.30, -0.006]), placed(b, 'chest', [0.036 * s, 1.13, -0.006]), 0.104, 0.100], [placed(b, 'chest', [0.036 * s, 1.13, -0.006]), placed(b, 'hips', [0.034 * s, 0.74, 0]), 0.102, 0.100]]), ...['L', 'R'].flatMap((k) => { const tip = placed(b, `hand${k}`, add(AT[OF[`hand${k}`]], [0, -0.12, -0.012])); return [[on('neck'), on(`upper${k}`), 0.055, 0.060], [on('chest'), on(`upper${k}`), 0.09, 0.056], [on(`upper${k}`), on(`fore${k}`), 0.054, 0.040 + sleeve], [on(`fore${k}`), on(`hand${k}`), 0.038 + sleeve, 0.028 + sleeve], [on(`hand${k}`), tip, 0.030, 0.022]]; }), [on('hips'), add(on('hips'), app(b.turn[0], [0, -0.55, 0]).map((v, e) => (e === 1 ? v : 0.4 * v))), 0.12, 0.17], [placed(b, 'chest', [0.09, 1.34, -0.035]), placed(b, 'chest', [-0.09, 1.34, -0.035]), 0.092, 0.092]]; };
 
 // ── Its cloth ────────────────────────────────────────────────────────────────
 export const M = 120, HOOD = 0.46, LONG = 2.26, STEP = 0.021, R = Math.round(LONG / STEP) + 1, GRIP = Math.round((HOOD + 0.62) / STEP), RAG = 34, ROWS = Math.round(HOOD / STEP);
@@ -94,7 +95,8 @@ function pairs(X, n, I, J, L, head, next) {
     for (let i = 0; i < n; i++) { const x = Math.floor(X[3 * i] * c), y = Math.floor(X[3 * i + 1] * c), z = Math.floor(X[3 * i + 2] * c), cloak = i < N1, ri = Math.floor(i / M), ci = i - ri * M, wi = cloak ? WIDTHS[ri] : 0, qi = cloak ? -1 : Math.floor((i - N1) / (3 * RAG)), ki = cloak ? 9 : Math.floor((i - N1 - 3 * RAG * qi) / 3);
         for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) for (let j = head[hash(x + dx, y + dy, z + dz)]; j >= 0; j = next[j]) { const a = X[3 * j] - X[3 * i], b = X[3 * j + 1] - X[3 * i + 1], e = X[3 * j + 2] - X[3 * i + 2]; if (a * a + b * b + e * e > NEAR * NEAR || m >= I.length) continue;
             if (cloak && j < N1) { const rj = Math.floor(j / M), u = (j - rj * M - ci) * wi, v = (rj - ri) * STEP; if (Math.sqrt(u * u + v * v) < 2.2 * THICK || (ri < 3 && rj < 3)) continue; I[m] = i; J[m] = j; L[m++] = THICK; }
-            else { if (!cloak && j >= N1) { const qj = Math.floor((j - N1) / (3 * RAG)), kj = Math.floor((j - N1 - 3 * RAG * qj) / 3); if ((qi === qj && Math.abs(ki - kj) < 3) || (ki < 5 && kj < 5)) continue; } I[m] = i; J[m] = j; L[m++] = SLIM; } }
+            else if (cloak || j < N1) continue; /* (Strip and cloak: keep.js.) */
+            else { { const qj = Math.floor((j - N1) / (3 * RAG)), kj = Math.floor((j - N1 - 3 * RAG * qj) / 3); if ((qi === qj && Math.abs(ki - kj) < 3) || (ki < 5 && kj < 5)) continue; } I[m] = i; J[m] = j; L[m++] = SLIM; } }
         const h = hash(x, y, z); next[i] = head[h]; head[h] = i; }
     return m;
 }
@@ -132,43 +134,54 @@ export function worn(score) {
     for (let j = 0; j < R; j++) for (let i = 0; i < M; i++) { const s = j * STEP, p = 3 * (j * M + i); if (j <= ROWS - 3) { X.set(add(face, app(H0, [shape[p], shape[p + 1], shape[p + 2]])), p); continue; } const wide = broad(s), d = s - HOOD + 0.06, a = TAU * (i / (M - 1) - 0.5) * mix(0.965, 0.62, ease(d / 0.24)), out = Math.min(1, d / 0.17), r = 0.96 * wide / TAU, v = app(yaw, [-Math.max(mix(0.13, 0.30, out), r) * Math.sin(a), 0, -Math.max(mix(0.15, 0.20, out), r) * Math.cos(a)]); X.set(clear([neck[0] + v[0], Math.max(0.02, neck[1] - 0.01 - (d < 0.16 ? 0.35 * d : 0.056 + 0.97 * (d - 0.16))), neck[2] + v[2]], B0), p); }
     const roots = RAGS.map(({ bone, at: p, out: o, long, wide }) => { const side = unit(cross([0, 1, 0], o)); return [0, 1].flatMap((k) => [-1, 0, 1].map((i) => [bone, add(add(p, side.map((v) => 0.5 * i * wide * v)), [0.004 * o[0] * (1 + k), -k * long / (RAG - 1), 0.004 * o[2] * (1 + k)])])); }), lands = new Uint8Array(MANY);
     RAGS.forEach(({ long }, q) => { const q0 = roots[q].map(([bone, p]) => placed(first, bone, p)); for (let k = 0; k < RAG; k++) for (let i = 0; i < 3; i++) X.set([q0[i][0], Math.max(0.01, q0[i][1] - long * k / (RAG - 1)), q0[i][2]], 3 * rag(q, i, k)); });
-    const many = bars(first).length, C = new Float64Array(8 * many), Q = new Float64Array(8 * many), lay = (b) => bars(b).forEach(([a, e, ra, rb], k) => C.set([...a, ...e, ra, rb], 8 * k));
+    const many = bars(first).length, C = new Float64Array(8 * many), Q = new Float64Array(8 * many), lay = (b) => bars(b, score.sleeve).forEach(([a, e, ra, rb], k) => C.set([...a, ...e, ra, rb], 8 * k));
 
+    const kept = keeper({ M, R, from: N1, many: MANY, RAG, wide: WIDTHS, step: STEP });
     /** Which threads have come to lie on top of its shoulders, and where on its chest that is. */
-    let seams = []; const sewn = (X, b) => { const out = [], B = b.turn[OF.chest], at = b.at[OF.chest]; for (const s of [1, -1]) { const top = add(placed(b, 'chest', [0.165 * s, AT[OF.upperL][1], 0]), [0, 0.075, 0]); for (let i = 0; i < N1; i++) { const q = [X[3 * i], X[3 * i + 1], X[3 * i + 2]]; if (Math.hypot(q[0] - top[0], 0.6 * (q[1] - top[1]), q[2] - top[2]) > 0.035) continue; const o = less(q, at); out.push([i, [0, 1, 2].map((e) => AT[OF.chest][e] + B[e] * o[0] + B[3 + e] * o[1] + B[6 + e] * o[2])]); } } return out; };
+    let seams = []; const sewn = (X, b) => { const out = [], B = b.turn[OF.chest], at = b.at[OF.chest]; for (const s of [1, -1]) { const top = add(placed(b, 'chest', [0.165 * s, AT[OF.upperL][1], 0]), [0, 0.075, 0]); for (let i = 0; i < N1; i++) { const q = [X[3 * i], X[3 * i + 1], X[3 * i + 2]]; if (Math.hypot(q[0] - top[0], 0.6 * (q[1] - top[1]), q[2] - top[2]) > 0.035) continue; const o = less(q, at); out.push([i, [0, 1, 2].map((e) => AT[OF.chest][e] + B[e] * o[0] + B[3 + e] * o[1] + B[6 + e] * o[2]), 'chest', score.sewn ?? 0.02]); } }
+        // (And in it a loop for each arm, over its elbow: where the arm goes the cloth goes.)
+        for (const s of [1, -1]) { const bone = s > 0 ? 'upperL' : 'upperR', B = b.turn[OF[bone]], at = b.at[OF[bone]]; for (const [d, r] of [[0.12, 0.064], [0.24, 0.052]]) { const top = placed(b, bone, add(AT[OF[bone]], [r * s, -d, -0.012])); for (let i = 0; i < N1; i++) { const q = [X[3 * i], X[3 * i + 1], X[3 * i + 2]]; if (Math.hypot(...less(q, top)) > 0.055) continue; const o = less(q, at); out.push([i, [0, 1, 2].map((e) => AT[OF[bone]][e] + B[e] * o[0] + B[3 + e] * o[1] + B[6 + e] * o[2]), bone, Math.max(0.012, 0.2 * (score.sewn ?? 0))]); } } }
+        return out; };
 
+    // (It shivers in its cloak: the cloth is not told of it. Shaken so fast it leapt from one shape to another between two steps that are kept.)
+    const calm = (c) => (k) => (k === 'shiver' ? 0 : c(k));
     /** From a time on, or back from it: `way` 1 or -1, or 0: it hangs as it is then. */
     const run = (from, way, long, seen) => {
         lay(way ? bodied(when(from), from) : first); let drawn = 0; const frames = Math.ceil(long * rate) + 1;
         for (let f = 0; f < frames; f++) {
+            faces(X, N, 0, M, R); kept.look(X, N); if (seen && kept.out) said.out = (said.out ?? 0) + 1;
             const crowd = pairs(X, n, I, J, L, head, next); caught(X, free); about(X, C, many); said.crowd = Math.max(said.crowd, crowd);
-            const s = f / rate * keep; if (seen && s >= drawn - 1e-6) { const t = from + way * f / rate; seen(t, drawn); drawn++; }
+            const s = f / rate * keep; if (seen) blend(Math.round((from + way * f / rate) * rate)); if (seen && s >= drawn - 1e-6) { const t = from + way * f / rate; seen(t, drawn); drawn++; }
             for (let q = 0; q < SUB; q++) {
-                const ago = f / rate + (q + 1) * dt, t = from + way * ago, c = way ? when(t) : dressed(when(t), ease((ago - 0.3 * long) / (0.4 * long))), b = bodied(c, t); if (!way && !seams.length && ago > 0.28 * long) seams = sewn(X, b); Q.set(C); lay(b); if (!(q & 1)) { faces(X, N, 0, M, R); for (let g = 0; g < MANY; g++) faces(X, N, rag(g, 0, 0), 3, RAG); }
+                const ago = f / rate + (q + 1) * dt, t = from + way * ago, c = calm(way ? when(t) : dressed(when(t), ease((ago - 0.3 * long) / (0.4 * long)))), b = bodied(c, t); if (!way && !seams.length && ago > 0.28 * long) seams = sewn(X, b); Q.set(C); lay(b); if (!(q & 1)) { faces(X, N, 0, M, R); for (let g = 0; g < MANY; g++) faces(X, N, rag(g, 0, 0), 3, RAG); } if (q === 3 || q === 6) kept.look(X, N);
                 go(X, V, Y, N, 0, N1, dt, c('wx'), c('wz'), t, score.gusts ?? 0.25, 1); go(X, V, Y, N, N1, n, dt, c('wx'), c('wz'), t, score.gusts ?? 0.25, 1.7);
                 // Its hood's edge and its clasp, held to its head and its chest; its crown, a little.
                 const will = Math.max(0, Math.min(1, c('will'))), g = placed(b, 'head', FACE), H = b.turn[OF.head], Bc = b.turn[OF.chest], clasped = [1, -1].map((s) => placed(b, 'chest', add(CLASP, [0.024 * s, 0, -0.004])));
                 if (will > 0.01) { for (let j = 0; j <= ROWS + 1; j++) for (const s of [1, -1]) { const clasp = j > ROWS - 2, r = rims[Math.min(ROWS, j)], p = clasp ? add(clasped[s > 0 ? 0 : 1], app(Bc, [0, 0.021 * (ROWS - j), 0])) : add(g, app(H, [r[0] * s, r[1], r[2]])), h = will ** 2 * (clasp ? 0.35 : 0.05); for (let d = 0; d < 2; d++) { const i = 3 * (j * M + (s > 0 ? d : M - 1 - d)); for (let e = 0; e < 3; e++) X[i + e] += h * (p[e] - X[i + e]); } } }
                 // (Its edges are laced together over its breast, a hand's breadth apart, till its hands take them: so it hangs shut, and stays on its shoulders when a hand comes out of it.)
-                const laced = 0.012 * will * (1 - Math.max(0, Math.min(1, c('grip')))); if (laced > 0.0001) [1, -1].forEach((s, k) => { for (let j = ROWS + 3; j <= ROWS + 14; j++) { const to = placed(b, 'chest', [s * (0.030 + 0.0028 * (j - ROWS)), CLASP[1] - 0.96 * STEP * (j - ROWS), CLASP[2] + 0.030]); for (let d = 1; d < 5; d++) { const i = 3 * (j * M + (k ? M - 1 - d : d)); for (let e = 0; e < 3; e++) X[i + e] += laced * (to[e] - X[i + e]); } } });
+                const holds = ['lgrip', 'rgrip'].map((k) => Math.max(0, Math.min(1, Math.max(c('grip'), c(k))))); [1, -1].forEach((s, k) => { const laced = 0.012 * will * (1 - holds[k]); if (laced > 0.0001) for (let j = ROWS + 3; j <= ROWS + 14; j++) { const to = placed(b, 'chest', [s * (0.030 + 0.0028 * (j - ROWS)), CLASP[1] - 0.96 * STEP * (j - ROWS), CLASP[2] + 0.030]); for (let d = 1; d < 5; d++) { const i = 3 * (j * M + (k ? M - 1 - d : d)); for (let e = 0; e < 3; e++) X[i + e] += laced * (to[e] - X[i + e]); } } });
                 // (And where it lies on its shoulders it is sewn to be: it does not slide off them as it turns. `sewn` in a score: how firmly, in a gale.)
-                if (will > 0.01) for (const [i, o] of seams) { const to = placed(b, 'chest', o); for (let e = 0; e < 3; e++) X[3 * i + e] += (score.sewn ?? 0.02) * will * (to[e] - X[3 * i + e]); }
+                if (will > 0.01) for (const [i, o, bone, much] of seams) { const to = placed(b, bone, o); for (let e = 0; e < 3; e++) X[3 * i + e] += much * (bone === 'chest' ? will : 1) * (to[e] - X[3 * i + e]); }
                 // (Each hand has hold of its own edge of it, an arm's length down.)
-                const grip = 0.16 * will ** 2 * Math.max(0, Math.min(1, c('grip'))); if (grip > 0.001) ['L', 'R'].forEach((K, k) => { const hand = placed(b, `knuckle${K}`, add(AT[OF[`knuckle${K}`]], [0, -0.02, -0.02])); for (let j = GRIP - 2; j <= GRIP + 2; j++) for (let d = 0; d < 4; d++) { const i = 3 * (j * M + (k ? M - 1 - d : d)); for (let e = 0; e < 3; e++) X[i + e] += grip * (hand[e] - (e === 1 ? (j - GRIP) * STEP : 0) - X[i + e]); } });
+                ['L', 'R'].forEach((K, k) => { const grip = 0.16 * will ** 2 * holds[k]; if (grip < 0.001) return; const hand = placed(b, `knuckle${K}`, add(AT[OF[`knuckle${K}`]], [0, -0.02, -0.02])); for (let j = GRIP - 2; j <= GRIP + 2; j++) for (let d = 0; d < 4; d++) { const i = 3 * (j * M + (k ? M - 1 - d : d)); for (let e = 0; e < 3; e++) X[i + e] += grip * (hand[e] - (e === 1 ? (j - GRIP) * STEP : 0) - X[i + e]); } });
                 if (will > 0.01) hood(X, shape, ROWS - 3, g, H, 0.016 * will * will);
                 roots.forEach((r, k) => { lands[k] = placed(b, r[1][0], r[1][1])[1] > 0.06 ? 1 : 0; }); pull(X, E.a, E.b, E.rest, E.soft, E.n); if (q & 1) apart(X, I, J, L, crowd, free); lies(X, Y, 0, N1, C, Q, many, free, 0.013); lies(X, Y, N1, n, C, Q, many - 2, free, 0.004); grounded(X, Y, 0, N1);
                 roots.forEach((r, k) => { if (lands[k]) grounded(X, Y, rag(k, 0, 0), rag(k, 0, RAG)); r.forEach(([bone, p], i) => { const v = placed(b, bone, p), o = 3 * (rag(k, 0, 0) + i); X[o] = v[0]; X[o + 1] = v[1]; X[o + 2] = v[2]; }); });
+                kept.hold(X, Y, N);
                 const v = speeds(X, V, Y, n, dt, way ? 0.9982 : 0.985); rubbed(V, was, 0.3); if (seen && ago > 0.1 && v > rushed[0]) { rushed[0] = v; rushed[1] = t; }
             }
         }
     };
+    // (What is kept of each step is what was seen about it, a fifteenth of a second long, as a film has it: a hem that beats faster than the steps come would leap from one to the next.)
+    const weight = new Float32Array(steps), blend = (F) => { const r = rate / keep; for (let k = Math.max(0, Math.ceil((F - 2) / r) - S0); k <= Math.min(steps - 1, Math.floor((F + 2) / r) - S0); k++) { const w = 3 - Math.abs(F - r * (k + S0)), o = 3 * n * k; weight[k] += w; for (let i = 0; i < 3 * n; i++) P[o + i] += w * X[i]; } };
     const seen = (t) => {
-        const k = Math.round(t * keep) - S0; if (k < 0 || k >= steps) return; P.set(X, 3 * n * k); const c = when(t); told(out, EACH * k, bodied(c, t), c, t);
+        const k = Math.round(t * keep) - S0; if (k < 0 || k >= steps) return; const c = when(t); told(out, EACH * k, bodied(c, t), c, t);
         if (k % 15 === 0) { let sum = 0, m = 0; for (let k = 0; k < E.n; k++) if (E.soft[k] === 1 && E.rest[k] > 0.01) { const i = 3 * E.a[k], j = 3 * E.b[k]; sum += Math.abs(Math.hypot(X[i] - X[j], X[i + 1] - X[j + 1], X[i + 2] - X[j + 2]) / E.rest[k] - 1); m++; } if (sum / m > said.worst) { said.worst = sum / m; said.when = t; } }
     };
     run(T0, 0, before, null); V.fill(0);
     if (T0 > S0 / keep + 1e-6) { const X0 = X.slice(); run(T0, -1, T0 - S0 / keep, seen); X = X0; V.fill(0); free.fill(0); }
     if (S1 / keep > T0) run(T0, 1, S1 / keep - T0, seen);
+    for (let k = 0; k < steps; k++) { const w = 1 / weight[k]; for (let i = 3 * n * k; i < 3 * n * (k + 1); i++) P[i] *= w; }
     return { time: score.time, rate: keep, N: n, M, R, rags: { from: N1, many: MANY, R: RAG }, steps, P, E: out, said: { ...said, rushed, seams: seams.length } };
 }
 export { EYE, FACE, HEART };

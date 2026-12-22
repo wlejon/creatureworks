@@ -50,6 +50,7 @@ fn lid(v_in: mesh::Vertex) -> mesh::Vertex {
     v.normal = normalize(d * (1.0 - 0.8 * v_in.color.w) + edge * 1.2 * v_in.color.w);
     v.v0 = vec4<f32>(s, t, side, v_in.color.y);
     v.v1 = v_in.color;
+    v.v2 = vec4<f32>(v.pos + vec3<f32>(side * 0.0315, 0.002, 0.0235), t);
     v.color = vec4<f32>(1.0);
     return v;
 }
@@ -114,7 +115,7 @@ fn hide(q: vec3<f32>, thin: f32, deep: f32, px: f32) -> Hide {
     c *= 1.0 - 0.52 * crack - 0.28 * small;
     c = mix(c, vec3<f32>(0.085, 0.060, 0.060), 0.40 * vein);
     o.color = c * (0.56 + 0.18 * pore * near) * (1.0 - 0.45 * deep);
-    o.high = 0.00030 * broad - 0.00026 * crack - 0.00007 * small + 0.00005 * pore * near + 0.00012 * vein + 0.00010 * blot * mid;
+    o.high = 0.00030 * broad - 0.00026 * crack - 0.00004 * small + 0.00002 * pore * near + 0.00012 * vein + 0.00010 * blot * mid;
     o.thin = thin * (0.55 + 0.75 * (1.0 - blot)) * (1.0 - 0.75 * vein) * (1.0 + 0.9 * crack);
     o.shine = 0.52 + 0.20 * blot - 0.10 * bone;
     return o;
@@ -166,7 +167,11 @@ pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
         s.base_color = mix(white, vec3<f32>(0.085, 0.045, 0.018), inside) * (1.0 - pupil);
         let ring = smoothstep(edge, edge - 0.10, r);
         let lit = (0.06 + 1.0 * pow(fibre, 2.0) + 0.45 * hair * hair) * ring * (0.45 + 0.75 * smoothstep(edge, hole, r));
-        let core = vec3<f32>(1.0, 0.72, 0.34) * (1.8 + 4.5 * smoothstep(hole, 0.0, length(q + vec2<f32>(0.0, 0.03)))) * pupil;
+        // (In at the hole one looks down a well: its wall dark red, and at its bottom, lower than its middle and further off, embers, one hotter than the next.)
+        let deep = turned + slip * 0.55 + vec2<f32>(0.012, 0.035);
+        let coal = grain::noise(vec3<f32>(deep * 19.0, 0.35 * params.middle.w)).w;
+        let hot = exp(-dot(deep, deep) / (0.0085 * (0.55 + 0.9 * coal)));
+        let core = (vec3<f32>(0.20, 0.050, 0.010) * (0.4 + 0.9 * coal) + vec3<f32>(0.62, 0.27, 0.060) * hot + vec3<f32>(0.18, 0.24, 0.15) * hot * hot * hot * smoothstep(0.30, 0.65, coal)) * pupil;
         s.emissive = (core + params.light.rgb * vec3<f32>(1.0, 0.80, 0.55) * lit * inside * (1.0 - pupil) * 1.15 + amber * 0.055 * (1.0 - inside) * smoothstep(1.0, edge, r) * (1.0 - 0.7 * red)) * params.what.y;
         s.roughness = mix(0.42, 0.14, inside);
         s.specular = 0.6;
@@ -177,20 +182,24 @@ pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
         // Its lids: the thinnest skin there is; shut, one sees that it is light behind them.
         let e = v.v0;
         let shut = clamp(select(e.z > 0.0, params.face.x, params.face.y), 0.0, 1.0);
-        let on = vec3<f32>(0.022 * e.x * e.z, 0.018 * e.y * (0.45 + 0.55 * shut), 0.004 * e.w) + vec3<f32>(0.3);
-        let k = hide(on, 1.0, 0.30 + 0.45 * smoothstep(0.10, 0.60, e.y), px);
-        let crease = grain::noise(vec3<f32>(e.x * 5.0, e.y * 60.0 + 2.0 * e.x * e.x, e.w * 3.0)).w;
+        // (The skin of its face, where it is: stained and crackled on over it as that is.)
+        let k = hide(v.v2.xyz, 0.8, 0.12 + 0.50 * smoothstep(0.12, 0.42, e.y) + 0.25 * smoothstep(0.45, 0.85, abs(e.x)), px);
+        // (It has sunk: slack folds run along it, and fine ones between them, from corner to corner.)
+        let bent = e.y + 0.05 * grain::noise(vec3<f32>(e.x * 3.0, e.y * 4.0, e.w * 5.0 + 1.0)).w - 0.06 * e.x * e.x;
+        let slack = abs(sin(bent * select(e.w > 0.5, 31.0, 38.0)));
+        let crease = grain::noise(vec3<f32>(e.x * 4.0, bent * 75.0, e.w * 3.0 + e.z)).w;
+        let line = smoothstep(0.35, 0.0, slack) * smoothstep(0.02, 0.07, e.y);
         let rim = v.v1.w;
-        s.base_color = mix(k.color * (0.95 + 0.5 * crease), vec3<f32>(0.115, 0.045, 0.030), 0.75 * rim);
-        s.normal = raised(n, v.world_pos, k.high + 0.00012 * crease);
-        s.roughness = mix(0.60, 0.32, rim);
-        s.specular = 0.35;
+        s.base_color = mix(k.color * (0.75 + 0.5 * crease) * (1.0 - 0.55 * line), vec3<f32>(0.085, 0.038, 0.026), 0.70 * rim);
+        s.normal = raised(n, v.world_pos, k.high + 0.00022 * crease - 0.00030 * line);
+        s.roughness = mix(0.74, 0.50, rim);
+        s.specular = 0.22;
         s.metallic = 0.0;
         // (Over the pupil most. It lies in the middle of what is over the ball.)
         let x = e.x / 0.30;
         let y = e.y * select(e.w > 0.5, 1.0, 1.0) / 0.42;
         let over = exp(-x * x) * exp(-y * y);
-        s.emissive = amber * params.what.y * k.thin * (0.085 * over * (0.12 + 0.88 * shut) + 0.06 * rim * exp(-2.0 * x * x) + 0.002);
+        s.emissive = amber * params.what.y * k.thin * (0.050 * over * (0.12 + 0.88 * shut) * (1.0 - 0.6 * line) + 0.06 * rim * exp(-2.0 * x * x) + 0.002);
         return s;
     }
     if (what > 4.5) {
@@ -249,7 +258,8 @@ pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
     let across = normalize(cross(n, along)) * sign(dot(cross(n, along), e2 * u1.x - e1 * u2.x) * (u1.x * u2.y - u2.x * u1.y));
     let got = linen::strip(v.uv.x, v.uv.y, 0.1 * v.v1.z, 0.25 * v.v1.y, v.v1.x, mix(0.55, 0.25, v.v1.w), px);
     s.normal = normalize(n - along * got.slope.x - across * got.slope.y);
-    s.base_color = got.color;
+    // (About its trunk it is brown with the smoke of that small fire, all these years: its face and its hands are paler than its breast.)
+    s.base_color = got.color * mix(vec3<f32>(0.40, 0.33, 0.27), vec3<f32>(1.0), smoothstep(0.05, 0.30, v.v1.w));
     s.metallic = 0.0;
     s.roughness = 0.93;
     s.specular = 0.25;

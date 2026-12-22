@@ -22,7 +22,7 @@ export const FACE = [0, 1.605, 0.07], EYE = BALL.slice(0, 3), HEART = [0.012, 1.
 // ── Its shapes ───────────────────────────────────────────────────────────────
 /** Numbers at a height, eased from row to row: rows [height, ...], the heights growing. */
 const rows = (R) => (h) => { let i = 0; while (i < R.length - 2 && h > R[i + 1][0]) i++; const a = R[i], b = R[i + 1], u = clamp((h - a[0]) / (b[0] - a[0])), k = u * u * (3 - 2 * u); return a.slice(1).map((v, e) => v + (b[e + 1] - v) * k); };
-const TRUNK = rows([[0.70, 0.088, 0.070, 0.0], [0.80, 0.104, 0.080, 0.0], [0.92, 0.122, 0.088, 0.0], [1.03, 0.100, 0.076, -0.006], [1.15, 0.130, 0.098, -0.010], [1.27, 0.158, 0.108, -0.010], [1.35, 0.168, 0.088, -0.014], [1.405, 0.084, 0.066, -0.010], [1.44, 0.054, 0.054, -0.002], [1.53, 0.050, 0.054, 0.012]]);
+const TRUNK = rows([[0.40, 0.022, 0.018, 0.0], [0.58, 0.058, 0.046, 0.0], [0.70, 0.088, 0.070, 0.0], [0.80, 0.104, 0.080, 0.0], [0.92, 0.122, 0.088, 0.0], [1.03, 0.100, 0.076, -0.006], [1.15, 0.130, 0.098, -0.010], [1.27, 0.158, 0.108, -0.010], [1.35, 0.168, 0.088, -0.014], [1.405, 0.084, 0.066, -0.010], [1.44, 0.054, 0.054, -0.002], [1.53, 0.050, 0.054, 0.012]]);
 /** Of its trunk, so high, so far round (0 before it, to its left): its place. (Hollow under its ribs, and between them.) */
 const trunk = (h, a) => { const [x, z, m] = TRUNK(h), hollow = 0.014 * bell(h - 1.075, 0.05) * bell(cos(a) - 1, 0.5) + 0.004 * sin(h * 118) * smooth(1.12, 1.17, h) * smooth(1.33, 1.28, h); return [(x - hollow) * sin(a), h, m + (z - hollow) * cos(a)]; };
 /** Of an arm, so far down it from its shoulder. */
@@ -57,6 +57,8 @@ function linen() {
         const y = 0.755 + 0.70 * (i + 0.6 * rnd()) / 30, slant = (0.022 + 0.05 * rnd()) * (rnd() < 0.5 ? 1 : -1) * smooth(1.46, 1.36, y), at = TAU * rnd(), turns = 0.75 + 1.1 * rnd(), climb = 0.028 * (rnd() - 0.3), sag = (0.015 + 0.02 * rnd()) * smooth(1.42, 1.3, y);
         band(g, trunk, { from: at, to: at + TAU * turns, height: (a) => y + slant * sin(a - at * 1.7) + climb * (a - at) / TAU - sag * bell(cos(a) - 1, 0.6), half: 0.0165 + 0.010 * rnd(), off: 0.002 + 0.0024 * (i % 4), bone: on, kind: 0, chance: rnd(), step: 0.07, mid: (h) => [0, h, TRUNK(h)[2]] });
     }
+    // Below its loins they come loose, fewer and narrower, about less and less, till there is nothing.
+    for (let i = 0; i < 11; i++) { const u = (i + 0.7 * rnd()) / 11, y = 0.745 - 0.33 * u ** 1.25, slant = (0.02 + 0.045 * rnd()) * (rnd() < 0.5 ? 1 : -1), at = TAU * rnd(), turns = (1.15 - 0.6 * u) * (0.6 + 0.6 * rnd()); band(g, trunk, { from: at, to: at + TAU * turns, height: (a) => y + slant * sin(a - at * 1.7) - 0.05 * u * (a - at) / TAU, half: (0.019 - 0.009 * u) * (0.8 + 0.4 * rnd()), off: 0.003 + 0.010 * u * rnd() + 0.002 * (i % 3), bone: on, kind: 0, chance: rnd(), step: 0.09, mid: (h) => [0, h, 0] }); }
     // Over one shoulder and under the other arm, both ways.
     for (const s of [1, -1]) for (let k = 0; k < 2; k++) band(g, trunk, { from: -PI * 0.75, to: PI * 0.75, height: (a) => 1.245 + 0.028 * k + s * 0.115 * sin(a) - 0.03 * bell(cos(a) - 1, 0.5), half: 0.021, off: 0.012 + 0.002 * k, bone: on, kind: 0, chance: rnd(), step: 0.07, mid: (h) => [0, h, TRUNK(h)[2]] });
     for (const s of [1, -1]) {
@@ -97,9 +99,8 @@ export const held = heldBy(AT.length), make = making({ names: NAMES, at: AT, up:
 // ── What hangs off it ────────────────────────────────────────────────────────
 export const RAGS = (() => {
     const rnd = random(5), out = [];
-    // About its loins: it has no legs, only these. No two as long, and so narrow that one sees in between them that there is nobody. From its wrists and its elbows, short. From its neck, down its back and its breast.
-    for (let i = 0; i < 15; i++) { const a = TAU * (i + 0.9 * rnd()) / 15, h = 0.78 + 0.16 * rnd(), p = trunk(h, a), k = (i * 0.6180339) % 1; out.push({ bone: 'hips', at: p, out: [sin(a), 0, cos(a)], long: 0.24 + 0.64 * k ** 1.3, wide: 0.020 + 0.026 * rnd() + 0.012 * k }); }
-    for (const s of [1, -1]) { const k = s > 0 ? 'L' : 'R'; for (const [b, d, a, long, wide] of [['fore', 0.60, 2.4, 0.42, 0.026], ['fore', 0.55, -2.6, 0.30, 0.022], ['fore', 0.36, 3.1, 0.34, 0.030], ['hand', 0.665, 3.0, 0.24, 0.018]]) out.push({ bone: `${b}${k}`, at: arm(s)(d, a), out: [sin(a) * s, 0, cos(a)], long: long * (0.85 + 0.3 * rnd()), wide }); }
-    for (const [a, h, long, wide] of [[0.55, 1.36, 0.42, 0.034], [-0.35, 1.31, 0.30, 0.028], [2.7, 1.38, 0.62, 0.05]]) out.push({ bone: 'chest', at: trunk(h, a), out: [sin(a), 0, cos(a)], long, wide });
+    // About its loins: it has no legs, only these. No two as long, and so narrow that one sees in between them that there is nobody. From its wrists, short.
+    for (let i = 0; i < 15; i++) { const a = TAU * (i + 0.9 * rnd()) / 15, h = 0.78 + 0.16 * rnd(), p = trunk(h, a), k = (i * 0.6180339) % 1; out.push({ bone: 'hips', at: p, out: [sin(a), 0, cos(a)], long: 0.22 + 0.40 * k ** 1.3, wide: 0.020 + 0.026 * rnd() + 0.012 * k }); }
+    for (const s of [1, -1]) { const k = s > 0 ? 'L' : 'R'; for (const [b, d, a, long, wide] of [['fore', 0.60, 2.4, 0.17, 0.026], ['fore', 0.55, -2.6, 0.12, 0.022]]) out.push({ bone: `${b}${k}`, at: arm(s)(d, a), out: [sin(a) * s, 0, cos(a)], long: long * (0.85 + 0.3 * rnd()), wide }); }
     return out;
 })();

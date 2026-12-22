@@ -126,7 +126,7 @@ fn whole(u: f32, down: f32) -> f32 {
     let top = 0.12 + 0.62 * h * h;
     let rent = abs(x - (c + 0.25 + 0.5 * g) * 0.21 - 0.016 * sin(low * 15.0 + 9.0 * h) - 0.005 * sin(low * 71.0)) - 0.017 * max(0.0, 1.0 - low / top);
     d = min(d, select(low < top, rent, 1.0));
-    // Moths. (None at its face.)
+    // Moths. (None at its face, nor on its shoulders, where one would see through to what is behind it.)
     for (var k = 0; k < 2; k += 1) {
         let size = select(k == 1, 0.052, 0.13);
         let q = vec2<f32>(x, down) / size;
@@ -134,7 +134,7 @@ fn whole(u: f32, down: f32) -> f32 {
         let r = grain::noise(vec3<f32>(e.x * 7.31 + 0.5, e.y * 3.77 + 0.5, 9.0 + (k as f32))).w;
         let r2 = grain::noise(vec3<f32>(e.x * 3.17 + 0.5, e.y * 8.39 + 0.5, 19.0)).w;
         let off = (q - e - 0.5 - 0.5 * vec2<f32>(r2 - 0.5, 0.5 - r2)) * size;
-        let big = size * 0.17 * smoothstep(0.80 - 0.26 * hang, 1.0, r) * step(params.first.y - 0.1, down);
+        let big = size * 0.17 * smoothstep(0.80 - 0.26 * hang, 1.0, r) * step(params.first.y + 0.32, down);
         let ragged = 1.0 + 0.6 * (grain::noise(vec3<f32>(off * 300.0, r * 30.0)).w - 0.5);
         if (big > 0.0012) { d = min(d, length(off * vec2<f32>(1.0, 0.7)) - big * ragged); }
     }
@@ -152,18 +152,26 @@ pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
     let see = normalize(v.world_pos);
     let p = v.world_pos + scene::camera.eye_world.xyz;
     let made = normalize(v.v4.xyz);
-    let outside = step(0.0, dot(made, see));
-    let n = select(outside > 0.5, -made, made);
+    let n = select(dot(made, see) >= 0.0, -made, made);
+    // (Where its hood is puckered at its crown the lining comes through between two folds: seen from outside, that is wool too.)
+    let crown = params.size.w < 0.5 && v.v0.y * params.size.z < 0.5 * params.first.y && dot(p - 0.5 * (params.left.xyz + params.right.xyz), n) > 0.03;
+    let outside = select(crown, 1.0, step(0.0, dot(made, see)));
     let across = normalize(v.v2.xyz);
     let along = normalize(v.v3.xyz);
-    let px = max(length(dpdx(v.world_pos)), length(dpdy(v.world_pos)));
+    // (Of a pleat seen on its edge a pixel is as long as one likes: it would be half there all the way.)
+    let px = min(max(length(dpdx(v.world_pos)), length(dpdy(v.world_pos))), 0.02);
     let u = v.v0.x;
     if (params.size.w > 0.5) {
-        // (Torn away along its sides, the more the further down; one more, one less.)
-        let left = 1.0 - (0.30 + 0.45 * v.v1.z) * v.v0.y * v.v0.y;
-        let got = linen::strip(v.v0.y * v.v1.x, (2.0 * u - 1.0) / left, 0.1 * v.v1.y * left, (1.0 - v.v0.y) * v.v1.x, v.v1.z, 0.7, px);
+        // (Torn: pieces gone out of its sides, the more the further down; its end in tongues, one longer than the next, never cut nor pointed.)
+        let run = v.v0.y * v.v1.x;
+        let gone = grain::noise(vec3<f32>(run * 13.0, select(u > 0.5, 3.0, 8.0), 60.0 * v.v1.z)).w;
+        let left = 1.0 - v.v0.y * (0.15 + 0.35 * v.v1.z * v.v0.y + 0.50 * smoothstep(0.45, 0.85, gone));
+        let tongue = grain::noise(vec3<f32>(u * 3.4, 1.0, 50.0 * v.v1.z)).w + 0.35 * grain::noise(vec3<f32>(u * 17.0, 2.0, 50.0 * v.v1.z)).w;
+        let short = min(0.13, 0.30 * v.v1.x) * smoothstep(0.30, 0.95, tongue);
+        let got = linen::strip(run, (2.0 * u - 1.0) / left, 0.1 * v.v1.y * left, (1.0 - v.v0.y) * v.v1.x - short, v.v1.z, 0.7, px);
         s.normal = normalize(n - along * got.slope.x - across * got.slope.y);
-        s.base_color = got.color * mix(1.0, 0.5, smoothstep(0.35, 1.0, v.v0.y));
+        // (Smoked brown where it comes out from between the others, as they are; paler where the weather gets at it; muddy at its end.)
+        s.base_color = got.color * mix(vec3<f32>(0.38, 0.31, 0.25), vec3<f32>(0.68, 0.62, 0.54), smoothstep(0.05, 0.60, v.v0.y)) * mix(1.0, 0.55, smoothstep(0.55, 1.0, v.v0.y));
         s.roughness = 0.93;
         s.specular = 0.25;
         s.metallic = 0.0;
@@ -186,8 +194,10 @@ pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
     let crease = grain::noise(vec3<f32>(q.x * 24.0 + 1.5 * sin(q.y * 6.0), q.y * 5.0, 11.0));
     let crumple = grain::noise(vec3<f32>(q.x * 15.0, q.y * 17.0, 13.0));
     // (Rubbed: in small flecks that crowd together, never a patch with an edge.)
-    let fleck = grain::noise(vec3<f32>(q.x * 130.0, q.y * 48.0, 17.0)).w;
-    let worn = smoothstep(0.66, 1.05, 0.30 * cloud + 0.45 * shade + 0.55 * fleck) * smoothstep(params.first.y - 0.05, params.first.y + 0.5, down);
+    // (Turned out of the square of the cloth, bent, and at two sizes: else one sees the squares noise is made on.)
+    let turn = vec2<f32>(0.83 * q.x + 0.56 * q.y, 0.83 * q.y - 0.56 * q.x) + 0.012 * (vec2<f32>(crease.w, crumple.w) - 0.5);
+    let fleck = 0.55 * grain::noise(vec3<f32>(turn * 95.0, 17.0)).w + 0.45 * grain::noise(vec3<f32>(turn.yx * 260.0 + 3.0, 19.0)).w;
+    let worn = 0.75 * smoothstep(0.60, 1.10, 0.30 * cloud + 0.45 * shade + 0.55 * fleck) * smoothstep(params.first.y - 0.05, params.first.y + 0.5, down);
     if (outside > 0.5) {
         // Wool, its nap catching light where it turns away; twilled, seen near; rubbed thin in places, and grey with ash and dust toward its hem.
         let rimmed = pow(1.0 - abs(dot(n, see)), 3.0);

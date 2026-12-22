@@ -191,11 +191,11 @@ const MAKE = {
         return { ...g, loops: false, zoom: seen && ((u) => seen(u)[4]), middle: seen ? (u) => { const m = middle(u), s = seen(u); return [m[0] * s[3] + s[0], s[1], m[2] * s[3] + s[2]]; } : middle, wide: size, draw(u) { around.draw(u); one?.at(u); g.draw(u, cam.pos); }, destroy() { one?.destroy(); g.destroy(); around.destroy(); ground.visible = true; scene.setAtmosphere(LAND); scene.setFog({ mode: 'none' }); } };
     },
     /** A cloth with nobody in it (cloak.js); or one that is nothing but stones (stones.js). */
-    wraith(spec, _, { where, from, size = 2.5, small, up = 0 }) {
+    wraith(spec, _, { where, from, size = 2.5, small, up = 0, near }) {
         // (`small`: another of stones beside it, [its act, its size, x, z, its pace].)
-        const little = small && stones(scene, HOME, small[0], { read, small: small.slice(1) }), g = spec.startsWith('cairn') ? stones(scene, HOME, spec, { read }) : cloak(scene, HOME, spec, { read, bright: 2 ** lit.ev }), way = []; for (let u = 0; u <= g.time; u += 0.25) { const q = g.middle(u); way.push([q[0], q[2]]); }
+        const little = small && stones(scene, HOME, small[0], { read, small: small.slice(1) }), g = spec.startsWith('cairn') ? stones(scene, HOME, spec, { read }) : cloak(scene, HOME, spec, { read, bright: 2 ** lit.ev, near }), way = []; for (let u = 0; u <= g.time; u += 0.25) { const q = g.middle(u); way.push([q[0], q[2]]); }
         const around = place(scene, read, where, way, 0.9 * 15000 * lit.bright, lit.night ? { moon: lit.way, white: 2 ** lit.ev * 1.2, shine: 2 ** lit.ev * 0.9 } : null, from?.[0]); ground.visible = false; scene.setAtmosphere(around.air ?? LAND); if (around.haze) scene.setFog(around.haze);
-        return { ...g, loops: false, middle: (u) => { const p = g.middle(u); return [p[0], spec.startsWith('cairn') ? 0.36 + 0.47 * p[1] + up : 0.45 + 0.32 * p[1], p[2]]; }, wide: spec.startsWith('cairn') ? 3 : size, draw(u) { around.draw(u); g.draw(u); little?.draw(u); }, destroy() { g.destroy(); little?.destroy(); around.destroy(); ground.visible = true; scene.setAtmosphere(LAND); scene.setFog({ mode: 'none' }); } };
+        return { ...g, loops: false, middle: (u) => { const p = g.middle(u), k = g.toward?.(u) ?? 0; return [p[0], spec.startsWith('cairn') ? 0.36 + 0.47 * p[1] + up : 0.45 + 0.32 * p[1] + k * (0.68 * p[1] - 0.45), p[2]]; }, wide: spec.startsWith('cairn') ? 3 : size, draw(u) { around.draw(u); g.draw(u); little?.draw(u); }, destroy() { g.destroy(); little?.destroy(); around.destroy(); ground.visible = true; scene.setAtmosphere(LAND); scene.setFog({ mode: 'none' }); } };
     },
     /** A shadow on a wall, with a mind of its own (shade.js); and when a cloud goes over, none. */
     shade(spec, _, { where, from, size = 3.0 }) {

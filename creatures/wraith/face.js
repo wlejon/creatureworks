@@ -38,7 +38,7 @@ const slope = (x, y, z, e = 0.0004) => V.unit([shape(x + e, y, z) - shape(x - e,
 /** How thin it is there: only a hollow behind it. */
 const thinned = (x, y, z) => { const s = abs(x); return clamp(max(0.95 * bell(hypot((s - 0.050) / 1.0, (y + 0.046) / 1.25), 0.0150) * smooth(-0.02, 0.02, z), 0.65 * bell(hypot(s - 0.066, y - 0.024), 0.018) * smooth(-0.02, 0.0, z), 0.9 * bell(hypot((s - 0.032) / 1.2, y - 0.002), 0.0145) * smooth(0, 0.02, z), bell(hypot(s - 0.0062, (y + 0.030) / 1.3), 0.0040) * smooth(0.03, 0.05, z), 0.5 * bell(hypot(s / 1.6, y + 0.079), 0.008) * smooth(0, 0.03, z))); };
 /** The line of its mouth, and of its split: from over its brow, by its left eye, down its cheek. */
-const mouth = (x) => -0.0595 - 7 * x * x + 0.0007 * sin(260 * x), split = (y) => 0.0325 - 0.155 * y - 0.64 * y * y + 0.0014 * sin(95 * y) + 0.0006 * sin(260 * y), apart = (y, z) => smooth(-0.092, -0.080, y) * smooth(0.100, 0.084, y) * clamp(1 - 1.4 * bell(y - 0.001, 0.0185)) * (1 - bell(y + 0.024, 0.007)) * smooth(-0.01, 0.01, z);
+const mouth = (x) => -0.0595 - 7 * x * x + 0.0007 * sin(260 * x), split = (y) => 0.0325 - 0.155 * y - 0.64 * y * y + 0.0014 * sin(95 * y) + 0.0006 * sin(260 * y), apart = (y, z) => smooth(-0.092, -0.080, y) * smooth(0.100, 0.084, y) * clamp(1 - 1.4 * bell(y - 0.001, 0.0185)) * smooth(0.010, 0.017, abs(y + 0.021)) * smooth(-0.01, 0.01, z);
 /** What is on its skin, larger than a shader draws: folds, the teeth behind its lips, the lips of its split. */
 function folds(x, y, z) {
     const s = abs(x), f = smooth(-0.005, 0.02, z), m = y - mouth(x), w = bell(x, 0.021) * f, d = x - split(y), a = Math.atan2(y - BALL[1], s - BALL[0]), r = hypot(s - BALL[0], y - BALL[1]);
