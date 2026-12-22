@@ -1,7 +1,7 @@
 // What the chameleon is covered in, and its colours: every scale a piece of its own, of one colour all over, as its cells are.
 // Each scale has two colours, one for when it is at rest and one for when it shows itself, and its own moment to go from one to the other.
 import { ONE, V, about, clamp, mul, random, smooth, turn } from '../../bodies/vec.js';
-import { covered, normalsOf } from '../../bodies/hide.js';
+import { covered, grid, normalsOf } from '../../bodies/hide.js';
 import { AT, BOUGH, EYE, NAMES, TAIL_LONG, UP, lipAt, many, toeAt } from './body.js';
 
 const hash = (x, y, z) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 1440662683); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -46,7 +46,8 @@ export function scales(skin, { close = 1, round = 10, rings } = {}) {
         return { ...g, r: 0.0030 + 0.0019 * smooth(0.50, 0.72, big) + 0.0006 * smooth(0.2, 0.35, y), high: 0.46 };
     };
     const own = (p, m, v) => { const g = say(p, m, v); if (g && g.kind !== 'eye') g.r *= 0.82; return g; }, apart = (g, h) => (g.group ?? 0) !== (h.group ?? 0) && atLip(g.p) && atLip(h.p);
-    return DRAWN.reduce((hide, pose) => between(skin, hide, pose, { say: own, close, round, rings, apart }), covered(skin, { say: own, seeds, close, round, rings, apart }));
+    const ways = [{}, ...DRAWN].map((pose) => posed(skin, pose));
+    return ways.slice(1).reduce((hide, way) => between(skin, hide, way, ways, { say: own, close, round, rings, apart }), covered(skin, { say: own, seeds, close, round, rings, apart }));
 }
 
 /** How it is turned where its skin is drawn out the most, a bone against the one it hangs from (an axis times an angle), its left; its right is the same in a mirror, but for what is named for it.
@@ -54,22 +55,34 @@ export function scales(skin, { close = 1, round = 10, rings } = {}) {
 const HANDS = Object.fromEntries(['F', 'H'].flatMap((e) => [['out', 1], ['in', -1]].flatMap(([side, w]) => [[`${e}L${side}`, [0, 0, 0.36 * w]], [`${e}L${side}t`, [0, 0, 0.90 * w]]])));
 const DRAWN = [{ eyeL: [-0.03, -0.57, 0.11], FL2: [-0.50, 0.28, -0.20], HL2: [-0.28, -0.25, 0.25], HL0: [0.82, 0.94, -0.51], FL0: [0.10, -0.28, 0.35], ...HANDS }, { eyeL: [0, 0.35, 0.36], FL2: [0.10, 0.45, 0.40], HL2: [0.52, 0, -0.17], HL0: [-0.10, 0.22, 0.25], ...HANDS }];
 
-/** Small granules between its scales, where the skin is drawn out in `pose`: planted on it as it is then, in the room there is, and taken back with it. When it is not drawn out they lie in under the others. */
-function between(skin, hide, pose, { say, close, round, rings, apart }) {
-    const { P, I, W, B } = skin, n = P.length / 3, M = [], get = (A, v) => [A[3 * v], A[3 * v + 1], A[3 * v + 2]];
+const get = (A, v) => [A[3 * v], A[3 * v + 1], A[3 * v + 2]];
+/** Its skin in `pose`: Q, its places; gone(v), how place v has gone there; out(x), how far x is out of it. */
+function posed({ P, I, W, B }, pose) {
+    const n = P.length / 3, M = [];
     NAMES.forEach((name, i) => { const a = AT[i], up = UP[i] < 0 ? { m: ONE, d: [0, 0, 0] } : M[UP[i]], left = pose[name.replace(/^([FH]|eye)R/, '$1L')], k = left && (/^([FH]|eye)R/.test(name) ? [left[0], -left[1], -left[2]] : left), l = k ? V.len(k) : 0, m = l > 1e-6 ? mul(up.m, about(V.mul(k, 1 / l), l)) : up.m; M.push({ m, d: V.sub(V.add(turn(up.m, a), up.d), turn(m, a)) }); });
     const gone = (v) => { const m = new Array(9).fill(0), d = [0, 0, 0]; for (let k = 0; k < 4; k++) { const w = W[4 * v + k]; if (!w) continue; const b = M[B[4 * v + k]]; for (let e = 0; e < 9; e++) m[e] += w * b.m[e]; for (let e = 0; e < 3; e++) d[e] += w * b.d[e]; } return { m, d }; };
     const Q = new Float32Array(3 * n); for (let v = 0; v < n; v++) { const g = gone(v); Q.set(V.add(turn(g.m, get(P, v)), g.d), 3 * v); }
+    const N = normalsOf(Q, I), lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < 3 * n; i++) { lo[i % 3] = Math.min(lo[i % 3], Q[i]); hi[i % 3] = Math.max(hi[i % 3], Q[i]); }
+    const by = grid(0.012, [lo, hi], n); for (let v = 0; v < n; v++) by.put(v, Q[3 * v], Q[3 * v + 1], Q[3 * v + 2]);
+    const out = (x) => { let best = 1e9, u = -1; const many = by.near(x[0], x[1], x[2], 0.012); for (let k = 0; k < many; k++) { const v = by.found[k], l = (Q[3 * v] - x[0]) ** 2 + (Q[3 * v + 1] - x[1]) ** 2 + (Q[3 * v + 2] - x[2]) ** 2; if (l < best) { best = l; u = v; } } return u < 0 ? 1 : V.dot(V.sub(x, get(Q, u)), get(N, u)); };
+    return { Q, gone, out };
+}
+
+/** Small granules between its scales, where the skin is drawn out in a pose of it: planted on it as it is then, in the room there is, and taken back with it. When it is not drawn out they lie in under the others.
+ *  ways: its skin in each pose they are to lie well in, the first as it was made. */
+function between(skin, hide, { Q, gone }, ways, { say, close, round, rings, apart }) {
+    const { P, I, W, B } = skin, n = P.length / 3;
+    // (The fold a turret stands in has no room for a scale as it is made, however little wider it becomes.)
+    const foot = (p) => { if (p[2] < 0.318 || p[1] > 0.440 || p[1] < lipAt(p[2]) + 0.006) return false; const { h, r } = eyeOf(p); return h > -0.030 && h < 0.030 && r < 0.072; };
     // (How much wider each place of it has become; and what is near one that has: its scales are what the new ones make room for.)
     const was = new Float32Array(n), is = new Float32Array(n), wide = (A, t) => { const a = get(A, I[t]); return V.len(V.cross(V.sub(get(A, I[t + 1]), a), V.sub(get(A, I[t + 2]), a))); }; for (let t = 0; t < I.length; t += 3) { const a = wide(P, t), b = wide(Q, t); for (let e = 0; e < 3; e++) { was[I[t + e]] += a; is[I[t + e]] += b; } }
-    const open = new Uint8Array(n); for (let v = 0; v < n; v++) open[v] = is[v] > 1.18 * was[v] ? 1 : 0; let by = open; for (let r = 0; r < 6; r++) { const o = by.slice(); for (let t = 0; t < I.length; t += 3) if (by[I[t]] || by[I[t + 1]] || by[I[t + 2]]) o[I[t]] = o[I[t + 1]] = o[I[t + 2]] = 1; by = o; }
+    const open = new Uint8Array(n); for (let v = 0; v < n; v++) open[v] = is[v] > 1.18 * was[v] || foot(get(P, v)) ? 1 : 0; let by = open; for (let r = 0; r < 6; r++) { const o = by.slice(); for (let t = 0; t < I.length; t += 3) if (by[I[t]] || by[I[t + 1]] || by[I[t + 2]]) o[I[t]] = o[I[t + 1]] = o[I[t + 2]] = 1; by = o; }
     const seeds = hide.pieces.filter((g) => g.v >= 0 && by[g.v]).map((g) => { const { m, d } = gone(g.v); return { ...g, p: V.add(turn(m, g.p), d), n: V.unit(turn(m, g.n)), way: turn(m, g.t) }; });
-    const more = covered({ P: Q, N: normalsOf(Q, I), I, W, B }, { seeds, close, round, rings, apart, seed: 11, say: (p, m, v) => { if (!open[v]) return null; const g = say(get(P, v), get(skin.N, v), v); return g && { ...g, r: Math.min(0.0024, 0.72 * g.r), way: turn(gone(v).m, g.way), high: 0.34, long: 1 }; } });
+    const more = covered({ P: Q, N: normalsOf(Q, I), I, W, B }, { seeds, close, round, rings, apart, seed: 11, say: (p, m, v) => { if (!open[v]) return null; const g = say(get(P, v), get(skin.N, v), v); return g && { ...g, r: Math.min(/^(eye|head)/.test(NAMES[B[4 * v]]) ? 0.0019 : 0.0024, 0.72 * g.r), way: turn(gone(v).m, g.way), high: 0.34, long: 1 }; } });
     // Back to where they are when it stands as it was made: each whole, by the hold it has.
-    // (One whose top would be under the skin then is left out.)
+    // (One that would be wholly under the skin then is left out, and one that would stand off it, then or bent any of these ways. Under the others, in a crease, is where they belong.)
     const back = (g) => { const { m, d } = gone(g.v), r = [[m[0], m[1], m[2]], [m[3], m[4], m[5]], [m[6], m[7], m[8]]], c = [V.cross(r[1], r[2]), V.cross(r[2], r[0]), V.cross(r[0], r[1])], det = V.dot(r[0], c[0]); return { d, home: (x) => [0, 1, 2].map((e) => (c[0][e] * x[0] + c[1][e] * x[1] + c[2][e] * x[2]) / det) }; };
-    const out = (x) => { let best = 1e9, u = 0; for (let v = 0; v < n; v++) { const a = P[3 * v] - x[0], b = P[3 * v + 1] - x[1], c = P[3 * v + 2] - x[2], l = a * a + b * b + c * c; if (l < best) { best = l; u = v; } } return V.dot(V.sub(x, get(P, u)), get(skin.N, u)); };
-    const S = seeds.length, each = more.each, on = []; for (let i = S; i < more.count; i++) { const g = more.pieces[i]; if (g.v < 0) continue; const { d, home } = back(g); if (out(home(V.sub(get(more.P, i * each), d))) > 0.0003) on.push(i); }
+    const S = seeds.length, each = more.each, on = []; for (let i = S; i < more.count; i++) { const g = more.pieces[i]; if (g.v < 0) continue; const { d, home } = back(g), at = (k) => home(V.sub(get(more.P, i * each + k), d)), top = at(0); let seen = /^(eye|head)/.test(NAMES[B[4 * g.v]]) /* (behind a turret they are to be under it, until it turns) */; for (let k = 0; k < each && !seen; k++) seen = ways[0].out(at(k)) > 0.0004; if (seen && ways.every((w) => { const q = w.gone(g.v); return w.out(V.add(turn(q.m, top), q.d)) < (foot(get(P, g.v)) ? 0.0080 : 0.0025) /* (in that fold the nearest skin is its other side) */; })) on.push(i); }
     const p = [], q = [], pieces = [], pick = (A, k) => { const o = new A.constructor(on.length * each * k); on.forEach((i, j) => o.set(A.subarray(i * each * k, (i + 1) * each * k), j * each * k)); return o; }, U = pick(more.U, 2), J = more.I.length / more.count, K = new Uint32Array(on.length * J);
     on.forEach((i, j) => { const g = more.pieces[i], { d, home } = back(g);
         for (let k = i * each; k < (i + 1) * each; k++) { p.push(...home(V.sub(get(more.P, k), d))); q.push(...V.unit(home(get(more.N, k)))); } for (let k = 0; k < each; k++) U[2 * (j * each + k)] = hide.count + j; for (let k = 0; k < J; k++) K[j * J + k] = more.I[i * J + k] + (hide.count + j - i) * each;

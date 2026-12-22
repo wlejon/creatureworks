@@ -32,8 +32,8 @@ export const toeAt = (e, side, k, a, R) => { const f = LEG[e][3], n = many(e, si
 export const NAMES = BONES.map(([n]) => n), OF = Object.fromEntries(NAMES.map((n, i) => [n, i])), AT = BONES.map(([, a]) => a), UP = BONES.map(([, , p]) => (p === null ? -1 : OF[p])), TAIL_END = tailAt(1);
 /** An eye of its shut so far (0 .. 1), against its turret: how its upper and its lower lid are turned, and how far its ball is drawn in under them. */
 export function shutting(side, much) { const way = [EYE.way[0] * side, EYE.way[1], EYE.way[2]], hinge = V.unit(V.cross([0, 1, 0], way)); return { up: about(hinge, LID_SHUT * much), low: about(hinge, -LID_SHUT * much), ball: V.mul(way, -0.0045 * smooth(0, 0.6, much)) }; }
-/** What is no fault: its skin is parted along its lips, and those edges are open. */
-export const MEANT = { open: /^(head|jaw)$/ };
+/** What is no fault: its skin is parted along its lips, and those edges are open; the granules in the crease round a turret are under it until it turns. */
+export const MEANT = { open: /^(head|jaw)$/, seen: /^eye[LR]$/ };
 /** How thick the bough is that its feet are shaped for. */
 export const BOUGH = 0.040;
 
