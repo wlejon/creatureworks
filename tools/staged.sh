@@ -20,7 +20,7 @@ case $2 in
   limb) keptalive $a | grep -E "FAIL|rror" | grep -v permissions; cpu 300 judge/limb.js $a "${@:3}" | grep -E "LIMB|rror|    at" | grep -v permissions | sed 's/^\[INFO\]  LIMB //' ;;
   film) bare 580 3840 2160 viewer/film.js $a film "$H/film/${a}_4k.webm" | say
     ffmpeg -v error -y -i film/${a}_4k.webm -vf scale=1920:1080:flags=area -c:v libx264 -preset medium -crf 15 -pix_fmt yuv420p -movflags +faststart film/$a.mp4 < /dev/null && ls -la film/$a.mp4; sounded ;;
-  draft) f=${3:-0}; n=$(( (${4:-999} - f) * 60 )); bare 300 1280 720 viewer/film.js $a film "$H/film/${a}_draft.webm" $(( f * 60 )) $n | say; ls -la film/${a}_draft.webm ;;
+  draft) read f n <<< "$(awk -v a="${3:-0}" -v b="${4:-999}" 'BEGIN { printf "%d %d", a * 60 + 0.5, (b - a) * 60 + 0.5 }')"; bare 300 1280 720 viewer/film.js $a film "$H/film/${a}_draft.webm" $f $n | say; ls -la film/${a}_draft.webm ;;
   sound) sounded ;;
   keep) keptalive $a | grep -E "KEPT|rror|    at" | grep -v permissions | cut -c1-300 ;;
   judge) keptalive $a | grep -E "FAIL|rror" | grep -v permissions; cpu 110 judge/borne.js $a ${@:3} | grep -E "BORNE|rror|    at" | cut -c1-300 ;;
