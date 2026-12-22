@@ -14,8 +14,9 @@ export function stage(scene, opts = {}) {
     const at3 = (A, t) => { const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k; return [0, 1, 2].map((e) => A[3 * k + e] * (1 - u) + A[3 * k + 3 + e] * u); }, soft = (A, t, w) => { let s = [0, 0, 0], sum = 0; for (let k = -6; k <= 6; k++) { const g = Math.exp(-k * k / 12); s = V.add(s, V.mul(at3(A, clamp(t + k * w / 6, 0, LONG)), g)); sum += g; } return V.mul(s, 1 / sum); };
     const spot = (t, b, p) => { const o = 16 * (act.bones * Math.round(clamp(t * RATE, 0, act.count - 1)) + OF[b]), A = act.all; return [0, 1, 2].map((e) => A[o + e] * p[0] + A[o + 4 + e] * p[1] + A[o + 8 + e] * p[2] + A[o + 12 + e]); }, right = ([x, y, z]) => [-x, y, z], eyeAt = spot(8, 'head', right(EYE.at)), eyeOut = V.unit(V.sub(spot(8, 'head', right(V.add(EYE.at, EYE.way))), eyeAt));
     const SHOTS = [
-        // A heap of cinder with the sun behind it, breathing.
-        [6.6, (t) => { const c = at3(act.chest, 0), u = smooth(0, 7, t); return [V.add(c, [-0.7 + 0.5 * u, 1.75, -5.4 + 0.3 * u]), V.add(c, [0.15, 0.30, 0]), 38 - 2 * u]; }],
+        // Where she is; and a heap of cinder with the sun behind it, breathing.
+        [3.3, (t) => { const c = at3(act.chest, 0), u = t / 3.3; return [V.add(c, [3.0 - 0.4 * u, 1.9 - 0.1 * u, -8.6 + 0.5 * u]), V.add(c, [-0.7, 1.0, 0]), 46]; }],
+        [6.6, (t) => { const c = at3(act.chest, 0), u = (t - 3.3) / 3.3; return [V.add(c, [1.5 - 0.25 * u, 1.05, -4.3 + 0.25 * u]), V.add(c, [0.55, 0.15, 0]), 36]; }],
         [10.4, (t) => [V.add(eyeAt, V.add(V.mul(eyeOut, 0.62 - 0.02 * (t - 6.6)), [0.10, 0.05, 0.22])), V.add(eyeAt, [0.02, -0.02, 0.05]), 24], 'eye'],
         [17.3, (t) => { const c = soft(act.chest, t, 1.2), h = soft(act.head, t, 1.2), u = smooth(10.4, 17.3, t); return [V.add(at3(act.chest, 12), [5.2 - 0.6 * u, 0.55, 0.3 + 0.7 * u]), V.mix(c, h, 0.45), 40]; }],
         [21.1, (t) => { const c = soft(act.chest, t, 1), h = soft(act.hips, t, 1); return [V.add(at3(act.chest, 19), [3.6, -0.55, -4.5]), V.add(V.mix(c, h, 0.35), [-0.5, 0.36, -0.4]), 50]; }],
