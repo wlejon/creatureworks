@@ -1,4 +1,4 @@
-# Two of one act, skin to skin: when they touch and with what, where there is a gap, when one is in the other (judge/judgetouch.js):  tools/judgetouch.sh <act of the first> <act of the other> [moments a second, 2] [from] [to] [y: every moment]
+# Two of one act, skin to skin: when they touch and with what, where there is a gap, when one is in the other; of one that sits on the other, how far each foot is from what it stands on, and FAIL where one that is down in its own act is not on it (judge/judgetouch.js):  tools/judgetouch.sh <act of the first> <act of the other> [moments a second, 2] [from] [to] [y: every moment]
 #   tools/judgetouch.sh all     every two that are seen together, three at a time (some minutes: in the background)     -> film/touch/<one>_<other>.txt
 . "$(dirname "$0")/env.sh"; mkdir -p film/touch
 one() { local a=$1 b=$2 O; O=$(cpu ${SECONDS_EACH:-280} judge/judgetouch.js $H $a $b ${3:-2} ${4:-0} ${5:-1e9} $6 | grep -E "COURSE|rror" | sed "s/.*COURSE //"); case "$O" in *"nearest"*|*rror*) ;; *) O="$O

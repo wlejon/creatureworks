@@ -54,8 +54,9 @@ export const PAIRS = {
         },
     },
     // It has found a hill with a face. It looks into the face; it comes down in the hand the hill holds out; a finger as long as it is strokes its chin. Then once round the hill's head, for thanks, and off. (With uprights.js: giant_holds.)
+    // (Its feet are close together under it, as anything stands on a branch: what it sits on is no broader than a blade.)
     sprite_perches: {
-        creature: 'sprite', time: 31, alive: 0.8, over: { hangs: true },
+        creature: 'sprite', time: 31, alive: 0.8, over: { hangs: true }, steps: { aside: [-0.15, -0.15] },
         fly: {
             air: [[-5, 8.3], [22.25, 36]], apart: [0.2, 0.3],
             way: [[0, 16, -22, -0.75], [1.0, 9, -15, -0.6], [1.9, 2.5, -10, -0.4], [2.7, -1.8, -5.5, 0], [3.5, -2.6, -2.6, 0], [4.4, -2.0, -2.4, 0], [5.2, -3.6, -2.8, 0.1], [5.9, -3.2, -3.4, 0.1], [6.6, -1.4, -4.2, -0.05], [7.2, -0.5, -3.2, 0], [7.9, 0, -0.55, 0], [8.3, 0, 0, 0], [12, 0, 0, 0], [21.9, 0, 0, 0], [22.1, 0, 0, 0], [22.28, 0, 0, 0], [22.43, 0.3, -2.6, 0.1], [22.75, 1.2, -3.4, 0.5],
