@@ -20,10 +20,11 @@ export const FROM = 5;   /* s: how long a stretch is that others are counted by 
 export const kind = (n) => (/^leg/.test(n) ? 'leg' : /^(neck|head)/.test(n) ? 'neck' : /^(pelvis|loin|chest|belly)/.test(n) ? 'back' : /^(tail|trunk)/.test(n) ? 'tail' : /^(arm|elbow|wrist|hand|shoulder)/.test(n) ? 'arm' : 'small');
 /** Its bones' names as anybody would say them. */
 export const called = (n, body) => {
+    if (body?.said?.[n]) return body.said[n];
     const leg = /^leg(\d+)\.(\d)$/.exec(n); if (!leg) return n.replace(/\+$/, ' (left)').replace(/-$/, ' (right)'); const l = body?.legs?.[+leg[1]], two = body?.legs?.length === 2, j = (l?.fore ? ['shoulder', 'elbow', 'wrist', 'foot'] : ['hip', 'knee', 'hock', 'foot'])[+leg[2]];
     return body?.legs?.length > 4 ? `leg ${leg[1]} ${j}` : `${l ? (l.side > 0 ? 'left' : 'right') : ''} ${two ? '' : l?.fore ? 'fore ' : 'hind '}${j}`.replace(/ +/g, ' ').trim();
 };
-const quat = (R, o, P, p, out, k) => {   // (what R at o is against P at p, columns of 4; P null: against the world)
+export const quat = (R, o, P, p, out, k) => {   // (what R at o is against P at p, columns of 4; P null: against the world)
     const m = [0, 0, 0, 0, 0, 0, 0, 0, 0]; for (let j = 0; j < 3; j++) { let l = 0; for (let i = 0; i < 3; i++) { const v = P ? P[p + 4 * i] * R[o + 4 * j] + P[p + 4 * i + 1] * R[o + 4 * j + 1] + P[p + 4 * i + 2] * R[o + 4 * j + 2] : R[o + 4 * j + i]; m[3 * i + j] = v; l += v * v; } l = Math.sqrt(l) || 1; for (let i = 0; i < 3; i++) m[3 * i + j] /= l; }   /* (a bone may be drawn in, thinner) */
     const r = (v) => Math.sqrt(Math.max(0, v)) / 2, g = (v) => (v < 0 ? -1 : 1), x = g(m[7] - m[5]) * r(1 + m[0] - m[4] - m[8]), y = g(m[2] - m[6]) * r(1 - m[0] + m[4] - m[8]), z = g(m[3] - m[1]) * r(1 - m[0] - m[4] + m[8]), w = r(1 + m[0] + m[4] + m[8]), l = Math.hypot(x, y, z, w) || 1; out[k] = x / l; out[k + 1] = y / l; out[k + 2] = z / l; out[k + 3] = w / l;
 };
@@ -84,7 +85,7 @@ export function strange(M, from = 0, to = M.time) {
     const turned = (j, s, h = 3) => { const i = 4 * (Math.max(0, s - h) * nb + j), k = 4 * (Math.min(n - 1, s + h) * nb + j), [x0, y0, z0, w0, x1, y1, z1, w1] = [Q[i], Q[i + 1], Q[i + 2], Q[i + 3], Q[k], Q[k + 1], Q[k + 2], Q[k + 3]], g = (w1 * w0 + x1 * x0 + y1 * y0 + z1 * z0 < 0 ? -2 : 2) * DEG * HZ / 2 / h; return [g * (w0 * x1 - w1 * x0 - y1 * z0 + z1 * y0), g * (w0 * y1 - w1 * y0 - z1 * x0 + x1 * z0), g * (w0 * z1 - w1 * z0 - x1 * y0 + y1 * x0)]; };   /* (degrees a second, on what carries it) */
     {
         // (Arms only. Legs go in pairs because of the ground and in leaps, and an animal that sits up uses both its paws at one thing: a mouse washes with both alike, for five seconds.)
-        const l = names.flatMap((m, j) => (/^(arm|fore|hand)\+\d?$/.test(m) && names.includes(m.replace('+', '-')) ? [j] : [])), r = l.map((j) => names.indexOf(names[j].replace('+', '-'))); if (l.length && !winged(names)) {
+        const l = names.flatMap((m, j) => (/^(arm|fore|hand)\+\d?$/.test(m) && names.includes(m.replace('+', '-')) ? [j] : [])), r = l.map((j) => names.indexOf(names[j].replace('+', '-'))); if (l.length && !winged(names) && !(M.staged && M.wings)) {
             const e = new Float32Array(w), d = new Float32Array(w), end = [l.at(-1), r.at(-1)]; for (let s = 0; s < w; s++) for (let k = 0; k < l.length; k++) { const [x, y, z] = turned(l[k], a + s), [u, v, t] = turned(r[k], a + s); e[s] += (x * x + y * y + z * z + u * u + v * v + t * t) / 2; d[s] += ((x - u) ** 2 + (y + v) ** 2 + (z + t) ** 2) / 2; }
             let run = 0, best = 0, when = 0; for (let s = 0; s < w; s++) {
                 let E1 = 0, D1 = 0, c = 0; for (let k = Math.max(0, s - 30); k <= Math.min(w - 1, s + 30); k++) { E1 += e[k]; D1 += d[k]; c++; } const p = 3 * ((a + s) * nb + end[0]), q = 3 * ((a + s) * nb + end[1]), apart = Math.hypot(X[p] - X[q], X[p + 1] - X[q + 1], X[p + 2] - X[q + 2]) / tall;

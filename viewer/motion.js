@@ -2,13 +2,13 @@
 //   bro-headless . viewer/motion.js -- <creature> <out .png> <act (its first word)> [from (s)] [to (s)] [which of those in it, 0..] [wide] [high]
 // From the top: pictures along the time, from its side, its trunk held still in them; how each limb swings; when each foot is down; how high its
 // trunk is and how fast all of it goes; every joint in a row of its own, dark where it leaves its own path; how much each part does; then the strangest moments from near by.
-import { read, strange, rarer, idler, kind, called, winged, wingbone, FROM } from "../judge/strange.js";
+import { read, strange, rarer, idler, kind, called, winged, wingbone, FROM } from "../judge/strange.js"; import { readStaged } from "../judge/stagedmotion.js";
 const [id, out, word = '', from, to, whom = '0', wide = '1920', tall = '1920'] = bro.app.argv, { orbitRotation } = await import("/kit/viewport3d.js"), fs = require('fs'), HOME = bro.app.dir, HZ = 60;
 const until = (test, what) => { if (!waitUntil(() => globalThis.viewer?.failed || test(), 15000) || globalThis.viewer?.failed) throw new Error(`MOTION FAIL: ${what}`); };
 until(() => globalThis.viewer?.shown, 'nothing is shown');
 const { viewer } = globalThis, { c } = viewer.picks.find((p) => p.c.id === id) ?? {}; if (!c) throw new Error(`MOTION FAIL: there is no ${id}`);
 const act = Object.keys(c.acts).find((a) => a.startsWith(word)); if (!act) throw new Error(`MOTION FAIL: no act begins with ${word}: ${Object.keys(c.acts).join(', ')}`);
-const [how, spec] = c.acts[act], score = [spec].flat()[+whom], usual = JSON.parse(fs.readFileSync(`${HOME}/film/motion_usual.json`, 'utf8')); let M; try { M = read(HOME, score); } catch (e) { throw new Error(`MOTION FAIL: ${act} (${how}) is not one that was worked out and kept as bones: ${e.message}`); }
+const [how, spec] = c.acts[act], score = [spec].flat()[+whom], usual = JSON.parse(fs.readFileSync(`${HOME}/film/motion_usual.json`, 'utf8')); let M; try { M = how === 'staged' ? await readStaged(score) : read(HOME, score); } catch (e) { throw new Error(`MOTION FAIL: ${act} (${how}) is not one that was worked out and kept as bones: ${e.message}`); }
 const a = Math.max(0, Number(from || 0)), end = M.loops ? (M.n - 1) / HZ : M.time, b = !to || +to >= M.time - 0.01 ? end : Number(to), R = strange(M, a, b), T0 = Date.now();
 viewer.show(c, act); until(() => !viewer.waiting && viewer.shown.act === act, 'it is not made'); viewer.play(false); for (const e of ['side', 'bar']) document.getElementById(e).style.display = 'none';
 const { cam, scene, vp } = viewer, step = (n) => { for (let i = 0; i < n; i++) { advanceTime(1000 / 60); flush(); } }, { nb, X, names, body, feet } = M, S = (t) => Math.max(0, Math.min(M.n - 1, Math.round(t * HZ)));

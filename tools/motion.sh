@@ -1,5 +1,5 @@
 # How an act moves over time, on one sheet, and the moments and places where that is strangest (viewer/motion.js, judge/strange.js):  motion.sh <creature> <act's first word> [from s] [to s] [which of those in it: 0]   -> film/motion.jpg
-# (Any act that is kept as bones, and the gaits; not one that stages itself. Five seconds are seen best. "STRANGE" is against what every other creature's kept acts do: film/motion_usual.json, made by judge/usual.js when it is not there.)
+# (Any act that is kept as bones, the gaits, and the acts of those that stage themselves: judge/stagedmotion.js. Five seconds are seen best. "STRANGE" is against what every other creature's kept acts do: film/motion_usual.json, made by judge/usual.js when it is not there.)
 # (TO=<name>: film/<name>.jpg. WIDE, TALL: how big, 1920 each.)
 . "$(dirname "$0")/env.sh"; asked acts "$1" "$2"; TO=${TO:-motion}; P=film/$TO.motion.png; rm -f $P film/$TO.jpg
 [ -s film/motion_usual.json ] || cpu 400 judge/usual.js $H | grep -E "USUAL .*stretches|rror" | cut -c1-200

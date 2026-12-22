@@ -21,7 +21,7 @@ export const SPEC = {
         lean: [[7.4, 6, 0.6], [9.2, 16, 0.7], [11.0, 26, 0.6], [15.72, 44, 0.16], [16.65, 30, 0.35], [17.3, 0, 0.75]], crouch: [[9.2, 0.012, 0.6], [11.0, 0.022, 0.5], /* (It lies where it went in, its weight on what it has; then gathers itself and gets up, in two goes.) */ [15.80, 0.060, 0.14], [16.75, 0.030, 0.35], [17.35, 0, 0.55]],
         fluff: [[4.95, 1.0, 0.5], [6.75, 0.35, 0.8], [9.0, 0, 0.7], [18.9, 0.5, 1.0]], fan: [[15.7, 5, 0.3], [18.4, 1, 0.8]], cock: [[-1, 0, 0.1], [12.45, 26, 0.4], [13.35, 0, 0.35], [15.6, 24, 0.35]],
     },
-    flicks: [[5.0, 'fold', -0.07, 0.7], [6.9, 'fold', -0.10, 0.8], [6.95, 'cock', 8, 0.6], [7.2, 'cock', 5, 0.5], [18.95, 'fold', -0.16, 0.55], [19.5, 'fold', -0.07, 0.45], [19.0, 'cock', 7, 0.6]],
+    flicks: [[5.0, 'fold', -0.07, 0.7], [6.9, 'fold', -0.10, 0.8], [6.95, 'cock', 8, 0.6], [7.2, 'cock', 5, 0.5], /* (its wings thrash as it takes hold, and it rocks with them) */ [15.98, 'crouch', -0.016, 0.30], [16.08, 'lean', -9, 0.38], [16.30, 'crouch', -0.012, 0.34], [16.36, 'lean', 6, 0.45], [18.95, 'fold', -0.16, 0.55], [19.5, 'fold', -0.07, 0.45], [19.0, 'cock', 7, 0.6]],
     shakes: [[SHAKE[0], SHAKE[1], 24, 6.4]],
 };
 // Its head's own turn, right round over its back; quick, then held as only a bird holds it. Its tilt; and its weaving: aside, up and round, to see how what it hears moves against what is behind it.
