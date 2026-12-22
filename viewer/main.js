@@ -24,7 +24,7 @@ import { breaking, dusty } from "./breaks.js";
 import { riding, standing } from "./ride.js";
 import { egg } from "./egg.js";
 import { fire } from "./fire.js";
-import { by, manifests } from "../lib/creatures.js";
+import { by, manifests } from "../lib/creatures.js"; import { whoActs } from "../acts/load.js";
 import { place } from "./places.js"; import { canopy } from "./canopy.js"; import { meadow } from "./meadow.js"; import { starred } from "./starred.js"; import { hundred } from "../motion/hundred.js"; import { ROCK, sitting } from "../motion/rime.js"; import { snowfall } from "./snowfall.js"; import { smoke } from "./smoke.js"; import { heard } from "./heard.js"; import { marksOf } from "../sound/marks.js"; import { mirrored, REED } from "../motion/mirror.js"; import { pond } from "./pond.js"; import { brooding } from "../motion/brood.js"; import { young } from "./brood.js"; import { hatching } from "../motion/hatch.js"; import { shell } from "./hatch.js"; import { hive } from "./comb.js"; import { HIVE } from "../motion/hive.js";
 import { cloudsea } from "./cloudsea.js";
 import { lanterns } from "./lantern.js";
@@ -77,7 +77,7 @@ ground.setShader({ module: read('viewer/ground.bk'), file: 'ground.bk', modules:
 const grass = meadow(scene, read, ground), HEAVY = by('heavy');
 
 /** Those that stage themselves: creature -> its show.js's stage(scene). */
-const STAGES = {}; for (const m of manifests()) if (Object.values(m.shows ?? {}).some(([how]) => how === 'staged' || how === 'steered')) STAGES[m.name] = (await import(`../creatures/${m.name}/${'show'}.js`)).stage;
+const STAGES = {}; for (const m of manifests()) if (Object.values(m.shows ?? {}).some(([how]) => how === 'staged' || how === 'steered')) try { STAGES[m.name] = (await import(`../creatures/${m.name}/${'show'}.js`)).stage; } catch (e) { console.warn(`VIEW ${m.name}: its show.js cannot be loaded, the rest can be seen: ${e.message}`); }   // (one being made just now stops nobody else)
 /** The one shown: { draw(t), time, gone(t), middle(t), wide, destroy() }. */
 let shown = null, t = 0, pace = 1, playing = true, followed = [0, 0, 0], wanted = null;
 const made = new Map(), bodyOf = (name) => { if (!made.has(name)) { const b = (BUG[name] ?? STRUTTER[name] ?? FLIER[name] ?? BIRD[name])(); b.name = name; if (made.size > 2) made.delete(made.keys().next().value); made.set(name, b); } return made.get(name); };
@@ -86,7 +86,7 @@ const still = { middle: () => null, gone: () => 0 };
 const MAKE = {
     /** One that stages itself (its show.js): its own body, covering, place and light. `filmed`: seen as its film sees it, and not from where the one who looks would be. */
     staged(spec, _, { filmed, steered } = {}) {
-        const s = STAGES[spec](scene, { steered }), suns = [sun, fill].map((l) => [l, l.intensity]); for (const [l] of suns) l.intensity = 0; ground.visible = false; let seen = null;
+        const s = (STAGES[spec] ?? STAGES[whoActs(spec)])(scene, { steered, act: spec }) /* (one with several acts is asked for by the act, <creature>_<act>) */, suns = [sun, fill].map((l) => [l, l.intensity]); for (const [l] of suns) l.intensity = 0; ground.visible = false; let seen = null;
         return { time: s.time, loops: false, count: s.count, middle: s.middle, wide: s.wide, send: s.send, poses: s.poses, does: s.does, high: s.high, filmed: filmed && ((u) => (seen = s.eye(u))),
             draw(u) { s.draw(u); s.seen?.(filmed ? s.eye(u)[0] : cam.pos); if (!filmed) return; const [, , , sharp, deep = 1, blur = 9] = s.eye(u); scene.setDepthOfField(blur ? { focusDistance: sharp, focalLength: 0.9 * deep * sharp, maxBlur: blur * innerHeight / 1080 } : null); },
             destroy() { s.destroy(); for (const [l, k] of suns) l.intensity = k; ground.visible = true; scene.setAtmosphere(LAND); scene.setBloom({ threshold: 1.1, intensity: 0.35 }); scene.setDepthOfField(null); if (seen) cam.fov = 28; } };
