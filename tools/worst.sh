@@ -6,6 +6,7 @@
 # One that stages itself (creatures/<name>/show.js) is pictured on its own stage, a sheet of each kind for each of its acts, film/worst_<act>.jpg; in how it moves also where it topples or hangs (judge/borne.js) and where what trails from it writhes (judge/writhes.js); with the first sheet, where its skin is drawn out thin (judge/stretched.js); and a feathered one's bare skin is told (tools/bald.sh).
 # SEEN=1: what goes through what as it was found last time, only pictured again. A find is where to look, not a verdict: a mother's muzzle in her young one's coat is as it should be.
 . "$(dirname "$0")/env.sh"; a=$1; n=${2:-12}; D=film/worst_$a
+[ "$a" = all ] || [ -n "$a" ] && [ -d "creatures/${a%%_*}" ] || { echo "FAIL: whose? tools/worst.sh <creature> [how many]; there is no creatures/${a:-?}"; exit 1; }
 if [ -f "creatures/${a%%_*}/show.js" ] && [ -f "creatures/${a%%_*}/motion.js" ]; then
   for s in $(grep -oE '\["staged", *"[a-z_0-9]+"' creatures/${a%%_*}/creature.jsonc | grep -oE '[a-z_0-9]+"$' | tr -d '"' | sort -u | grep -E "^$a(_.*)?$"); do
     [ -n "$SEEN" ] || { bash tools/through.sh $s | grep -E "FAIL|not judged|rror" & bash tools/staged.sh $s judge | grep -E "FAIL|NOT JUDGED|rror" & cpu 110 judge/writhes.js $s | grep -E "FAIL +from|FAIL judge|rror|    at" | sed 's/^.*WRITHES/WRITHES/' & rm -f film/stretched/$s.json; cpu 110 judge/stretched.js $s | grep -E "FAIL judge|rror|    at" & wait; }
