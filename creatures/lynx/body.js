@@ -22,7 +22,8 @@ export const LYNX = frameOf({
         ...tail.map((p, i) => [`tail${i || ''}`, p, i ? 8 + i : 0]),
     ],
     fore: [[0.066, 0.488, 0.262], [0.074, 0.36, 0.165], [0.068, 0.135, 0.196], [0.068, 0.036, 0.215], [0.068, 0, 0.285]],
-    hind: [[0.062, 0.535, -0.315], [0.083, 0.368, -0.196], [0.07, 0.196, -0.405], [0.07, 0.036, -0.352], [0.07, 0, -0.275]],
+    // (Its thigh and its shank as long as each other, its knee well open as it stands: built folded, it would go about on folded legs, however its gaits are told.)
+    hind: [[0.062, 0.548, -0.315], [0.083, 0.37, -0.234], [0.07, 0.178, -0.357], [0.07, 0.036, -0.337], [0.07, 0, -0.26]],
     neck: {},
 });
 /** Its left eye. */
@@ -70,10 +71,10 @@ function parts() {
         add(f(2), F[2], F[3], 0.0225, 0.0225, { melt: 0.01 });
         add('pelvis', m(0.036, 0.612, -0.27), H[0], 0.062, 0.07, { flat: 0.72 });                          // its haunch
         add(h(0), H[0], H[1], 0.076, 0.042, { flat: 0.62, mid: 0.062 });
-        add(h(0), m(0.062, 0.525, -0.36), m(0.08, 0.36, -0.262), 0.05, 0.031, { flat: 0.62 });             // the back of its thigh
-        add('loin', m(0.066, 0.46, -0.15), m(0.08, 0.4, -0.195), 0.036, 0.03, { flat: 0.5 });              // the fold from its flank to its knee
-        add(h(1), H[1], H[2], 0.042, 0.0195, { mid: 0.034, flat: 0.82, melt: 0.014 });
-        add(h(1), m(0.079, 0.31, -0.275), m(0.07, 0.212, -0.417), 0.0135, 0.0115, { melt: 0.012 });        // its heel's tendon
+        add(h(0), m(0.062, 0.525, -0.36), m(0.079, 0.365, -0.302), 0.05, 0.034, { flat: 0.62 });           // the back of its thigh, down to its calf
+        add('loin', m(0.066, 0.46, -0.17), m(0.08, 0.41, -0.215), 0.034, 0.027, { flat: 0.5 });            // the fold from its flank to its knee
+        add(h(1), H[1], H[2], 0.042, 0.0195, { mid: 0.037, flat: 0.82, melt: 0.016 });
+        add(h(1), m(0.079, 0.3, -0.32), m(0.07, 0.194, -0.37), 0.0165, 0.0115, { melt: 0.014 });        // its heel's tendon
         add(h(2), H[2], H[3], 0.0205, 0.0215, { melt: 0.01 });
         // Its feet: broad and flat, four round toes each, spread, the middle ones the further out; a pad behind them.
         for (const [J, bone, k] of [[F, f(3), 1.06], [H, h(3), 1]]) {

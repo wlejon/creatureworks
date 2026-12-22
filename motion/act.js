@@ -4,7 +4,9 @@
 // score: { how: HOW[creature], time, place?: [[t, x, z, yaw]...] (where it stands and goes; it steps as it must), rears?: [{ from, to, up (rad), ...}], strikes?: [{ t, side: 1 | -1 (its left or right), far, takes }...] (a fore foot struck out as it rears),stamps?: [{ leg, t, lift, high, times }], marks?, over?: plan,
 //   parts: { channel: [[t, value, how long it takes (s), wind: how far it first goes the other way (of the change)]...] } }
 // runs: [{ from, to, beat (s, a stride), on: [when in it each leg comes down, 0..1], down: [hind, fore] (how much of it each is on the ground), lift, ahead }]: there its feet go by a beat.
-// leaps: [{ t (it leaves the ground), lands, sinks, gives (m: how far down it gathers, and is let down), gathers (s), late? (s: how much after `lands` its feet are put down, where they would else be out of its reach), apart, first }]: how high follows from how long; `place` says where to, `tip` how its nose goes.
+// (leaps that say `drawn`, 0..1: its hind legs are drawn out behind it as it leaves, trail to the top and come through under it, and its fore legs are tucked and then reach for the ground, by so much; `over`, [m, m]: how much higher its middle is as it leaves, and as it lands, than where it stands,
+// for one that goes up nose first off its hind legs and comes down on its fore ones with its rump high: turned so on the spot, its shoulder would be that much nearer to the ground, and its elbows fold.)
+// leaps: [{ t (it leaves the ground), lands, sinks, gives (m: how far down it gathers, and is let down), gathers (s), late? (s: how much after `lands` its feet are put down, where they would else be out of its reach), lifts? (how far its feet are drawn up under it, of what is usual: less, in a hop too quick to see them go), apart, first }]: how high follows from how long; `place` says where to, `tip` how its nose goes.
 // Each part starts at 0. It goes to each value as a thing with weight does: off slowly, past it a little, and back; `loose` (0.35 heavy and slack .. 1 stiff) and `quick` are its creature's.
 // Along a chain every bone does it later than the one before, so nothing arrives all at once. Its eyes go first, then its head, then its neck, then its chest.
 //
@@ -91,8 +93,17 @@ export function act(body, score) {
             const g = how.gravity, v = 0.5 * g * (lands - up), w = 2 * c / v, e = 2 * d / v, u = t - up, q = t - lands;
             const y = u < -w ? -c * smooth(up - w - gathers, up - w, t) : u < 0 ? -c * (1 - ((u + w) / w) ** 2) : q < 0 ? v * u - 0.5 * g * u * u : q < e ? -v * q + v * v / (4 * d) * q * q : -d * (1 - smooth(0, 0.7, q - e)); high = Math.max(high, y); low = Math.min(low, y);
         }
-        return high || low;
+        let more = 0; for (const { t: up, lands, over } of leaps) if (over) more += mix(over[0], over[1], clamp((t - up) / (lands - up))) * smooth(up - 0.3, up, t) * (1 - smooth(lands + 0.1, lands + 0.7, t));
+        return (high || low) + more;
     };
+    /** Its legs through a leap that says how far they are drawn: from its joints, [out, up, ahead] of how long each is. */
+    const flung = leaps.some((l) => l.drawn) && ((t) => {
+        const l = leaps.find((l) => l.drawn && t > l.t - 0.4 && t < l.lands + 0.6); if (!l) return { share: 0, feet: [[0, -hip[1], 0], [0, -fore.tip[1] - 0.8 * hip[1], 0]], toe: [0, 0], over: 0.2 };
+        const u = (t - l.t) / (l.lands - l.t), way = (keys) => { let v = keys[0].slice(1); for (let i = 1; i < keys.length; i++) { const g = smooth(keys[i - 1][0], keys[i][0], u); v = v.map((x, e) => mix(x, keys[i][e + 1], g)); } return v; };
+        // (Each: how far it is swung ahead of straight down, how long it is of what it can be, how its foot is turned.)
+        const [a, r, f] = way([[0, -1.0, 1.12, 1.35], [0.45, -0.95, 1.04, 1.3], [0.88, 0.0, 0.68, 0.5], [1.15, 0.35, 0.8, -0.1]]), [b, s, g] = way([[0, 0.35, 0.6, 0.9], [0.4, 0.75, 0.55, 0.8], [0.85, 0.42, 0.95, -0.1], [1.1, 0.35, 0.95, -0.1]]), h = body.bones[fore.bone].at[1];
+        return { share: l.drawn, hangs: l.drawn, nose: nose(t), feet: [[0, -Math.cos(a) * r * hip[1], Math.sin(a) * r * hip[1]], [0, -Math.cos(b) * s * h, Math.sin(b) * s * h]], toe: [f, g], over: 0.17 * (l.lands - l.t) / 0.6 };
+    });
     /** Off the ground and down on it again: its fores go first, its hinds throw it; its hinds (or `fly.first` 'fore', its fores) come down first. */
     const flies = (air, fly) => {
         const slow = 1 / how.pace, out = [], apart = fly.apart ?? [1, 1];   // (apart: how far apart its fores and hinds are as it leaves, and as it lands: 0, all its feet at once)
@@ -121,7 +132,7 @@ export function act(body, score) {
         }
         walks(since, to, last, null); return out;
     };
-    let stances = score.stances?.(body, stood, how) ?? (score.runs ? runs() : fly ? flies(F.air, fly) : leaps.length ? flies(leaps.map((l) => [l.t, l.lands + (l.late ?? 0)]), { apart: [0.5, 0.6], first: 'fore', ...leaps[0] }).map((f) => { const l = leaps.find((l) => Math.abs(f.off - l.t) < 0.3), fore = body.legs[f.leg].fore; return l ? { ...f, after: fore ? { lift: 0.26, peak: 0.4, follow: 0.3 } : { lift: 0.2, peak: 0.5, follow: 0.55 } } : f; }) : treads(from - 0.4, to));
+    let stances = score.stances?.(body, stood, how) ?? (score.runs ? runs() : fly ? flies(F.air, fly) : leaps.length ? flies(leaps.map((l) => [l.t, l.lands + (l.late ?? 0)]), { apart: [0.5, 0.6], first: 'fore', ...leaps[0] }).map((f) => { const l = leaps.find((l) => Math.abs(f.off - l.t) < 0.3), fore = body.legs[f.leg].fore; return l ? { ...f, after: fore ? { lift: 0.26 * (l.lifts ?? 1), peak: 0.4, follow: 0.3 } : { lift: 0.2 * (l.lifts ?? 1), peak: 0.5, follow: 0.55 } } : f; }) : treads(from - 0.4, to));
     const lifted = (leg, a, b, after, again) => { const next = []; for (const f of stances) { if (f.leg !== leg || f.off <= a || f.on >= b) { next.push(f); continue; } if (f.on < a) next.push({ ...f, off: a, after }); if (f.off > b) next.push({ ...f, on: b, ...(again ?? {}) }); } stances = next; };
     for (const r of rears) for (const [i, l] of body.legs.entries()) if (l.fore) { const late = i === (r.first ?? 1) ? 0 : 0.1 / how.pace; lifted(i, r.from + 0.12 * (r.rise ?? 1.1) + late, r.to - 0.06 + late * 0.7, { lift: 0.02, follow: 0.3 }); }
     for (const s of stamps) for (let k = 0; k < (s.times ?? 1); k++) { const on = s.t + k * (s.every ?? 0.7); lifted(s.leg, on - (s.takes ?? 0.45), on, { lift: s.lift ?? 0.2, peak: 0.55, round: 1.2, ...(s.scrapes ? { follow: -s.scrapes } : {}) }); }
@@ -187,6 +198,7 @@ export function act(body, score) {
         prepare: (b) => b.legs.forEach((l) => { l.bend ??= how.bend[l.fore ? 0 : 1]; l.hold ??= how.hold[l.fore ? 0 : 1]; }), from, to, time, stances, marks: score.marks ?? {}, gravity: how.gravity, owns: !!how.own /* (the last four of its life are its skin's own) */, dangles: F ? [...(how.dangles ?? []), ...trails()] : how.dangles, light: how.light, arms: how.arms, quick: how.quick ?? 1, short: how.short, rate: how.rate, crouch: how.crouch, gyration: 0.45, give: how.give ?? 0.012, lower: how.lower, grip: 1.4, bears: 6, lag: 0.05, ahead: 0.02, look: 0.05, every: 6, rounds: 4, stiff: 0.05,
         path: (t) => place(t).slice(0, 2), yaw: (t) => place(t)[2], high, pitch: nose, weigh: { path: 20, tip: 12, ...(F || couch ? { fall: 20 } : {}) },
         legs: body.legs.map((l) => ({ ...how.legs[l.fore ? 1 : 0], out: how.steps.aside[l.fore ? 1 : 0] })), neck: necks, level: 0, hold: [0, 0], also, draws: how.draws && ((t) => how.draws.map((v) => v * ch.draw(t))),
+        ...(flung && !rears.length ? { air: flung } : {}),
         ...(rears.length ? {
             /** Off the ground its fores go with its chest: hung before it, bent, pawing a little. */
             air(t) { const a = rear(t), s = body.bones[fore.bone].at, y = s[1] - mid[1], z = s[2] - mid[2], c = Math.cos(a), q = Math.sin(a), long = 0.66 * (s[1]);

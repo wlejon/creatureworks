@@ -27,7 +27,7 @@ export const coat = {
         combs: [
             { at: hd(0.05, -0.022, 0.018), r: 0.085, way: [0.42, -0.86, -0.12], much: 0.95 }, { at: hd(0.045, 0.03, 0.0), r: 0.05, way: [0.6, -0.35, -0.7], much: 0.7 }, { at: [0, 0.5, 0.36], r: 0.12, way: [0, -1, 0.05], much: 0.8 },
             // (On its feet it lies forward, along its toes.)
-            { at: [0.068, 0.03, 0.325], r: 0.085, way: [0, -0.35, 1], much: 0.95 }, { at: [0.07, 0.03, -0.235], r: 0.085, way: [0, -0.35, 1], much: 0.95 },
+            { at: [0.068, 0.03, 0.325], r: 0.085, way: [0, -0.35, 1], much: 0.95 }, { at: [0.07, 0.03, -0.22], r: 0.085, way: [0, -0.35, 1], much: 0.95 },
         ],
         tufts: [
             // Its ears': the tuft each is drawn out into, and what stands out of the front of each.
@@ -54,7 +54,7 @@ export const coat = {
         c = over(c, SPOT, Math.max(sp * flank * (1 - tail), sp * limb * (1 - low) * (1 - shank) * 0.95, fine * (low + shank) * (1 - foot) * (1 - inward) + 0.6 * fine * foot));
         c = over(c, WHITE, Math.max((1 - limb) * smooth(-0.38, -0.8, ny + 0.16 * n1) * (1 - 0.4 * tail), 0.12 * foot)); c = over(c, CREAM, 0.42 * inward);
         // (The clefts between its toes, dark.)
-        const [cx, cz] = z > 0 ? [0.068, 0.285] : [0.07, -0.275], toe = Math.abs(X - cx) / (TOES * 1.1), cleft = foot * smooth(0.34, 0.1, Math.abs(toe - Math.round(toe))) * (toe < 1.5 ? 1 : 0) * smooth(cz + 0.028, cz + 0.05, z); c = over(c, SPOT, 0.9 * cleft);
+        const [cx, cz] = z > 0 ? [0.068, 0.285] : [0.07, -0.26], toe = Math.abs(X - cx) / (TOES * 1.1), cleft = foot * smooth(0.34, 0.1, Math.abs(toe - Math.round(toe))) * (toe < 1.5 ? 1 : 0) * smooth(cz + 0.028, cz + 0.05, z); c = over(c, SPOT, 0.9 * cleft);
         // (Bars inside the tops of its fore legs show as it steps.)
         c = over(c, SPOT, 0.6 * inward * (1 - hind) * smooth(0.55, 0.85, Math.sin((y + 0.012 * n2) * 105)) * smooth(0.2, 0.26, y));
         c = over(c, BLACK, tail * smooth(-0.505, -0.525, z + 0.006 * n2));
