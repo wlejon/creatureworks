@@ -43,11 +43,11 @@ function holds(veil, i, t, b) {
 
 export function bake() {
     const N = LONG * RATE + 1, B = AT.length, all = new Float32Array(16 * B * N), STEPS = 2, nose = new Float32Array(3 * N), chest = new Float32Array(3 * N), judge = { deepest: 1, stretched: 0 }; let b, open = 0;
-    const { veils, step } = chains(VEILS, { dt: 1 / (RATE * STEPS), floor: 0.010, aim: (veil, i, t) => holds(veil, i, t, b),
+    const { veils, step } = chains(VEILS, { dt: 1 / (RATE * STEPS), floor: 0.010, steady: 0.9, aim: (veil, i, t) => holds(veil, i, t, b),
         stiff: (veil, y) => (veil.feeler ? 0.30 * (1 - y) ** 1.2 + 0.03 : 0.42 * (1 - y) ** 3 + 0.0035 + 0.016 * open * (1 - y)),
         wind: (p, e, y, t) => [0.35 * y * Math.sin(1.9 * p[e + 1] + 1.1 * t + 2 * p[e + 2]), 0.35 * y * (Math.sin(1.4 * p[e] + 0.8 * t) - 0.55), 0.35 * y * Math.sin(1.7 * p[e] + 1.3 * t)] });
     const go = (t, first) => { b = body(t); open = flare(t); step(t, first); }, films = veils.map((v) => new Float32Array(v.p.length * N));
-    for (let k = 0; k < 4 * RATE; k++) go(-4 + k / RATE, k === 0);
+    for (let k = 0; k < 4 * RATE * STEPS; k++) go(-4 + k / (RATE * STEPS), k === 0);
     for (let f = 0; f < N; f++) { for (let s = 0; s < STEPS; s++) go((f - 1 + (s + 1) / STEPS) / RATE, false);
         for (let i = 0; i < B; i++) { const m = b.R[i], d = V.sub(b.P[i], turn(m, AT[i])), o = 16 * (B * f + i); for (let a = 0; a < 3; a++) { all[o + 4 * a] = m[a]; all[o + 4 * a + 1] = m[3 + a]; all[o + 4 * a + 2] = m[6 + a]; all[o + 12 + a] = d[a]; } all[o + 15] = 1; if (i > 1) judge.deepest = Math.min(judge.deepest, b.P[i][1] - girth(LINK[i - 1])[0]); if (i > 1) { const gap = V.len(V.sub(b.P[i], b.P[i - 1])) / (LINK[1] - LINK[0]); judge.stretched = Math.max(judge.stretched, Math.abs(gap - 1)); } }
         nose.set(V.add(b.P[0], turn(b.R[0], [0, 0, 0.17])), 3 * f); chest.set(b.P[9], 3 * f); veils.forEach((v, i) => films[i].set(v.p, v.p.length * f)); }
