@@ -2,12 +2,13 @@
 // from (it bends as the skin under it does), its barbs combed, parted and frayed in its shader. What a bird's body is covered in, and its wings and tail too.
 //
 //   const f = feathers();                      a bag of them, to be one mesh
-//   f.grow(skin, ask, { seed, apart })         over a plain skin ({ P, N, I, W, B }): ask(p, n) at each place -> nothing, or a feather:
+//   f.grow(skin, ask, { seed, apart })         over a plain skin ({ P, N, I, W, B }): ask(p, n, v) at each place (v: the skin's point it is at) -> nothing, or a feather:
 //       { long, wide      how long, and how wide for that (0.5)
 //         way             which way it lies (made to lie along the skin)
 //         rise            how far its tip stands off the skin (m);  sink: how far its root is in it
 //         close           how much nearer each other than the rest (0.5: half as far): where the skin will be drawn out, in a crease that opens
 //         free            it goes with its root alone and hangs over what is under it (a chin's, over a neck); else each step of it goes with the skin it lies along
+//         soft            0 to 1: how far in from its rim its barbs have let go of each other, so that it thins out instead of ending (a breast's, a face's); a wing's are firm (0)
 //         kind, color, tone       what vane()'s dye is told of it }
 //   f.quill({ at, x, y, z, long, wide, ... })  one by itself, straight, out along -z of its own frame (a wing's, a tail's), held by bones of your own
 //   f.done() -> { P, N, U, T, W, B, I, tags, count }     tags: three times four numbers a feather, for the shader's `tags`
@@ -33,14 +34,14 @@ export const spread = (u) => 0.30 + 0.70 * smooth(0, 0.34, u);
 export function feathers() {
     const o = { P: [], N: [], U: [], T: [], W: [], B: [], I: [], tags: [] }; let count = 0;
     /** One blade: put(i, j) -> where, over n steps along and a across; hold(i, u) -> [weights, bones]. */
-    const blade = (n, a, put, hold, { kind = 0, color = [0.5, 0.5, 0.5], tone = 0.5, seed, long, half, tip = 0.5, point = 2.2, lead = 0.5 }) => {
+    const blade = (n, a, put, hold, { kind = 0, soft = 0, out: skinOut, color = [0.5, 0.5, 0.5], tone = 0.5, seed, long, half, tip = 0.5, point = 2.2, lead = 0.5 }) => {
         const from = o.P.length / 3, G = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= a; j++) G.push(put(i, j));
         const at = (i, j) => G[clamp(i, 0, n) * (a + 1) + clamp(j, 0, a)];
         for (let i = 0; i <= n; i++) { const [w, b] = hold(i / n); for (let j = 0; j <= a; j++) {
-            const t = V.unit(V.sub(at(i + 1, j), at(i - 1, j))), s = V.sub(at(Math.min(i, n - 1), Math.min(a, j + 1)), at(Math.min(i, n - 1), Math.max(0, j - 1))), out = V.unit(V.cross(t, s));
+            const t = V.unit(V.sub(at(i + 1, j), at(i - 1, j))), s = V.sub(at(Math.min(i, n - 1), Math.min(a, j + 1)), at(Math.min(i, n - 1), Math.max(0, j - 1))), own = V.unit(V.cross(t, s)), out = soft && skinOut ? V.unit(V.mix(own, skinOut(i), 0.65 * soft)) : own; /* (soft ones are lit as the body is that they cover, not each as a tile) */
             o.P.push(...at(i, j)); o.N.push(...out); o.T.push(...t, 1); o.U.push(count + 0.02 + 0.96 * i / n, 2 * j / a - 1); o.W.push(...w); o.B.push(...b);
             if (i < n && j < a) { const q = from + i * (a + 1) + j; o.I.push(q, q + a + 1, q + 1, q + 1, q + a + 1, q + a + 2); } } }
-        o.tags.push(kind, seed, long, half, ...color, tone, tip, point, lead, 0); return count++;
+        o.tags.push(kind + 0.4 * clamp(soft) /* (both in one: the shader takes them apart) */, seed, long, half, ...color, tone, tip, point, lead, 0); return count++;
     };
     return {
         ...o,
@@ -53,11 +54,11 @@ export function feathers() {
         grow(skin, ask, { seed = 1, apart = 0.42, r = 0.012, n = 7, a = 4 } = {}) {
             const { P, N, I, W, B } = skin, rnd = random(seed), lies = ground(skin, r), T = I.length / 3, sum = new Float64Array(T + 1), room = (g) => apart * g.long * Math.sqrt(2 * (g.wide ?? 0.5)) * (g.close ?? 1);
             // (Tried for all over it, as many as there is room for: none nearer another than a part of its own length.)
-            for (let t = 0; t < T; t++) { const [p, q, s] = [0, 1, 2].map((k) => { const v = 3 * I[3 * t + k]; return [P[v], P[v + 1], P[v + 2]]; }), c = [0, 1, 2].map((e) => (p[e] + q[e] + s[e]) / 3), v = 3 * I[3 * t], g = ask(c, [N[v], N[v + 1], N[v + 2]]); sum[t + 1] = sum[t] + (g ? V.len(V.cross(V.sub(q, p), V.sub(s, p))) / 2 / room(g) ** 2 : 0); }
+            for (let t = 0; t < T; t++) { const [p, q, s] = [0, 1, 2].map((k) => { const v = 3 * I[3 * t + k]; return [P[v], P[v + 1], P[v + 2]]; }), c = [0, 1, 2].map((e) => (p[e] + q[e] + s[e]) / 3), v = 3 * I[3 * t], g = ask(c, [N[v], N[v + 1], N[v + 2]], v / 3); sum[t + 1] = sum[t] + (g ? V.len(V.cross(V.sub(q, p), V.sub(s, p))) / 2 / room(g) ** 2 : 0); }
             const many = Math.round(sum[T] * 14), size = 0.02, near = new Map(), key = (p) => p.map((v) => Math.floor(v / size)), kept = [];
             for (let k = 0; k < many; k++) {
                 const x = rnd() * sum[T]; let lo = 0, hi = T; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (sum[m] <= x) lo = m; else hi = m; }
-                let e = rnd(), f = rnd(); if (e + f > 1) { e = 1 - e; f = 1 - f; } const [i, j, l] = [I[3 * lo], I[3 * lo + 1], I[3 * lo + 2]], mix3 = (A) => [0, 1, 2].map((q) => A[3 * i + q] * (1 - e - f) + A[3 * j + q] * e + A[3 * l + q] * f), p = mix3(P), nn = V.unit(mix3(N)), g = ask(p, nn); if (!g) continue;
+                let e = rnd(), f = rnd(); if (e + f > 1) { e = 1 - e; f = 1 - f; } const [i, j, l] = [I[3 * lo], I[3 * lo + 1], I[3 * lo + 2]], mix3 = (A) => [0, 1, 2].map((q) => A[3 * i + q] * (1 - e - f) + A[3 * j + q] * e + A[3 * l + q] * f), p = mix3(P), nn = V.unit(mix3(N)), g = ask(p, nn, e + f < 0.5 ? i : e > f ? j : l); if (!g) continue;
                 const d = room(g), [X, Y, Z] = key(p), m = Math.ceil(d / size); let free = true;
                 for (let q = X - m; free && q <= X + m; q++) for (let u = Y - m; free && u <= Y + m; u++) for (let v = Z - m; free && v <= Z + m; v++) for (const c of near.get(`${q},${u},${v}`) ?? []) if (V.len(V.sub(c.p, p)) < Math.min(d, c.d)) { free = false; break; }
                 if (!free) continue; const c = { p, n: nn, d, g, v: e + f < 0.5 ? i : e > f ? j : l }, h = `${X},${Y},${Z}`; if (!near.has(h)) near.set(h, []); near.get(h).push(c); kept.push(c);
@@ -69,7 +70,7 @@ export function feathers() {
                 // (Each step of it goes with the skin it lies along, not with its root's: else, where the skin comes to slant, it goes into it.)
                 const hold = (u) => { const q = 4 * line[Math.round(u * n)][3]; return [[W[q], W[q + 1], W[q + 2], W[q + 3]], [B[q], B[q + 1], B[q + 2], B[q + 3]]]; };
                 blade(n, a, (i, j) => { const u = i / n, x = 2 * j / a - 1, [q, m, t] = line[i], side = V.cross(m, t), X = x * half * spread(u) + skew * long * u * u * 0.5, at = V.add(q, V.add(V.mul(side, X), V.mul(t, -0.35 * Math.abs(x) * half * u))), l = lies(at), on = l ? V.sub(at, V.mul(l.n, 0.85 * V.dot(V.sub(at, l.c), l.n))) : at;
-                    return V.add(on, V.mul(m, -sink * (1 - u) ** 2 + rise * (u ** 0.85 - curl * u ** 5) + tilt * x * half - 0.16 * x * x * half)); }, hold, { seed: s1, long, half, tip, point, ...more });
+                    return V.add(on, V.mul(m, -sink * (1 - u) ** 2 + rise * (u ** 0.85 - curl * u ** 5) + tilt * x * half - 0.16 * x * x * half)); }, hold, { seed: s1, long, half, tip, point, out: (i) => line[i][1], ...more });
             }
             return kept.length;
         },
@@ -77,7 +78,9 @@ export function feathers() {
     };
 }
 
-export const vane = (dye, { vertex = '' } = {}) => `
+// more: { vertex: said at the end of its vertex(v), where `o` is what it gives (o.v4.w is free); with: what else its module needs (functions, buffers from 15 on); fragment: said at the end of its fragment(v, s), where `o` is what it gives;
+//         light: said at the start of its light(v, s) }
+export const vane = (dye, { vertex = '', with: also = '', fragment = '', light = '' } = {}) => `
 module hook;
 import mesh;
 import scene;
@@ -89,6 +92,7 @@ fn h31(p: vec3<f32>) -> f32 { let q = fract(p * vec3<f32>(0.1031, 0.1030, 0.0973
 fn n2(x: f32, y: f32, z: f32) -> f32 { let i = floor(vec2<f32>(x, y)); let f = fract(vec2<f32>(x, y)); let w = f * f * (3.0 - 2.0 * f);
     return mix(mix(h31(vec3<f32>(i.x, i.y, z)), h31(vec3<f32>(i.x + 1.0, i.y, z)), w.x), mix(h31(vec3<f32>(i.x, i.y + 1.0, z)), h31(vec3<f32>(i.x + 1.0, i.y + 1.0, z)), w.x), w.y); }
 fn dye(kind: f32, color: vec3<f32>, tone: f32, u: f32, x: f32, s: f32, half: f32, seed: f32, at: vec3<f32>) -> vec3<f32> {${dye}}
+${also}
 pub fn vertex(v: mesh::Vertex) -> mesh::Vertex {
     var o = v;
     let k = floor(v.uv.x); let i = 3 * (k as i32);
@@ -131,11 +135,21 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     // (Toward the rim they stand apart, and what is behind shows between them.)
     let loose = smoothstep(0.55, 0.95, max(r, 1.15 * u - 0.15)) * fine;
     alpha = alpha * mix(1.0, smoothstep(0.05, 0.55, barb + 0.34), loose);
+    // (A soft one: its barbs, coarser, let go of each other from well inside it, each thinner outward and ending where it will; too fine to be seen one by one, as much of it is there as they cover.)
+    let kind = floor(v.v0.z + 0.05); let soft = clamp((v.v0.z - kind) * 2.5, 0.0, 1.0);
+    if (soft > 0.01) {
+        let out = max(r, 1.30 * u - 0.30); let free = smoothstep(0.62 - 0.42 * soft, 1.0, out);
+        let q = (along - 1.9 * abs(x)) / (pitch * 2.6) + 0.8 * sin(out * 5.0 + seed * 40.0 + 9.0 * n2(clump * 2.0, side, seed * 53.0)); let each = h31(vec3<f32>(floor(q), side + 5.0, seed * 431.0)); let apart = 1.0 - smoothstep(0.35, 1.0, fwidth(q));
+        let w = mix(1.25, 0.16, free); let off = abs(fract(q) - 0.5) * 2.0; let ends = 0.50 + 0.52 * each;
+        let one = (1.0 - smoothstep(w - 0.22, w + 0.22, off)) * (1.0 - smoothstep(ends - 0.05, ends + 0.05, out * free + 0.35 * free));
+        let all = min(w, 1.0) * clamp((1.05 - out) / 0.50, 0.0, 1.0);
+        alpha = mix(alpha, mix(all, one, apart), smoothstep(0.0, 0.3, soft));
+    }
     o.alpha = alpha;
     let shaft = (1.0 - smoothstep(0.5, 1.0, abs(x) / max(0.0065 * long * (1.15 - u), 0.00012))) * smoothstep(0.0, 0.05, end);
-    var c = dye(v.v0.z, v.v2.xyz, v.v3.x, u, x, along, wide, seed, v.v1.xyz);
+    var c = dye(kind, v.v2.xyz, v.v3.x, u, x, along, wide, seed, v.v1.xyz);
     c = c * mix(1.0, 0.86 + 0.20 * barb, fine) * (0.90 + 0.20 * mix(0.5, own, fine)) * (0.90 + 0.20 * n2(clump * 3.0, side, seed * 37.0));
-    c = mix(c, c * 0.55 + vec3<f32>(0.012, 0.009, 0.007), 0.65 * shaft);
+    c = mix(c, c * 0.55 + vec3<f32>(0.012, 0.009, 0.007), 0.65 * shaft * (1.0 - 0.75 * soft));
     // (Snow settled on it, where it faces up, in clots.)
     let clot = n2(v.v1.x * 75.0 + v.v1.y * 41.0, v.v1.z * 75.0 - v.v1.y * 23.0, 2.0) * 0.65 + n2(v.v1.x * 230.0 + v.v1.y * 90.0, v.v1.z * 230.0 - v.v1.y * 120.0, 5.0) * 0.35;
     let lies = smoothstep(0.66, 0.78, 0.50 * smoothstep(-0.25, 0.45, s.normal.y) + 0.55 * clot - 0.45 * (1.0 - params.snow)) * smoothstep(0.0, 0.05, params.snow);
@@ -145,13 +159,13 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let lean = normalize(t + b * (select(y > 0.0, 1.0, -1.0) * 0.87));
     o.normal = normalize(n + (t * 0.5 - b * (select(y > 0.0, 1.0, -1.0) * 0.8)) * (0.16 * sin(6.2832 * ph) * fine) + b * (0.45 * shaft * sign(x)));
     o.roughness = 0.78; o.specular = 0.45; o.metallic = 0.0;
-    o.subsurface = 0.45 * smoothstep(0.2, 0.9, u);
+    o.subsurface = 0.45 * smoothstep(0.2, 0.9, u);${fragment}
     return o;
 }
 pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s;
+    var o = s;${light}
     // Its root is in the shade of the ones over it.
-    let deep = smoothstep(0.62, 0.05, v.v0.x);
+    let deep = smoothstep(0.62, 0.05, v.v0.x) * (1.0 - 0.55 * clamp((fract(v.v0.z + 0.05) - 0.05) * 2.5, 0.0, 1.0)); /* (light goes through soft ones) */
     o.sky_visibility = min(o.sky_visibility, mix(1.0, 0.35, deep));
     o.sun_visibility = o.sun_visibility * mix(1.0, 0.45, deep);
     return o;
@@ -162,8 +176,8 @@ export function few(it) {
     const bind = new Float32Array(16 * it.of.length).map((_, i) => (i % 16 % 5 ? 0 : 1)); return new bro.rigging.SkinData({ boneWeights: it.W, boneIndices: it.few, inverseBindMatrices: bind, boneCount: it.of.length });
 }
 export const carry = (node, it, M) => { it.of.forEach((b, i) => it.now.set(M.subarray(16 * b, 16 * b + 16), 16 * i)); node.setSkinningMatrices(it.now); };
-/** Its node, `tags` bound, alpha drawn as fine as it can be; carry(node, M) tells it its bones. */
-export function worn(scene, name, it, module) {
-    const node = scene.createSkinnedMesh({ name, mesh: new Mesh({ positions: it.P, normals: it.N, uvs: it.U, tangents: it.T, indices: it.I }), skin: few(it), metallic: 0, roughness: 0.8, color: [1, 1, 1], twoSided: true, alphaCutoff: 0.35, alphaToCoverage: true, flesh: true, subsurface: 0.45 });
+/** Its node, `tags` bound, alpha drawn as fine as it can be; carry(node, M) tells it its bones. (more: { castsShadow: false } for a soft coat: light goes through it, and what throws its shade is the body under it, not each feather on the next.) */
+export function worn(scene, name, it, module, more = {}) {
+    const node = scene.createSkinnedMesh({ name, mesh: new Mesh({ positions: it.P, normals: it.N, uvs: it.U, tangents: it.T, indices: it.I }), skin: few(it), metallic: 0, roughness: 0.8, color: [1, 1, 1], twoSided: true, alphaCutoff: 0.35, alphaToCoverage: true, flesh: true, subsurface: 0.45, ...more });
     node.setShader({ module, file: `${name.replace(/ /g, '_')}.bk`, uniforms: { fluff: 0, shut: 1, snow: 0, turn0: [1, 0, 0, 0], turn1: [0, 1, 0, 0], turn2: [0, 0, 1, 0] } }); node.setShaderBuffer('tags', bro.kernel.createBuffer(it.tags)); node.frustumCulled = false; return node;
 }

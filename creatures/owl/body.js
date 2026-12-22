@@ -11,7 +11,7 @@ const RAD = Math.PI / 180, mix = (a, b, t) => a + (b - a) * t;
 export const UPRIGHT = 66, MIDDLE = [0, 0.27, 0];
 /** Where a place on it as it stands is with its body laid level, as its rig has it. */
 const laid = (p) => V.add(MIDDLE, turn(rx(UPRIGHT * RAD), V.sub(p, MIDDLE)));
-export const HEAD = [0, 0.452, 0.014], EYE = { at: [0.0290, 0.4830, 0.0660], way: V.unit([0.24, -0.02, 0.97]), r: 0.0128 }, NECKS = 12;
+export const HEAD = [0, 0.452, 0.014], EYE = { at: [0.0290, 0.4830, 0.0625], way: V.unit([0.10, -0.02, 0.99]), r: 0.0128 }, NECKS = 12;
 
 // ── Its wings' and its tail's feathers: where each is on its bones ───────────
 const across = (i, n, shift, low, high, round = 0) => { const a = (i + shift) / (n - 0.5), mid = 0.45 * low + 0.55 * high; return mix(mix(low, mid, round), mix(high, mid, round), a); };
@@ -96,7 +96,8 @@ export function armsOf(cell = 0.004) {
 // ── Its feathers ─────────────────────────────────────────────────────────────
 const PALE = [0.46, 0.44, 0.41], GREY = [0.20, 0.185, 0.170], DARK = [0.040, 0.034, 0.029], WHITE = [0.68, 0.67, 0.64], BLACK = [0.012, 0.010, 0.009];
 /** What grows at a place of its skin. Kinds: 0 its back, 1 its breast, 2 its face, 3 flight and tail, 4 plain, 5 its crown and nape. */
-export function coat(p, n) {
+export const coat = (p, n) => { const g = grows(p, n); return g && { soft: [0.75, 1, 0.7, 0, 0.8, 0.7][g.kind], ...g }; };
+function grows(p, n) {
     const [x, y, z] = p, X = Math.abs(x), ex = X - EYE.at[0], ey = y - EYE.at[1], d = Math.hypot(ex, ey), s = Math.sign(x) || 1, face = z > 0.030 && n[2] > 0.12 && y > 0.40;
     if (y < 0.034) return { long: 0.017, wide: 0.5, rise: 0.0035, way: V.add([0, -0.4, 0], [n[0] * 0.2, 0, n[2] >= 0 ? 1 : -1]), kind: 4, color: PALE, tone: 0.5 };
     if (y < 0.115 && z > -0.045) return { long: 0.040, wide: 0.5, rise: 0.0085, way: [0, -1, 0.05], kind: 1, color: PALE, tone: 0.25 };
@@ -112,9 +113,9 @@ export function coat(p, n) {
     }
     // (Under its chin is a crease that opens as it reaches out: many there, and long.)
     if (z > 0.0 && y < 0.425 && y > 0.365 && X < 0.085 && !(face && d < 0.080)) return { long: 0.044, close: 0.42, wide: 0.5, rise: 0.0060, way: [x * 2, -1, 0.1], kind: 1, color: X < 0.044 && y > 0.395 ? WHITE : PALE, tone: y > 0.395 ? 0.15 : 0.9 };
-    if (z > 0.015 && y < 0.455 && y > 0.385 && X < 0.052 && n[1] < 0.1 && !(face && d < 0.080)) return { long: 0.030, close: 0.6, wide: 0.45, rise: 0.0045, way: [x * 3, -1, 0.25], kind: 4, color: X < 0.011 ? BLACK : X < 0.044 ? WHITE : PALE, tone: 0.7 };
+    if (z > 0.015 && y < 0.455 && y > 0.385 && X < 0.052 && n[1] < 0.1 && !(face && d < 0.080)) return { long: 0.030, close: 0.6, wide: 0.45, rise: 0.0045, way: [x * 3, -1, 0.25], kind: 4, color: X < 0.044 ? WHITE : PALE, tone: 1, soft: 0.6 };
     // The dark ruff that rims its face; under it, white to either side of a black chin.
-    if (face && d < 0.080) { const chin = ey < -0.030; return chin && X < 0.040 ? { long: 0.024, free: true, wide: 0.45, rise: 0.0035, way: [x * 3, -1, 0], kind: 4, color: X < 0.0105 ? BLACK : WHITE, tone: 0.7 } : { long: 0.0165, free: true, wide: 0.42, rise: 0.0035, way: [ex * s, ey, -0.5], kind: 4, color: DARK, tone: 0.3 }; }
+    if (face && d < 0.080) { const chin = ey < -0.030; return chin && X < 0.046 ? { long: 0.040, close: 0.6, soft: 0.5, free: true, wide: 0.42, rise: 0.0045, way: [x * 3, -1, 0], kind: 4, color: WHITE, tone: 1 } : { long: mix(0.0165, 0.034, smooth(0.0, -0.045, ey)), close: 0.75, soft: 0.45, free: true, wide: 0.42, rise: 0.0035, way: [ex * s, ey, -0.5], kind: 4, color: DARK, tone: 0.3 }; }
     const edge = y + 0.012 * Math.sin(91 * x + 37 * z) + 0.010 * Math.sin(7919 * (x + 3 * z + 5 * y)); if (edge > 0.395 && !(z > 0.03 && y < 0.43)) { const low = smooth(0.47, 0.40, y); return { long: mix(0.022, 0.034, low), wide: 0.5, rise: mix(0.0030, 0.0050, low), way: [0.4 * x, -1, z > 0 && y > 0.52 ? -1.5 : -0.9], kind: 5, color: GREY, tone: 0.5 }; }
     const front = smooth(-0.25, 0.25, n[2] + 0.35 * smooth(0.2, 0.1, y)); return front > 0.5 ? { long: mix(0.052, 0.036, smooth(0.32, 0.40, y)), wide: 0.52, rise: 0.0075, way: [0.25 * n[0], -1, -0.15], kind: 1, color: PALE, tone: smooth(0.15, 0.36, y) } : { long: 0.044, wide: 0.52, rise: 0.0065, way: [-0.1 * n[0], -1, -0.25], kind: 0, color: GREY, tone: 0.5 };
 }
