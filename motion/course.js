@@ -16,6 +16,7 @@
 //     crouch?, gyration?, spine?, back: { bone: [x turn as it gathers] }, neck: [bones], level, hold, nose?(t), look?(t), over?: [{ at: [x, y, z], along: [x, z], r }], also?(t, state) -> { bone: [x, y, z turns] } }
 import { rx, ry, rz, mul, app, part } from "./gait.js";
 import { Moments, Squares, along, gives, runs } from "./squares.js";
+import { deep, solid } from "./solid.js";
 const turned = app;
 /** How near its hip a foot in the air is let, of all the way from its leg folded to its end to it straight. */
 const NEAR = 0.18;
@@ -202,12 +203,12 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
                 const f = list[k], b = list[k - 1];
                 // (A foot that stays down a long while comes down, lies flat, and is rolled off at the last, as quickly as in a stride: it does not go up on its toes all the while it is stood on.)
                 if (f && f.on <= t) { const long = Math.min(f.off - f.on, (plan.short ?? 1.5) * QUICK), u = Math.max(Math.min(0.45, (t - f.on) / long), 1 - (f.off - t) / long), e = f.toe ?? toe, flat = f.toe ? 1 : 1 - smooth(clamp(2 * Math.min((t - f.on) / long - 0.45, (f.off - t) / long - 0.55), 0, 1)); phi[s] = flat * (u < 0.45 ? mix(e[0], e[1], smooth(u / 0.45)) : mix(e[1], e[2], smooth((u - 0.45) / 0.55))) + (f.lies ?? 0) - tilt[s]; rows.push({ p: local(f.go(t), s), air: 0, down: f, u }); continue; }
-                if (!f && !b && plan.air) { const fly = plan.air(t); rows.push({ p: carried(l, s), hung: fly.hangs ? [fly.hangs, fly.nose] : null, air: 1, down: null, q: 0.5 }); phi[s] = fly.toe[l.fore ? 1 : 0]; continue; }   // (Never down at all.)
+                if (!f && !b && plan.air) { const fly = plan.air(t); rows.push({ p: carried(l, s), palm: l.fore && fly.palm ? fly.palm : null, hung: fly.hangs ? [fly.hangs, fly.nose] : null, air: 1, down: null, q: 0.5 }); phi[s] = fly.toe[l.fore ? 1 : 0]; continue; }   // (Never down at all.)
                 if ((!f || !b) && (!plan.air || !(f || b))) { rows.push(null); continue; }
                 if (!f || !b) {
                     // (Off its last footing, or toward its first: from there, or to it, as it is carried.)
                     const e = b ?? f, at = b ? b.off : f.on, se = Math.round(index(at)), g = smooth(Math.abs(t - at) / (plan.air(t).over ?? (b ? 0.45 : 0.6))), p = local(e.go(at), se), to = carried(l, s), tz = e.toe ?? toe; p[1] += C[1][s] - C[1][se];
-                    const fly = plan.air(t); rows.push({ p: p.map((v, k) => mix(v, to[k], g)), hung: fly.hangs ? [g * fly.hangs, fly.nose] : null, air: g, down: null, q: 0.5 }); phi[s] = mix((b ? tz[2] : tz[0]) + (e.lies ?? 0) - tilt[s], fly.toe[l.fore ? 1 : 0], g); continue;
+                    const fly = plan.air(t); rows.push({ p: p.map((v, k) => mix(v, to[k], g)), palm: l.fore && fly.palm ? { ...fly.palm, share: g * fly.palm.share } : null, hung: fly.hangs ? [g * fly.hangs, fly.nose] : null, air: g, down: null, q: 0.5 }); phi[s] = mix((b ? tz[2] : tz[0]) + (e.lies ?? 0) - tilt[s], fly.toe[l.fore ? 1 : 0], g); continue;
                 }
                 const q = (t - b.off) / (f.on - b.off), q2 = q * q, q3 = q2 * q, long = f.on - b.off, sa = Math.round(index(b.off)), sb = Math.round(index(f.on)), A = local(b.go(b.off), sa), B = local(f.go(f.on), sb), e = { ...l, ...(b.after ?? {}) }, va = plan.tilt ? left(b, b.off, sa) : pace(b.off), vb = plan.tilt ? left(f, f.on, sb) : pace(f.on), steep = Math.sin(tilt[s]) ** 2;
                 const z = (2 * q3 - 3 * q2 + 1) * A[2] - (q3 - 2 * q2 + q) * long * va * e.follow + (3 * q2 - 2 * q3) * B[2] - (q3 - q2) * long * vb * e.early, x = mix(A[0], B[0], smooth(q)) + (e.swing ?? 0) * l.side * Math.sin(Math.PI * q) ** 2;
@@ -235,7 +236,7 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
 
     // --- its pose at each step ---
     const spine = plan.spine ?? 1, back = plan.back ?? {}, neck = (plan.neck ?? []).map((b) => of[b]), head = of.head, under = (root) => bones.map((_, i) => i).filter((i) => { for (let k = i; k > 0; k = bones[k].parent) if (k === root) return true; return false; }), necks = neck.length ? under(neck[0]) : [];
-    let gather, curl, headAt = null, eased = null;
+    let gather, curl, headAt = null, eased = null, aside = null;
     /** What its feet's places ask of its back, and its turn of its lean. */
     function trunkWays() {
         const hind = L.map((l, i) => i).filter((i) => !L[i].fore), fore = L.map((l, i) => i).filter((i) => L[i].fore), off = (set, s) => set.reduce((v, i) => v + foot[i].rows[s].p[2] - (L[i].tip[2] - middle[2]), 0) / set.length;
@@ -290,7 +291,7 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
         let short = 0, leg = -1; const solved = [], tips = [];
         for (const [i, l] of L.entries()) {
             const c = chain[i], { rows, phi: turned } = foot[i], r = rows[s], bent = c.fold(r.air), p = bones[l.bone].parent, phi = turned[s], off = sub(l.tip, bones[l.bone + c.n].at);
-            let to = r.p, hip = add(P[p], app(M[p], sub(bones[l.bone].at, bones[p].at))), roll = 0, T;
+            let to = aside && r.palm ? add(r.p, aside[i][s]) : r.p, hip = add(P[p], app(M[p], sub(bones[l.bone].at, bones[p].at))), roll = 0, T;
             // (In the air it hangs from its hip, and goes where that goes: each beat of its wings heaves its hips, and a folded leg whose foot was held where it is under its middle would make up for that with all its joints.)
             if (r.hung) { const [g, p] = r.hung, at = bones[l.bone].at, y0 = at[1] - middle[1], z0 = at[2] - middle[2], x = at[0] - middle[0], y = Math.cos(p) * y0 - Math.sin(p) * z0, z = Math.sin(p) * y0 + Math.cos(p) * z0, c = Math.cos(lean[s]), q = Math.sin(lean[s]); to = add(to, sub(hip, [c * x - q * y, q * x + c * y + C[1][s], z]).map((v) => v * g)); }
             hip = add(hip, [0, 0, (l.slide ?? 0) * Math.tanh((to[2] - hip[2]) / bent.full * 1.6)]);
@@ -336,6 +337,22 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
     if (short[0] > 0.004) said.push(`a foot (leg ${short[2]}) is ${(100 * short[0]).toFixed(1)} cm out of reach at ${short[1].toFixed(2)}`);
     if (worst[0] > 2) said.push(`leg ${worst[2]} grips ${worst[0].toFixed(1)} m/s2 more than it is pressed at ${worst[1].toFixed(2)}`);
     if (head !== undefined && neck.length) { const raw = Array.from({ length: S }, (_, s) => pose(s).raw), w = (plan.steady ?? 0.16) * RATE; headAt = { y: evened(raw.map((r) => r.p[1]), w), z: evened(raw.map((r) => r.p[2]), w), x: evened(raw.map((r) => r.x), w) }; }
+    // (A paw that is used as a hand goes along its head, not through it: put out of what it is in, a little before it is and a little after, and all looked at again until it is out. body.solid: maps/<creature>_solid.json.)
+    if (body.solid && L.some((l, i) => l.fore && foot[i].rows.some((r) => r.palm?.share > 0.01))) {
+        const it = solid(body.solid), face = it.of((b) => /^(head|jaw|snout|nose)/.test(b)), tall = middle[1], hands = L.map((l, i) => (l.fore ? it.parts.filter((p) => p.bone > l.bone && p.bone <= l.bone + chain[i].n).map((p) => [p, p.bone === l.bone + chain[i].n ? 1 : 0.7]) : null));
+        aside = L.map(() => Array.from({ length: S }, () => [0, 0, 0]));
+        for (let round = 0; round < 6; round++) {
+            const need = L.map(() => Array.from({ length: S }, () => [0, 0, 0]));
+            for (let s = 0; s < S; s++) {
+                if (!L.some((_, i) => hands[i] && foot[i].rows[s].palm?.share > 0.01)) continue; const { M, P } = pose(s), head = face.map((p) => it.put(p, M, P));
+                for (const [i, mine] of hands.entries()) { if (!mine || !(foot[i].rows[s].palm?.share > 0.01)) continue; const out = need[i][s], hits = [];
+                    for (const [p, f] of mine) for (const b of it.balls(p, M, P)) for (const o of head) { const h = deep(o, b[0], b[1], b[2], b[3]); if (h) hits.push([h[0] / f, h[1], h[2], h[3]]); }
+                    hits.sort((a, b) => b[0] - a[0]); for (let k = 0; k < 3; k++) for (const [d, x, y, z] of hits) { const more = d - (out[0] * x + out[1] * y + out[2] * z); if (more > 0) { out[0] += 0.7 * more * x; out[1] += 0.7 * more * y; out[2] += 0.7 * more * z; } } }
+            }
+            const R = Math.round(0.03 * RATE), w = 0.025 * RATE;
+            for (const [i, list] of need.entries()) { const size = list.map((v) => Math.hypot(...v)), most = list.map((v, s) => { let k = s; for (let j = Math.max(0, s - R); j <= Math.min(S - 1, s + R); j++) if (size[j] > size[k]) k = j; return list[k]; }); for (const e of [0, 1, 2]) evened(Float64Array.from(most, (v) => v[e]), w).forEach((v, s) => { aside[i][s][e] = clamp(aside[i][s][e] + v, -0.4 * tall, 0.4 * tall); }); }
+        }
+    }
     { const all = Array.from({ length: S }, (_, s) => pose(s).solved), w = (plan.give ?? 0.0075) * RATE, e = L.map((_, i) => { const a = all.map((r) => r[i][0]); for (let s = 1; s < S; s++) a[s] -= 2 * Math.PI * Math.round((a[s] - a[s - 1]) / (2 * Math.PI)); return { a: evened(a, w), q: evened(all.map((r) => r[i][1]), w) }; }); eased = e; }
     if (plan.reaches) {
         // (Each moment begins from how it was folded just before, let go a little toward how it would hang.)

@@ -1,10 +1,11 @@
 // Judges what one that goes by its arms does (swings.js, hung.js) by measuring it, and keeps it for the viewer as judgecourse.js does.
 //   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgehung.js -- <home> <name> [picture.png]
-import { hung } from "../motion/hung.js";
+import { hung } from "../motion/hung.js"; import { cleared } from "../motion/clear.js";
 import { SWUNG } from "../acts/swings.js"; import { ownAct } from "../acts/load.js";
 const fs = require('fs'), [HOME, name, picture] = bro.app.argv, score = SWUNG[name] ?? await ownAct('SWUNG', name), say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
 if (!score) throw new Error(`nothing hung called ${name}: ${Object.keys(SWUNG).join(', ')}`);
 const began = Date.now(), about = JSON.parse(fs.readFileSync(`${HOME}/maps/${score.creature}_body.json`, 'utf8')), { bones } = about, S = hung(about, score), { time, rate, of, SIDES, how } = S, n = Math.ceil(time * rate), nb = bones.length, F = Array.from({ length: n }, (_, s) => S.frame(s / rate)), P = (s, b) => F[s].J[b], len = (v) => Math.hypot(...v), away = (a, b) => len(a.map((v, e) => v - b[e]));
+cleared(fs, `${HOME}/maps/${score.creature}_solid.json`, about, F, rate, say);
 say(`${time} s, worked out in ${Date.now() - began} ms`);
 for (const g of S.goes) say(`goes at ${g.from.toFixed(2)}, lets go ${g.holder} at ${g.off.toFixed(2)}, takes hold ${g.hand} at ${g.on.toFixed(2)} (${(g.on - g.off).toFixed(2)} in the air; costs ${g.cost.toFixed(2)}, ${g.why}:${g.p.map((v) => v.toFixed(2)).join(' ')})`);
 for (const [what, t, side, much] of S.said) if (t > 0 && t < time) fail(`${what} at ${t.toFixed(2)} ${side} (${much.toFixed(3)})`);

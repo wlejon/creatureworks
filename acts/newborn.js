@@ -13,7 +13,7 @@ export const NEWBORN = {
     // Once more. It stays. It walks, more or less where it meant to, along the whole length of her, and finds what all this was for.
     fawn_rises: {
         creature: 'fawn', time: 58, marks: {}, how: { shifts: 2.6, loose: 0.62 }, lies: [[-9, UP, { tries: TRIES }], [GIVES, AGAIN, { quick: 0.5 }]],
-        place: [[-0.8, 0.02, -1.04, 1.75], [UP, 0.02, -1.04, 1.75], [21.6, 0.06, -0.97, 1.9], [GIVES, 0.02, -1.02, 1.95], [31.6, 0.02, -1.02, 1.95], [33.6, 0.28, -0.56, 2.1], [35.4, 0.42, -0.66, 2.7], [37.0, 0.5, -0.78, 2.75], [39.6, 0.72, -1.2, PI + 0.06], [41.0, 0.7, -1.42, PI + 0.1], [43.0, 0.495, -1.7, PI + 0.6], [58, 0.495, -1.7, PI + 0.6]],
+        place: [[-0.8, 0.02, -1.04, 1.75], [UP, 0.02, -1.04, 1.75], [21.6, 0.06, -0.97, 1.9], [GIVES, 0.02, -1.02, 1.95], [31.6, 0.02, -1.02, 1.95], [33.6, 0.28, -0.56, 2.1], [35.4, 0.42, -0.66, 2.7], [37.0, 0.5, -0.78, 2.75], [39.6, 0.72, -1.2, PI + 0.06], [41.0, 0.7, -1.42, PI + 0.1], [43.0, 0.55, -1.64, PI + 0.5], [44.8, 0.55, -1.64, PI + 0.5], [46.0, 0.515, -1.7, PI + 0.6], [58, 0.515, -1.7, PI + 0.6]],
         // (Its feet wide of it, and often put somewhere else.)
         steps: { aside: (t) => { const w = Math.max(0, 1 - Math.max(0, t - 33) / 12); return [0.014 + 0.045 * w, 0.052 + 0.035 * w]; }, limit: [0.085, 0.085], swing: 0.2, restless: 1.7 },
         stamps: [{ leg: 3, t: 52.6, lift: 0.08, takes: 0.3 }],

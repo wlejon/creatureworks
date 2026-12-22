@@ -1,7 +1,7 @@
 // A hind and her fawn (act.js's scores): the two are played together, in one place. She walks in along z to (0, -1.9) and stands there, facing +z; it lies at (0.25, 0.1), where she left it.
 const each = (n, f) => Array.from({ length: n }, (_, i) => f(i)).flat(), PI = Math.PI;
 /** When it butts her for more, and when she calls. */
-const BUTTS = [37.2, 38.9, 41.6, 45.1], CALLS = [[7.2, 0.5], [9.0, 0.42], [15.4, 0.5]], BLEATS = [[17.3, 0.3], [22.2, 0.34]];
+const BUTTS = [37.2, 38.9, 41.6, 43.5], CALLS = [[7.2, 0.5], [9.0, 0.42], [15.4, 0.5]], BLEATS = [[17.3, 0.3], [22.2, 0.34]];
 const called = (L, mouth) => ({
     jaw: L.flatMap(([t, l]) => [[t - 0.05, mouth, 0.14], [t + l, 0, 0.25]]), throat: L.flatMap(([t, l]) => [[t, 0.55, 0.08], [t + l, 0, 0.14]]), breath: L.flatMap(([t, l]) => [[t - 0.7, 1.1, 0.6], [t, -0.6, l + 0.15], [t + l + 0.4, 0.2, 0.8]]),
 });
@@ -31,7 +31,7 @@ export const FAWNS = {
     // It gets up by its hind end, and is for a moment a fawn that stops half way; then all of it is up, and the legs go each where they like. Nose to nose: yes. Then along her, and under, and it knows what is there.
     fawn_waits: {
         creature: 'fawn', time: 52, marks: {}, lies: [[-9, 18.0]],
-        place: [[-0.8, 0.25, 0.1, 2.5], [20.6, 0.25, 0.1, 2.5], [23.4, 0.06, -0.37, PI], [28.6, 0.06, -0.37, PI], [30.2, 0.5, -0.75, PI - 0.5], [32.2, 0.68, -1.35, PI + 0.05], [34.0, 0.495, -1.7, PI + 0.6], [52, 0.495, -1.7, PI + 0.6]],
+        place: [[-0.8, 0.25, 0.1, 2.5], [20.6, 0.25, 0.1, 2.5], [23.4, 0.06, -0.32, PI], [25.6, 0.06, -0.32, PI], [26.8, 0.06, -0.29, PI], [28.6, 0.06, -0.29, PI], [30.2, 0.5, -0.75, PI - 0.5], [32.2, 0.68, -1.35, PI + 0.05], [34.0, 0.54, -1.65, PI + 0.5], [34.8, 0.54, -1.65, PI + 0.5], [36.0, 0.495, -1.7, PI + 0.6], [44.0, 0.495, -1.7, PI + 0.6], [44.9, 0.54, -1.68, PI + 0.6], [52, 0.54, -1.68, PI + 0.6]],
         stamps: [{ leg: 3, t: 47.4, lift: 0.08, takes: 0.3 }],
         parts: {
             ...called(BLEATS, 0.3),

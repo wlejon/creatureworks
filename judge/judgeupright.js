@@ -1,6 +1,6 @@
 // Judges what one that stands up does (uprights.js, upright.js) by measuring it, and keeps it for the viewer as judgecourse.js does.
 //   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgeupright.js -- <home> <name> [picture.png]
-import { stood, STANDS } from "../motion/upright.js"; import { deep, solid } from "../motion/solid.js";
+import { stood, STANDS } from "../motion/upright.js"; import { deep, solid } from "../motion/solid.js"; import { cleared } from "../motion/clear.js";
 import { UPRIGHTS as FIRST } from "../acts/uprights.js";
 import { TEMPERS } from "../acts/tempers.js";
 import { RESTS } from "../acts/rests.js";
@@ -12,6 +12,7 @@ const fs = require('fs'), [HOME, name, picture] = bro.app.argv, upright = UPRIGH
 if (!score) throw new Error(`nothing upright called ${name}: ${Object.keys(UPRIGHTS).join(', ')}`);
 const began = Date.now(), about = JSON.parse(fs.readFileSync(`${HOME}/maps/${score.creature}_body.json`, 'utf8')), { bones } = about, SOLID = `${HOME}/maps/${score.creature}_solid.json`, S = stood(fs.existsSync(SOLID) ? Object.assign(about, { solid: JSON.parse(fs.readFileSync(SOLID, 'utf8')) }) :about, score), how = { ...STANDS[score.creature], ...score.how }, { rate, time, of } = S, n = Math.ceil(time * rate), nb = bones.length, F = Array.from({ length: n }, (_, s) => S.frame(s / rate)), sub = (a, b) => a.map((v, i) => v - b[i]), len = (a) => Math.hypot(...a), P = (s, b) => F[s].J[b];
 const app = (m, v) => [0, 1, 2].map((r) => m[3 * r] * v[0] + m[3 * r + 1] * v[1] + m[3 * r + 2] * v[2]), on = (s, b, p) => app(F[s].M[b], sub(p, bones[b].at)).map((v, e) => v + P(s, b)[e]), turnOf = (a, b) => { let t = 0; for (let k = 0; k < 9; k++) t += a[k] * b[k]; return Math.acos(Math.max(-1, Math.min(1, (t - 1) / 2))); };
+cleared(fs, SOLID, about, F, rate, say);
 say(`${time} s, ${S.falls.filter((f) => f.on > 0 && f.off < time).length} footfalls, worked out in ${Date.now() - began} ms`);
 for (const [what, t, side, much] of S.said.slice(0, 4)) if (t > 0 && t < time) fail(`${what} at ${t.toFixed(2)} ${side} (${much.toFixed(3)})`);
 // Its feet: they stay where they are put, and nothing of it goes under the ground.

@@ -4,9 +4,9 @@ import { course } from "../motion/course.js";
 import { COURSE } from "../acts/courses.js"; import { ownCourse } from "../acts/load.js";
 import { thickness } from "./check.js";
 import { trunk, told as goes } from "./inside.js";
-import { dangle } from "../motion/dangle.js";
+import { dangle } from "../motion/dangle.js"; import { clear } from "../motion/clear.js";
 const fs = require('fs'), [HOME, name, picture, part, tried] = bro.app.argv, /* (`part`: only the stretch its plan says, quickly; nothing kept. `tried`: what of its plan to change, as JSON) */ say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
-const body = JSON.parse(fs.readFileSync(`${HOME}/maps/${name.split('_')[0]}_body.json`, 'utf8')), plan = (COURSE[name] ?? await ownCourse(name))(body, tried ? JSON.parse(tried) : {}); plan.prepare(body); if (part) Object.assign(plan, plan.part); if (tried) { const { weigh, ...rest } = JSON.parse(tried); Object.assign(plan, rest); plan.weigh = { ...plan.weigh, ...weigh }; }
+const body = JSON.parse(fs.readFileSync(`${HOME}/maps/${name.split('_')[0]}_body.json`, 'utf8')), plan = (COURSE[name] ?? await ownCourse(name))(body, tried ? JSON.parse(tried) : {}); plan.prepare(body); { const f = `${HOME}/maps/${name.split('_')[0]}_solid.json`; if (fs.existsSync(f)) body.solid = JSON.parse(fs.readFileSync(f, 'utf8')); } if (part) Object.assign(plan, plan.part); if (tried) { const { weigh, ...rest } = JSON.parse(tried); Object.assign(plan, rest); plan.weigh = { ...plan.weigh, ...weigh }; }
 /** How far a place is out of the ground. */
 const out = plan.clear ?? ((p) => p[1]);
 const SINCE = part ? plan.from + 0.35 : 0;
@@ -69,6 +69,7 @@ say(fails.length ? `${fails.length} FAILED` : 'ALL PASSED');
 if (!part) {
     const nb = body.bones.length, wide = 16 * nb + body.legs.length + 4 + (plan.wings ? 5 : 0) + (plan.life?.(0).length ?? 0), a = Math.round(-from * rate), n = Math.round(plan.time * rate) + 1, all = new Float32Array(wide * n);
     const posed = Array.from({ length: n }, (_, s) => { const p = c.pose(s / rate), [x, , z] = c.where(s / rate); return { at: Float32Array.from(p.at), pulls: [...p.pulls], where: [x, 0, z] }; }); if (plan.dangles) dangle(body, posed, rate, plan.dangles, GRAVITY);
+    { const told = Object.entries(clear(body, posed, rate)); if (told.length) say(`kept out of the rest of it: ${told.map(([k, [w, s]]) => `${k}, turned ${(57.3 * w).toFixed(0)} degrees at most (at ${(s / rate).toFixed(2)})`).join('; ')}`); }
     for (let s = 0; s < n; s++) { const p = posed[s]; all.set(p.at, wide * s); all.set([...p.pulls, ...c.where(s / rate), ...(plan.wings?.(s / rate) ?? []), ...(plan.life?.(s / rate) ?? [])], wide * s + 16 * nb); }
     // (Each foot as it comes down, for what is heard of it: [when, leg, how fast it comes on to what it stands on (m/s), how long it stands].)
     const foot = (s, leg) => { const o = wide * s, b = 16 * (body.legs[leg].bone + 3) + 12, w = o + 16 * nb + body.legs.length; return [all[o + b] + all[w], all[o + b + 1], all[o + b + 2] + all[w + 2]]; };
