@@ -26,6 +26,8 @@ export function strides(M) {
             const [a, off] = l[k], b = l[k + 1][0], far = Math.hypot(middle[b][0] - middle[a][0], middle[b][2] - middle[a][2]), v = far * HZ / (b - a); if (b - a < 8 || b - a > 5 * HZ || b - off < 4 || far < 0.35 * M.tall || v < 0.25 * M.tall) continue;
             const S = Array.from({ length: b - a + 1 }, (_, u) => a + u), how = v * v / (M.gravity * M.tall) > 0.5 ? 'run' : 'walk'; if (S.filter((s) => !held[s]).length > (how === 'walk' ? 0.1 : 0.6) * S.length || (how === 'run' && (b - a) / HZ > 2 * Math.PI * Math.sqrt(M.tall / M.gravity))) continue; // (It leapt, or ran and stood: no stride of a run is as slow as a leg swings by itself.)
             const row = (g) => S.map(g), stands = mid(S.filter((s) => s <= off).map(slope)), air = S.filter((s) => s > off + 0.35 * (b - off) && s < off + 0.8 * (b - off)).map(slope), paces = row(pace);
+            // (Its foot was down ten times as long as it was in the air: it stood there and fed, or looked, and what its trunk did then is no stride's. The slowest walk has it down some six times as long.)
+            if (off - a > 10 * (b - off)) continue;
             // (One that sets off or stops within it is not told of its pace.)
             out.push({ t: [a / HZ, b / HZ], foot: f.name, feet: M.feet.length, pace: v, how, rises: 100 * Math.max(swing(row((s) => X(s, hip)[1])), chest < 0 ? 0 : swing(row((s) => X(s, chest)[1]))) / M.tall, rocks: chest < 0 ? 0 : swing(row((s) => { const p = X(s, hip), c = X(s, chest); return DEG * Math.atan2(c[1] - p[1], Math.hypot(c[0] - p[0], c[2] - p[2])); })), surges: Math.abs(paces.at(-1) - paces[0]) > 0.5 * v ? 0 : 100 * swing(paces) / v, hangs: air.length ? Math.max(0, mid(air) - stands) : 0 });
         }

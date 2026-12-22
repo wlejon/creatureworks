@@ -1,6 +1,7 @@
 // Going without limbs along the ground: a long body passes, all of it, through the track its head has made; its front stands up off it.
 //   slid(body, score) -> as swim.js's swum: { time, rate, frame(t) -> { at, pulls, where, life, M, J }, spine, of }
 // score: { creature, time, way: [[x, z]...] (the way it goes), wind: [how far it winds to each side (m), how long a wind is (m)], go: [[t, how far along its track its nose is (m)]...], parts: { channel: [[t, value, how long, wind]...] }, marks }
+//   shocks?: [[t, how much (1: a great one)]...], each running from its head down it to its tail
 // channels (act.js's `moved`; rad unless said):
 //   rear   how steep its front stands, at its steepest: past 1.57 it is drawn back in an S; let go quickly, it strikes       long   how much of it stands up (m)
 //   look   [yaw, down]   lean   its raised front over to its left     sway  how far that goes from side to side by itself; `sways` (Hz)
@@ -39,19 +40,22 @@ export function slid(body, score) {
     const gone = rising(score.back ? score.go.map(([t, v]) => [t, (N - 2) * STEP - v]) : score.go), most = gone(to); if (most > (N - 2) * STEP) throw new Error(`its track is ${(N * STEP).toFixed(1)} m; it goes ${most.toFixed(1)}`);
     const order = ['head', ...names.filter((n) => /^neck/.test(n)).reverse(), 'chest', 'loin', 'pelvis', ...names.filter((n) => /^tail/.test(n))], spine = order.map((n) => of[n]), far = [0]; for (let i = 1; i < spine.length; i++) far[i] = far[i - 1] + Math.hypot(...sub(rest[spine[i]], rest[spine[i - 1]]));
     const all = far.at(-1), NOSE = 0.5, thick = (d) => { const T = how.thick; if (d <= 0) return T[0][1]; for (let i = 1; i < T.length; i++) if (d <= T[i][0]) return mix(T[i - 1][1], T[i][1], (d - T[i - 1][0]) / (T[i][0] - T[i - 1][0])); return T.at(-1)[1]; };
+    // (What throws its front runs down it: each bit of it swings a little after the one ahead of it, and less; what lies on the ground, to its side.)
+    const shock = (t, d) => (score.shocks ?? []).reduce((v, [at, much]) => { const x = t - at - Math.max(0, d) / 5; return x > 0 ? v + much * smooth(0, 0.12, x) * Math.exp(-x / 0.4 - Math.max(0, d) / 5) * Math.sin(TAU * 1.5 * x) : v; }, 0);
     function frame(t) {
+        const bed = (d) => { const q = on(s - d), v = 0.09 * shock(t, d) * smooth(up, up + 0.7, d), y = v && read(yaw, s - d); return v ? [q[0] + v * Math.cos(y), q[1] - v * Math.sin(y)] : q; };
         const s = gone(t) - NOSE, rear = ch.rear(t), up = Math.max(0.6, ch.long(t)), much = smooth(0.05, 0.75, rear), root = s - up, M = new Array(nb), J = new Array(nb), y0 = read(yaw, root), n = Math.ceil(up / STEP), line = [], S = swings(t);
         // What of it lies on the ground, for its raised front to lie on: the height that a bit `r` thick at (x, z) is kept to.
-        const laid = []; for (let d = up + 0.9; d < all; d += 0.08) { const q = on(s - d); laid.push([q[0], q[1], thick(d)]); }
+        const laid = []; for (let d = up + 0.9; d < all; d += 0.08) { const q = bed(d); laid.push([q[0], q[1], thick(d)]); }
         const upon = (x, z, r) => { let y = r; for (const [a, b, e] of laid) { const k = (r + e) ** 2 - (x - a) ** 2 - (z - b) ** 2; if (k > 0) y = Math.max(y, e + Math.sqrt(k)); } return y; };
         // Its front, from where it leaves the ground to its head: each bit of it as steep, and turned as far, as its share of the rearing.
         let p = [...on(root)], h = [p[0], thick(up), p[1]];
         for (let i = 0; i <= n; i++) {
-            const u = i / n, late = t - 0.28 * (1 - u), d = up * (1 - u), steep = rear * Math.max(0, Math.sin(Math.PI * Math.min(1, u * 1.02) ** 1.15)) ** 0.85 - much * u ** 5 * look[1](t), turn = mix(read(yaw, root + up * u), y0 + look[0](late) * smooth(0.1, 1, u), Math.max(much, clamp(ch.apart(t)))), over = much * smooth(0, 0.7, u) * (ch.lean(late) + ch.sway(late) * Math.sin(S - 1.5 * (1 - u)));
+            const u = i / n, late = t - 0.28 * (1 - u), d = up * (1 - u), steep = rear * Math.max(0, Math.sin(Math.PI * Math.min(1, u * 1.02) ** 1.15)) ** 0.85 - much * u ** 5 * look[1](t) + 0.2 * shock(t, d) * smooth(0.1, 0.8, u), turn = mix(read(yaw, root + up * u), y0 + look[0](late) * smooth(0.1, 1, u), Math.max(much, clamp(ch.apart(t)))), over = much * smooth(0, 0.7, u) * (ch.lean(late) + ch.sway(late) * Math.sin(S - 1.5 * (1 - u)) + 0.34 * shock(t, d));
             const f = [Math.sin(turn), 0, Math.cos(turn)], l = cross(Y, f), q = [0, 1, 2].map((k) => Math.cos(over) * Y[k] + Math.sin(over) * l[k]), w = [0, 1, 2].map((k) => Math.cos(steep) * f[k] + Math.sin(steep) * q[k]), top = [0, 1, 2].map((k) => Math.cos(steep) * q[k] - Math.sin(steep) * f[k]);
             line.push({ d, p: h, w, u: top }); h = add(h, w, up / n); const floor = upon(h[0], h[2], thick(d)); if (h[1] < floor) h = [h[0], floor, h[2]];
         }
-        const place = (d) => { if (d < up) { const f = clamp((1 - d / up) * n, 0, n - 1e-6), i = Math.floor(f), a = line[i], b = line[i + 1], k = f - i; return { p: a.p.map((v, e) => mix(v, b.p[e], k)), u: unit(a.u.map((v, e) => mix(v, b.u[e], k))), w: unit(a.w.map((v, e) => mix(v, b.w[e], k))) }; } const q = on(s - d), y = read(yaw, s - d); return { p: [q[0], thick(d), q[1]], u: Y, w: [Math.sin(y), 0, Math.cos(y)] }; };
+        const place = (d) => { if (d < up) { const f = clamp((1 - d / up) * n, 0, n - 1e-6), i = Math.floor(f), a = line[i], b = line[i + 1], k = f - i; return { p: a.p.map((v, e) => mix(v, b.p[e], k)), u: unit(a.u.map((v, e) => mix(v, b.u[e], k))), w: unit(a.w.map((v, e) => mix(v, b.w[e], k))) }; } const q = bed(d), y = read(yaw, s - d); return { p: [q[0], thick(d), q[1]], u: Y, w: [Math.sin(y), 0, Math.cos(y)] }; };
         // Each bone a bone's length from the one ahead of it.
         const A = [place(0)]; let d = 0; for (let i = 1; i < spine.length; i++) { const want = far[i] - far[i - 1]; d += want; let q = place(d); for (let k = 0; k < 3; k++) { d += want - Math.hypot(...sub(q.p, A[i - 1].p)); q = place(d); } A.push({ ...q, p: add(A[i - 1].p, unit(sub(q.p, A[i - 1].p)), want) }); }
         const basis = (f, u0) => { const l = unit(cross(u0, f)), u = cross(f, l); return [l[0], u[0], f[0], l[1], u[1], f[1], l[2], u[2], f[2]]; };
