@@ -2,7 +2,7 @@
 //   const T = skin(home, who, parents)                 what is asked of it: places over its whole skin, each of a part ('trunk', 'neck', 'head', 'leg0 low', 'ear+', ...). parents: bone name -> its parent's name, if they are known
 //   T.at(bones, order) -> [{ a, b, deep, wide, at, out, bone, spot }]          at one moment (bones: 16 numbers each, in the order of names `order`): of each two parts that go through each other, a in b: how deep (m), over how much skin (m2), where it goes in (what is deepest is out of sight), which way is out of b there,
 //                                                     and the deepest place of a, as it was made, on its own bone (to look at it: look.js's aim)
-//   T.over(of, S, time, order) -> [{ a, b, deep, wide, t, from, to, share, at, out, bone, spot }]          over an act: each two parts once, at their worst
+//   T.over(of, S, time, order) -> [{ a, b, deep, wide, t, from, to, share, at, out, bone, spot, hidden }]  over an act: each two parts once, at their worst; `hidden` if nobody can see it then, from any side
 // Only what is new counts: what is in another part as it stands (a horn's root, an eye) is left out, and so are parts that grow out of each other, where skin folds.
 import { standing } from '../viewer/standing.js';
 /** The part a bone is of. (The upper half of a leg lies against its flank: it is of another part than the lower.) */
@@ -80,15 +80,29 @@ export function skin(home, who, parents = {}) {
         put(bones, order); const out = [];
         for (const [k, [a, b]] of pairs.entries()) {
             const A = lo[a], B = hi[a], C = lo[b], D = hi[b]; if (A[0] > D[0] || B[0] < C[0] || A[1] > D[1] || B[1] < C[1] || A[2] > D[2] || B[2] < C[2]) continue;
-            let deep = 0, which = -1, wide = 0, least = 9e9, rim = -1, open = 0; const root = /^neck/.test(parts[b]) ? inside.get(a) : null;
+            let deep = 0, which = -1, wide = 0, least = 9e9, rim = -1, open = 0; const rims = [], root = /^neck/.test(parts[b]) ? inside.get(a) : null;
             // (A third of its places first, and the rest only if one of those is in it.)
-            for (let of = 0; of < 3 && (!of || which >= 0); of++) for (let j = first[a] + of; j < first[a + 1]; j += 3) { const d = under(p[3 * j], p[3 * j + 1], p[3 * j + 2], b) - (own[k].get(j) ?? 0) * 1.3; if (d < LEAST || (d > coarse[b] && !within(p[3 * j], p[3 * j + 1], p[3 * j + 2], self[k]))) continue; if (root && !root.has(j)) open += stands[j]; wide += stands[j]; if (d < least) { least = d; rim = j; } if (d > deep) { deep = d; which = j; } }
-            if (which < 0) continue; const i = at[which]; under(p[3 * rim], p[3 * rim + 1], p[3 * rim + 2], b); const g = nearest();
-            out.push({ a: parts[a], b: parts[b], deep, wide, ...(root ? { open, ...(open < 0.2 * wide ? { root: true } : {}) } : {}), at: [0, 1, 2].map((e) => p[3 * rim + e]), out: [0, 1, 2].map((e) => q[3 * g + e]), bone: names[bone[i]], spot: [0, 1, 2].map((e) => P[3 * i + e]) });
+            for (let of = 0; of < 3 && (!of || which >= 0); of++) for (let j = first[a] + of; j < first[a + 1]; j += 3) { const d = under(p[3 * j], p[3 * j + 1], p[3 * j + 2], b) - (own[k].get(j) ?? 0) * 1.3; if (d < LEAST || (d > coarse[b] && !within(p[3 * j], p[3 * j + 1], p[3 * j + 2], self[k]))) continue; if (root && !root.has(j)) open += stands[j]; wide += stands[j]; if (rims.length < 12 || d < rims.at(-1)[0]) { rims.push([d, j]); rims.sort((x, y) => x[0] - y[0]); if (rims.length > 12) rims.pop(); } if (d < least) { least = d; rim = j; } if (d > deep) { deep = d; which = j; } }
+            if (which < 0) continue; const i = at[which];
+            // (From where its edge would be seen: a little way off both skins.)
+            const edge = rims.map(([d, j]) => { under(p[3 * j], p[3 * j + 1], p[3 * j + 2], b); const h = nearest(), o = Math.max(0, d) + 0.012 * tall; return [0, 1, 2].map((e) => p[3 * j + e] + o * q[3 * h + e] + 0.012 * tall * q[3 * j + e]); });
+            under(p[3 * rim], p[3 * rim + 1], p[3 * rim + 2], b); const g = nearest();
+            out.push({ edge, a: parts[a], b: parts[b], deep, wide, ...(root ? { open, ...(open < 0.2 * wide ? { root: true } : {}) } : {}), at: [0, 1, 2].map((e) => p[3 * rim + e]), out: [0, 1, 2].map((e) => q[3 * g + e]), bone: names[bone[i]], spot: [0, 1, 2].map((e) => P[3 * i + e]) });
         }
         return out;
     }
-    return { parts, tall, first, stands, coarse, lay, about: (j) => ({ bone: names[bone[at[j]]], spot: [0, 1, 2].map((e) => P[3 * at[j] + e]) }), at: moment, over: (of, S, time, order) => gathered((s) => moment(of(s), order), S, time) };
+    /** Which of what was found, each at its worst, nobody can see: from nowhere along its edge does any way out go clear of its whole skin (from under it is no way out). Those are told `hidden`: a head drawn in under a shell. */
+    function sighted(found, of, S, time, order) {
+        const to = names.map((b) => order.indexOf(b)), by = new Map(), WAYS = Array.from({ length: 40 }, (_, i) => { const y = 1 - 1.25 * (i + 0.5) / 40, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [r * Math.cos(a), y, r * Math.sin(a)]; });
+        for (const h of found) { if (!by.has(h.t)) by.set(h.t, []); by.get(h.t).push(h); }
+        for (let s = 0; s < S; s++) { const l = by.get(time(s)); if (!l) continue; const bones = of(s), W = new Float32Array(3 * n);
+            for (let i = 0; i < n; i++) { let x = 0, y = 0, z = 0, sum = 0; for (let k = 0; k < 4; k++) { const g = held.W[4 * i + k], b = held.B[4 * i + k], o = 16 * to[b]; if (!g || o < 0) continue; sum += g; const r = rest[b], dx = P[3 * i] - r[0], dy = P[3 * i + 1] - r[1], dz = P[3 * i + 2] - r[2]; x += g * (bones[o] * dx + bones[o + 4] * dy + bones[o + 8] * dz + bones[o + 12]); y += g * (bones[o + 1] * dx + bones[o + 5] * dy + bones[o + 9] * dz + bones[o + 13]); z += g * (bones[o + 2] * dx + bones[o + 6] * dy + bones[o + 10] * dz + bones[o + 14]); } sum = sum || 1; W[3 * i] = x / sum; W[3 * i + 1] = y / sum; W[3 * i + 2] = z / sum; }
+            const all = new MeshBVH(new Mesh({ positions: W, indices: I instanceof Uint32Array ? I : Uint32Array.from(I) }), 8);
+            for (const h of l) h.hidden = !h.edge.some((e) => WAYS.some((d) => !all.raycastTest(e, d, 20 * tall))); }
+        for (const h of found) { delete h.edge; if (!h.hidden) delete h.hidden; }
+        return found;
+    }
+    return { parts, tall, first, stands, coarse, lay, about: (j) => ({ bone: names[bone[at[j]]], spot: [0, 1, 2].map((e) => P[3 * at[j] + e]) }), at: moment, over: (of, S, time, order) => sighted(gathered((s) => moment(of(s), order), S, time), of, S, time, order) };
 }
 /** Two creatures of one act: which part of either goes through which of the other.  between(A, B, sizes) -> (a, b, their names) -> as at() gives them; A, B: skin()'s; a, b: a lay() of each, put where it is; sizes: how many times as large as it was made each is. */
 export function between(A, B, [one, two] = [1, 1]) {
