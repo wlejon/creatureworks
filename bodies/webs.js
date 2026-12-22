@@ -10,7 +10,8 @@
 //   ${'${WEBS}'} in its shader, and in its vertex():   let w = web(v.uv, v.color, time);   -> w.pos, w.normal, w.wide (m between its ribs there, as made), w.shut (0 open .. 1 folded)
 //       (v.uv: across from a to b, along from their root to its free edge.)
 import { V, clamp } from './vec.js';
-const POINTS = 8, HEAD = 3, STRIDE = HEAD + 4 * POINTS;
+//       bent: { at: [place, bone], q }: its root is no straight line from a's first place to b's, but goes by there, q of the way across: an arm with an elbow in it. The skin hangs from the whole of it
+const POINTS = 8, HEAD = 4, BENT = 1.5, STRIDE = HEAD + 4 * POINTS;
 
 export const WEBS = `
 @binding(4, 14) var ribs: read_buffer<vec4<f32>>;
@@ -24,11 +25,12 @@ fn web_at(p: i32, q: vec2<f32>, time: f32) -> vec3<f32> {
     let t = d / max(wide, 0.0001); let out = ribs[p + 2].xyz; let n0 = out - t * dot(out, t); let n = n0 / max(length(n0), 0.001);
     // (It gives to under half as wide; what is over that stands in pleats.)
     let has = max(wide, 0.40 * wide0); let over = sqrt(max(0.0, has * has - wide * wide)); let pleat = 0.5 * over / k.w * (0.5 - 0.5 * cos(6.28318 * k.w * q.x)) * mix(1.0, smoothstep(0.0, 0.35, q.y), ribs[p + 2].w);
-    let along = sin(3.14159 * min(1.0, 0.12 + 0.80 * q.y)); let wind = h.x * h.z * along * x * (1.0 - shut);
+    let along = sin(3.14159 * min(1.0, 0.12 + 0.80 * q.y)); /* (it leaves its ribs flat, and swells between them: or what it swells by hides them) */ let wind = h.x * h.z * along * x * smoothstep(-0.03, 0.26, q.x) * smoothstep(-0.03, 0.26, 1.0 - q.x) * mix(1.0, smoothstep(0.0, 0.30, q.y), ribs[p + 2].w) * (1.0 - shut);
     // (Its free edge trembles in the air that leaves it.)
     let shiver = smoothstep(0.45, 1.0, q.y) * abs(h.z) * 0.020 * (1.0 - shut) * sin(q.y * 15.0 - time * 17.0 + 4.0 * q.x) * x;
     // (It is fast to their undersides, or it would bury them when it is full.)
-    let below = mix(l4.w, r4.w, q.x); return l + d * q.x + n * (pleat + wind + shiver - mix(below, 0.25 * below, shut));
+    let e = ribs[p + 3]; let l0 = ribs[p + ${HEAD}].xyz; let r0 = ribs[p + ${HEAD + POINTS}].xyz; let root = select(q.x > e.w, mix(e.xyz, r0, (q.x - e.w) / max(1.0 - e.w, 0.001)), mix(l0, e.xyz, q.x / max(e.w, 0.001))); let hangs = (root - mix(l0, r0, q.x)) * (step(0.001, e.w) * pow(max(1.0 - u, 0.0), ${BENT.toFixed(2)}));
+    let below = mix(l4.w, r4.w, q.x); return l + d * q.x + hangs + n * (pleat + wind + shiver - mix(below, 0.25 * below, shut));
 }
 /** Where a point of it is now. c.x: which panel. */
 fn web(q: vec2<f32>, c: vec4<f32>, time: f32) -> Web {
@@ -39,10 +41,11 @@ fn web(q: vec2<f32>, c: vec4<f32>, time: f32) -> Web {
 
 export function webbed(panels, { along = 40, across = 48 } = {}) {
     const o = { P: [], N: [], U: [], C: [], W: [], B: [], I: [] }, on = (list, u) => { const f = clamp(u, 0, 0.99999) * (list.length - 1), i = Math.floor(f), t = f - i; return { p: V.mix(list[i][0], list[i + 1][0], t), a: list[i][1], b: list[i + 1][1], t }; };
-    panels.forEach(({ a, b, drawn }, w) => {
+    panels.forEach(({ a, b, drawn, bent }, w) => {
+        const hangs = (v, e) => { if (!bent) return [0, 0, 0]; const { at: [c], q } = bent, root = v < q ? V.mix(a[0][0], c, v / q) : V.mix(c, b[0][0], (v - q) / (1 - q)); return V.mul(V.sub(root, V.mix(a[0][0], b[0][0], v)), (1 - e) ** BENT); };
         if (a.length > POINTS || b.length > POINTS || a.length < 2 || b.length < 2) throw new Error(`webs.js: a rib is 2 to ${POINTS} places`); const from = o.P.length / 3;
         for (let i = 0; i <= along; i++) for (let j = 0; j <= across; j++) {
-            const u = i / along, v = j / across, e = u * (1 - drawn * 4 * v * (1 - v) * u * u), l = on(a, e), r = on(b, e); o.P.push(...V.mix(l.p, r.p, v)); o.N.push(0, 1, 0); o.U.push(v, u); o.C.push(w, V.len(V.sub(l.p, r.p)), 0, 1);
+            const u = i / along, v = j / across, e = u * (1 - drawn * 4 * v * (1 - v) * u * u), l = on(a, e), r = on(b, e); o.P.push(...V.add(V.mix(l.p, r.p, v), hangs(v, e))); o.N.push(0, 1, 0); o.U.push(v, u); o.C.push(w, V.len(V.sub(l.p, r.p)), 0, 1);
             o.B.push(l.a, l.b, r.a, r.b); o.W.push((1 - v) * (1 - l.t), (1 - v) * l.t, v * (1 - r.t), v * r.t); if (i < along && j < across) { const c = from + i * (across + 1) + j, d = c + across + 1; o.I.push(c, d, c + 1, c + 1, d, d + 1); }
         }
     });
@@ -51,7 +54,7 @@ export function webbed(panels, { along = 40, across = 48 } = {}) {
     const put = (M, [p, bone]) => { const m = 16 * bone; return [0, 1, 2].map((e) => M[m + e] * p[0] + M[m + 4 + e] * p[1] + M[m + 8 + e] * p[2] + M[m + 12 + e]); };
     return { P: new Float32Array(o.P), N: new Float32Array(o.N), U: new Float32Array(o.U), C: new Float32Array(o.C), W: new Float32Array(o.W), B: new Uint32Array(o.B), I: new Uint32Array(o.I), count: panels.length, size: all.length,
         fold(M, loads = []) {
-            panels.forEach(({ a, b, out, side = 0 }, w) => { const at = 4 * STRIDE * w, l = a.map((q) => put(M, q)), r = b.map((q) => put(M, q)); l.forEach((p, i) => all.set(p, at + 4 * (HEAD + i))); r.forEach((p, i) => all.set(p, at + 4 * (HEAD + POINTS + i)));
+            panels.forEach(({ a, b, out, bent, side = 0 }, w) => { const at = 4 * STRIDE * w; if (bent) all.set([...put(M, bent.at), bent.q], at + 12); const l = a.map((q) => put(M, q)), r = b.map((q) => put(M, q)); l.forEach((p, i) => all.set(p, at + 4 * (HEAD + i))); r.forEach((p, i) => all.set(p, at + 4 * (HEAD + POINTS + i)));
                 all[at + 2] = loads[side] ?? 0; all[at + 3] = clamp(1 - far(l.at(-1), r.at(-1)) / (0.75 * open[w])); all.set([M[16 * out + 4], M[16 * out + 5], M[16 * out + 6]], at + 8); });
             return all;
         } };

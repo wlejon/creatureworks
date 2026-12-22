@@ -109,10 +109,13 @@ export function webs() {
     return soft(webbed([['L', 1], ['R', -1]].flatMap(([k, s], side) => {
         // (How far under a bone's middle it is fast: always inside the bone, and at a finger as far from either side, or the wing is slit along it.)
         const A = ([x, y, z], n, under = 0.045) => [[x * s, y, z], OF[n], under], f = (i) => [...[0, 1, 2].map((j) => A(FINGERS[i][j], `f${k}${i}${j}`, [0.012, 0.010, 0.007][j])), A(FINGERS[i][3], `f${k}${i}2`, 0.003)];
-        const flank = [A(WING.elbow, `upper${k}`, 0.030), A(FLANK[0], 'chest'), A(FLANK[1], 'chest'), A(FLANK[2], 'loin'), A(FLANK[3], 'pelvis')], last = [A(WING.elbow, `arm${k}`, 0.030), A(WING.wrist, `arm${k}`, 0.012), ...f(3).slice(1)];
+        // (Along her arm, shoulder to elbow to wrist, it is fast to the very middle of it, both what is before the arm and what is behind: so the arm stands out of it on either side, however it turns.)
+        const flank = [A(WING.shoulder, `upper${k}`, 0), A(FLANK[0], 'chest'), A(FLANK[1], 'chest'), A(FLANK[2], 'loin'), A(FLANK[3], 'pelvis')], last = [A(WING.wrist, `arm${k}`, 0), ...f(3).slice(1)];
+        // (What is behind the arm hangs from the whole of it, elbow and all: laid from the forearm to her side, it went forward over the arm and back again, and hid it.)
+        const elbow = { at: A(WING.elbow, `upper${k}`), q: 52 / 90 };
         // (rib a, rib b, how full it can blow, how deep its free edge is drawn in)
         return [[f(0), f(1), 0.16, 0.20], [f(1), f(2), 0.18, 0.20], [f(2), f(3), 0.20, 0.18], [last, flank, 0.26, 0.16],
-            [[A(WING.elbow, `arm${k}`, 0.030), A(WING.wrist, `arm${k}`, 0.012)], [A(WING.shoulder, `upper${k}`), A([0.150, 1.600, 0.720], 'chest')], 0.10, 0.22]].map(([a, b, full, drawn], i) => ({ a, b, full, drawn, side, pleats: [4, 4, 5, 9, -8][i], rooted: i > 3 ? 1 : 0, out: OF[`arm${k}`] }));
+            [[A(WING.elbow, `upper${k}`, 0), A(WING.wrist, `arm${k}`, 0)], [A(WING.shoulder, `upper${k}`, 0), A([0.150, 1.600, 0.720], 'chest')], 0.10, 0.22]].map(([a, b, full, drawn], i) => ({ a, b, full, drawn, side, bent: i === 3 ? elbow : undefined, pleats: [4, 4, 5, 9, -8][i], rooted: i > 2 ? 1 : 0, out: OF[`arm${k}`] }));
     }), { across: 90 }));
 }
 /** What is horn on her: two great horns from behind her brows, two small under them, a claw to each toe and thumb: as spindles. U: how far along, what it is (0 horn, 1 claw). */
