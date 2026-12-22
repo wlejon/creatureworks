@@ -45,12 +45,16 @@ function plate({ vertex, sheet }, { at: f, bone, thick = 0.007, rows = 12, cols 
     const e = 0.01, way = (s, u) => { const n = unit(cross(sub(f(s, Math.min(1, u + e)), f(s, Math.max(-1, u - e))), sub(f(Math.min(1, s + e), u), f(Math.max(0, s - e), u)))), p = f(s, u); return (p[0] - from[0]) * n[0] + (p[1] - from[1]) * n[1] + (p[2] - from[2]) * n[2] < 0 ? n.map((v) => -v) : n; };
     // (Which way round its triangles go: by its middle.)
     const a = f(0.5, 0), b = f(0.5, 0.1), c = f(0.6, 0), right = (() => { const n = cross(sub(b, a), sub(c, a)), w = way(0.5, 0); return n[0] * w[0] + n[1] * w[1] + n[2] * w[2] > 0; })();
-    for (const face of [1, -1]) sheet(Array.from({ length: rows + 1 }, (_, j) => Array.from({ length: cols + 1 }, (_, i) => {
-        const s = j / rows, u = 2 * i / cols - 1, p = f(s, u), n = way(s, u), edge = Math.max(Math.abs(u) ** 6, s ** 8), t = thick * (1 - edge);
+    // (Its places stand closest toward its edges: an outline of few straight bits is what is seen first of a plate.)
+    const R = 2 * rows, C = 2 * cols;
+    for (const face of [1, -1]) sheet(Array.from({ length: R + 1 }, (_, j) => Array.from({ length: C + 1 }, (_, i) => {
+        const s = 1 - (1 - j / R) ** 1.5, u = Math.sin((i / C - 0.5) * Math.PI), q = f(s, u), n = way(s, u), edge = Math.max(Math.abs(u) ** 6, s ** 8), t = thick * (1 - edge);
+        // (It has grown out line by line, as horn does, and a low bead runs along inside its edge.)
+        const bead = ease(0.12, 0.35, edge) * ease(0.75, 0.45, edge), line = Math.sin(34 * s + 5 * u * u) * ease(0.1, 0.3, s) * (1 - ease(0.1, 0.3, edge)), p = face > 0 ? q.map((v, k) => v + n[k] * 0.3 * thick * bead) : q, along = sub(f(Math.min(1, s + e), u), f(Math.max(0, s - e), u)), long = Math.hypot(...along) || 1;
         // (It turns over at its edge: that is what catches the light.)
-        const lip = unit(n.map((v, k) => v * face + 0.9 * ease(0.55, 1, edge) * (sub(f(Math.min(1, s + e), u), f(Math.max(0, s - e), u))[k] / 0.02 * (s ** 8 > Math.abs(u) ** 6 ? 0.1 : 0))));
+        const lip = unit(n.map((v, k) => v * face + (face > 0 ? 0.11 * line * along[k] / long : 0) + 0.9 * ease(0.55, 1, edge) * (along[k] / 0.02 * (s ** 8 > Math.abs(u) ** 6 ? 0.1 : 0))));
         // (Dim where it goes in under the one before it, pale at its worn edge.)
-        const worn = mix(mix(0.42, 1, ease(0.05, 0.5, s)), 1.3, ease(0.75, 1, edge));
+        const worn = mix(mix(0.42, 1, ease(0.05, 0.5, s)), 1.3, ease(0.75, 1, edge)) * (1 + 0.07 * line);
         return vertex(face > 0 ? p : p.map((v, k) => v - n[k] * t), lip, face > 0 ? color.map((v) => v * worn) : inner, 0, bone);
     })), face > 0 ? !right : right);
 }

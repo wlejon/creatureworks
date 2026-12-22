@@ -25,7 +25,7 @@ function made(calf) {
     });
     const { at, piece, pair, K } = m, frame = m.frame;
     const EYE = { at: at(hd([201, 326]), 30.5 * S), r: 16 * K * (calf ? 1.5 : 1) };
-    const M = mouth({ at, K, line: [[152, 522], [164, 508], [174, 492], [183, 474], [192, 454], [202, 436]].map(hd), hinge: HINGE, wide: 60 * S, gap: 2.6, meets: true, groove: 6 });
+    const M = mouth({ at, K, line: [[152, 522], [164, 508], [174, 492], [183, 474], [192, 454], [202, 436]].map(hd), hinge: HINGE, wide: 60 * S, gap: 4, meets: true, groove: 4 });   // (its cut three cells thick: thinner, and it comes out as a row of holes)
     /** Its toes: three, long and flat, the middle one the longest, and a stump behind. */
     const FEET = [{ at: [792, 1112] }, { at: [424, 1110] }], toe = (leg, d, u, y) => { const f = FEET[leg.fore ? 1 : 0].at, a = 0.42 * d, l = u * (1 - 0.12 * Math.abs(d)); return at([f[0] - l * Math.cos(a), y], leg.side * 60 + l * Math.sin(a)); };
     const run = (bone, rows, n, also) => { const L = drawn(rows.map(hd), n); for (let i = 0; i + 1 < L.length; i++) { const [a, b] = [L[i], L[i + 1]]; piece(bone, a, b, a[2], b[2], undefined, { flat: a[3] / a[2], flatb: b[3] / b[2], ...also }); } };
@@ -51,7 +51,7 @@ function made(calf) {
             const { of } = frame, NAVY = calf ? [0.06, 0.085, 0.16] : [0.03, 0.045, 0.1];
             for (const q of SIDES) t.ball([EYE.at[0] * q, EYE.at[1], EYE.at[2]], [EYE.r, EYE.r, EYE.r], [0, 0, 0]);
             for (const q of SIDES) lids(t, q, { at: EYE.at, r: EYE.r, way: [0.93, 0.02, 0.36], bone: of.head, rim: [0.02, 0.012, 0.014], skin: [0.16, 0.12, 0.17], tilt: 0.5, open: [0.5, 0.62], long: 1.3, reach: 1.5, thick: 0.06 });
-            const ear = pinna(t, frame); for (const side of SIDES) ear({ side, way: [side * 0.62, -0.74, 0], wide: [side * 0.1, 0.1, 0.95], long: 165 * K * (calf ? 1.15 : 1), half: 31 * K * S, cup: 0.06, point: 0.15, root: 0.03, stem: 0.05, inner: (u) => [0.46, 0.2, 0.19].map((v) => v * (0.55 + 0.5 * Math.abs(u))), outer: NAVY });
+            const ear = pinna(t, frame); for (const side of SIDES) ear({ side, way: [side * 0.62, -0.74, 0], wide: [side * 0.1, 0.1, 0.95], long: 165 * K * (calf ? 1.15 : 1), half: 31 * K * S, cup: 0.1, point: 0.3, root: 0.05, stem: 0.06, curl: -0.08, hairy: 0.4, inner: (u) => [0.46, 0.2, 0.19].map((v) => v * (0.55 + 0.5 * Math.abs(u))), outer: 'coat' });
             M.tongue(t, horn, { of, from: hd([206, 440])[0], to: hd([188, 494])[0], r: 13, color: () => [0.36, 0.13, 0.14] });
         },
     };

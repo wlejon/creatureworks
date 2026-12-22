@@ -2,7 +2,7 @@
 #   tools/near.sh <creature>                               film/near_<creature>.jpg: the whole of it, its head from four sides, its eye open, half shut and shut, its mouth open, its hide, each part of it
 #   tools/near.sh <creature> <stop,stop...> [nearer]       just those, larger (their names are on the pictures; edges are marked in tenths)
 #   tools/near.sh <creature> <stop> <across> <down> [nearer]     what is there (per cent of that stop's picture): what it is drawn by, each piece under it with where it was made,
-#                                                          and film/near_<creature>.jpg taken apart: its colour, how it faces, how rough, the sun on it, and without each thing that is drawn there
+#                                                          and film/near_<creature>.jpg taken apart: its colour, how it faces, how rough, it with no shadows, and without each thing that is drawn there
 # TO=<name>: film/<name>.jpg; C: how many across; W, T: each picture's size
 . "$(dirname "$0")/env.sh"; a=$1; TO=${TO:-near_$a}; D=film/$TO; mkdir -p $D; rm -f $D/n_*.png film/$TO.jpg; w=${W:-1200}; t=${T:-880}
 if [ $# -ge 4 ]; then set -- spot "$a" "$2" "$3" "$4" "${5:-1}"; C=${C:-3}; else set -- tour "$a" "${2:--}" "${3:-1}"; if [ "$3" = - ]; then C=${C:-5}; else n=$(tr ',' '\n' <<< "$3" | wc -l); C=${C:-$(( n < 3 ? n : 3 ))}; fi; fi

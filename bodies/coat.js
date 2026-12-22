@@ -2,6 +2,7 @@
 // its coat of hair, and, of one with bare hide, how its hide is creased.
 //   await dress(creature, body, P, N, whole) -> { colors (4n), hair?, crease? (n, m out), eye (which vertices), rough }
 // Each creature's coat is its own: creatures/<name>/coat.js's `coat`, { at(place, normal, on, deep, laid) -> [r, g, b, hair], hair?, hangs?, rough?, parts?, crease?, laid?, sunk? }.
+import { FURRED, HAIRY } from "./eared.js";
 import { bodyOf, coatOf } from "./load.js";
 
 export async function dress(creature, body, P, N, whole) {
@@ -18,6 +19,10 @@ export async function dress(creature, body, P, N, whole) {
         const at = [P[3 * i], P[3 * i + 1], P[3 * i + 2]], d = [N[3 * i], N[3 * i + 1], N[3 * i + 2]];
         if (eye[i]) { colors.set([0.004, 0.003, 0.003, 0], 4 * i); continue; }
         // (`laid`: what is laid on it on that bone, a dome of stone, is coloured and grown over as its skin is.)
+        // (An ear made to be haired as its head is, pinna.js: its back in the coat its head has there, its inside in its own colour with some of that hair.)
+        if (!whole[i] && own[4 * i + 3] >= HAIRY && names[B[4 * i]].startsWith('ear')) {
+            const c = coat.at(at, d, (t) => +(t.test('head') || t.test(names[B[4 * i]])), 0, false); colors.set(own[4 * i + 3] >= FURRED ? c : [...own.subarray(4 * i, 4 * i + 3), c[3] * (own[4 * i + 3] - HAIRY)], 4 * i); continue;
+        }
         const laid = !whole[i] && coat.laid?.test(names[B[4 * i]]); if (!whole[i] && !laid) { colors.set(own.subarray(4 * i, 4 * i + 4), 4 * i); if (coat.parts) colors[4 * i + 3] = 0; continue; }
         const on = (t) => { let s = 0; for (let k = 0; k < 4; k++) if (W[4 * i + k] && t.test(names[B[4 * i + k]])) s += W[4 * i + k]; return s; };
         let deep = 0;

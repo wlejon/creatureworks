@@ -5,4 +5,4 @@
 one() { cpu 110 judge/faults.js "$H" "$1" | grep -E "FAULT|rror|    at" | grep -v permissions | sed 's/^\[INFO\]  //' | cut -c1-1200; }
 export -f one cpu; export H BRO RUN SHOP
 printf '%s\n' "$@" | xargs -P 4 -I{} bash -c 'one {} > film/faults_{}.txt'
-for n in "$@"; do cat film/faults_$n.txt; rm -f film/faults_$n.txt; done
+for n in "$@"; do cat film/faults_$n.txt; grep -q "FAULTS $n:" film/faults_$n.txt || echo "FAIL $n: it was not judged"; rm -f film/faults_$n.txt; done

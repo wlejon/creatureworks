@@ -77,7 +77,7 @@ export const horseOpts = {
         for (const s of [-1, 1]) t.ball([HORSE_EYE.at[0] * s, HORSE_EYE.at[1], HORSE_EYE.at[2]], [HORSE_EYE.r, HORSE_EYE.r, HORSE_EYE.r], [0, 0, 0]);
         // (Its lids: dark and bare at their edge, the upper like a hood; between them it is as long as an almond.)
         for (const s of [-1, 1]) lids(t, s, { ...HORSE_EYE, way: [0.9, 0.02, 0.43], bone: HORSE.of.head, rim: [0.009, 0.0055, 0.0045], skin: [0.052, 0.02, 0.0105], tilt: 0.28, open: [0.46, 0.56], long: 1.35, thick: 0.06 });
-        const ear = pinna(t, HORSE); for (const side of [-1, 1]) ear({ side, way: [side * 0.2, 0.92, 0.3], wide: [side * 0.75, -0.1, -0.5], long: 0.168, half: 0.04, cup: 0.034, point: 0.9, inner: (u) => [0.2, 0.13, 0.085].map((v) => v * (0.4 + 0.9 * Math.abs(u))), outer: [0.05, 0.026, 0.014] });
+        const ear = pinna(t, HORSE); for (const side of [-1, 1]) ear({ side, way: [side * 0.2, 0.92, 0.3], wide: [side * 0.75, -0.1, -0.5], long: 0.172, half: 0.04, cup: 0.044, point: 0.75, stem: 0.07, root: 0.2, curl: 0.1, inner: (u) => [0.12, 0.066, 0.042].map((v) => v * (0.5 + 0.7 * Math.abs(u))), outer: 'coat' });
         for (const [n, leg] of HORSE.legs.entries()) hoof(t, leg, n);
         HORSE_MOUTH.tongue(t, horn, { of: HORSE.of, from: 108, to: 76, r: 5, color: () => [0.2, 0.06, 0.055] });
         const row = [[79, 3.2, 3.2], [80.5, 8.8, 3.2], [84, 12.5, 2.9]]; HORSE_MOUTH.teeth(t, horn, { of: HORSE.of, r: 3.2, root: 4, sharp: 0.35, color: () => [0.42, 0.36, 0.25], row, below: row });

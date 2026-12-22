@@ -4,6 +4,11 @@
 import { bodyOf } from "./load.js";
 const fs = require('fs'), [out, creature, cellArg] = bro.app.argv, cell = Number(cellArg), t0 = Date.now(), say = (s) => console.log(`FLESH ${((Date.now() - t0) / 1000).toFixed(1)} s: ${s}`);
 const { mesh, parts } = (await bodyOf(creature))(cell), P = mesh.positions, N = mesh.normals, n = P.length / 3, low = new Float32Array(n), high = new Float32Array(n);
+// (Flesh that has been fitted since, its skin the same mesh but moved, is not thrown away unasked.)
+if (fs.existsSync(out) && !bro.app.argv.includes('fresh')) {
+    const raw = fs.readFileSync(out), was = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength)), m = Math.floor(0.6 * Math.min(n, (was.length - 1) / 11)); let sum = 0; for (let i = 0; i < m; i++) sum += Math.hypot(P[3 * i] - was[1 + 3 * i], P[3 * i + 1] - was[2 + 3 * i], P[3 * i + 2] - was[3 + 3 * i]);
+    if (Math.abs(was[0] - cell) < 1e-5 && sum / m > 0.0005 && sum / m < 0.02) throw new Error(`${out} was fitted, ${(1000 * sum / m).toFixed(1)} mm from how it is sculpted: lay new ears, lids or hooves on it with bodies/refit.js, or say "fresh" to throw the fitting away`);
+}
 /** How far each place is swelled by one muscle: most at its belly, on its own skin, nothing at its ends or where other flesh lies over it. */
 function swell(P, high, n, ax, ay, az, bx, by, bz, ra, rb, mid) {
     const dx = bx - ax, dy = by - ay, dz = bz - az, dd = dx * dx + dy * dy + dz * dz, reach = 1.8 * Math.max(ra, rb, mid) + Math.sqrt(dd), mx = (ax + bx) / 2, my = (ay + by) / 2, mz = (az + bz) / 2;

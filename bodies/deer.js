@@ -69,7 +69,7 @@ function deer(kind) {
                 const f = [-0.47 * s, 0, 0.88], o = [0.88 * s, 0, 0.47], lid = G ? 0.12 : 0;
                 for (let i = 0; i < 15; i++) { const u = i / 14 - 0.45, p = (far, up) => [0, 1, 2].map((k) => eye.at[k] * (k ? 1 : s) - f[k] * eye.r * 1.5 * u * (1 + 0.3 * (far - 1)) + o[k] * eye.r * far * Math.sqrt(1 - 1.7 * u * u) + (k === 1 ? eye.r * (up + lid) : 0)); horn(t, [p(1.04, 0.5 - 0.9 * u * u + 0.25 * u), p(1.35, 0.52 - 0.9 * u * u + 0.25 * u), p(1.62, 0.42 - 0.8 * u * u + 0.25 * u)], 0.00055, { bone: of.head, color: () => [0.008, 0.006, 0.005], sharp: 0.6, U: 5, V: 4 }); }
             }
-            const e = G ? 0.79 : 1, ear = pinna(t, frame); for (const side of [-1, 1]) ear({ side, way: [side * 0.6, 0.74, -0.2], wide: [side * 0.5, -0.3, -0.62], long: 0.19 * e, half: 0.046 * e, cup: 0.036 * e, point: 0.72, inner: (u) => [0.34, 0.26, 0.18].map((v) => v * (0.35 + 0.9 * Math.abs(u))), outer: (u) => [0.12, 0.072, 0.04].map((v) => v * (1 - 0.65 * Math.max(0, u - 0.75) * 4)) });
+            const e = G ? 0.79 : 1, ear = pinna(t, frame); for (const side of [-1, 1]) ear({ side, way: [side * 0.6, 0.74, -0.2], wide: [side * 0.5, -0.3, -0.62], long: 0.19 * e, half: 0.046 * e, cup: 0.036 * e, point: 0.72, stem: 0.08, root: 0.18, curl: 0.05, inner: (u) => [0.3, 0.215, 0.15].map((v) => v * (0.5 + 0.7 * Math.abs(u))), outer: 'coat' });
             for (const [l, leg] of frame.legs.entries()) for (const c of [-1, 1]) claw(t, leg, l, c);
             M.tongue(t, horn, { of, from: 90, to: 50, r: 4.2, color: () => [0.2, 0.06, 0.055] });
             // (It has none above, before: a hard pad they bite on.)

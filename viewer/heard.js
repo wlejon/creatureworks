@@ -8,10 +8,10 @@ export function heard() {
         state, get on() { return on; }, set on(v) { on = v; if (!v) stop(); }, get failed() { return failed; },
         /** What is to be heard from now on. (It comes a second or so after.) */
         of(name, how) {
-            stop(); buffer = null; loops = !!how.loops; const mine = ++id;
+            stop(); buffer = null; failed = null; loops = !!how.loops; const mine = ++id;
             try {
                 ctx ??= new AudioContext(); if (!out) { out = ctx.createGain(); out.gain.value = 0.8; out.connect(ctx.destination); }
-                if (!worker) { worker = new Worker(new URL('./sounder.js', import.meta.url), { type: 'module' }); worker.onerror = (e) => { failed = e.message; console.log(`SOUND failed: ${e.message}`); }; worker.onmessage = ({ data }) => { if (data.id !== id) return; if (data.failed) { failed = data.failed; console.log(`SOUND failed: ${data.failed}`); return; } buffer = ctx.createBuffer(2, data.left.length, data.rate); buffer.copyToChannel(data.left, 0); buffer.copyToChannel(data.right, 1); state.made++; }; }
+                if (!worker) { worker = new Worker(new URL('./sounder.js', import.meta.url), { type: 'module' }); worker.onerror = (e) => { failed = e.message; console.log(`SOUND failed: ${e.message}`); }; worker.onmessage = ({ data }) => { if (data.id !== id) return; if (data.failed) { failed = data.failed; console.log(`SOUND failed: ${data.failed}`); return; } buffer = ctx.createBuffer(2, data.left.length, data.rate); buffer.copyToChannel(data.left, 0); buffer.copyToChannel(data.right, 1); let peak = 0; for (let i = 0; i < data.left.length; i += 3) peak = Math.max(peak, Math.abs(data.left[i])); state.peak = peak; state.made++; }; }
                 worker.postMessage({ id: mine, name, how: { home: how.home, where: how.where, light: how.light, kind: how.kind, creature: how.creature, marks: how.marks && { ...how.marks, round: loops ? how.time : 0 }, time: loops ? how.time * Math.max(1, Math.round(24 / how.time)) /* (whole rounds of it, so that it stays with what is seen) */ : how.time } });
             } catch (e) { failed = e.message; console.log(`SOUND failed: ${e.message}`); }
         },
