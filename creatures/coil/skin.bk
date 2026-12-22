@@ -112,25 +112,30 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
         o.roughness = mix(0.3, 0.55, gap) + 0.12 * own;
     } else {
         // Its head: plates, larger on top, a gold line from its eye back to its jaw, its lips barred.
-        let k = grain::plates(vec3<f32>(p.x * 34.0, p.y * 40.0, p.z * 24.0));
+        // (Each is one colour, that of the place its middle is, as those of its back are.)
+        let many = vec3<f32>(42.0, 50.0, 30.0);
+        let k = grain::plates(p * many);
+        let m = p - k.xyz / many;
+        let own = grain::noise(m * 173.0).w;
         let gap = smoothstep(0.16, 0.03, k.w);
         let top = smoothstep(0.1, 0.6, at.n.y);
-        var c = mix(vec3<f32>(0.022, 0.07, 0.056), vec3<f32>(0.01, 0.024, 0.021), top);
-        let line = smoothstep(0.016, 0.008, abs(p.y - (at.eye.y - 0.004) - 0.16 * (p.z - at.eye.z) * step(p.z, at.eye.z))) * smoothstep(at.eye.z + 0.01, at.eye.z - 0.03, p.z) * smoothstep(3.2, 3.3, p.z);
+        var c = mix(vec3<f32>(0.022, 0.07, 0.056), vec3<f32>(0.01, 0.024, 0.021), smoothstep(0.02, 0.055, m.y - at.eye.y));
+        let line = step(abs(m.y - (at.eye.y - 0.004) - 0.16 * (m.z - at.eye.z) * step(m.z, at.eye.z)), 0.013) * step(m.z, at.eye.z - 0.02) * smoothstep(3.2, 3.3, p.z);
         c = mix(c, vec3<f32>(0.5, 0.3, 0.07), line * (1.0 - top * 0.7));
-        let under = smoothstep(-0.25, -0.6, at.n.y);
-        c = mix(c, vec3<f32>(0.42, 0.36, 0.2), under);
-        let crown = smoothstep(0.03, 0.015, abs(abs(p.x) - 0.04 - 0.16 * (3.5 - p.z) * step(p.z, 3.5))) * top * smoothstep(3.24, 3.34, p.z) * smoothstep(3.62, 3.5, p.z);
+        // (Pale beneath its lower jaw, and barred along its lips; not on the edge of its upper one, where that turns under.)
+        let under = smoothstep(-0.25, -0.6, at.n.y) * smoothstep(0.100, 0.092, p.y);
+        c = mix(c, vec3<f32>(0.42, 0.36, 0.2), max(under, 0.55 * step(0.55, own) * smoothstep(0.022, 0.008, abs(m.y - 0.106)) * step(m.z, 3.72)));
+        let crown = step(abs(abs(m.x) - 0.04 - 0.16 * (3.5 - m.z) * step(m.z, 3.5)), 0.02) * top * step(3.29, m.z) * step(m.z, 3.58);
         c = mix(c, vec3<f32>(0.2, 0.024, 0.012), crown);
-        c = c * (0.7 + 0.6 * a.w) * (1.0 - 0.65 * gap * near);
+        c = c * (0.55 + 0.9 * own) * (0.85 + 0.3 * a.w) * (1.0 - 0.8 * gap * near);
         c = mix(c, vec3<f32>(0.01, 0.006, 0.005), smoothstep(1.5, 1.05, away) * 0.8);
-        rise = k.xyz * 0.5 * smoothstep(0.0, 0.25, k.w) * near * (1.0 - mouth);
+        rise = k.xyz * 0.75 * smoothstep(0.0, 0.25, k.w) * near * (1.0 - mouth);
         o.base_color = mix(c, vec3<f32>(0.36, 0.09, 0.1) * (0.7 + 0.5 * a.w), mouth);
-        o.roughness = mix(0.32 + 0.2 * gap, 0.2, mouth);
+        o.roughness = mix(0.38 + 0.25 * gap + 0.12 * own, 0.2, mouth);
         o.subsurface = 0.5 * mouth;
     }
     // (Its fangs, its spines and its tongue keep the colour they have.)
-    let bone = step(0.1, s.base_color.y - 0.25 * s.base_color.x) * step(0.14, s.base_color.x) * (1.0 - smoothstep(-0.4, -0.6, at.n.y)) * step(3.22, p.z);
+    let bone = step(0.1, s.base_color.y - 0.25 * s.base_color.x) * step(0.5, s.base_color.x) * (1.0 - smoothstep(-0.4, -0.6, at.n.y)) * step(3.22, p.z);
     o.base_color = mix(o.base_color, s.base_color, bone);
     rise = rise * (1.0 - bone);
     return grain::Painted { s: o, rise: rise };

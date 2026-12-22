@@ -26,7 +26,7 @@ Some bodies are built to measurements kept in `maps/<name>_read.json` (`bodies/m
 A creature is a folder, `creatures/<name>/`, and nothing outside it is touched to add one: every list a tool keeps is made from the folders (`lib/creatures.js`). Copy `creatures/glider/` to start. In it:
 
 - `body.js`: a frame (spine, fore, hind joints), parts (round-ended limbs, each on a bone) and what is put on it (eyes, claws), and `export const make = (cell, real) => ...`, the body made of them
-- `coat.js`: `export const coat`, its colour and hairiness at every place (from 0 to 1 of `hair.length`), its hair. What is put on its head counts as eye, and is painted black and wet, unless the coat says `parts`: then only what was made black is, and teeth and lids keep their own colours. Without one it is coloured as its family is (below)
+- `coat.js`: `export const coat`, its colour and hairiness at every place (from 0 to 1 of `hair.length`), its hair (drawn as strands; the head of `lib/look/strands.js` says what else `hair` takes, whiskers too). What is put on its head counts as eye, and is painted black and wet, unless the coat says `parts`: then only what was made black is, and teeth and lids keep their own colours. Without one it is coloured as its family is (below)
 - `creature.jsonc` (JSON with `//` comments): `family`; `poses` (`{ "stand": {} }`); `rate`, how it breathes, blinks and looks about; `how`, its pace, its weight and its steps when it acts (`motion/act.js`); `who`, what it is and what must be seen of it, in words; `sound`, how it is heard, its voice too (§ Its sound); `looks`; later `skins`, `title`, `group` and `shows`
 - `skin.bk`, once it is worn: its skin's fine detail
 
@@ -38,7 +38,7 @@ Draw a long body's sections out into many through a smooth curve, as the glider'
 
 ## 3. Shape it
 
-There are two ways. **Covered**: a plain skin with real shapes grown on it, scales and spines; the chameleon, the thorny devil and Lull are made so. **Sculpted**: a body of muscles and bones with a coat of hair or a shaded skin; the glider is made so. (Some older creatures' skins were fitted to pictures. Those skins are kept, in `maps/<name>_flesh.bin`, and cannot be fitted again: a new body for one of them is sculpted, with `own`.)
+There are two ways. **Covered**: a plain skin with real shapes grown on it, scales and spines; the chameleon, the thorny devil and Lull are made so. **Sculpted**: a body of muscles and bones with a coat of hair or a shaded skin; the glider is made so. (Some older creatures' skins were fitted to pictures. Those skins are kept, in `maps/<name>_flesh.bin`, and cannot be fitted again: a new body for one of them is sculpted, with `own`.) The fox is a third: sculpted, but it stages its own act as a covered one does, and every hair of it is grown and combed by its own `groom.js`.
 
 ### Covered
 
@@ -98,7 +98,7 @@ Work in plain clay until the shape is right with no colour to help it. It takes 
     bash tools/clay.sh <name> 0.0085 0 side,quarter,head,mouth       (views: side quarter front rear top head mouth, face and cheek for one that is tall; the 0 leaves its wings off)
 
 - Build what lies under the skin: the muscle that shuts the jaw, the brow, the cheek's bone, the shoulder blade, the knee's cap. `melt` is how softly a part runs into the rest, `flat` and `square` its section, `cut` takes away. The head is what is looked at most: give it half of the work.
-- What is finer than the cell (8.5 mm) cannot be built of parts. Lids and ears are thin sheets laid on (`bodies/lids.js`, `bodies/pinna.js`). Lids belong in the face's own fur: sunk a little, as dark and as dull as what is about them. Shiny or standing out, they are a ball stuck on.
+- What is finer than the cell (8.5 mm) cannot be built of parts. Ears are thin sheets laid on (`bodies/pinna.js`). Lids are grown over its eyes as it is drawn, of its own skin, and shut over them (`lib/look/lids.js`): `lids` in `creature.jsonc` says how far open they are and how they slant. A body with lids of its own (`bodies/lids.js`) keeps those unless it says `lids`.
 - One animal, one covering. A bare reptile's head on a furred body does not hold together, however good each is. Carry the coat over the face and down to the toes, thinning; let an edge between two colours be uneven, and pass through a third.
 
 When the clay is right:
@@ -179,6 +179,8 @@ What makes motion look alive, as the user has judged it: muscles work hardest wh
     bash viewer/framing.sh [ids,|-]     how every act is framed as the viewer opens it, all the way through it: a head out of the picture, a creature too small in it, a face never seen, a stone or another creature before its face (`hidden`: rays to its brow, its face and its nose). A list to look at, not a verdict: a close look at its partner is meant to leave it out
     bash viewer/tones.sh [ids,|-]       how it comes out in its picture against what is behind it: a creature lost in its ground, a face in the dark, colour burnt out to white. What is meant to be so is in `MEANT.tones` of judge/worst.js
     bash tools/judgestretch.sh <act>...|all   where its skin is pulled long, squeezed flat or wrung, worst first. It ranks the creatures; twice as long over a joint looks natural, and only looking tells
+    bash tools/all.sh [creatures,] [how far through, 0..1]                          every creature in the viewer, named, twelve to a sheet
+    bash viewer/lidded.sh <skins,> [how many eyes wide]                             an eye of each, very near: from before, from its side, half shut, shut
     bash viewer/faces.sh <ids,|-> [turn] [nearer] [when, 0..1] [act's first word]   every creature close in the face on one sheet: a head is what is looked at, and what is weakest longest
     viewer/wornat.js <home> <name> <from x,y,z> <to x,y,z> [many]                   what a wrong patch of a finished skin is: which way it faces, whose it is, its colour
     bash viewer/looks.sh "<what look.sh takes>" "..."                               several looks on one sheet, for what you are comparing
