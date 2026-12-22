@@ -60,7 +60,9 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     }
     c = c * mix(1.0, 0.80 + 0.42 * r2, 0.25 + 0.75 * apart);
     let short = 1.0 - smoothstep(0.004, 0.022, v.v1.w);
-    c = c * mix(mix(mix(0.62, 0.42, near), 0.90, short), 1.0, smoothstep(0.0, 0.62, u));
+    c = c * mix(mix(mix(0.62, 0.42, near), 0.62, short), 1.0, smoothstep(0.0, 0.62, u));
+    // (From afar what a lock hides and what it shows are seen together: its coat evens out, as grey as it is on the whole.)
+    c = mix(c, vec3<f32>(0.120, 0.110, 0.098), 0.66 * smoothstep(1.05, 1.60, v.cam_dist) * smoothstep(0.3, 0.9, v.v3.w) * smoothstep(0.1, 0.5, u));
     // Earth on it, once it has dug: on its muzzle and its fore feet.
     if (params.soil > 0.0) {
         let r = v.v1.xyz; let m = n3(r * 420.0) * 0.35 + n3(r * 130.0 + vec3<f32>(7.0)) * 0.65;
@@ -80,7 +82,7 @@ pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let u = v.v0.w; let n = normalize(v.v2.xyz); let short = 1.0 - smoothstep(0.004, 0.022, v.v1.w);
     o.sky_normal = n;
     o.sky_visibility = mix(mix(0.32, 0.88, short), 1.0, smoothstep(0.0, 0.85, u));
-    o.sun_visibility = smoothstep(-0.62, 0.05, dot(n, s.to_sun)) * mix(mix(0.36, 0.92, short), 1.0, smoothstep(0.0, 0.65, u));
+    o.sun_visibility = smoothstep(-0.62, 0.05, dot(n, s.to_sun)) * mix(mix(0.36, 0.60, short), 1.0, smoothstep(0.0, 0.65, u));
     return o;
 }`;
 const REST = `
@@ -96,15 +98,18 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
         // Its eye: so dark a brown that it is seen only where the light goes in, the pupil hardly told from it.
         let r = length(v.uv); let a = atan2(v.uv.y, v.uv.x);
         let rays = 0.5 + 0.25 * sin(a * 41.0 + 2.0 * sin(a * 9.0)) + 0.25 * sin(a * 23.0 + 1.0);
-        var iris = mix(vec3<f32>(0.036, 0.017, 0.008), vec3<f32>(0.014, 0.007, 0.004), smoothstep(0.40, 0.80, r)) * (0.55 + 0.7 * rays);
+        var iris = mix(vec3<f32>(0.050, 0.023, 0.010), vec3<f32>(0.014, 0.007, 0.004), smoothstep(0.45, 0.88, r)) * (0.55 + 0.7 * rays);
         iris = iris * smoothstep(0.46, 0.56, r) * (1.0 - 0.65 * smoothstep(0.05, 0.50, v.uv.y));
-        o.base_color = mix(iris + vec3<f32>(0.003), vec3<f32>(0.022, 0.014, 0.011), smoothstep(0.76, 0.86, r));
+        o.base_color = mix(iris + vec3<f32>(0.003), vec3<f32>(0.016, 0.010, 0.008), smoothstep(0.86, 0.95, r));
         o.roughness = 0.045;
         o.specular = 1.0;
         // (What it stands under is not in the engine's reflections: a gap among the trees, bright, twigs across it. \`white\` is what the camera takes for white.)
         var back = reflect(-e, n); back.x = abs(back.x); let gap = normalize(vec3<f32>(0.42, 0.62, 0.66)); let side = normalize(cross(gap, vec3<f32>(0.0, 1.0, 0.0))); let q = vec2<f32>(dot(back, side), dot(back, cross(side, gap)));
         let open = smoothstep(0.30, 0.20, abs(q.x + 0.15 * q.y)) * smoothstep(0.36, 0.26, abs(q.y)) * step(0.0, dot(back, gap)) * (1.0 - 0.75 * smoothstep(0.05, 0.02, abs(q.x - 0.06 + 0.3 * q.y)));
-        o.emissive = vec3<f32>(0.42, 0.45, 0.47) * (open * params.white);
+        // (And the rest of the sky, dim, trunks before it, the more the flatter it is looked at: so an eye is round and wet from every side.)
+        let trunks = 0.55 + 0.45 * smoothstep(0.10, 0.60, abs(fract(atan2(back.x, back.z) * 1.1 + 0.2) - 0.5) * 2.0);
+        let sheen = (0.035 + 0.40 * pow(1.0 - clamp(dot(n, e), 0.0, 1.0), 3.0)) * smoothstep(-0.05, 0.75, back.y) * trunks;
+        o.emissive = (vec3<f32>(0.62, 0.66, 0.68) * open + vec3<f32>(0.46, 0.56, 0.66) * sheen) * params.white;
     } else if (v.uv.x > 15.0 && v.uv.x < 25.0) {
         // Its nose: damp pebbled leather, and earth on it.
         let q = v.rest * 1300.0;

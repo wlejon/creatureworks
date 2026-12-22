@@ -27,7 +27,7 @@ export function stage(scene, opts = {}) {
         // The second: all of it.
         [25.9, (t) => { const u = ease(20, 24.5, t); return [[1.42, 0.19 + knock(t), 0.46 + 0.14 * u], [0, 0.140 + 0.02 * u, mix(-0.20, 0.10, u)], 25.5,[0.05, 0.14, mix(-0.10, 0.05, u)]]; }],
         // What was there.
-        [28.62, (t) => { const n = spot(act.nose, t, 0.5); return [[0.66, 0.21, 0.40], [0.0, mix(0.074, 0.050, ease(26.2, 27.5, t)), 0.150], 22, V.mix(n, [0.0, 0, 0.216], 0.6)]; }],
+        [28.74, (t) => { const n = spot(act.nose, t, 0.5); return [[0.66, 0.21, 0.40], [0.0, mix(0.074, 0.050, ease(26.2, 27.5, t)), 0.150], 22, V.mix(n, [0.0, 0, 0.216], 0.6)]; }],
         [99, (t) => { const n = spot(act.nose, 30.2, 0.8), u = ease(28.6, 33.6, t); return [[mix(0.88, 0.76, u), 0.235, mix(0.86, 0.80, u)], [mix(0.02, 0.0, u), mix(0.150, 0.168, ease(28.6, 29.5, t)), n[2] - 0.10], mix(19.5, 17.5, u), spot(act.nose, t, 0.3)]; }],
     ];
     const film = Array.from({ length: LONG * 60 }, (_, f) => [f / 60, 'film']);

@@ -5,7 +5,7 @@ import { V, clamp, smooth, keys } from '../../bodies/vec.js';
 import { footfalls } from '../../motion/weight.js';
 export const LONG = 34, G = 9.81;
 export const STONE = { deep: 0.28, wide: 0.42, thick: 0.095, sunk: 0.018 };
-export const T = { stop: 5.5, hears: 7.75, digs: 8.85, dug: 12.35, under: 13.0, slips: 15.95, shakes: 16.75, looks: 18.3, again: 20.0, heaves: 20.7, shoves: 23.55, over: 24.10, finds: 26.1, takes: 28.05, chews: 28.75, licks: 32.0, sees: 32.75 };
+export const T = { stop: 5.5, hears: 7.75, digs: 8.85, dug: 12.35, under: 13.0, slips: 15.95, shakes: 16.75, looks: 18.3, again: 20.0, heaves: 20.7, shoves: 23.55, over: 24.10, finds: 26.1, takes: 28.14, chews: 28.75, licks: 32.0, sees: 32.75 };
 
 // ── The stone ────────────────────────────────────────────────────────────────
 const TIPS = Math.PI / 2 - Math.atan2(STONE.thick / 2, STONE.deep / 2), ARM = Math.hypot(STONE.thick, STONE.deep) / 2, PULL = G * ARM / (ARM * ARM + (STONE.deep ** 2 + STONE.thick ** 2) / 12);
@@ -21,9 +21,9 @@ export const THUD = [T.slips + back.hit, T.over + on.hit];
 export const lies = (t) => { const a = tilt(t); if (a <= Math.PI / 2) return [0, -STONE.sunk, STONE.deep]; return [0, -STONE.sunk + (STONE.sunk - 0.003) * smooth(Math.PI / 2, 2.6, a) - STONE.thick * Math.cos(a), STONE.deep + STONE.thick - STONE.thick * Math.sin(a)]; };
 /** A place of its underside `s` from its far edge (and x), in the world; and which way that side faces. */
 export const under = (t, s, x = 0) => { const a = tilt(t); return [x, -STONE.sunk + s * Math.sin(a), STONE.deep - s * Math.cos(a)]; }, faces = (t) => { const a = tilt(t); return [0, -Math.cos(a), -Math.sin(a)]; };
-const ALONG = keys([20, 0.245], [21.6, 0.243], [22.4, 0.232], [23.2, 0.238], [24.2, 0.250]);
-/** Where its nose bears on it: near the edge first, then further in as it goes up. How firmly (0..1). */
-export const bears = (t) => ({ at: V.add(under(t, ALONG(t)), V.mul(faces(t), 0.006)), firm: Math.max(smooth(T.under - 0.05, T.under + 0.25, t) * smooth(T.slips + 0.02, T.slips - 0.01, t), smooth(T.heaves - 0.35, T.heaves, t) * smooth(T.over + 0.10, T.over - 0.05, t)) });
+const ALONG = keys([20, 0.266], [21.6, 0.264], [22.4, 0.256], [23.2, 0.250], [24.2, 0.254]);
+/** Where the middle of its nose is as it bears on it: no more than its nose under the edge at first, further in as it goes up. How firmly (0..1). */
+export const bears = (t) => ({ at: V.add(under(t, ALONG(t)), V.mul(faces(t), 0.0105)), firm: Math.max(smooth(T.under - 0.05, T.under + 0.25, t) * smooth(T.slips + 0.02, T.slips - 0.01, t), smooth(T.heaves - 0.35, T.heaves, t) * smooth(T.over + 0.10, T.over - 0.05, t)) });
 
 // ── Its feet ─────────────────────────────────────────────────────────────────
 export const STRIDE = 0.41, DUTY = 0.66, ZSTOP = -0.475;
@@ -47,6 +47,8 @@ export const FEET = footfalls(START, MOVES, LONG);
 /** Each time a foot comes down: { t, leg, x, z, fore, hard }. */
 export const FALLS = MOVES.map((m) => ({ t: m.land, leg: m.foot, x: m.to[0], z: m.to[1], fore: m.foot % 2 === 1, dig: !!m.dig })).sort((a, b) => a.t - b.t);
 
+/** How much of the grub is out of its mouth, from its head end (1: all; 0: none): held near its tail, then in at three bites. */
+export const OUT = keys([28.93, 0.84], [29.06, 0.60], [29.28, 0.62], [29.42, 0.32], [29.66, 0.34], [29.80, -0.02]);
 /** A fore paw as it digs: { p, down: how far its toes point down (rad), firm } or null. */
 const DIG = { at: keys, y: keys([-0.15, 0.015], [-0.075, 0.066], [0, 0.004], [0.030, -0.022], [0.085, -0.028], [0.13, 0.002], [0.165, 0.026], [0.21, 0.015]), z: keys([-0.15, -0.225], [-0.065, -0.135], [0, -0.092], [0.030, -0.097], [0.085, -0.155], [0.13, -0.225], [0.165, -0.247], [0.21, -0.225]), x: keys([-0.15, 0.074], [-0.02, 0.040], [0.08, 0.043], [0.21, 0.074]), down: keys([-0.15, 0.10], [-0.065, 0.15], [0, 0.90], [0.08, 1.25], [0.13, 1.5], [0.17, 0.9], [0.21, 0.05]) };
 export const paw = (leg, t) => {

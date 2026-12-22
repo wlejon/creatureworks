@@ -38,6 +38,32 @@ export const LEAF = `
 module hook;
 import mesh;
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { var o = s; o.leaf = 1.0; o.subsurface = 0.6; o.roughness = 0.62; o.specular = 0.5; return o; }`;
+/** What has fallen: its rib and side veins raised and paler, the skin between them blotched, eaten through here and there, its edge dried
+ *  dark; the sun comes through it but not through its veins. Its vertex colour: where in the flat leaf (across, along), and how far out. An instance's: its colour. */
+export const LITTER = `${HEAD}
+pub fn vertex(v: mesh::Vertex) -> mesh::Vertex {
+    var o = v;
+    o.v0 = vec4<f32>((v.color.x - 0.5) * 0.08, (v.color.y - 0.5) * 0.12, v.color.w, 0.0);
+    return o;
+}
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s; let x = abs(v.v0.x); let z = v.v0.y; let own = v.instance_color.rgb; let seed = fract(own.r * 971.0 + own.g * 577.0) * 60.0; let p = vec3<f32>(v.v0.x, z, seed);
+    let q = (z - x * (0.62 + 6.0 * x)) / 0.0078 + 0.4 * step(0.0, v.v0.x); let fine = clamp(fwidth(q) * 0.0078 / 0.0010, 0.0, 1.0);
+    let side = (1.0 - smoothstep(0.00016, 0.00062, abs(fract(q) - 0.5) * 0.0078)) * (1.0 - 0.6 * v.v0.z) * (1.0 - 0.7 * fine);
+    let rib = 1.0 - smoothstep(0.00045, 0.00110, x + 0.004 * max(z, 0.0) * 0.1); let vein = max(rib, 0.75 * side);
+    let broad = n3(p * vec3<f32>(75.0, 75.0, 1.0)); let mid = n3(p * vec3<f32>(260.0, 260.0, 1.0)); let net = n3(p * vec3<f32>(1500.0, 1500.0, 1.0));
+    var c = own * (0.62 + 0.55 * broad + 0.22 * mid) * mix(1.0, 0.84 + 0.30 * net, 1.0 - fine);
+    let old = smoothstep(0.60, 0.74, broad * 0.6 + mid * 0.45); c = mix(c, c * vec3<f32>(0.42, 0.36, 0.34), old * 0.75);
+    c = c * mix(1.0, 0.60, smoothstep(0.72, 1.0, v.v0.z + 0.3 * (mid - 0.5)));
+    c = mix(c, c * 1.35 + vec3<f32>(0.022, 0.014, 0.008), vein);
+    o.base_color = c;
+    // (Eaten through.)
+    o.alpha = select(broad * 0.75 + mid * 0.25 > 0.86 && rib < 0.5, 0.0, 1.0);
+    o.normal = normalize(s.normal + (vec3<f32>(net, n3(p.yxz * vec3<f32>(1500.0, 1500.0, 1.0)), n3(p * vec3<f32>(900.0, 900.0, 1.0))) - vec3<f32>(0.5)) * 0.30 * (1.0 - fine) + tip3(p * vec3<f32>(210.0, 210.0, 1.0)) * 0.35);
+    let thin = clamp((own.r - 0.05) * 9.0, 0.0, 1.0);
+    o.leaf = 1.0; o.subsurface = 0.92 * thin * (1.0 - 0.60 * vein) * (1.0 - 0.6 * old); o.roughness = mix(0.50, 0.75, mid); o.specular = 0.55;
+    return o;
+}`;
 export const GREEN = `
 module hook;
 import mesh;

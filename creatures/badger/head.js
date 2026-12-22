@@ -20,10 +20,10 @@ const across = (f, u, v, e = 0.01) => V.unit(V.cross(V.sub(f(Math.min(1, u + e),
 /** An eye's own frame: where it is, which way it looks, its side (outward) and its top. */
 export const eyeOf = (s) => { const at = [EYE.at[0] * s, EYE.at[1], EYE.at[2]], way = [EYE.way[0] * s, EYE.way[1], EYE.way[2]], side = V.mul(V.unit(V.cross([0, 1, 0], way)), s), top = V.unit(V.cross(V.mul(way, 1), V.mul(side, s))); return { at, way, side, top: top[1] < 0 ? V.mul(top, -1) : top }; };
 /** The axis its lids shut about; a lid goes down by LID[0], the lower up by LID[1]. */
-export const lidAxis = (s) => eyeOf(s).side, LID = [0.74, 0.30];
+export const lidAxis = (s) => eyeOf(s).side, LID = [1.06, 0.48];
 /** A place of a lid: f along its rim from its inner corner (-1) to its outer (1), t back from the rim (0..1). */
 export const lidAt = (s, up, f, t) => {
-    const { at, way, side, top } = eyeOf(s), wide = 0.90, x = f * wide, h = (up ? 0.56 : 0.44) * Math.pow(Math.max(0, 1 - f * f), 0.75) * (up ? 1 : -1) + 0.10 * f, z = Math.sqrt(Math.max(0.02, 1 - x * x - h * h)), R = EYE.r * (1.03 + 0.10 * smooth(0, 0.12, t) - 0.02 * t);
+    const { at, way, side, top } = eyeOf(s), wide = 0.90, x = f * wide, h = (up ? 0.74 : 0.66) * Math.pow(Math.max(0, 1 - f * f), 0.56) * (up ? 1 : -1) + 0.06 * f, z = Math.sqrt(Math.max(0.02, 1 - x * x - h * h)), R = EYE.r * (1.03 + 0.10 * smooth(0, 0.12, t) - 0.02 * t);
     // (Swept back from its rim about the axis its corners lie on.)
     const a = (up ? 1 : -1) * t * 1.15, c = Math.cos(a), k = Math.sin(a), y1 = h * c + z * k, z1 = z * c - h * k; return V.add(at, V.mul(V.add(V.add(V.mul(side, x), V.mul(top, y1)), V.mul(way, z1)), R));
 };

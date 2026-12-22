@@ -4,8 +4,28 @@ import { V, clamp, smooth } from '../../bodies/vec.js';
 import { mottle } from '../../bodies/noise.js';
 class Sheets { constructor() { this.p = []; this.c = []; this.i = []; } get n() { return this.p.length / 3; } put(q, c) { this.p.push(...q); this.c.push(...c); return this.n - 1; } mesh() { const m = new Mesh({ positions: new Float32Array(this.p), indices: new Uint32Array(this.i), colors: new Float32Array(this.c) }); m.computeNormals(); return m; } }
 
-/** A dead beech leaf, 6 cm: folded a little along its rib, its edge curled and waved. Colour's fourth: how far out from its rib. */
-export function leafMesh() { const S = new Sheets(), K = 9, J = 6; for (let i = 0; i <= K; i++) for (let j = 0; j <= J; j++) { const u = i / K, v = 2 * j / J - 1, w = 0.0185 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.82)), 0.8) + 0.0006, vein = 1 - 0.18 * Math.abs(Math.sin(u * 26 - Math.abs(v) * 5)); S.put([v * w, 0.0050 * v * v + 0.0035 * Math.sin(9 * u + 3 * v) * Math.abs(v) + 0.006 * (u - 0.5) ** 2 * 4, (u - 0.5) * 0.060], [vein, vein, vein, Math.abs(v)]); if (i < K && j < J) { const a = i * (J + 1) + j; S.i.push(a, a + 1, a + J + 1, a + 1, a + J + 2, a + J + 1); } } return S.mesh(); }
+// The outlines of leaves: half as wide as this at u (0 its foot .. 1 its tip), by how many metres they are long.
+const LEAVES = {
+    /** Beech: an egg, its edge only waved, a short point. */
+    beech: { long: 0.066, half: (u) => 0.0215 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.80)), 0.72) * (1 + 0.045 * Math.sin(u * 44)) },
+    /** Oak: widest far out, four or five round lobes a side. */
+    oak: { long: 0.088, half: (u) => (0.0070 + 0.0215 * Math.pow(Math.sin(Math.PI * Math.pow(u, 1.45)), 0.8)) * (0.70 + 0.30 * Math.cos(2 * Math.PI * (4.6 * u - 0.55))) * smooth(1.0, 0.93, u) * (0.25 + 0.75 * smooth(0, 0.16, u)) },
+    /** Hazel: nearly round, toothed, a sudden point. */
+    hazel: { long: 0.070, half: (u) => 0.0290 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.92)), 0.55) * (1 - 0.55 * smooth(0.86, 0.97, u)) * (1 + 0.075 * (((u * 13) % 1) - 0.5)) },
+};
+/** A dead leaf of a kind, curled its own way: `roll` its sides up (or down), `bow` along its length, `twist`. Its stalk is on it.
+ *  Colour's fourth: 1 out at its edge. Its veins are drawn by what draws it (LITTER), from where in the flat leaf each place was: colour's first two say that, across and along, in 8 cm. */
+export function leafMesh(kind = 'beech', { roll = 0.8, bow = 0.5, twist = 0.3, fine = 1, seed = 1 } = {}) {
+    const S = new Sheets(), { long, half } = LEAVES[kind], K = Math.round((kind === 'beech' ? 22 : 30) * fine), J = fine < 1 ? 4 : 6, at = (x, z, v) => {
+        // (Rolled about its rib, bent along it, and its edge waved: what dries unevenly.)
+        const u = z / long + 0.5, c = roll * (0.55 + 0.6 * u) + 0.25 * Math.sin(5 * u + seed), r = Math.abs(x), a = c * r / 0.024, X = Math.sign(x) * (Math.abs(c) < 0.02 ? r : 0.024 / c * Math.sin(a)), up = Math.abs(c) < 0.02 ? 0 : 0.024 / c * (1 - Math.cos(a)), wave = 0.0030 * v * v * Math.sin(15 * u + 2.5 * Math.sign(x) + seed), t = twist * (u - 0.5), y = up + wave + 0.0011 * Math.sin((z - r * 0.8) * 620) * Math.min(1, r / 0.008), b = bow * (u - 0.5);
+        return [X * Math.cos(t) - y * Math.sin(t), X * Math.sin(t) + y * Math.cos(t) + 0.5 * long * b * (u - 0.5), z * (1 - 0.12 * b * b)]; };
+    for (let i = 0; i <= K; i++) for (let j = 0; j <= J; j++) { const u = i / K, v = 2 * j / J - 1, w = Math.max(0.0003, half(u)), x = v * w, z = (u - 0.5) * long; S.put(at(x, z + 0.0035 * Math.abs(v) * (kind === 'beech' ? 0.4 : 1) * smooth(1, 0.8, u), v), [0.5 + x / 0.08, 0.5 + z / 0.12, 1, Math.abs(v)]); if (i < K && j < J) { const a = i * (J + 1) + j; S.i.push(a, a + 1, a + J + 1, a + 1, a + J + 2, a + J + 1); } }
+    for (const e of [0, 1]) { const o = S.n; for (let k = 0; k <= 4; k++) { const z = -0.5 * long - 0.016 * k / 4, foot = at(0, -0.5 * long, 0), w = 0.0006; for (const s of [-1, 1]) S.put([foot[0] + (e ? 0 : s * w), foot[1] + (e ? s * w : 0) + 0.004 * (k / 4) ** 2, z], [0.5, 0, 1, 0]); if (k < 4) S.i.push(o + 2 * k, o + 2 * k + 2, o + 2 * k + 1, o + 2 * k + 1, o + 2 * k + 2, o + 2 * k + 3); } }
+    return S.mesh();
+}
+/** A dead twig, a hand long, knotted, a side shoot on it. */
+export function twig() { const S = new Sheets(), rod = (a, b, r0, r1) => { const K = 7, o = S.n, t = V.unit(V.sub(b, a)), e = V.unit(V.cross(t, [0.1, 1, 0.2])), f = V.cross(t, e); for (let i = 0; i <= K; i++) { const u = i / K, c = V.add(V.mix(a, b, u), V.mul(e, 0.004 * Math.sin(5 * u + 9 * r0 * 1000))), r = (r0 + (r1 - r0) * u) * (i % 3 === 1 ? 1.25 : 1); for (let j = 0; j < 6; j++) { const g = j / 6 * 6.283; S.put(V.add(c, V.add(V.mul(e, r * Math.cos(g)), V.mul(f, r * Math.sin(g)))), [1, 1, 1, 0]); if (i < K) { const q = o + 6 * i + j, n = o + 6 * i + (j + 1) % 6; S.i.push(q, n, q + 6, n, n + 6, q + 6); } } } }; rod([0, 0, -0.07], [0.006, 0.003, 0.08], 0.0021, 0.0010); rod([0.002, 0.001, -0.01], [0.032, 0.008, 0.035], 0.0012, 0.0006); return S.mesh(); }
 /** A tuft of wood grass, 12 cm. Colour's fourth: how far up, which is how far it stirs. */
 export function blade(rnd) { const S = new Sheets(); for (let b = 0; b < 16; b++) { const g = 6.283 * rnd(), tall = 0.06 + 0.09 * rnd(), lean = 0.3 + 0.8 * rnd(), w = 0.0013 + 0.0008 * rnd(), x = 0.012 * (rnd() - 0.5), z = 0.012 * (rnd() - 0.5), s = [Math.cos(g + 1.57), 0, Math.sin(g + 1.57)], o = S.n; for (let i = 0; i <= 5; i++) { const u = i / 5, r = lean * tall * u * u; for (const e of [-1, 1]) S.put([x + Math.cos(g) * r + s[0] * w * e * (1 - 0.9 * u), tall * (u - 0.32 * lean * u * u), z + Math.sin(g) * r + s[2] * w * e * (1 - 0.9 * u)], [0.5 + 0.7 * u, 0.5 + 0.7 * u, 0.5 + 0.5 * u, u]); if (i < 5) S.i.push(o + 2 * i, o + 2 * i + 1, o + 2 * i + 2, o + 2 * i + 1, o + 2 * i + 3, o + 2 * i + 2); } } return S.mesh(); }
 /** One frond of a fern, half a metre: its stem bent over, its leaflets in pairs, each toothed. */

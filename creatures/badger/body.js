@@ -10,7 +10,7 @@ import { kept } from '../../bodies/kept.js';
 export const OPEN = 0.30, HINGE = [0, 0.187, 0.296];
 /** A place on its shut jaw, where it is as made. */
 export const agape = (p) => V.add(HINGE, turn(rx(OPEN), V.sub(p, HINGE)));
-export const EYE = { at: [0.0258, 0.2130, 0.3440], r: 0.0080, way: V.unit([0.66, 0.16, 0.735]) };
+export const EYE = { at: [0.0308, 0.2160, 0.3535], r: 0.0068, way: V.unit([0.70, 0.20, 0.685]) };
 export const TAIL_END = [0, 0.150, -0.372];
 const BONES = [
     ['mid', [0, 0.190, -0.030], null], ['loin', [0, 0.196, -0.105], 'mid'], ['pelvis', [0, 0.200, -0.165], 'loin'], ['chest', [0, 0.190, 0.045], 'mid'],
@@ -63,7 +63,7 @@ export function flesh() {
     put('head', [0, 0.1960, 0.3680], [0, 0.1915, 0.4060], 0.0162, 0.0128, { flat: 0.98, flatb: 1.12, square: 0.25, melt: 0.007 });
     both('head', [0.0112, 0.1860, 0.3560], [0.0080, 0.1850, 0.3980], 0.0086, 0.0076, { melt: 0.007 });                                 // its lips' pads
     both('head', [0.0165, 0.2255, 0.3260], [0.0230, 0.2222, 0.3480], 0.0078, 0.0058, { melt: 0.006 });                                 // its brows
-    both('head', [EYE.at[0] + 0.001, EYE.at[1], EYE.at[2] + 0.002], [EYE.at[0] + 0.010, EYE.at[1] + 0.002, EYE.at[2] + 0.012], 0.0076, 0.0092, { cut: true, melt: 0.003 });
+    both('head', V.add(EYE.at, V.mul(EYE.way, 0.001)), V.add(EYE.at, V.mul(EYE.way, 0.010)), 0.0066, 0.0076, { cut: true, melt: 0.002 });                  // no wider than the ball that fills it
     // Its lower jaw, hung open.
     const J = (a, b, ra, rb, more) => { put('jaw', agape(a), agape(b), ra, rb, more); };
     J([0, 0.1700, 0.308], [0, 0.1690, 0.3860], 0.0135, 0.0070, { flat: 1.55, flatb: 1.45, melt: 0.006 }); for (const s of [1, -1]) J([0.0230 * s, 0.1750, 0.300], [0.0100 * s, 0.1700, 0.3780], 0.0100, 0.0062, { melt: 0.005 });

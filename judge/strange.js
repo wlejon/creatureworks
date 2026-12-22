@@ -21,7 +21,7 @@ export const kind = (n) => (/^leg/.test(n) ? 'leg' : /^(neck|head)/.test(n) ? 'n
 /** Its bones' names as anybody would say them. */
 export const called = (n, body) => {
     if (body?.said?.[n]) return body.said[n];
-    const leg = /^leg(\d+)\.(\d)$/.exec(n); if (!leg) return n.replace(/\+$/, ' (left)').replace(/-$/, ' (right)'); const l = body?.legs?.[+leg[1]], two = body?.legs?.length === 2, j = (l?.fore ? ['shoulder', 'elbow', 'wrist', 'foot'] : ['hip', 'knee', 'hock', 'foot'])[+leg[2]];
+    const leg = /^leg(\d+)\.(\d)$/.exec(n); if (!leg) return n.replace(/\+$/, ' (left)').replace(/-$/, ' (right)'); const l = body?.legs?.[+leg[1]], two = body?.legs?.length === 2, j = (l?.fore ? ['shoulder', 'elbow', 'wrist', 'foot', 'toes'] : ['hip', 'knee', 'hock', 'foot', 'toes'])[+leg[2]];
     return body?.legs?.length > 4 ? `leg ${leg[1]} ${j}` : `${l ? (l.side > 0 ? 'left' : 'right') : ''} ${two ? '' : l?.fore ? 'fore ' : 'hind '}${j}`.replace(/ +/g, ' ').trim();
 };
 export const quat = (R, o, P, p, out, k) => {   // (what R at o is against P at p, columns of 4; P null: against the world)

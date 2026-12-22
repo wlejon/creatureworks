@@ -5,6 +5,8 @@
 import { V, clamp, smooth } from '../../bodies/vec.js';
 import { mottle } from '../../bodies/noise.js';
 import { EYE, HINGE, inward } from './body.js';
+/** The white of its face: creamier than its coat's ends, and stained by what it noses in. */
+const FACE = [0.40, 0.362, 0.292], STAIN = [0.255, 0.170, 0.092];
 export const WHITE = [0.51, 0.480, 0.420], CREAM = [0.56, 0.485, 0.370], BLACK = [0.017, 0.0135, 0.0115], BROWN = [0.050, 0.034, 0.024], GREY = [0.30, 0.275, 0.240];
 const along = (L, z) => { if (z >= L[0][0]) return L[0][1]; for (let i = 0; i + 1 < L.length; i++) if (z >= L[i + 1][0]) { const t = smooth(L[i + 1][0], L[i][0], z); return L[i + 1][1] + (L[i][1] - L[i + 1][1]) * t; } return L.at(-1)[1]; };
 /** The middle of its stripe round its head (rad from its crown), its half width (m), and the axis its head's sections are taken round, all by z. */
@@ -12,8 +14,9 @@ const STRIPE = [[0.398, 1.22], [0.380, 1.02], [0.362, 0.90], [0.344, 0.89], [0.3
 /** 1 in its mouth, where nothing grows. */
 export const inMouth = (as, n, name) => { const p = inward(as), X = Math.abs(p[0]); if (p[2] < HINGE[2] + 0.010) return 0; if (name === 'jaw') return smooth(0.05, 0.45, n[1]) * smooth(0.0145, 0.0115, X - 0.12 * Math.max(0, 0.36 - p[2])); return smooth(-0.35, -0.75, n[1]) * smooth(0.1810, 0.1790, p[1]) * smooth(0.0110, 0.0080, X - 0.10 * Math.max(0, 0.39 - p[2])) * smooth(0.4035, 0.4000, p[2]); };
 
-/** p: where (as made), n: how its skin faces, name: its bone -> { long, way, lift, root, tip, band: how plainly it is banded, wide, draw: how much its locks draw together, mess, under: the share of soft short hairs } */
-export function groom(as, n, name) {
+/** p: where (as made), n: how its skin faces, name: its bone -> { long, way, lift, root, tip, band: how plainly it is banded, wide, draw: how much its locks draw together, mess, under: the share of soft short hairs }
+ *  own: -1..1, a hair's own number: at the edges of its stripes one hair is black and the next is white. 0: how it is there on the whole. */
+export function groom(as, n, name, own = 0) {
     const p = inward(as), [x, y, z] = p, X = Math.abs(x), S = Math.sign(x) || 1, W = mottle(17 * x + 3, 17 * y, 17 * z), w = mottle(61 * x + 9, 61 * y, 61 * z), leg = name.startsWith('leg') || /^(arm|ham)/.test(name), tail = name.startsWith('tail');
     if (tail && z < -0.262) { const t = clamp((-0.255 - z) / 0.12); return { long: (0.050 + 0.018 * t) * (1 + 0.2 * w), way: [0.25 * x / 0.02, -0.55, -1], lift: 0.42, root: CREAM, tip: V.mix(WHITE, CREAM, 0.35), band: 0.25 * (1 - t), wide: 1.1, draw: 0.7, mess: 1, under: 0.15 }; }
     // Trunk: laid back from its neck over its rump, hanging down its flanks, longest there and over its haunches.
@@ -27,19 +30,21 @@ export function groom(as, n, name) {
     band *= 1 - black; tip = V.mix(tip, V.mix(BLACK, BROWN, 0.35 + 0.5 * W), black); root = V.mix(root, V.mix(BROWN, BLACK, 0.4), black);
     // Its head and the front of its neck.
     const head = smooth(0.205, 0.275, z) * (leg ? 0 : 1); if (head > 0) {
-        const f = face(p, n, name, w, W); const m = (a, b) => a + (b - a) * head; return { long: m(long, f.long), way: V.mix(way, V.unit(f.way), head), lift: m(lift, f.lift), root: V.mix(root, f.root, head), tip: V.mix(tip, f.tip, head), band: band * (1 - smooth(0.0, 0.75, head)), wide: m(wide, f.wide), draw: m(draw, f.draw), mess: m(mess, f.mess), under: m(under, 0.12), stripe: f.stripe };
+        const f = face(p, n, name, w, W, own); const m = (a, b) => a + (b - a) * head; return { long: m(long, f.long), way: V.mix(way, V.unit(f.way), head), lift: m(lift, f.lift), root: V.mix(root, f.root, head), tip: V.mix(tip, f.tip, head), band: band * (1 - smooth(0.0, 0.75, head)), wide: m(wide, f.wide), draw: m(draw, f.draw), mess: m(mess, f.mess), under: m(under, 0.12), stripe: f.stripe };
     }
     return { long: long * (1 + 0.22 * w), way, lift, root, tip, band, wide, draw, mess, under };
 }
-function face(p, n, name, w, W) {
+function face(p, n, name, w, W, own) {
     const [x, y, z] = p, X = Math.abs(x), S = Math.sign(x) || 1, yc = along(AXIS, z), R = Math.hypot(X, y - yc), round = Math.atan2(X, y - yc), jaw = name === 'jaw', fine = mottle(330 * x + 5, 200 * y, 75 * z);
-    const off = Math.abs(round - along(STRIPE, z)) * R - along(HALF, z) + 0.0022 * w + 0.0011 * fine, stripe = jaw ? 0 : smooth(0.0013, -0.0013, off) * smooth(0.4030, 0.3950, z), chin = jaw ? 0 : Math.max(smooth(0.172, 0.160, y + 0.004 * w) * smooth(0.330, 0.300, z), smooth(2.25, 2.6, round + 0.2 * W) * smooth(0.335, 0.30, z));
+    const off = Math.abs(round - along(STRIPE, z)) * R - along(HALF, z) + 0.0022 * w + 0.0011 * fine + 0.0030 * own * Math.abs(own) * smooth(0.400, 0.370, z), stripe = jaw ? 0 : smooth(0.0013, -0.0013, off) * smooth(0.4030, 0.3950, z), chin = jaw ? 0 : Math.max(smooth(0.172, 0.160, y + 0.004 * w) * smooth(0.330, 0.300, z), smooth(2.25, 2.6, round + 0.2 * W) * smooth(0.335, 0.30, z));
     const back = smooth(0.375, 0.290, z), cheek = smooth(0.330, 0.285, z) * smooth(0.90, 1.35, round) * (1 - 0.4 * chin);
-    let tip = V.mix(WHITE, CREAM, 0.10 + 0.16 * W + 0.20 * smooth(0.375, 0.40, z)), root = V.mix(CREAM, WHITE, 0.5); const lay = Math.max(stripe, 0.96 * chin); tip = V.mix(tip, V.mix(BLACK, BROWN, 0.12), lay); root = V.mix(root, BLACK, lay);
+    // (Stained round its mouth and nose, in streaks, and a little down the middle of its brow; each hair darker at its root than at its end.)
+    const mouth = smooth(0.030, 0.006, Math.hypot(1.1 * (y - 0.181), 0.45 * Math.max(0, 0.392 - z), 0.35 * X)), stained = clamp(0.10 + 0.80 * mouth * (0.75 + 0.5 * fine + 0.4 * w) + 0.16 * W + 0.22 * smooth(0.012, 0, X) * smooth(0.27, 0.33, z) * (0.6 + 0.6 * fine) + 0.10 * own);
+    let tip = V.mix(FACE, STAIN, stained), root = V.mul(V.mix(tip, STAIN, 0.35), 0.50); const lay = Math.max(stripe, 0.96 * chin); tip = V.mix(tip, V.mix(BLACK, BROWN, 0.12), lay); root = V.mix(root, BLACK, lay);
     if (jaw) { const fore = smooth(0.030, 0.085, z - HINGE[2]); tip = V.mix(tip, CREAM, 0.35 * fore * smooth(-0.2, 0.3, n[1])); }
-    const long = 0.0042 + 0.0060 * back + 0.0150 * cheek + 0.0080 * smooth(0.31, 0.26, z) + 0.0040 * (jaw ? smooth(0.37, 0.32, z) : 0);
+    const long = 0.0046 + 0.0066 * back + 0.0150 * cheek + 0.0080 * smooth(0.31, 0.26, z) + 0.0040 * (jaw ? smooth(0.37, 0.32, z) : 0);
     // Combed back from its nose, round its eyes, out and down over its cheeks.
     let way = V.unit([x * 1.1, (y - 0.192) * 0.9, z - 0.440]); way = V.add(way, [0.55 * S * cheek, -0.60 * cheek, 0]); if (jaw || chin > 0.5) way = V.add(way, [0, -0.25, -0.5]);
     const e = Math.hypot(X - EYE.at[0], y - EYE.at[1], z - EYE.at[2]), near = smooth(0.022, 0.010, e); way = V.add(way, V.mul(V.unit([S * (X - EYE.at[0]), y - EYE.at[1], (z - EYE.at[2]) * 0.5]), 0.55 * near));
-    return { long: long * (1 - 0.50 * near) * (1 + 0.22 * w), way, lift: 0.13 + 0.10 * back + 0.10 * cheek, tip, root, wide: 0.30 + 0.24 * back + 0.20 * cheek, draw: 0.20 + 0.40 * cheek, mess: 0.24 + 0.22 * back + 0.35 * cheek, stripe: lay };
+    return { long: long * (1 - 0.50 * near) * (1 + 0.22 * w), way, lift: 0.22 + 0.09 * back + 0.06 * cheek, tip, root, wide: 0.27 + 0.22 * back + 0.20 * cheek, draw: 0.42 + 0.26 * cheek, mess: 0.42 + 0.16 * back + 0.25 * cheek, stripe: lay };
 }

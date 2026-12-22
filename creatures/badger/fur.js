@@ -22,7 +22,7 @@ export function strands({ P, N, I, W, B, start, to }, { hairs = 1, seed = 7 } = 
         for (let h = 0; h < want; h++) {
             let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const k = 1 - u - v, p = [A[0] + u * E[0] + v * F[0], A[1] + u * E[1] + v * F[1], A[2] + u * E[2] + v * F[2]], n = V.unit([0, 1, 2].map((e) => k * N[3 * a + e] + u * N[3 * b + e] + v * N[3 * c + e]));
             if (Math.hypot(p[0] / 0.0122, (p[1] - NOSE[1]) / 0.0088, (p[2] - NOSE[2]) / 0.0132) < 1 || (z > 0.29 && inMouth(p, n, name) > 0.3) || (p[1] < 0.006 && n[1] < -0.6)) continue;
-            const eye = Math.hypot(Math.abs(p[0]) - EYE.at[0], p[1] - EYE.at[1], p[2] - EYE.at[2]); if (eye < 1.22 * EYE.r) continue; put(p, n, groom(p, n, name), k > u ? (k > v ? a : c) : u > v ? b : c);
+            const eye = Math.hypot(Math.abs(p[0]) - EYE.at[0], p[1] - EYE.at[1], p[2] - EYE.at[2]); if (eye < 1.20 * EYE.r) continue; put(p, n, groom(p, n, name, 2 * rnd() - 1),k > u ? (k > v ? a : c) : u > v ? b : c);
         }
     }
     // On its lids, black and short.
@@ -38,7 +38,7 @@ export function strands({ P, N, I, W, B, start, to }, { hairs = 1, seed = 7 } = 
         // (Toward its lock's middle, along the skin.)
         let mx = a[0] - p[0], my = a[1] - p[1], mz = a[2] - p[2], gx = b[0] - p[0], gy = b[1] - p[1], gz = b[2] - p[2]; { const d = mx * n[0] + my * n[1] + mz * n[2], q = gx * n[0] + gy * n[1] + gz * n[2]; mx -= d * n[0]; my -= d * n[1]; mz -= d * n[2]; gx -= q * n[0]; gy -= q * n[1]; gz -= q * n[2]; }
         const w0 = V.unit(g.way); let way = [w0[0] + mess * (0.22 * a[3] + 0.42 * b[3]) + j * (rnd() - 0.5), w0[1] + mess * (0.22 * a[4] + 0.42 * b[4]) + j * (rnd() - 0.5), w0[2] + mess * (0.22 * a[5] + 0.42 * b[5]) + j * (rnd() - 0.5)]; { const d = V.dot(way, n); way = V.unit([way[0] - n[0] * d, way[1] - n[1] * d, way[2] - n[2] * d]); }
-        const L = g.long * (soft ? 0.50 + 0.2 * rnd() : (0.70 + 0.34 * rnd()) * (0.86 + 0.24 * b[6]) * (rnd() < 0.05 ? 1.2 : 1)), lift = g.lift * (0.80 + 0.35 * rnd() + 0.45 * (a[6] - 0.5)), shade = 0.84 + 0.14 * a[6] + 0.12 * b[6] + 0.10 * (rnd() - 0.5), width = 0.00047 * g.wide * (0.8 + 0.4 * rnd()) * (1 + 9 * L) * (soft ? 1.3 : 1) / Math.sqrt(Math.min(1, hairs)), sl = Math.sin(lift), cl = Math.cos(lift), long = smooth(0.012, 0.030, L), curl = (0.05 + 0.13 * long) * (rnd() - 0.5) * (soft ? 2.2 : 1), bury = L < 0.013 ? 0.0003 : -0.0008, draw = soft ? 0.3 * g.draw : g.draw, sag = 0.13 * L * long, band = soft ? 0 : g.band; let foot = v;
+        const L = g.long * (soft ? 0.50 + 0.2 * rnd() : (0.70 + 0.34 * rnd()) * (0.86 + 0.24 * b[6]) * (rnd() < 0.05 ? 1.2 : 1)), lift = g.lift * (0.80 + 0.35 * rnd() + 0.45 * (a[6] - 0.5)), fine = smooth(0.016, 0.008, g.long), shade = 0.84 + (0.14 + 0.16 * fine) * a[6] + 0.12 * b[6] + (0.10 + 0.42 * fine) * (rnd() - 0.5) - 0.06 * fine, width = 0.00047 * g.wide * (0.8 + 0.4 * rnd()) * (1 + 9 * L) * (soft ? 1.3 : 1) / Math.sqrt(Math.min(1, hairs)), sl = Math.sin(lift), cl = Math.cos(lift), long = smooth(0.012, 0.030, L), curl = (0.05 + 0.13 * long) * (rnd() - 0.5) * (soft ? 2.2 : 1), bury = L < 0.013 ? 0.0003 : -0.0008, draw = soft ? 0.3 * g.draw : g.draw, sag = 0.13 * L * long, band = soft ? 0 : g.band; let foot = v;
         for (let r = 0; r < PAIRS; r++) {
             const u = RINGS[r], out = sl * (u - 0.46 * u * u) * 1.25, ahead = cl * (0.72 * u + 0.28 * u * u), rise = sl * (1 - 0.85 * u), k = smooth(0.10, 0.60, u), pull = draw * Math.pow(u, 1.5) * 0.92, all = 0.30 * draw * u * u * long;
             for (let side = 0; side < 2; side++) {
