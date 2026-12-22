@@ -63,7 +63,7 @@ function grown(m, trunk, { body, pieces = [], arm, apart = 0.165, r = R, fluff =
         grow(skin, ask, (k, u, q) => {
             if (q !== q0) { q0 = q; const p = at(q); how = share(near(p)); hid = own ? smooth(0.6, 1, wing(p[1], p[2], p[0])) : 0; }
             // (Those under a shut wing are pressed flat to its skin while it is shut; those about it come over its rim.)
-            const p = at(k), long = bag.tags[12 * Math.floor(bag.U[2 * k]) + 2]; bag.stand[k] = how * (fluff + 1.1 * u); bag.up[k] = !own ? 0 : (1 - hid) * above * wing(p[1], p[2], p[0]) * smooth(0, 0.35, u) - hid * 0.09 * long;
+            const p = at(k), long = bag.tags[12 * Math.floor(bag.U[2 * k]) + 2]; bag.stand[k] = how * (fluff + (1.45 - fluff) * u); bag.up[k] = !own ? 0 : (1 - hid) * above * wing(p[1], p[2], p[0]) * smooth(0, 0.35, u) - hid * 0.09 * long;
         }, felt);
     }
     if (arm) for (const [piece, s] of m.pads ?? []) { const skin = skinOf(m, piece); grow(skin, (p, n, v) => { const g = arm(p, n); return g && { color: skin.on(v).c, way: [0.3 * s, 0.9 * n[1], -1], kind: 0, free: true, ...g }; }, (k) => { bag.lies[k] = -0.02; }); }

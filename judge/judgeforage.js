@@ -1,5 +1,5 @@
 // Judges the robin and the worm: the bird as any bird (motion/perch.js), the worm: in its bill when it is held, never stretched, jerked or lost.   bro-headless --no-gpu --grant files <app> judge/judgeforage.js
-import { BIRD } from "../bodies/birds.js"; import { judge } from "../motion/perch.js"; import { foraging, SPEC, N } from "../motion/forage.js"; import { solid } from "../motion/solid.js";
+import { BIRD } from "../bodies/birds.js"; import { judge } from "../motion/perch.js"; import { foraging, SPEC, N } from "../motion/forage.js"; import { solid } from "../motion/against.js";
 // (A second word is keys to try instead: {"lean": [[12.1, 28, 0.6]...]} each put in place of the one at its time, or added.)
 for (const [k, keys] of Object.entries(JSON.parse(bro.app.argv[1] ?? '{}'))) for (const key of keys) { const L = SPEC.moves[k], i = L.findIndex((q) => Math.abs(q[0] - key[0]) < 0.005); if (i >= 0) L[i] = key; else { L.push(key); L.sort((a, b) => a[0] - b[0]); } }
 const which = bro.app.argv[0] ?? 'both' /* (bird | worm: the two may be judged at once) */, body = BIRD.robin(), say = (s) => console.log(`COURSE robin_worm (${which}): ${s}`), fails = which === 'worm' ? [] : judge(body, SPEC, say); if (which !== 'bird') worm(); say(fails.length ? `${fails.length} FAILED` : 'ALL PASSED');
