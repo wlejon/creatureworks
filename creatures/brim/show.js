@@ -15,11 +15,11 @@ export function stage(scene, opts = {}) {
     const G = (t, w) => soft(act.eyes.great, t, w), L = (t, w) => soft(act.eyes.small, t, w), body = (t, w) => soft(act.mids.great, t, w), drop = (t) => { const o = 8 * clamp(Math.round(t * RATE), 0, act.count - 1); return [...act.drop.subarray(o, o + 3)]; };
     const SHOTS = [
         // A round of daylight in the dark, and two that come to it.
-        [5.0, (t) => { const u = smooth(-1, 5.4, t), c = body(t, 1.2); return [[0.30 - 0.06 * u, 0.135 + 0.02 * u, 0.62 - 0.05 * u], [0.45 * c[0] - 0.03, 0.105 - 0.015 * u, 0.02], 40 - 3 * u, V.add(G(t, 0.6), [0, 0, 0])]; }],
+        [5.0, (t) => { const u = smooth(-1, 5.4, t), c = body(t, 1.2); return [[0.30 - 0.09 * u, 0.135, 0.60 - 0.14 * u], [0.5 * c[0] - 0.03, 0.100 - 0.030 * u, 0.02], 40 - 4 * u, V.add(G(t, 0.6), [0, 0, 0])]; }],
         // The small one lies down; it is touched, and hardly looks.
         [8.25, (t) => { const u = smooth(4.8, 8.4, t), l = L(t, 0.8), g = G(t, 0.8); return [[0.165 - 0.02 * u, 0.055 + 0.01 * u, 0.285 - 0.02 * u], V.add(V.mix(l, g, 0.45), [0.0, -0.004, 0]), 28, V.mix(l, g, 0.3)]; }],
         // Up, along the light, to where it hangs.
-        [WHEN.falls - 0.55, (t) => { const u = smooth(8.2, 11.0, t), g = G(t, 0.7); return [[0.235 - 0.02 * u, 0.060, 0.330 - 0.02 * u], [0.012, 0.225 + 0.05 * u, 0.0], 50, V.mix(g, [0, 0.49, 0], 0.15 + 0.75 * u)]; }],
+        [WHEN.falls - 0.55, (t) => { const u = smooth(8.2, 11.0, t), g = G(t, 0.7); return [[0.235 - 0.02 * u, 0.060, 0.330 - 0.02 * u], [0.012, 0.205 + 0.065 * u, 0.0], 50 + 4 * u, V.mix(g, [0, 0.49, 0], 0.15 + 0.75 * u)]; }],
         // Its face. It lands.
         [15.2, (t) => { const g = G(t, t < HIT1 + 0.2 ? 0.2 : 0.7), h = soft(act.lips.great, t, 0.8), u = smooth(WHEN.falls - 0.6, 15.2, t); return [[0.175, 0.140 - 0.062 * smooth(HIT1, HIT1 + 1.5, t), 0.215], V.add(V.mix(g, h, 0.40), [0, 0.006 * (1 - u), 0]), 24, g]; }],
         // It stands up, and opens.
@@ -27,11 +27,11 @@ export function stage(scene, opts = {}) {
         // From over it, down into the flower.
         [23.35, (t) => { const g = G(t, 0.5), u = smooth(21, 23.4, t); return [V.add(g, [0.130 - 0.015 * u, 0.095 - 0.012 * u, 0.120 - 0.01 * u]), V.add(g, [0.016, -0.020, 0.006]), 36 - 3 * u, V.mix(drop(Math.max(t, HIT2)), g, 0.4)]; }],
         // Shut; and the light goes down it.
-        [27.4, (t) => { const c = body(t, 1), u = smooth(23.3, 27.4, t); return [[0.13 + 0.06 * u, 0.135, 0.31 + 0.07 * u], [-0.045 - 0.030 * u, 0.120 - 0.045 * u, 0.005], 34 + 2 * u, V.mix(G(t, 1), c, 0.3 + 0.4 * u)]; }],
+        [27.4, (t) => { const c = body(t, 1), u = smooth(23.3, 27.4, t); return [[0.13 + 0.06 * u, 0.135, 0.31 + 0.07 * u], [-0.045 - 0.030 * u, 0.120 - 0.045 * u, 0.005], 28 + 7 * u, V.mix(G(t, 1), c, 0.3 + 0.4 * u)]; }],
         // It gives it.
-        [32.9, (t) => { const l = L(t, 0.9), g = G(t, 0.9), u = smooth(27.4, 31.5, t); return [[0.205 - 0.055 * u, 0.070, 0.235 - 0.030 * u], V.add(V.mix(l, g, 0.42), [0, -0.002, 0]), 30 - 2 * u, V.mix(l, g, 0.4)]; }],
+        [32.9, (t) => { const l = L(t, 0.9), g = G(t, 0.9), u = smooth(27.4, 31.5, t); return [[0.205 - 0.055 * u, 0.070, 0.260 - 0.050 * u], V.add(V.mix(l, g, 0.62 - 0.17 * u), [0, -0.002, 0]), 34 - 5 * u, V.mix(l, g, 0.4)]; }],
         // Two lights in the dark.
-        [99, (t) => { const u = smooth(32.5, LONG + 0.6, t); return [[0.20 + 0.07 * u, 0.085 + 0.030 * u, 0.33 + 0.12 * u], [-0.050 + 0.01 * u, 0.066 + 0.018 * u, 0.02], 34 + 3 * u, G(t, 1)]; }],
+        [99, (t) => { const u = smooth(32.5, LONG + 0.6, t); return [[0.19 + 0.03 * u, 0.080 + 0.012 * u, 0.32 + 0.05 * u], [-0.056 + 0.006 * u, 0.066 + 0.012 * u, 0.02], 33 + 2 * u, G(t, 1)]; }],
     ];
     const NEAR = { face: (t) => { const g = G(t, 0.2); return [V.add(g, [0.13, 0.01, 0.14]), V.add(g, [0, -0.010, 0]), 24, g]; }, small: (t) => { const g = L(t, 0.2); return [V.add(g, [0.10, 0.03, 0.11]), g, 24, g]; }, body: (t) => { const c = body(t, 0.4); return [V.add(c, [0.16, 0.13, 0.27]), V.add(c, [0, 0.02, 0]), 34, c]; }, wide: (t) => [[0.55, 0.32, 1.05], [0, 0.17, 0], 40, body(t)], far: (t) => { const c = body(t, 0.4); return [V.add(c, [0.45, 0.22, -0.30]), V.add(c, [0, 0.05, 0]), 34, c]; } };
     const film = []; for (let f = 0; f < LONG * 60; f++) film.push([f / 60, 'film']);
