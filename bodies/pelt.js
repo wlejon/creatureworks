@@ -1,7 +1,7 @@
 // A coat of real hair on a skin, as hide.js has scales: every hair a strand, planted, combed, cut and coloured by one function of
 // the creature's own, and held by the bones that hold the skin under it. lib/look/pelt.js draws it.
 //
-//   const coat = pelt({ P, N, I, W, B }, say, { more, hairs, seed })      over a plain skin (its places, normals, triangles, and its bones' weights and
+//   const coat = pelt({ P, N, I, W, B }, say, { more, hairs, cards, seed })      over a plain skin (its places, normals, triangles, and its bones' weights and
 //                                                                  numbers, four a vertex; start and to, hide.js's neighbours(), if it has them)
 //   -> { P, N, C, U, T, I, W, B, count }                           numbers alone, so that kept() can keep them (some 1 KB a card)
 //
@@ -20,6 +20,8 @@
 //     mess      how far hairs and locks stray from how they are combed (0.5; 1 shaggy, 0.3 sleek)
 //     curl      how far it winds about its own way, by its length (0; 0.1 wavy, 0.3 woolly)
 //     under     0..1: the share of it that is undercoat, half as long, finer lying and not banded (0.2) }
+// hairs: so many times as many as `many` says (1), each the wider the fewer; or cards: how many in all, by which `many` is then only shared out (one much
+// bigger than a badger, which has 800,000, is to say this).
 // `more(rnd)` gives hairs put where they are wanted, after the rest: [{ p, n, bone, long, way, ... }], all as above (an ear's rim, lids, a tuft).
 import { V, clamp, smooth, random } from './vec.js';
 import { neighbours } from './hide.js';
@@ -28,16 +30,21 @@ const PAIRS = 5, S = 2 * PAIRS, RINGS = [0, 0.25, 0.52, 0.78, 1], WIDE = [0.85, 
 /** A lock's middle nearest a place, of locks `size` across: one in each cell, set anywhere in it. -> [x, y, z, four numbers of its own] */
 const locks = (seed) => { const h = (x, y, z, k) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 1274126177) ^ Math.imul(k + seed, 97531); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
     return (px, py, pz, size) => { const X = Math.floor(px / size), Y = Math.floor(py / size), Z = Math.floor(pz / size); let best = 1e9, bx = 0, by = 0, bz = 0, cx = 0, cy = 0, cz = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const a = X + i, b = Y + j, c = Z + k, x = (a + h(a, b, c, 1)) * size, y = (b + h(a, b, c, 2)) * size, z = (c + h(a, b, c, 3)) * size, d = (x - px) ** 2 + (y - py) ** 2 + (z - pz) ** 2; if (d < best) { best = d; bx = x; by = y; bz = z; cx = a; cy = b; cz = c; } } return [bx, by, bz, h(cx, cy, cz, 4) - 0.5, h(cx, cy, cz, 5) - 0.5, h(cx, cy, cz, 6) - 0.5, h(cx, cy, cz, 7)]; }; };
-const HALF = () => 0.5;
+/** How many cards one mesh, and kept(), have room for. */
+const MOST = 1900000, HALF = () => 0.5;
 /** What skin looks like under hair that say() told of: seen only where the coat parts. */
 export const skinUnder = (g) => V.mix(V.mul(g.tip, 0.62), V.mul(g.root ?? V.mul(g.tip, 0.5), 0.42), clamp((g.band ?? 0) + smooth(0.010, 0.025, g.long)));
 
-export function pelt(skin, say, { more, hairs = 1, seed = 7 } = {}) {
+export function pelt(skin, say, { more, hairs = 1, cards = 0, seed = 7 } = {}) {
     const { P, N, I, W, B } = skin, { start, to } = skin.start ? skin : neighbours(I, P.length / 3), rnd = random(seed), list = [];
     const put = (p, n, g, v, bone) => { if (Number.isFinite(p[0] + n[0] + g.way[0] + g.way[1] + g.way[2])) list.push({ p, n, g, v, bone }); }, most = (v) => { let k = 0; for (let j = 1; j < 4; j++) if (W[4 * v + j] > W[4 * v + k]) k = j; return B[4 * v + k]; };
+    const corners = (t) => { const a = I[t], b = I[t + 1], c = I[t + 2], A = [P[3 * a], P[3 * a + 1], P[3 * a + 2]]; return [A, [P[3 * b] - A[0], P[3 * b + 1] - A[1], P[3 * b + 2] - A[2]], [P[3 * c] - A[0], P[3 * c + 1] - A[1], P[3 * c + 2] - A[2]]]; };
+    // How many each triangle would have; and all of them, if so many are not to be.
+    const wants = new Float64Array(I.length / 3); let sum = 0;
+    for (let t = 0; t < I.length; t += 3) { const a = I[t], [A, E, F] = corners(t), here = say(A, [N[3 * a], N[3 * a + 1], N[3 * a + 2]], most(a), HALF, a); sum += wants[t / 3] = here ? V.len(V.cross(E, F)) / 2 * 1e6 * (here.many ?? 1) : 0; }
+    if (cards) hairs = cards / sum; if (sum * hairs > MOST) throw new Error(`pelt: ${Math.round(sum * hairs)} cards, and there is room for ${MOST}: say how many in all, { cards: 800000 }, or less with many or hairs`);
     for (let t = 0; t < I.length; t += 3) {
-        const a = I[t], b = I[t + 1], c = I[t + 2], A = [P[3 * a], P[3 * a + 1], P[3 * a + 2]], E = [P[3 * b] - A[0], P[3 * b + 1] - A[1], P[3 * b + 2] - A[2]], F = [P[3 * c] - A[0], P[3 * c + 1] - A[1], P[3 * c + 2] - A[2]], area = V.len(V.cross(E, F)) / 2, bone = most(a);
-        const here = say(A, [N[3 * a], N[3 * a + 1], N[3 * a + 2]], bone, HALF, a), want0 = here ? area * 1e6 * (here.many ?? 1) * hairs : 0, want = Math.floor(want0) + (rnd() < want0 % 1 ? 1 : 0);
+        const a = I[t], b = I[t + 1], c = I[t + 2], [A, E, F] = corners(t), bone = most(a), want0 = wants[t / 3] * hairs, want = Math.floor(want0) + (rnd() < want0 % 1 ? 1 : 0);
         for (let h = 0; h < want; h++) {
             let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const k = 1 - u - v, p = [A[0] + u * E[0] + v * F[0], A[1] + u * E[1] + v * F[1], A[2] + u * E[2] + v * F[2]], n = V.unit([0, 1, 2].map((e) => k * N[3 * a + e] + u * N[3 * b + e] + v * N[3 * c + e]));
             const near = k > u ? (k > v ? a : c) : u > v ? b : c, g = say(p, n, bone, rnd, near); if (g?.long > 0) put(p, n, g, near);

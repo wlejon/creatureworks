@@ -66,7 +66,7 @@ There are two ways. **Covered**: a plain skin with real shapes grown on it, scal
 
 ### Covered
 
-The body is a plain smooth skin. What is seen is what grows on it: scales, granules, plates, spines, each a small solid with edges, fitted between its neighbours and carried by the bones under it. The creature draws itself and stages its own act, in files of its own (`creatures/chameleon/` and `creatures/lull/` are the two to read; for one in fur, every hair a strand, `creatures/fox/` and `creatures/badger/`; for one with no bones to speak of, `creatures/octopus/`):
+The body is a plain smooth skin. What is seen is what grows on it: scales, granules, plates, spines, each a small solid with edges, fitted between its neighbours and carried by the bones under it. The creature draws itself and stages its own act, in files of its own (`creatures/chameleon/` and `creatures/lull/` are the two to read; for one in fur, see "In fur" below; for one with no bones to speak of, `creatures/octopus/`):
 
 | File | What it says |
 | --- | --- |
@@ -110,10 +110,45 @@ What the tools ask of each by name. The act is worked out once for the film and 
 
 In `creature.jsonc`, `"shows": { "<act>": ["staged", "<name>", {}] }` puts it in the viewer, and `{ "filmed": true }` shows it there by its film's cameras.
 
+**In fur.** Every hair is a strand on the plain skin: `bodies/pelt.js` plants, combs, cuts and colours them by one function of yours, and `lib/look/pelt.js` draws them. They bend with the body, lie on the ground instead of in it, are lit as hair, and grow fewer with distance.
+
+```js
+// fur.js: kept() keeps it, in a file that is remade when this one or bodies/pelt.js changes
+const coat = pelt(skinOf(cell), (p, n, bone, rnd) => bare(p) ? null : { long: 0.03, way: [0, -0.4, -1], tip: [0.3, 0.2, 0.1] });
+// look.js: hold = heldBy(AT.length), as for its skin; then fur.setSkinningMatrices(M) with the rest of it
+const fur = pelted(scene, coat, hold(coat.W, coat.B), { band: { color: [0.02, 0.016, 0.014] } });
+fur.setShaderUniform('sway', [x, y, z]);      // how far its hair lags what carries it: follow() in motion/weight.js
+```
+
+`say(p, n, bone, rnd, v)` is asked for each hair: the place on the skin as made (m), how the skin faces there, the number of the bone that holds it most, `rnd()` for what differs from hair to hair, and the nearest of the skin's places. It gives `null` (bare), or:
+
+| | What | If not said |
+| --- | --- | --- |
+| `long` | how long (m); none: bare just there | |
+| `way` | which way it is combed (any length) | |
+| `tip`, `root` | its colour at its end and at its foot (linear) | `root`: half of `tip` |
+| `many` | cards to a square millimetre, each of four hairs: 1 on a body, 4 to 6 on a face | 1 |
+| `lift` | how far it stands off the skin (rad): 0.22 sleek, 0.4 shaggy | 0.30 |
+| `wide` | how thick: 1 a guard hair of the body, 0.3 on a face | 1 |
+| `band` | 0 to 1: how plainly it is banded across its middle (the colour is `pelted()`'s `band`) | 0 |
+| `draw` | 0 to 1: how far the ends of a lock are drawn together: 0.3 sleek, 0.7 in points | 0.5 |
+| `mess` | how far hairs and locks stray from how they are combed: 0.3 sleek, 1 shaggy | 0.5 |
+| `curl` | how far it winds about its own way: 0.1 wavy, 0.3 woolly | 0 |
+| `under` | 0 to 1: the share that is undercoat, half as long and not banded | 0.2 |
+
+- Hairs that are wanted in one place (an ear's rim, a tuft, whiskers, lids) are given by `more(rnd)`, each as above with its own `p`, `n` and `bone`. A narrow tuft's want an `n` square to its `way` and a small `lift`, or they fan out as the skin under it faces (`creatures/lynx/pelt.js`).
+- White hair wants a pale foot (`root`: 0.85 of its tip), or it is streaked with grey; no dark hair of a lip's edge beside it.
+- Paint the skin under it with `skinUnder(say(...))`: it is seen where the coat parts. Keep hair off the nose, the soles, the inside of the mouth and `1.2 r` round each eye.
+- Hair is shortest on the muzzle and round the eyes, and is combed from the nose back over the face, down the cheeks, back over the trunk and down the legs. Change `long` and `way` over a hand's breadth (`smooth()`), or a seam is seen. Let `rnd()` decide which side of a line a hair belongs to: an edge between two colours is then hair over hair.
+- A coat dark and pale in bands turns to blotches from afar: `evens: { to, much }` lets it go over into one colour with distance.
+- 800,000 cards take about a minute to grow and 900 MB in `maps/`; `hairs: 0.2` is enough while the comb is being worked out. `many` is by area: for one much bigger than a badger say how many in all, `cards: 800000`.
+- What else changes its colour (earth on a paw, wet) is `own: { params, code }`, as the head of `lib/look/pelt.js` says; `creatures/badger/look.js` does it.
+
 What such bodies and acts share is made already:
 
 | File | What it makes |
 | --- | --- |
+| `bodies/pelt.js`, `lib/look/pelt.js` | a coat of hair, every hair a strand, and how it is drawn (the badger) |
 | `bodies/hide.js` | the scales, spines and granules on a skin |
 | `bodies/feathers.js` | feathers as real shapes: small ones grown over a skin, `quill()` for a wing's and a tail's, each on its own bone, and the shader that draws their barbs (the owl) |
 | `bodies/dress.js` | those feathers on a bird of `bodies/plume.js`, in all its acts: a bird says only what grows where, and its colours (the eagle, the robin, the pigeon, the hummingbird) |
@@ -141,6 +176,7 @@ What such bodies and acts share is made already:
     . tools/env.sh; cpu 110 judge/boneless.js <creature> [each]      how far two were in each other, what was drawn out or torn off, and when; each: a line for every second
 
 - One arm steps every three seconds if eight take turns three at a time, each for a second. If it goes further in that time than half an arm's length, its arms only trail: take shorter steps or let more go at once.
+- `torn off N times` tells whether suckers hold. Hundreds: arms are dragged over the ground, let go and caught again each moment, and are seen to slide. A walk whose arms stand still while the body is drawn over them came to 11.
 - Eight arms wound flat about a body need room: as a spiral of 65° off straight out (`tuck: 1.14`) they just fit side by side. Wound tighter they push each other apart.
 - What the body lies on includes its own arms. Hold the body up by their thickness, measured by the same balls that push them away, or it presses them out from under it, drawn out many times their length.
 - `caught in each other and let through` should be 0: two arms so wound about each other that one was being pulled in two. Lift an arm higher than two are thick where it goes over its neighbours.
@@ -176,7 +212,6 @@ Work in plain clay until the shape is right with no colour to help it. It takes 
 - One animal, one covering. A bare reptile's head on a furred body does not hold together, however good each is. Carry the coat over the face and down to the toes, thinning; let an edge between two colours be uneven, and pass through a third.
 
 When the clay is right:
-- `torn off N times` tells whether suckers hold. Hundreds: arms are dragged over the ground, let go and caught again each moment, and are seen to slide. A walk whose arms stand still while the body is drawn over them came to 11.
 
     bash tools/make.sh <name> bones own skin
 
@@ -240,7 +275,10 @@ Do not pose a body through a motion by hand. If the judge says a foot cannot pus
 - A pattern in a shader that is to stay on a place: `v.world_pos + scene::camera.eye_world.xyz`. `v.world_pos` alone is counted from the camera, and slides as it moves.
 - A pattern that goes over from one scale to another along a body (plates, rings): make it whole at both and mix the two. Mix the scale itself and it is drawn out into streaks between them.
 - What lies on a body (a shut wing) goes out by as much as the body under it does just there, not by one amount for all of it.
-- Small hard pieces (nails) are not set on skin that muscles swell: they come off it, or go under.
+- Small hard pieces (nails) are not set on skin that muscles swell: they come off it, or go under. On toes they hold: `nail()` in `bodies/measured.js` (an ape's or giant's: a little free edge; an elephant's or the Shag's: `over: 0`, `down: 1.6`, so that it lies down the front of the toe). Hair over them is made short (`toward()` in `creatures/shag/body.js`).
+- A tail, a mane or an ear that is *held* wants stiff springs (`trails` in `lib/crawl.js`): soft ones, each on the last, take up the beat of the walk and whip its tip about. `staged.sh <name> limb <its last bone>` shows it: tens of degrees from row to row.
+- A wave, a ring or a crack is not whole when it begins: let its width, its length and its height grow from nothing at the place it starts from (Lull's rings, `creatures/lull/look.js`).
+- Drops, dust and sparks against a bright sky are dark specks unless what is behind them is in them: give them the light they stand before (`MOTE` in `creatures/beck/place.js`).
 - Long hair is combed in its shells' pattern (`lib/look/furred.bk`); its shells are not slid along the skin.
 - A mesh's `positions`, `normals` and so on are copied out each time they are read: read them once, before the loop.
 
