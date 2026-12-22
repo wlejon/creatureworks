@@ -59,8 +59,9 @@ export const DANCES = {
 const arms = (s) => [
     ...every(24, 32, 4, (t, i) => [{ t: t - 0.9, over: 1.3, in: 'chest', at: [0.6, 1.4 + (i % 2 ? 0.08 : 0), 0.62], f: [-0.2, 0.55, 0.8], n: [-0.8, 0, -0.5], out: 0.8, arc: 0.08 }]),
     ...every(32, 48, 2, (t, i) => { const d = (i % 2 ? -1 : 1) * s; return [{ t: t - 0.5, over: 0.9, in: 'chest', at: [0.67 + 0.16 * d, 2.1 + 0.05 * d, 0.26], f: [0.15 + 0.4 * d, 1, 0.1], n: [-0.2, 0.1, 1], out: 0.6, arc: 0.04 }]; }),
-    { t: END - 0.12, over: 0.3, in: 'chest', at: [0.92, 2.0, 0.22], f: [0.6, 0.8, 0.1], n: [-0.2, 0.1, 1], out: 0.6 }, { t: LOOKS + 0.2, over: 1.3, in: 'hang', arc: 0.08 },
-    { t: AGAIN - 1.0, over: 1.05, in: 'chest', at: [0.92, 2.0, 0.22], f: [0.6, 0.8, 0.1], n: [-0.2, 0.1, 1], out: 0.6, arc: 0.14 }, { t: AGAIN + 1.9, over: 1.6, in: 'hang', arc: 0.08 },
+    // (Its right hand leads, and goes highest; its left comes after it, wider and not so high, and is let fall first: or they are two of one.)
+    { t: END - 0.12, over: s > 0 ? 0.42 : 0.3, in: 'chest', at: s > 0 ? [1.02, 1.72, 0.34] : [0.88, 2.04, 0.2], f: s > 0 ? [0.8, 0.6, 0.2] : [0.5, 0.85, 0.1], n: [-0.2, 0.1, 1], out: 0.6 }, { t: LOOKS + (s > 0 ? 0 : 0.45), over: s > 0 ? 1.1 : 1.5, in: 'hang', arc: 0.08 },
+    { t: AGAIN - (s > 0 ? 0.75 : 1.0), over: s > 0 ? 0.95 : 1.05, in: 'chest', at: s > 0 ? [1.04, 1.62, 0.36] : [0.9, 2.04, 0.2], f: s > 0 ? [0.85, 0.5, 0.2] : [0.5, 0.85, 0.1], n: [-0.2, 0.1, 1], out: 0.6, arc: 0.14 }, { t: AGAIN + (s > 0 ? 2.2 : 1.8), over: 1.6, in: 'hang', arc: 0.08 },
 ];
 export const DANCED = {
     giant_joins: {
