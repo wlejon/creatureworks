@@ -34,7 +34,8 @@ const MUZZLE = [], FLESH = (() => {
     two('head', [0.265, 0.07], [0.265, 0.098], 39, 36, [46, 48], { melt: 0.035 }); two('head', [0.301, 0.104], [0.294, 0.092], 9, 8, [26, 74], { melt: 0.06 }); two('head', [0.216, 0.078], [0.205, 0.06], 30, 32, [46, 64], { melt: 0.07 });
     // Its muzzle: short, soft, broad at its lips; its nose; its chin, on its jaw.
     put('head', [0.23, 0.08], [0.224, 0.114], 32, 25, undefined, { flat: 1.3, flatb: 1.25, melt: 0.05, run: 3 }); two('head', [0.217, 0.108], [0.216, 0.127], 17, 13.5, [14, 9], { melt: 0.025 }); put('head', [0.2375, 0.128], [0.235, 0.138], 9.5, 8, undefined, { flat: 1.3, flatb: 1.35, melt: 0.014, run: 4 });
-    put('jaw', [0.194, 0.066], [0.193, 0.115], 23, 14, undefined, { flat: 1.5, flatb: 1.6, melt: 0.04, run: 5 });
+    // (Deep enough under its lip that the hollow of its mouth leaves flesh there: thinner, the lip was torn and a hole went through at its corner.)
+    put('jaw', [0.190, 0.066], [0.1865, 0.1115], 27, 20.5, undefined, { flat: 1.55, flatb: 1.75, melt: 0.04, run: 5 });
     MUZZLE.push(...m.parts.filter((p) => p.bone === m.frame.of.head && Math.max(p.a[2], p.b[2]) > 0.1 * SCALE));
     for (const s of SIDES) for (const [a, b, r] of PENDLE_NOSE.cuts([0.12, 0.2])) m.add('head', [a[0] * s, a[1], a[2]], [b[0] * s, b[1], b[2]], r / K, r / K, { cut: true, melt: 0.006 });
     m.parts.push(...PENDLE_MOUTH.cuts);
