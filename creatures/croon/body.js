@@ -65,7 +65,7 @@ export const croonOpts = {
     more: (t) => {
         const { of } = CROON, E = CROON_EYE;
         for (const s of SIDES) t.ball([E.at[0] * s, E.at[1], E.at[2]], [E.r, E.r, E.r], [0, 0, 0]);
-        for (const s of SIDES) lids(t, s, { at: E.at, r: E.r, way: [0.82, 0.12, 0.57], bone: of.head, rim: [0.3, 0.2, 0.06], skin: [0.05, 0.06, 0.025], tilt: 0.06, open: [0.62, 0.8], long: 1.35, reach: 1.45, thick: 0.06 });
+        for (const s of SIDES) lids(t, s, { at: E.at, r: E.r, way: [0.82, 0.12, 0.57], bone: of.head, rim: [0.3, 0.2, 0.06], skin: [0.05, 0.06, 0.025], tilt: 0.06, open: [0.62, 0.8], long: 1.35, reach: 1.55, round: 3.14 /* (its eyes stand clear of its head: from beyond, the bare backs of the balls were seen) */, thick: 0.06 });
         M.tongue(t, horn, { of, from: 440, to: 226, r: 30, color: () => [0.5, 0.16, 0.14] });
     },
 };

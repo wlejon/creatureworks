@@ -45,7 +45,9 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     // (Shut, it is drawn out from its rim, and what is bare of it with it.)
     let wide = params.dark * mix(1.0, 0.95, params.shut);
     let bare = smoothstep(0.17 * wide, 0.05 * wide, rim);
-    let fold = exp(-pow((rim - 0.36) / 0.055, 2.0)) * v.v2.w * (1.0 - 0.8 * params.shut);
+    // (uv.x: how far it turns to shut, least at its corners. The fold runs out toward them, and goes a little in and out: even and cut off, it was a horseshoe laid on.)
+    let sways = grain::noise((v.v1.xyz - vec3<f32>(params.eye.x * sign(v.v1.x), params.eye.yz)) / max(params.eye.w, 1e-5) * 2.3 + 6.0);
+    let fold = exp(-pow((rim - 0.31 - 0.10 * sways.w) / mix(0.03, 0.06, sways.w), 2.0)) * smoothstep(0.03, 0.36, abs(v.uv.x)) * v.v2.w * (1.0 - 0.8 * params.shut);
     // Come down, it is a thin skin over a ball: fine creases along it, unevenly, that end before its corners; the short hair on it in streaks; darker toward the line where the two meet.
     let shut = smoothstep(0.25, 1.0, params.shut);
     let on = (v.v1.xyz - vec3<f32>(params.eye.x * sign(v.v1.x), params.eye.yz)) / max(params.eye.w, 1e-5);
