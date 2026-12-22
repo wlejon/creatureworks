@@ -5,7 +5,7 @@ import { COURSE } from "../acts/courses.js"; import { ownCourse } from "../acts/
 import { thickness } from "./check.js";
 import { trunk, told as goes } from "./inside.js";
 import { dangle } from "../motion/dangle.js"; import { clear } from "../motion/clear.js";
-const fs = require('fs'), [HOME, name, picture, part, tried] = bro.app.argv, /* (`part`: only the stretch its plan says, quickly; nothing kept. `tried`: what of its plan to change, as JSON) */ say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
+const fs = require('fs'), [HOME, name, picture, part, tried] = bro.app.argv, /* (`part`: only the stretch its plan says, quickly; nothing kept. `tried`: what of its plan to change, as JSON; kept as <course>.tried) */ say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
 const body = JSON.parse(fs.readFileSync(`${HOME}/maps/${name.split('_')[0]}_body.json`, 'utf8')), plan = (COURSE[name] ?? await ownCourse(name))(body, tried ? JSON.parse(tried) : {}); plan.prepare(body); { const f = `${HOME}/maps/${name.split('_')[0]}_solid.json`; if (fs.existsSync(f)) body.solid = JSON.parse(fs.readFileSync(f, 'utf8')); } if (part) Object.assign(plan, plan.part); if (tried) { const { weigh, ...rest } = JSON.parse(tried); Object.assign(plan, rest); plan.weigh = { ...plan.weigh, ...weigh }; }
 /** How far a place is out of the ground. */
 const out = plan.clear ?? ((p) => p[1]);
@@ -74,8 +74,8 @@ if (!part) {
     // (Each foot as it comes down, for what is heard of it: [when, leg, how fast it comes on to what it stands on (m/s), how long it stands].)
     const foot = (s, leg) => { const o = wide * s, b = 16 * (body.legs[leg].bone + 3) + 12, w = o + 16 * nb + body.legs.length; return [all[o + b] + all[w], all[o + b + 1], all[o + b + 2] + all[w + 2]]; };
     const falls = c.F.filter((f) => f.on > 0.02 && f.on < plan.time).map((f) => { const up = f.up ?? [0, 1, 0], s = Math.min(n - 1, Math.round(f.on * rate)), k = Math.max(1, Math.round(0.02 * rate)); let fast = 0; for (let i = Math.max(k, s - Math.round(0.16 * rate)); i <= s; i++) { const a = foot(i - k, f.leg), b = foot(i, f.leg); fast = Math.max(fast, up.reduce((v, u, e) => v + u * (a[e] - b[e]), 0) * rate / k); } return [f.on, f.leg, fast, Math.min(f.off, plan.time) - f.on].map((v) => Math.round(1000 * v) / 1000); }).sort((a, b) => a[0] - b[0]);
-    fs.mkdirSync(`${HOME}/viewer/gone`, { recursive: true }); fs.writeFileSync(`${HOME}/viewer/gone/${name}.bin`, new Uint8Array(all.buffer));
-    fs.writeFileSync(`${HOME}/viewer/gone/${name}.json`, JSON.stringify({ time: plan.time, rate, steps: n, wide, legs: body.legs.length, names: body.bones.map((b) => b.name), over: plan.over ?? [], marks: plan.marks, falls, scale: plan.scale ?? 1, wings: !!plan.wings, owns: !!plan.owns, life: plan.life?.(0).length ?? 0 }));
+    const kept = tried ? `${name}.tried` : name /* (what is only tried is kept beside the act, not in its place) */; fs.mkdirSync(`${HOME}/viewer/gone`, { recursive: true }); fs.writeFileSync(`${HOME}/viewer/gone/${kept}.bin`, new Uint8Array(all.buffer));
+    fs.writeFileSync(`${HOME}/viewer/gone/${kept}.json`, JSON.stringify({ time: plan.time, rate, steps: n, wide, legs: body.legs.length, names: body.bones.map((b) => b.name), over: plan.over ?? [], marks: plan.marks, falls, scale: plan.scale ?? 1, wings: !!plan.wings, owns: !!plan.owns, life: plan.life?.(0).length ?? 0 }));
 }
 if (picture) {
     const N = 24, cols = 6, w = 320, h = 240, k = document.createElement('canvas'); k.width = w * cols; k.height = h * N / cols; const x = k.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, k.width, k.height);
