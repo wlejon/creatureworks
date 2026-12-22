@@ -19,7 +19,7 @@ async function ofBirds(whole) {
 }
 /** One drawn its own way, as its body.js and its motion.js have it. */
 async function ofItsOwn() {
-    const body = await import(`../creatures/${name}/${'body'}.js`), motion = await import(`../creatures/${name}/${'motion'}.js`), skin = body.skinOf(), act = kept(`${name}_act`, motion.FROM, motion.bake), { small } = body.plumage(skin, body.armsOf());
+    const body = await import(`../creatures/${name}/${'body'}.js`), motion = await import(`../creatures/${name}/${'motion'}.js`), skin = body.skinOf(), act = kept(`${name}_act`, motion.FROM, motion.bake), { small } = body.plumage(skin, body.armsOf?.());
     return { skin, small, time: (act.count - 1) / motion.RATE, coat: body.coat, at: (t) => act.all.subarray(16 * act.bones * Math.round(t * motion.RATE), 16 * act.bones * (Math.round(t * motion.RATE) + 1)) };
 }
 const { skin, small, time, coat, at: stands } = await (require('fs').existsSync(`${HOME}/creatures/${name}/body.js`) ? ofItsOwn() : ofBirds(name));

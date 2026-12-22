@@ -5,12 +5,14 @@
 //     aim(veil, i, t)               -> { root, turn, out, back(y) }: where ray i is rooted, the turn of what it is rooted in, the way it stands from that (in it), and how far it is
 //                                      laid back (toward -z, rad) y of its length out
 //     stiff(veil, y, t)             -> how much of the way back to that it is brought each step
-//     wind(p, o, y, t)              -> [x, y, z] it is moved by in a second squared, the joint at p[o]
+//     whole(veil, y, t)             -> how much of the way it is brought, each step, to where it would lie if all of it were as it is held: the spring of a quill. Without it each
+//                                      joint waits for the one before it, and the end of a long one comes seconds late. (None, if not given.)
+//     wind(p, o, y, t)             -> [x, y, z] it is moved by in a second squared, the joint at p[o]
 //     floor                         no joint goes lower
 //   step works them on by dt; the first time (first) they are laid as they are held. Each of `veils` is the one given, with R (its rays) and p: [ray][joint] x, y, z.
 import { V, turn } from '../bodies/vec.js';
 
-export function chains(list, { dt, aim, stiff, wind = () => [0, 0, 0], floor = -Infinity, drag = 14, passes = 3 }) {
+export function chains(list, { dt, aim, stiff, whole = () => 0, wind =() => [0, 0, 0], floor = -Infinity, drag = 14, passes = 3 }) {
     // (So thin a thing in the air is nearly all drag: it is carried, and does not swing on.)
     const damp = Math.exp(-drag * dt), veils = list.map((v) => { const R = v.rays.length, p = new Float32Array(3 * R * v.K); return { ...v, R, p, was: new Float32Array(p.length), rest: new Float32Array(p.length) }; });
     /** Each link as long as it is, from the root out. */
@@ -22,6 +24,6 @@ export function chains(list, { dt, aim, stiff, wind = () => [0, 0, 0], floor = -
             for (let i = 0; i < R; i++) { const { root, turn: held, out, back } = aim(veil, i, t), ds = rays[i].long / (K - 1), o = 3 * i * K, dirs = []; let [x, y, z] = root; rest[o] = x; rest[o + 1] = y; rest[o + 2] = z;
                 for (let k = 1; k < K; k++) { const a = back(k / (K - 1)), c = Math.cos(a), d = turn(held, [out[0] * c, out[1] * c, -Math.sin(a)]), e = o + 3 * k; dirs.push(d); x += d[0] * ds; y += d[1] * ds; z += d[2] * ds; rest[e] = x; rest[e + 1] = y; rest[e + 2] = z; }
                 for (let e = 0; e < 3; e++) p[o + e] = root[e]; if (first) for (let e = o + 3; e < o + 3 * K; e++) p[e] = was[e] = rest[e];
-                for (let k = 1; k < K; k++) { const e = o + 3 * k, far = k / (K - 1), d = dirs[k - 1], firm = stiff(veil, far, t), blown = wind(p, e, far, t); for (let c = 0; c < 3; c++) { const now = p[e + c]; let next = now + (now - was[e + c]) * damp + blown[c] * dt * dt; was[e + c] = now; next += (p[e - 3 + c] + d[c] * ds - next) * firm; p[e + c] = next; } } }
+                for (let k = 1; k < K; k++) { const e = o + 3 * k, far = k / (K - 1), d = dirs[k - 1], firm = stiff(veil, far, t), sprung = whole(veil, far, t), blown = wind(p, e, far, t); for (let c = 0; c < 3; c++) { const now = p[e + c]; let next = now + (now - was[e + c]) * damp + blown[c] * dt * dt; was[e + c] = now; next += (p[e - 3 + c] + d[c] * ds - next) * firm; p[e + c] = next + (rest[e + c] - next) * sprung; } } }
             straight(veil); for (let n = 0; n < passes; n++) { tied(veil); straight(veil); } } } };
 }

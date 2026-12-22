@@ -1,0 +1,16 @@
+{
+    "title": "Beck",
+    "group": "Of the sky",
+    "order": 2,
+    "family": "spirit",
+    "says": "Alone on a flooded flat at the end of the day it dances, and lights the lamps of its train; and far over the water somebody lights theirs.",
+    // (Both are show.js: seen from wherever one likes, and as it was filmed.)
+    "shows": {
+        "Call over the water": ["staged", "beck", { "from": [0.6, -0.08] }],
+        "The same, as it was filmed": ["staged", "beck", { "filmed": true }]
+    },
+    "who": [
+        "a made-up creature that wades on long thin legs, as tall as a child of ten",
+        "a small soft tapered face with large dark eyes and a dark stripe through them, a long curved neck, a deep blue-green back and an ember breast, forelimbs that are two fans of long quills, and a train of thirteen long plumes with a lamp at the end of each"
+    ]
+}
