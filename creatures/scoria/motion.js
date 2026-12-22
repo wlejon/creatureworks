@@ -24,12 +24,16 @@ const LYING = { FL: put(HERE, [0.54, 1.06, 14]), FR: put(HERE, [-0.36, 0.98, -6]
 go('FL', 13.70, 0.60, put(HERE, [0.33, 0.66, 6]), 0.13); go('FR', 14.55, 0.60, put(HERE, [-0.33, 0.62, -6]), 0.13); go('HL', 16.05, 0.55, put(HERE, [0.31, -0.86, 8]), 0.12); go('HR', 16.85, 0.55, put(HERE, [-0.31, -0.90, -8]), 0.12);
 go('FL', 17.45, 0.72, put(HERE, [0.33, 1.12, 4]), 0.15); go('FR', 18.18, 0.70, put(HERE, [-0.33, 1.18, -4]), 0.15); go('FL', 20.35, 0.55, put(HERE, [0.32, 0.60, 4]), 0.15); go('FR', 20.95, 0.55, put(HERE, [-0.32, 0.56, -4]), 0.15);
 // The walk: hind, fore of one side, hind, fore of the other, a quarter of a stride between.
-const GO = 23.3, prog = keys([GO, 0], [GO + 1.1, 0.42], [GO + 5.5, 4.28], [GO + 6.7, -FAR]), PERIOD = 1.76, SWING = 0.74;
+const GO = 23.3, prog = keys([GO, 0], [GO + 1.1, 0.42], [GO + 5.5, 4.28], [GO + 6.7, -FAR]), PERIOD = 1.76, SWING = 0.82;
 ['HL', 'FL', 'HR', 'FR'].forEach((k, i) => { for (let n = 0, s = FAR; s < -0.001 && n < 9; n++) { const lift = GO + 0.10 + PERIOD * (n + i / 4), next = FAR + prog(lift + SWING + 0.5 * (PERIOD - SWING)), to = next > -0.20 ? 0 : next; go(k, lift, SWING, put(way(to), rest(k)), k[0] === 'F' ? 0.19 : 0.15); s = to; } });
 export const WALKED = Math.max(...M.map((m) => m.land));
+/** (She glides then: the air bears her. For judge/borne.js.) */
+export const UNBORNE = [[LEAP, LONG]];
 export const FEET = footfalls(LYING, M, LONG), OFF = { FL: LEAP - 0.30, FR: LEAP - 0.27, HL: LEAP, HR: LEAP + 0.02 };
 /** Where a foot comes down: [x, z, when, how hard]. */
 export const FALLS = Object.entries(FEET).flatMap(([k, l]) => l.filter((s) => s.from > 0).map((s) => [s.at[0], s.at[1], s.from, k[0] === 'F' ? 1 : 0.8])).sort((a, b) => a[2] - b[2]);
+/** How far each leg reaches, straight (a hind one's thigh and shank go as one: motion/legs.js). */
+const REACH = { F: V.len(V.sub(FORE[1], FORE[0])) + V.len(V.sub(FORE[2], FORE[1])) + V.len(V.sub(FORE[3], FORE[2])), H: V.len(V.add(V.sub(HIND[1], HIND[0]), V.sub(HIND[3], HIND[2]))) + V.len(V.sub(HIND[2], HIND[1])) };
 const FOOT = Object.fromEntries(KEYS4.map((k) => [k, footing(FEET[k], { high: (k[0] === 'F' ? FORE : HIND)[3][1], rolls: 0.13, back: 0.10, toe: 0.05, roll: 0.26 })]));
 
 // ── How she carries herself ──────────────────────────────────────────────────
@@ -87,12 +91,14 @@ export function pose(t, path = PATH) {
     for (const [e, [k, s]] of [['L', 1], ['R', -1]].entries()) {
         const m = ([x, y, z]) => [x * s, y, z];
         for (const f of ['F', 'H']) {
-            const q = foot[f + k], leg = f === 'F' ? FORE : HIND, root = on(f === 'F' ? 'chest' : 'pelvis', f === 'F' ? chest : hips, m(leg[0])), gone = smooth(OFF[f + k], OFF[f + k] + (f === 'F' ? 0.45 : 0.75), t);
+            const q = foot[f + k], leg = f === 'F' ? FORE : HIND, root = on(f === 'F' ? 'chest' : 'pelvis', f === 'F' ? chest : hips, m(leg[0])), gone = f === 'F' ? smooth(OFF[f + k], OFF[f + k] + 0.45, t) : smooth(OFF[f + k] - 0.05, OFF[f + k] + 1.15, t);
             // (Off the ground: forefeet drawn up under her breast; hind ones left behind as she goes, and trailed.)
-            let p = q.p, heel = q.heel, shut = q.fold; if (gone) { const tuck = V.add(root, turn(f === 'F' ? chest : hips, f === 'F' ? [0.11 * s, -0.56, 0.02] : [0.02 * s, -0.36, -1.22])); p = V.mix(V.add(q.p, V.mul([0, 0.5, 1], 0.9 * smooth(0, 0.6, t - OFF[f + k]) * (1 - gone))), tuck, gone); heel = mix(heel, 1.0, gone); shut = mix(shut, 0.85, gone); }
+            // (What it leaves is no further off than the leg is long: or it would be towed after her, and then snap in. It comes to that length by and by.)
+            if (t > LEAP - 0.6) { const r = 0.92 * REACH[f], d = V.sub(q.p, root), l = V.len(d); if (l > r) q.p = V.add(root, V.mul(d, (r + 0.08 * REACH[f] * (1 - Math.exp((r - l) / (0.08 * REACH[f])))) / l)); }
+            let p = q.p, heel = q.heel, shut = q.fold; if (gone) { const tuck = V.add(root, turn(f === 'F' ? chest : hips, f === 'F' ? [0.11 * s, -0.56, 0.02] : [0.02 * s, -0.36, -1.22])); const left = V.sub(V.add(q.p, V.mul([0, 0.5, 1], 0.9 * smooth(0, 0.6, t - OFF[f + k]) * (1 - gone))), root); p = V.mix(V.add(root, left), tuck, gone); heel = mix(heel, 1.0, gone); shut = mix(shut, 0.85, gone); }
             const w = q.yaw + (gone ? turned(t) * D : 0), sole = mul(gone ? mul(ry(w), rx(-0.5 * pitch(t) * D * gone)) : ry(w), rx(0.46 * Math.min(1, heel) + (f === 'F' ? 1.05 : 0.80) * shut + (f === 'H' ? 0.75 : 0.5) * gone)); let last;
-            if (f === 'F') { const mc = mul(gone > 0 ? mul(ry(w), rx(0)) : ry(w), rx(-1.28 * flat[k] + 0.34 * heel * (1 - flat[k]) + 0.85 * shut)), wrist = V.sub(p, turn(mc, m(V.sub(FORE[3], FORE[2])))), L = limb([m(FORE[0]), m(FORE[1]), m(FORE[2])], { from: root, to: wrist, held: chest, pole: turn(face, [(0.22 + 0.7 * flat[k]) * s, 0.10 + 0.25 * flat[k], -1]), slack: 0.05 }); set(`F${k}0`, L.upper, root); set(`F${k}1`, L.lower, L.knee); set(`F${k}2`, mc, L.ankle); last = V.add(L.ankle, turn(mc, m(V.sub(FORE[3], FORE[2])))); }
-            else { const low = clamp((0.95 - (root[1] - p[1])) / 0.7), L = makeHind[e]({ from: root, to: p, held: hips, pole: turn(gone > 0.5 ? hips : face, [(0.24 + 0.55 * low) * s, 0.10 + 0.35 * low, 1]) }); set(`H${k}0`, L.thigh, root); set(`H${k}1`, L.shin, L.knee); set(`H${k}2`, L.shank, L.hock); last = L.foot; }
+            if (f === 'F') { const mc = mul(gone > 0 ? mul(ry(w), rx(0)) : ry(w), rx(-1.28 * flat[k] + 0.34 * heel * (1 - flat[k]) + 0.85 * shut)), wrist = V.sub(p, turn(mc, m(V.sub(FORE[3], FORE[2])))), L = limb([m(FORE[0]), m(FORE[1]), m(FORE[2])], { from: root, to: wrist, held: chest, pole: turn(face, [(0.22 + 0.7 * flat[k]) * s, 0.10 + 0.25 * flat[k], -1]), slack: 0.05, soft: 0.93 }); set(`F${k}0`, L.upper, root); set(`F${k}1`, L.lower, L.knee); set(`F${k}2`, mc, L.ankle); last = V.add(L.ankle, turn(mc, m(V.sub(FORE[3], FORE[2])))); }
+            else { const low = clamp((0.95 - (root[1] - p[1])) / 0.7), L = makeHind[e]({ from: root, to: p, held: hips, pole: V.mix(...[face, hips].map((m3) => turn(m3, [(0.24 + 0.55 * low) * s, 0.10 + 0.35 * low, 1])), smooth(0, 1, gone)), soft: 0.95 }); set(`H${k}0`, L.thigh, root); set(`H${k}1`, L.shin, L.knee); set(`H${k}2`, L.shank, L.hock); last = L.foot; }
             set(`${f}${k}3`, sole, last); TOES[f].forEach((g2, i) => { const a = g2.turn * D * s, axis = [Math.cos(a), 0, -Math.sin(a)], droop = i === 3 ? -0.2 * shut : 0.55 * shut - 0.30 * Math.min(1, heel) * (1 - shut), cc = Math.cos(droop), ss = Math.sin(droop), [x, , z] = axis; set(`toe${f}${k}${i}`, mul(sole, mul(ry(-0.6 * a * shut * (i === 3 ? 0 : 1)), [cc + x * x * (1 - cc), -z * ss, x * z * (1 - cc), z * ss, cc, -x * ss, x * z * (1 - cc), x * ss, cc + z * z * (1 - cc)])), last); });
         }
         // Her wing: each piece a little after the one within it, its end last.
