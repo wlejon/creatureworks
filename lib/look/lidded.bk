@@ -1,0 +1,62 @@
+// A creature's eyelids (lids.js) turned over its eyes, on the GPU: each place of theirs carried with the ball it lies on and laid after its skin's own in what is drawn (carry.bk's k_drawn: three
+// items a place), so that its coat's hairs root in them as they do in its skin (strand.bk).
+
+struct Ball { o: vec3<f32>, e1: vec3<f32>, e2: vec3<f32>, e3: vec3<f32> }
+// The frame a lid is carried in: its ball's, by three places of that, where they are now.
+fn ball_of(of: vec4<f32>, p: read_store<vec4<f32>, 1>) -> Ball {
+    var b: Ball;
+    b.o = p[of.x as i32].xyz;
+    b.e1 = normalize(p[of.y as i32].xyz - b.o);
+    b.e3 = normalize(cross(b.e1, p[of.z as i32].xyz - b.o));
+    b.e2 = cross(b.e3, b.e1);
+    return b;
+}
+
+// p: its skin as it is, its eyes too. made: three a place of its lids, in their ball's frame: where it was made and how far it turns to shut; how it faced and how far out from its rim it is (0..1);
+// the way its hair lies and which of `eyes` it is of. eyes: four a lid: the three places of its ball it is carried by; its middle (and how far out of that it stands), the way to its outer corner (and 1 for its left eye, -1 its right), the way out (and how far in it is drawn as it shuts, of how far out its ball stands).
+@kernel @grid(1)
+fn k_lids(g: grid<1>, p: read_store<vec4<f32>, 1>, made: read_store<vec4<f32>, 1>, eyes: read_store<vec4<f32>, 1>, shut: f32, first: i32, out: write_store<vec4<f32>, 1>) {
+    let i = g.x();
+    let m0 = made[3 * i];
+    let m1 = made[3 * i + 1];
+    let m2 = made[3 * i + 2];
+    let lid = 4 * (m2.w as i32);
+    let middle = eyes[lid + 1].xyz;
+    let side = eyes[lid + 2].xyz;
+    let way = eyes[lid + 3].xyz;
+    // Turned about the line from corner to corner.
+    let a = m0.w * shut;
+    let c = cos(a);
+    let s = sin(a);
+    let d = m0.xyz - middle;
+    let top = cross(way, side) * eyes[lid + 2].w;
+    let y = dot(d, top);
+    let z = dot(d, way);
+    let turned = side * dot(d, side) + top * (y * c - z * s) + way * (y * s + z * c);
+    // (Shut, it goes over the ball and not through it, and in with that.)
+    let off = length(turned);
+    let round = eyes[lid + 1].w * 1.07;
+    let sink = eyes[lid + 3].w;
+    let rim = m1.w;
+    let q = middle + turned * mix(1.0, max(1.0, round / max(off, 1e-6)), smoothstep(0.0, 0.25, shut) * step(0.0, rim) * smoothstep(0.75, 0.5, rim)) - way * (sink * eyes[lid + 1].w * max(shut, 0.0) * smoothstep(0.95, 0.35, rim));
+    let ny = dot(m1.xyz, top);
+    let nz = dot(m1.xyz, way);
+    // (And lying on the ball it faces out as that does; under hair less so, its hair lying flatter than it.)
+    let swung = side * dot(m1.xyz, side) + top * (ny * c - nz * s) + way * (ny * s + nz * c);
+    let n = normalize(mix(swung, normalize(normalize(turned) + way * 2.0 * sink), smoothstep(0.0, 0.6, shut) * smoothstep(0.75, 0.35, rim)));
+    let b = ball_of(eyes[lid], p);
+    let k = 3 * (first + i);
+    out[k] = vec4<f32>(b.o + b.e1 * q.x + b.e2 * q.y + b.e3 * q.z, 1.0);
+    out[k + 1] = vec4<f32>(b.e1 * n.x + b.e2 * n.y + b.e3 * n.z, 0.0);
+    out[k + 2] = vec4<f32>(b.e1 * m2.x + b.e2 * m2.y + b.e3 * m2.z, 1.0);
+}
+
+// Its eyes drawn back as they shut. sunk: each place of theirs, and which of `eyes` it is of.
+@kernel @grid(1)
+fn k_sunk(g: grid<1>, p: read_store<vec4<f32>, 1>, sunk: read_store<vec2<i32>, 1>, eyes: read_store<vec4<f32>, 1>, shut: f32, out: write_store<vec4<f32>, 1>) {
+    let s = sunk[g.x()];
+    let lid = 4 * s.y;
+    let b = ball_of(eyes[lid], p);
+    let way = eyes[lid + 3].xyz * (eyes[lid + 3].w *eyes[lid + 1].w * max(shut, 0.0));
+    out[3 * s.x] = vec4<f32>(p[s.x].xyz - (b.e1 * way.x + b.e2 * way.y + b.e3 * way.z), 1.0);
+}

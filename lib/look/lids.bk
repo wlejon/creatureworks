@@ -1,57 +1,28 @@
-// A creature's eyelids (lids.js): carried with its eye, turned over it as it shuts, and painted as the skin about them is, by its own skin module.
+// A creature's eyelids (lids.js), where lidded.bk has turned them, painted as the skin about them is, by its own skin module.
 module hook;
 import mesh;
 import scene;
 import grain;
 import skin;
 
-@binding(4, 14) var drawn: read_buffer<vec4<f32>>;        // three a vertex of its skin (carry.bk)
+@binding(4, 14) var drawn: read_buffer<vec4<f32>>;        // three a vertex of its skin (carry.bk), and then of its lids (lidded.bk)
 @binding(4, 15) var rest: read_buffer<vec4<f32>>;         // two a vertex: where it was made and which lid it is of; the way it faced, and 1 for an upper lid
 @binding(4, 16) var drawn_then: read_buffer<vec4<f32>>;   // drawn, as the last render had it (the engine's own)
-@binding(4, 17) var eyes: read_buffer<vec4<f32>>;         // four a lid: the three places of its ball it is carried by; in their frame its middle (and how far out of that it stands), the way to its outer corner, the way out
 
-struct Params { eye: vec4<f32>, own: vec4<f32>, shut: f32 }
+// shut: how far they are; first: where in `drawn` they begin (vertices); dark: how broad the black along their rims is, 1
+struct Params { eye: vec4<f32>, own: vec4<f32>, shut: f32, first: f32, dark: f32 }
 @binding(4, 0) var params: uniform<Params>;
-
-fn item(i: i32, then: bool) -> vec3<f32> { if (then) { return drawn_then[3 * i].xyz; } return drawn[3 * i].xyz; }
 
 pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     var v = v_in;
-    if (drawn.len() == 0 || rest.len() == 0 || eyes.len() == 0) { return v; }
+    if (drawn.len() == 0 || rest.len() == 0) { return v; }
     let r0 = rest[2 * v_in.vertex_index];
     let r1 = rest[2 * v_in.vertex_index + 1];
-    let lid = 4 * (r0.w as i32);
-    let of = eyes[lid];
-    let middle = eyes[lid + 1].xyz;
-    let side = eyes[lid + 2].xyz;
-    let way = eyes[lid + 3].xyz;
-    // Turned about the line from corner to corner.
-    let a = v_in.uv.x * params.shut;
-    let c = cos(a);
-    let s = sin(a);
-    let d = v_in.pos - middle;
-    let top = cross(way, side) * select(r0.x >= 0.0, 1.0, -1.0);
-    let y = dot(d, top);
-    let z = dot(d, way);
-    let turned = side * dot(d, side) + top * (y * c - z * s) + way * (y * s + z * c);
-    // (Shut, it goes over the ball and not through it.)
-    let off = length(turned);
-    let round = eyes[lid + 1].w * 1.07;
-    let p = middle + turned * mix(1.0, max(1.0, round / max(off, 1e-6)), smoothstep(0.0, 0.25, params.shut) * step(0.0, v_in.uv.y) * smoothstep(0.75, 0.55, v_in.uv.y));
-    let ny = dot(v_in.normal, top);
-    let nz = dot(v_in.normal, way);
-    // (And lying on the ball it faces out as that does.)
-    let swung = side * dot(v_in.normal, side) + top * (ny * c - nz * s) + way * (ny * s + nz * c);
-    let n = normalize(mix(swung, normalize(turned), smoothstep(0.0, 0.6, params.shut) * smoothstep(0.75, 0.35, v_in.uv.y)));
-    // Its ball's frame, where that is now.
-    let then = v_in.before && drawn_then.len() > 0;
-    let o = item(of.x as i32, then);
-    let e1 = normalize(item(of.y as i32, then) - o);
-    let e3 = normalize(cross(e1, item(of.z as i32, then) - o));
-    let e2 = cross(e3, e1);
-    v.pos = o + e1 * p.x + e2 * p.y + e3 * p.z;
-    v.normal = e1 * n.x + e2 * n.y + e3 * n.z;
-    v.tangent = vec4<f32>(e1 * v_in.tangent.x + e2 * v_in.tangent.y + e3 * v_in.tangent.z, v_in.tangent.w);
+    let k = 3 * ((params.first as i32) + v_in.vertex_index);
+    v.pos = drawn[k].xyz;
+    if (v_in.before && drawn_then.len() > 0) { v.pos = drawn_then[k].xyz; }
+    v.normal = drawn[k + 1].xyz;
+    v.tangent = vec4<f32>(drawn[k + 2].xyz, v_in.tangent.w);
     v.v0 = v_in.color;
     v.v1 = vec4<f32>(r0.xyz, v_in.uv.y);
     v.v2 = vec4<f32>(r1.xyz, r1.w);
@@ -72,7 +43,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let rim = v.v1.w;
     // Its rim is bare, dark and wet; over its upper lid is a fold, where it goes in as it opens.
     // (Shut, it is drawn out from its rim, and what is bare of it with it.)
-    let wide = mix(1.0, 0.95, params.shut);
+    let wide = params.dark * mix(1.0, 0.95, params.shut);
     let bare = smoothstep(0.17 * wide, 0.05 * wide, rim);
     let fold = exp(-pow((rim - 0.36) / 0.055, 2.0)) * v.v2.w * (1.0 - 0.8 * params.shut);
     // Come down, it is a thin skin over a ball: fine creases along it, unevenly, that end before its corners; the short hair on it in streaks; darker toward the line where the two meet.
@@ -81,10 +52,11 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let soft = grain::noise(on * 1.9 + 3.0);
     let streak = grain::noise(vec3<f32>(on.x * 9.0, on.y * 26.0, on.z * 9.0) + vec3<f32>(0.0, on.z * 9.0, 0.0) + 11.0);
     let w = rim * 62.0 + 4.0 * soft.w;
-    let held = shut * smoothstep(0.06, 0.16, rim) * smoothstep(0.62, 0.34, rim) * mix(0.45, 1.0, v.v2.w);
+    let hairy = smoothstep(0.02, 0.10, v.v0.w);
+    let held = shut * smoothstep(0.06, 0.16, rim) * smoothstep(0.62, 0.34, rim) * mix(0.45, 1.0, v.v2.w) * (1.0 - 0.85 * hairy);
     let crease = smoothstep(0.45, 1.0, sin(w)) * held;
     let line = shut * smoothstep(0.16, 0.0, rim);
-    let haired = smoothstep(0.02, 0.10, v.v0.w) * smoothstep(0.62, 0.40, rim);
+    let haired = hairy * smoothstep(0.62, 0.40, rim);
     o.base_color = o.base_color * (1.0 - 0.15 * crease) * (1.0 - 0.45 * line) * (1.0 + 0.8 * haired * (streak.w - 0.1)) * (1.0 - 0.22 * shut * smoothstep(0.30, 0.55, rim) * smoothstep(0.80, 0.55, rim));
     o.base_color = mix(o.base_color * (1.0 - 0.55 * fold), vec3<f32>(0.010, 0.007, 0.006), 0.94 * bare);
     o.roughness = mix(o.roughness, 0.28, smoothstep(0.10, 0.02, rim) * (1.0 - 0.7 * shut));
