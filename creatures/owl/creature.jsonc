@@ -5,8 +5,8 @@
     "says": "A great grey owl of the northern forests, life size: most of it feathers, every one of them a shape of its own, about a face made to gather sound.",
     // (Both are show.js: seen from wherever one likes, and as it was filmed.)
     "shows": {
-        "A vole under the snow": ["staged", "owl", { "from": [1.1, 0.10] }],
-        "The same, as it was filmed": ["staged", "owl", { "filmed": true }]
+        "A vole under the snow": ["staged", "owl", { "from": [1.1, 0.10], "where": "snow", "light": "low" }],
+        "The same, as it was filmed": ["staged", "owl", { "filmed": true, "where": "snow", "light": "low" }]
     },
     "who": [
         "an adult great grey owl in full winter plumage",

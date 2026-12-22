@@ -22,7 +22,7 @@ export const SPEC = {
         fluff: [[4.95, 1.0, 0.5], [6.75, 0.35, 0.8], [9.0, 0, 0.7], [18.9, 0.5, 1.0]], fan: [[15.7, 5, 0.3], [18.4, 1, 0.8]], cock: [[-1, 0, 0.1], [15.6, 24, 0.35]],
     },
     flicks: [[5.0, 'fold', -0.07, 0.7], [6.9, 'fold', -0.10, 0.8], [6.95, 'cock', 8, 0.6], [7.2, 'cock', 5, 0.5]],
-    shakes: [[SHAKE[0], SHAKE[1], 13, 7.2]],
+    shakes: [[SHAKE[0], SHAKE[1], 24, 6.4]],
 };
 // Its head's own turn, right round over its back; quick, then held as only a bird holds it. Its tilt; and its weaving: aside, up and round, to see how what it hears moves against what is behind it.
 const yaw = keys([0, 12], [0.95, 12], [1.95, 172], [3.95, 172], [4.75, 24], [5.3, 6], [7.5, 6], [7.85, -34], [8.7, -34], [9.05, -6], [15.7, -5], [17.55, -5], [17.95, 63], [LONG, 63]);

@@ -71,7 +71,11 @@ struct Params { wide: f32 }
 @binding(4, 0) var params: uniform<Params>;
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s; o.specular = 1.0;
-    if (v.uv.x > 1.5) { o.base_color = vec3<f32>(0.075, 0.066, 0.060); o.roughness = 0.7; o.specular = 0.3; return o; }
+    if (v.uv.x > 1.5) {
+        // Its lids: downy as its face is, the down combed out from their middle; a dark bare rim.
+        let q = vec2<f32>((v.uv.x - 2.0) * 2.5, v.uv.y); let far = asin(min(length(q), 1.0)) / 1.41; let turn = atan2(q.y, q.x);
+        let down = 0.5 + 0.30 * sin(turn * 71.0 + 6.0 * sin(far * 9.0)) * smoothstep(0.1, 0.4, far) + 0.20 * sin(turn * 39.0 - far * 31.0);
+        o.base_color = mix(vec3<f32>(0.21, 0.19, 0.17) * (0.62 + 0.62 * down), vec3<f32>(0.020, 0.017, 0.016), smoothstep(0.84, 0.95, far)); o.roughness = 0.9; o.specular = 0.15; return o; }
     let e = -normalize(v.world_pos); let n = normalize(v.normal); let back = n * (2.0 * dot(n, e)) - e;
     let r = length(v.uv); let a = atan2(v.uv.y, v.uv.x);
     let ray = 0.5 + 0.28 * sin(a * 61.0 + 2.0 * sin(a * 13.0) + r * 5.0) + 0.22 * sin(a * 97.0 - 1.5 * sin(a * 7.0));
@@ -90,7 +94,7 @@ const ONE = new Float32Array(16 * NAMES.length).map((_, i) => (i % 16 % 5 ? 0 : 
 export function owl(scene, { cell = 0.0045 } = {}) {
     const it = kept('owl_made', FROM, () => { const skin = skinOf(cell), arms = armsOf(); return { skin, arms, ...plumage(skin, arms) }; }, String(cell)), nodes = {}, carried = {}, put = (name, part, more, module) => { const n = scene.createSkinnedMesh({ name: `owl ${name}`, mesh: new Mesh({ positions: part.P, normals: part.N, ...(part.U ? { uvs: part.U } : {}), indices: part.I }), skin: few(part), metallic: 0, color: [1, 1, 1], ...more }); n.setShader({ module, file: `owl_${name}.bk`, ...(name === 'eyes' ? { uniforms: { wide: 0.42 } } : {}) }); n.frustumCulled = false; nodes[name] = n; carried[name] = part; return n; }, great_ = () => [nodes.left, nodes.right];
     put('skin', it.skin, { roughness: 0.9 }, SKIN); put('arms', it.arms, { roughness: 0.9 }, SKIN); put('hard', hardOf(), { roughness: 0.4, twoSided: true }, HORN);
-    const E = [1, -1].map((s) => ({ at: [EYE.at[0] * s, EYE.at[1], EYE.at[2]], way: [EYE.way[0] * s, EYE.way[1], EYE.way[2]], r: EYE.r })), ball = eyeballs(E.map((e) => ({ ...e, bone: OF.head, much: 0.55 })), 40), lid = lids(E.map((e, i) => ({ ...e, bone: OF[i ? 'lid-' : 'lid+'] })), 24);
+    const E = [1, -1].map((s) => ({ at: [EYE.at[0] * s, EYE.at[1], EYE.at[2]], way: [EYE.way[0] * s, EYE.way[1], EYE.way[2]], r: EYE.r })), ball = eyeballs(E.map((e) => ({ ...e, bone: OF.head, much: 0.55 })), 40), lid = lids(E.map((e, i) => ({ ...e, reach: 0.45, bone: OF[i ? 'lid-' : 'lid+'] })), 24);
     put('eyes', ball, { roughness: 0.04, twoSided: true, castsShadow: false }, EYES); put('lids', lid, { roughness: 0.7, twoSided: true, castsShadow: false }, EYES);
     nodes.coat = worn(scene, 'owl coat', it.small, small); carried.coat = it.small; it.big.forEach((q, i) => { const k = i ? 'right' : 'left', n = nodes[k] = worn(scene, `owl ${k} wing`, q, great); carried[k] = q; n.setShaderBuffer('lie', bro.kernel.createBuffer(q.drape)); });
     const axes = E.map((e) => lidAxis(e.way)), M = new Float32Array(16 * NAMES.length), tell = (n, v) => { for (const k of ['coat', 'left', 'right']) nodes[k].setShaderUniform(n, v); };
@@ -100,7 +104,7 @@ export function owl(scene, { cell = 0.0045 } = {}) {
         nodes, count: it.small.count + it.big[0].count + it.big[1].count, bones: NAMES.length, plain: it.skin, tell,
         /** m: each bone by how it has gone from where it is as it stands. shut: how far its wings are; blink: its lids. */
         pose(m, { shut = 1, blink = shown, fluff = 0, wide = 0.42 } = {}) {
-            M.set(m); for (const [i, k] of ['lid+', 'lid-'].entries()) { const o = 16 * OF[k], h = 16 * OF.head, H = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => m[h + 4 * c + r])), q = times(H, about(axes[i], LID * (1.42 * blink - 0.42))), c = E[i].at, p = [0, 1, 2].map((r) => m[h + 12 + r] + H[3 * r] * c[0] + H[3 * r + 1] * c[1] + H[3 * r + 2] * c[2] - (q[3 * r] * c[0] + q[3 * r + 1] * c[1] + q[3 * r + 2] * c[2])); for (let r = 0; r < 3; r++) { for (let e = 0; e < 3; e++) M[o + 4 * e + r] = q[3 * r + e]; M[o + 12 + r] = p[r]; } }
+            M.set(m); for (const [i, k] of ['lid+', 'lid-'].entries()) { const o = 16 * OF[k], h = 16 * OF.head, H = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => m[h + 4 * c + r])), q = times(H, about(axes[i], LID * (1.60 * blink - 0.60))), c = E[i].at, p = [0, 1, 2].map((r) => m[h + 12 + r] + H[3 * r] * c[0] + H[3 * r + 1] * c[1] + H[3 * r + 2] * c[2] - (q[3 * r] * c[0] + q[3 * r + 1] * c[1] + q[3 * r + 2] * c[2])); for (let r = 0; r < 3; r++) { for (let e = 0; e < 3; e++) M[o + 4 * e + r] = q[3 * r + e]; M[o + 12 + r] = p[r]; } }
             for (const k in nodes) carry(nodes[k], carried[k], M); const b = 16 * OF.body; for (const n of great_()) n.setShaderUniform('turn0', [m[b], m[b + 4], m[b + 8], 0]); for (const n of great_()) n.setShaderUniform('turn1', [m[b + 1], m[b + 5], m[b + 9], 0]); for (const n of great_()) n.setShaderUniform('turn2', [m[b + 2], m[b + 6], m[b + 10], 0]); for (const n of great_()) n.setShaderUniform('shut', shut); nodes.arms.visible = shut < 0.6; tell('fluff', fluff); nodes.eyes.setShaderUniform('wide', wide);
         },
         destroy() { for (const n of Object.values(nodes)) n.destroy(); },

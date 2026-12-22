@@ -16,8 +16,8 @@ export function stage(scene, opts = {}) {
     const top = SNAG[0], ground = V.add([0, 0, CATCH], [0, 0.30, 0]);
     const SHOTS = [
         // Its back; it looks round at us.
-        [4.95, (t) => [[0.20 - 0.02 * t, top + 0.42, -1.95 + 0.05 * t], [-0.02, top + 0.235, 0], 22]],
-        [8.9, () => [[0.95, top + 0.30, 1.28], [-0.01, top + 0.235, 0], 23]],
+        [4.95, (t) => [[0.20 - 0.02 * t, top + 0.42, -1.95 + 0.05 * t], [-0.02, top + 0.265, 0], 23]],
+        [8.9, () => [[1.00, top + 0.33, 1.34], [0.02, top + 0.275, 0], 25]],
         [12.05, (t) => [[-0.12, top + 0.40, 1.02 - 0.03 * (t - 8.9)], [0, top + 0.425, 0.03], 17]],
         [13.55, () => [[2.2, top + 0.05, 1.9], [0, top - 0.02, 0.45], 36]],
         // Straight at us.
@@ -30,7 +30,7 @@ export function stage(scene, opts = {}) {
     const white = keys([0, 1], [SHAKE[0], 1], [SHAKE[0] + 0.75, 0.12], [SHAKE[1], 0.03], [touchOf(act), 0.03], [touchOf(act) + 0.2, 0.42], [LONG, 0.46]);
     const NEAR = { nape: () => [[0.10, top + 0.44, -0.75], [0, top + 0.42, 0], 22] };
     return { time: LONG, film, act, it, nodes: it.nodes, count: it.count, middle: (t) => spot(act.chest, t), wide: 1.3,
-        eye(t, camera = 'film') { const [from, to, fov] = camera === 'slow' ? [[-0.42, 0.34, CATCH + 1.45], V.mix(spot(act.head, t, 0.12), ground, smooth(14.6, 15.9, t)), 27] : NEAR[camera] ? NEAR[camera](t) : SHOTS.find(([until]) => t < until)[1](t), h = spot(act.head, t), d = V.len(V.sub(V.mix(h, spot(act.chest, t), 0.15), from)); return [from, to, fov, Math.max(0.5, d - 0.05), 1.6 / Math.max(0.6, 0.7 * d), 1.5]; },
+        eye(t, camera = 'film') { const [from, to, fov] = camera === 'slow' ? [[-0.42, 0.34, CATCH + 1.45], V.mix(V.add(spot(act.head, t, 0.12), [0, -0.12, 0]), ground, smooth(15.5, 16.0, t)), 30] : NEAR[camera] ? NEAR[camera](t) : SHOTS.find(([until]) => t < until)[1](t), h = spot(act.head, t), d = V.len(V.sub(V.mix(h, spot(act.chest, t), 0.15), from)); return [from, to, fov, Math.max(0.5, d - 0.05), 1.6 / Math.max(0.6, 0.7 * d), 1.5]; },
         destroy() { for (const n of made) n.destroy(); },
         draw(t) { const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k, A = act.all; for (let i = 0; i < M; i++) m[i] = A[M * k + i] * (1 - u) + A[M * (k + 1) + i] * u; it.pose(m, { shut: one(act.shut, t), blink: blink(t), fluff: one(act.fluff, t), wide: pupil(t) }); it.tell('snow', white(t)); here.at(t); } };
 }
