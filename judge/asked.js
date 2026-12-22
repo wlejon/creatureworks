@@ -15,7 +15,7 @@ if (what === 'acts') for (let i = 0; i < of.length; i += 2) {
     const [whole, stops = '-'] = of, name = whole.split('@')[0], f = `${home}/maps/${name}_body.json`, bones = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).bones.map((b) => b.name) : null;
     if (!bones && !fs.existsSync(`${home}/viewer/worn/${name}.json`) /* (one worn further off) */ && !all.some((m) => m.name === name)) no(`no creature is called "${name}": ${like(name, all.map((m) => m.name))}?`);
     else if (bones && stops !== '-') {
-        const stems = [...new Set(['whole', 'behind', 'head', 'face', 'side', 'chin', 'eye', 'half', 'shut', 'nose', 'nose_side', 'mouth', 'hide', 'foot0', 'foot1', ...bones.map((b) => (/^leg\d/.test(b) ? b.split('.')[0] : b.replace(/(?<=.)[.]?\d+$/, '')))])];
+        const stems = [...new Set(['whole', 'behind', 'head', 'face', 'side', 'chin', 'eye', 'half', 'shut', 'nose', 'nose_side', 'mouth', 'hide', 'foot0', 'foot1', ...(name === 'stag' ? ['antlers'] : []), ...bones.map((b) => (/^leg\d/.test(b) ? b.split('.')[0] : b.replace(/(?<=.)[.]?\d+$/, '')))])];
         for (const s of stops.split(',')) if (!stems.includes(s)) no(`${name} has no stop "${s}": ${stems.filter((q) => !/-/.test(q)).join(' ')}`);
     }
 }

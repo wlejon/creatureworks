@@ -1,14 +1,17 @@
 // A stag's antlers, about the joint his head turns on (as he is built: x to his left, y up, z ahead).
-//   antlers() -> [{ line: [[x, y, z]...], r: [at each] }]: both sides' beams and tines.
+//   antlers() -> [{ line: [[x, y, z]...], r: [at each], beam?, burr?: how far along a beam its burr is (m) }]: both sides' beams and tines.
 const mix = (a, b, t) => a + (b - a) * t;
 function bent(raw, n) {
     return Array.from({ length: n + 1 }, (_, k) => { const t = k / n * (raw.length - 1), i = Math.min(raw.length - 2, Math.floor(t)), f = t - i, q = (j, c) => raw[Math.max(0, Math.min(raw.length - 1, j))][c]; return [0, 1, 2].map((c) => 0.5 * (2 * q(i, c) + (q(i + 1, c) - q(i - 1, c)) * f + (2 * q(i - 1, c) - 5 * q(i, c) + 4 * q(i + 1, c) - q(i + 2, c)) * f * f + (3 * q(i, c) - q(i - 1, c) - 3 * q(i + 1, c) + q(i + 2, c)) * f ** 3)); });
 }
 // (Its beam leaves the crown of his head going back and out, then rises and comes round forward; its tines reach ahead of it.)
 const BEAM = [[0.032, 0.02, 0.03], [0.065, 0.1, -0.03], [0.17, 0.23, -0.11], [0.29, 0.38, -0.13], [0.35, 0.54, -0.07], [0.33, 0.66, 0.0]];
+/** How far along its beam its burr is, the rough ring where it leaves his head. */
+const BURR = 0.165;
 const TINES = [
-    [0.07, [[0.02, 0.03, 0.09], [0.035, 0.1, 0.19], [0.03, 0.2, 0.25]], 0.0155],          // brow
-    [0.2, [[0.03, 0.04, 0.08], [0.05, 0.11, 0.17], [0.05, 0.2, 0.22]], 0.0135],           // bez
+    // (These two spring from the beam close over its burr, clear of his brow: lower, they stood in his forehead by themselves.)
+    [0.225, [[0.012, 0.004, 0.105], [0.018, 0.045, 0.235], [-0.002, 0.125, 0.31]], 0.0165],       // brow
+    [0.31, [[0.02, 0.012, 0.09], [0.024, 0.06, 0.2], [0.002, 0.138, 0.262]], 0.0145],             // bez
     [0.55, [[0.02, 0.03, 0.08], [0.035, 0.1, 0.17], [0.02, 0.2, 0.22]], 0.0145],          // trez
     [0.86, [[0.05, 0.04, -0.03], [0.09, 0.12, -0.05], [0.1, 0.21, -0.03]], 0.0125],       // its crown's three, about the beam's own end
     [0.9, [[-0.01, 0.05, 0.05], [-0.04, 0.12, 0.1], [-0.09, 0.19, 0.12]], 0.0125],
@@ -16,9 +19,9 @@ const TINES = [
 export function antlers() {
     const out = [];
     for (const side of [1, -1]) {
-        const put = (p) => [p[0] * side, p[1], p[2]], beam = bent(BEAM, 40), thick = (u) => mix(0.0265, 0.0145, Math.min(1, u * 1.1)) * (u > 0.86 ? mix(1, 0.12, ((u - 0.86) / 0.14) ** 1.3) : 1) * (1 + 0.35 * Math.exp(-(((u - 0.035) / 0.018) ** 2)));
+        const put = (p) => [p[0] * side, p[1], p[2]], beam = bent(BEAM, 40), thick = (u) => mix(0.0265, 0.0145, Math.min(1, u * 1.1)) * (u > 0.86 ? mix(1, 0.12, ((u - 0.86) / 0.14) ** 1.3) : 1) * (1 + 0.35 * Math.exp(-(((u - BURR) / 0.018) ** 2)));
         // (Begun inside his head: it has no end to be seen.)
-        const root = beam[0].map((v, c) => v - 3.2 * (beam[1][c] - v)); out.push({ side, beam: true, line: [root, ...beam].map(put), r: [0.026, ...beam.map((_, k) => thick(k / 40))] });
+        const root = beam[0].map((v, c) => v - 3.2 * (beam[1][c] - v)); out.push({ side, beam: true, burr: [root, ...beam.slice(0, Math.round(40 * BURR) + 1)].reduce((s, p, i, A) => s + (i ? Math.hypot(...p.map((v, c) => v - A[i - 1][c])) : 0), 0) /* (m along it) */, line: [root, ...beam].map(put), r: [0.026, ...beam.map((_, k) => thick(k / 40))] });
         for (const [u, way, r0] of TINES) { const k = Math.round(u * 40), o = beam[k], line = bent([o, ...way.map((w) => o.map((v, c) => v + w[c]))], 18); out.push({ side, line: line.map(put), r: line.map((_, j) => mix(r0 * (1 + 0.35 * Math.exp(-j / 2)), 0.0016, (j / 18) ** 1.25)) }); }
     }
     return out;

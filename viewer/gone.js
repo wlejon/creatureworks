@@ -46,14 +46,14 @@ export function gone(scene, home, name, sources, place, ride, small = 1, shine =
 /** A stag's antlers, carried by his head: grooved along, dark and rough at their burrs, worn pale at their points. -> { put(bone's 4x4, moved), destroy() } */
 export function antlered(scene) {
     const positions = [], colors = [], indices = [], mix = (a, b, t) => a + (b - a) * t, sub = (a, b) => a.map((v, i) => v - b[i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); };
-    for (const [w, { line, r, beam }] of antlers().entries()) {
+    for (const [w, { line, r, beam, burr: ring }] of antlers().entries()) {
         // (Drawn finer along than it is planned, its rings carried along it with no twist.)
         const m = beam ? 40 : 28, per = 4, n = (line.length - 1) * per, at = (u) => { const i = Math.min(line.length - 2, Math.floor(u)), f = u - i; return [0, 1, 2].map((c) => mix(line[i][c], line[i + 1][c], f)); }, first = positions.length / 3; let e = null, gone = 0;
         for (let j = 0; j <= n; j++) {
             const u = j / per, p = at(u), d = unit(sub(at(Math.min(line.length - 1, u + 0.6)), at(Math.max(0, u - 0.6)))), i = Math.min(r.length - 2, Math.floor(u)), thick = mix(r[i], r[i + 1], u - i), t = j / n; if (j) gone += Math.hypot(...sub(p, at(u - 1 / per)));
             e = e ? unit(sub(e, d.map((v) => v * (e[0] * d[0] + e[1] * d[1] + e[2] * d[2])))) : unit(cross(d, [0.3, 0.2, 1])); const f = cross(d, e);
             for (let k = 0; k < m; k++) {
-                const a = k / m * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), burr = beam ? Math.exp(-(((gone - 0.042) / 0.011) ** 2)) : 0, worn = Math.max(0, Math.min(1, (t - (beam ? 0.85 : 0.5)) * (beam ? 6 : 2.2)));
+                const a = k / m * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a), burr = beam ? Math.exp(-(((gone - ring) / 0.011) ** 2)) : 0, worn = Math.max(0, Math.min(1, (t - (beam ? 0.85 : 0.5)) * (beam ? 6 : 2.2)));
                 const groove = fine([2.6 * c + 7 * w, 2.6 * s, 9 * gone], 2.2), pearl = Math.max(0, fine([5 * c + w, 5 * s, 70 * gone], 2)), bump = (1 - worn) * (0.1 * groove + (beam ? 0.12 : 0.05) * pearl * (1 - t)) + burr * 0.5 * Math.max(0, fine([4 * c, 4 * s, 30 * gone], 2) + 0.35), q = j === n ? 0 : thick * (1 + bump);
                 positions.push(...p.map((v, b) => v + q * (c * e[b] + s * f[b]))); const dark = mix(0.55, 1.25, Math.max(0, Math.min(1, 0.5 + 0.9 * groove + 0.5 * pearl))); colors.push(...[0.125, 0.08, 0.045].map((v, b) => mix(v * dark, [0.5, 0.42, 0.31][b], worn * 0.85)), 1);
             }

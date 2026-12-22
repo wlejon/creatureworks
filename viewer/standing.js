@@ -7,6 +7,8 @@ import { furred } from '../lib/look/furred.js';
 import { covered } from '../lib/look/covered.js';
 import { eyes } from '../lib/look/life.js';
 import { pieces as drawnPieces } from './pieces.js';
+import { antlered } from './gone.js';
+import { antlers } from '../bodies/antlers.js';
 import { HAIRED, swinging } from './mane.js';
 import { BUG, KIND } from '../bodies/bugs.js';
 import { FLIER } from '../bodies/flies.js';
@@ -40,9 +42,11 @@ export function standing(scene, home, name) {
         } else {
             const n = about.count, bone = new Uint32Array(n), e = eyes(L).at; for (let i = 0; i < n; i++) bone[i] = most(L.bone, L.weight, i);
             const drawn = scene && furred(on, `${home}/viewer/worn`, name), own = L.place, wet = L.eye;
+            // (A stag's antlers are put on him by his acts, viewer/gone.js; stood, he has them too. `worn`: { name: { at, size } }, what is on it and is no skin of it.)
+            let worn_ = null; if (name === 'stag') { const h = rest[names.indexOf('head')], lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (const { line, r } of antlers()) line.forEach((p, k) => p.forEach((v, a) => { lo[a] = Math.min(lo[a], v + h[a] - r[k]); hi[a] = Math.max(hi[a], v + h[a] + r[k]); })); worn_ = { antlers: { at: lo.map((v, a) => (v + hi[a]) / 2), size: hi.map((v, a) => v - lo[a]), n: 9 } }; if (drawn) antlered(on).put([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...h, 1], [0, 0, 0]); }
             // (Its mane and its tail, if it has such, hung as it stands: without them a horse is seen clipped.)
             const whose = name.split('_')[0]; if (drawn && HAIRED.includes(whose)) swinging(on, (f) => fs.readFileSync(`${home}/${f}`, 'utf8'), JSON.parse(fs.readFileSync(`${home}/maps/${whose}_solid.json`, 'utf8'))).reset(stand(0), [0, 0, 0], 0);
-            it = { names, rest, P: pick(own, 4, 3, n), N: pick(L.faces, 4, 3, n), I: L.triangles, C: pick(L.colors, 4, 4, n), n, bone, held: { W: L.weight, B: L.bone }, kind: (i) => (wet[i] ? (L.colors[4 * i] < 0.005 ? 'black ball' : 'wet') : own[4 * i + 3] > 0.5 ? 'skin' : 'piece'), eye: e[3] > 0.0011 ? { at: e.slice(0, 3), r: e[3] } : null, jaw: jaws.length > 0, lids: true, hair: about.hair, pose: ({ lid = 0, jaw = 0 } = {}) => drawn.pose(stand(jaw), null, undefined, 0, { lid, gaze: [0, 0], breath: 0 }), destroy: () => drawn?.destroy() };
+            it = { worn: worn_, names, rest, P: pick(own, 4, 3, n), N: pick(L.faces, 4, 3, n), I: L.triangles, C: pick(L.colors, 4, 4, n), n, bone, held: { W: L.weight, B: L.bone }, kind: (i) => (wet[i] ? (L.colors[4 * i] < 0.005 ? 'black ball' : 'wet') : own[4 * i + 3] > 0.5 ? 'skin' : 'piece'), eye: e[3] > 0.0011 ? { at: e.slice(0, 3), r: e[3] } : null, jaw: jaws.length > 0, lids: true, hair: about.hair, pose: ({ lid = 0, jaw = 0 } = {}) => drawn.pose(stand(jaw), null, undefined, 0, { lid, gaze: [0, 0], breath: 0 }), destroy: () => drawn?.destroy() };
         }
     } else {
         const make = BUG[name] ?? FLIER[name] ?? BIRD[name]; if (!make) throw new Error(`NEAR: nothing is known of "${name}": it has no skin in viewer/worn and is no insect, spider or bird`);
