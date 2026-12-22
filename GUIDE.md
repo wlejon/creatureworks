@@ -13,6 +13,21 @@ Every command is run from this folder in Git Bash. The `.sh` files pick the GPU 
 
 What is made goes to `film/` (pictures to look at), `maps/` (bodies, flesh, gaits), `viewer/worn/` (skins) and `viewer/gone/` (acts worked out).
 
+**The round.** These few are used every day, on every kind of creature; the rest are for when one of these points at something.
+
+| When | Run | It gives |
+| --- | --- | --- |
+| Its shape or its cover is changed | `tools/near.sh <name>` | it from near by, from every side, its eyes shut, its mouth open; name a stop and a place on it, and it says what is drawn there and takes that spot apart |
+| Before a change to what is good already | `tools/before.sh <name>`, and `... after` | what else the change changed, before and after side by side |
+| How it moves is changed | `tools/motion.sh <name> <act>` | the act over time on one sheet, and where it is strangest |
+| To know what to mend next | `tools/worst.sh <name>` | the worst moments of all it does, found and pictured, each from the side it shows from |
+| A moment has to be seen | `tools/moments.sh`, or `tools/staged.sh <name> look` for one that stages itself | those moments, from any side |
+| It is thought good | `tools/faults.sh <name>`, `tools/see.sh <name> judge`, `viewer/check.sh <name>` | faults of its making, the judges that fit it, and whether it runs live |
+
+`tools/what.sh <word>` says which other tool does what: `tools/what.sh eye`, `tools/what.sh sound`.
+
+A tool's find is where to look, not a verdict; and what no tool finds is not good for that. Whoever made a creature stops seeing it: have it looked at by one who has not been told what was meant.
+
 ## 1. Decide what it is
 
 Write down how heavy it is, where it lives, how it gets about and what it does there. The shape follows from that: write its proportions down as numbers (joints, lengths, how thick it is at each) before any of it is built. Judge it by its outline: can you tell at a glance what it is?
