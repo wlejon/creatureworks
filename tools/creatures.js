@@ -12,6 +12,7 @@ export const FILES = {
     'creature.jsonc': 'what it is (JSON with // comments): read by the library and every tool',
     'body.js': 'its body: export make(cell, real) -> the body made of its bones and parts',
     'coat.js': 'what it is covered in: export coat { at(place, normal, on) -> [r, g, b, hair], hair?, rough? }',
+    'groom.js': 'how its strands lie, if they are its own: export groom(place, normal, bone) -> how long, which way, what colour',
     'acts.js': 'what it does: one table for each kind of act it has, { act name: ... } (acts/load.js)',
     'sounds.js': 'what only it makes: SOUNDS, ACTS, also, stepped (sound/heard.js)',
     'skin.bk': 'the skin program its worn skin is drawn with (furred.bk calls it)',
