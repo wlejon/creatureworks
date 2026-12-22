@@ -65,8 +65,8 @@ for (let t = 0; t < I.length; t += 3) { root[find(I[t])] = find(I[t + 1]); root[
             if (dressed.crease) { dressed.crease[i] *= g; for (let a = 0; a < 3; a++) dressed.colors[4 * i + a] *= 0.4 + 0.6 * g; }
         }
         const way = [0, 1, 2].map((a) => sk.N[3 * by + a]), deep = way.reduce((v, o, a) => v + o * (P[3 * by + a] - c[a]), 0), lift = Math.max(0, deep - (dressed.sunk ?? 0.2) * r) + Math.min(0, deep + 0.75 * r);
-        // (Its lids, if it has them, go with it.)
-        const lids = []; for (let i = 0; i < n; i++) if (!sk.whole[i] && !dressed.eye[i] && far(i) < 1.6 * r) lids.push(i);
+        // (Its lids, if it has them, go with it. `rims`, a body's own: the bones of what is no lid though it lies as near, its lips.)
+        const lids = []; for (let i = 0; i < n; i++) if (!sk.whole[i] && !dressed.eye[i] && far(i) < 1.6 * r && !body.rims?.test(frame.bones[B4[4 * i]][0])) lids.push(i);
         for (const i of [...ball, ...lids]) for (let a = 0; a < 3; a++) P[3 * i + a] += lift * way[a];
     }
 }

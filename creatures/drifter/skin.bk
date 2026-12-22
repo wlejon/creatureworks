@@ -31,6 +31,16 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     let away = length(e * vec3<f32>(1.18, 1.0, 1.0)) / at.eye.w;
     if (away < 1.06 && s.roughness < 0.2) { return eyeball(at, s); }
     var o = s;
+    // The plates of its comb: horn, brown where all else is blue or red, drawn out in fine threads down it.
+    let tone = s.base_color;
+    let horny = smoothstep(1.2, 1.4, tone.r / max(tone.b, 0.001)) * smoothstep(0.55, 0.7, tone.g / max(tone.r, 0.001)) * smoothstep(0.25, 0.2, tone.r);
+    if (horny > 0.5) {
+        let thread = grain::noise(vec3<f32>(p.x * 900.0, p.y * 25.0, p.z * 900.0)).w;
+        o.base_color = tone * (0.7 + 0.6 * thread);
+        o.roughness = 0.5;
+        o.alpha = 1.0;
+        return grain::Painted { s: o, rise: vec3<f32>(0.0) };
+    }
     let near = smoothstep(16.0, 5.0, at.far);
     let fine = smoothstep(5.0, 2.0, at.far);
     let pale = smoothstep(0.12, 0.32, s.base_color.r);
@@ -39,7 +49,8 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     let broad = grain::noise(p * vec3<f32>(6.0, 6.0, 2.4)).w;
     var rise = a.xyz * 0.05 * near + b.xyz * 0.05 * fine;
     // Pleats along its throat and belly, from its chin back to behind its long fins.
-    let under = smoothstep(0.1, -0.45, at.n.y) * smoothstep(0.95, 0.86, p.y) * smoothstep(-0.15, 0.2, p.z) * smoothstep(1.2, 1.02, p.z) * smoothstep(0.27, 0.21, abs(p.x));
+    // (On its head they are its lower jaw's alone, and stop short of its lip.)
+    let under = smoothstep(0.1, -0.45, at.n.y) * mix(smoothstep(0.95, 0.86, p.y), smoothstep(0.835, 0.815, p.y), smoothstep(0.86, 0.95, p.z)) * smoothstep(-0.15, 0.2, p.z) * smoothstep(1.25, 1.17, p.z) * smoothstep(0.27, 0.21, abs(p.x));
     let w = (p.x * 1.0 + 0.012 * grain::noise(p * 5.0).w) * 175.0;
     let groove = smoothstep(0.35, 0.95, cos(w));
     rise += vec3<f32>(1.0, 0.0, 0.0) * sin(w) * 0.5 * under * near * groove;
@@ -86,7 +97,9 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     o.roughness = mix(0.5, 0.36 + 0.22 * a.w, near);
     o.specular = 1.0;
     o.subsurface = 0.18 * pale;
-    let wet = grain::wet(s.base_color) * smoothstep(0.98, 1.04, p.z);
+    // (What its coat keeps of hair is light, not how much of it is there: where there is none of that, the picture took it for a hole and lit it otherwise, along the edges of its triangles.)
+    o.alpha = 1.0;
+    let wet = grain::wet(s.base_color) * smoothstep(0.8, 0.82, p.z);
     if (wet > 0.0) {
         let m = grain::mouthed(p * 1.4, s, smoothstep(1.2, 1.06, p.z));
         o.base_color = mix(o.base_color, dot(m.base_color, vec3<f32>(0.4)) * vec3<f32>(1.1, 0.5, 0.62), wet);
