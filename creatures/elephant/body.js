@@ -59,8 +59,11 @@ export function elephantParts() {
     // (The flesh its eye lies in, and the fold under it.)
     two('head', [0.133, 1.05, 0.918], [0.131, 1.044, 0.945], 0.024, 0.019, { melt: 0.03 }); two('head', [0.134, 1.014, 0.92], [0.129, 1.018, 0.942], 0.019, 0.016, { melt: 0.028 });
     two('head', [0.1, 0.94, 0.84], [0.085, 0.91, 0.76], 0.066, 0.07, { melt: 0.04 }); two('head', [0.088, 0.9, 0.925], [0.104, 0.804, 1.002], 0.05, 0.039, { melt: 0.026 });   // its cheek, and where its tusk comes out
-    add('jaw', [0, 0.895, 0.74], [0, 0.845, 0.85], 0.085, 0.056, { flat: 1.05, melt: 0.035 }); add('jaw', [0, 0.82, 0.86], [0, 0.771, 0.968], 0.05, 0.023, { flat: 1.12, flatb: 0.95, melt: 0.02 });
-    p.push(...ELEPHANT_MOUTH.cuts);
+    // (Out of a sleeve of lip, that stands off its face and ends in a thick rolled edge.)
+    two('head', [0.102, 0.84, 0.965], [0.1165, 0.7835, 1.042], 0.045, 0.0335, { melt: 0.018 }); two('head', [0.1155, 0.7865, 1.036], [0.1175, 0.7805, 1.047], 0.0365, 0.0355, { melt: 0.006 });
+    add('jaw', [0, 0.895, 0.74], [0, 0.845, 0.85], 0.085, 0.056, { flat: 1.05, melt: 0.035 }); add('jaw', [0, 0.812, 0.835], [0, 0.74, 0.882], 0.052, 0.029, { flat: 1.12, flatb: 0.98, melt: 0.02 }); add('jaw', [0, 0.74, 0.882], [0, 0.695, 0.892], 0.029, 0.014, { flat: 1.05, melt: 0.01 }) /* (its lower lip: a pointed spout that hangs clear behind its trunk) */;
+    // (And its mouth goes on down between that and its trunk: or the two are one, and it is shut in.)
+    p.push(...ELEPHANT_MOUTH.cuts, { cut: true, bone: of.head, a: [0, 0.818, 0.93], b: [0, 0.68, 0.93], ra: 0.012, rb: 0.014, flat: 5.5, flatb: 5, melt: 0.004 });
     // Its trunk: broad at its root, flat behind, drawn in to its tip, that has a finger before and one behind.
     const R = [0.114, 0.095, 0.079, 0.066, 0.055, 0.046, 0.039, 0.032]; [...trunk, END].slice(0, -1).forEach((a, i) => add(`trunk${i}`, a, trunk[i + 1] ?? END, R[i], R[i + 1], { flat: 1.16 - 0.015 * i, flatb: 1.145 - 0.015 * i, melt: [0.04, 0.035, 0.015][i] ?? 0.004, run: 3 }));
     add('trunk6', [0, 0.052, 1.118], [0, 0.026, 1.14], 0.017, 0.0105, { flat: 1.1, melt: 0.012 }); add('trunk6', [0, 0.05, 1.085], [0, 0.026, 1.076], 0.015, 0.01, { flat: 1.3, melt: 0.012 });
