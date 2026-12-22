@@ -11,7 +11,8 @@ if (what === 'acts') for (let i = 0; i < of.length; i += 2) {
     else if (!Object.keys(m.shows).some((a) => a.startsWith(word))) no(`no act of ${name} begins with "${word}": ${Object.keys(m.shows).join('; ')}`);
 } else {
     // (Its stops are named by its bones, near.js; which of them are too small to stop at, only that can say.)
-    const [name, stops = '-'] = of, f = `${home}/maps/${name}_body.json`, bones = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).bones.map((b) => b.name) : null;
+    // (One at a moment of an act, wraith@wraith_rises:18.5, is asked for by what comes before the @.)
+    const [whole, stops = '-'] = of, name = whole.split('@')[0], f = `${home}/maps/${name}_body.json`, bones = fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).bones.map((b) => b.name) : null;
     if (!bones && !fs.existsSync(`${home}/viewer/worn/${name}.json`) /* (one worn further off) */ && !all.some((m) => m.name === name)) no(`no creature is called "${name}": ${like(name, all.map((m) => m.name))}?`);
     else if (bones && stops !== '-') {
         const stems = [...new Set(['whole', 'behind', 'head', 'face', 'side', 'chin', 'eye', 'half', 'shut', 'mouth', 'hide', 'foot0', 'foot1', ...bones.map((b) => (/^leg\d/.test(b) ? b.split('.')[0] : b.replace(/(?<=.)[.]?\d+$/, '')))])];
