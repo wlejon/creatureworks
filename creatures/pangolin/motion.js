@@ -46,7 +46,7 @@ const { HIT, BALL, OUT, UP: RISE, SHAKE, GO, EAT } = TIMES;
 /** How far it is rolled up: its trunk; its neck and head; its tail. */
 const curl = keys([HIT, 0], [HIT + 0.07, 0], [HIT + 0.52, 0.90], [BALL, 1], [OUT + 0.8, 0.985], [OUT + 1.6, 0.93], [RISE - 0.2, 0.88], [RISE + 0.6, 0.42], [RISE + 1.35, 0]);
 const tuck = keys([HIT, 0], [HIT + 0.06, 0], [HIT + 0.36, 0.92], [BALL - 0.2, 1], [OUT - 0.1, 1], [OUT + 0.5, 0.62], [OUT + 0.95, 0.42], [OUT + 1.5, 0.36], [RISE - 0.2, 0.34], [RISE + 0.8, 0.08], [RISE + 1.4, 0]);
-const wrap = keys([HIT, 0], [HIT + 0.26, 0.03], [HIT + 0.80, 0.92], [BALL + 0.25, 1], [OUT - 0.9, 1], [OUT - 0.4, 0.92], [OUT + 0.3, 0.78], [OUT + 1.2, 0.68], [RISE - 0.5, 0.62], [RISE + 0.45, 0.10], [RISE + 1.0, 0]);
+const wrap = keys([HIT, 0], [HIT + 0.26, 0.03], [HIT + 0.80, 0.92], [BALL + 0.25, 1], [OUT - 0.9, 1], [OUT - 0.4, 0.98], [OUT + 0.3, 0.95], [OUT + 1.2, 0.92], [RISE - 0.35, 0.88], [RISE + 0.45, 0.10], [RISE + 1.0, 0]);
 /** How much of it its feet bear: 1 standing, 0 lying as it rolled. */
 const stands = keys([HIT, 1], [HIT + 0.08, 1], [HIT + 0.36, 0], [RISE + 0.30, 0], [RISE + 1.10, 1]);
 /** Over onto its side as it lands, and the rocking after. */

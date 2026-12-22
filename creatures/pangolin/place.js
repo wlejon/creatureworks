@@ -23,20 +23,28 @@ import mesh;
 ${NOISE}
 pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; o.v0 = vec4<f32>(v.pos, 0.0); o.v1 = v.color; return o; }
 /** Its crumbs and clods, as a height. */
-fn crumbs(p: vec2<f32>, near: f32) -> f32 { let a = n3(vec3<f32>(p.x * 70.0, 1.0, p.y * 70.0)); let b = n3(vec3<f32>(p.x * 190.0, 5.0, p.y * 190.0)); let c = n3(vec3<f32>(p.x * 520.0, 9.0, p.y * 520.0)); let d = n3(vec3<f32>(p.y * 47.0 + p.x * 31.0, 3.0, p.x * 47.0 - p.y * 31.0)); return 0.0013 * smoothstep(0.50, 0.95, a) * smoothstep(0.30, 0.70, d) + 0.0011 * smoothstep(0.55, 0.9, b) + 0.00055 * c * near; }
+fn sloped(p: vec2<f32>, k: f32) -> vec3<f32> {
+    let i = floor(p); let f = fract(p); let w = f * f * (3.0 - 2.0 * f); let d = 6.0 * f * (1.0 - f);
+    let a = h31(vec3<f32>(i.x, k, i.y)); let b = h31(vec3<f32>(i.x + 1.0, k, i.y)); let c = h31(vec3<f32>(i.x, k, i.y + 1.0)); let e = h31(vec3<f32>(i.x + 1.0, k, i.y + 1.0));
+    return vec3<f32>(mix(mix(a, b, w.x), mix(c, e, w.x), w.y), mix(b - a, e - c, w.y) * d.x, mix(c - a, e - b, w.x) * d.y);
+}
+/** The slope of smoothstep(a, b, v) where v (its value first) slopes so. */
+fn risen(a: f32, b: f32, v: vec3<f32>) -> vec2<f32> { let t = clamp((v.x - a) / (b - a), 0.0, 1.0); return v.yz * (6.0 * t * (1.0 - t) / (b - a)); }
+/** Which way they slope: worked out with the height, so that each grain is looked up once. */
+fn crumbs(p: vec2<f32>, near: f32, some: f32) -> vec2<f32> { return risen(0.50, 0.95, sloped(p * 70.0, 1.0)) * (0.0013 * 70.0 * smoothstep(0.25, 0.70, some)) + risen(0.55, 0.90, sloped(p * 190.0, 5.0)) * (0.0011 * 190.0) + sloped(p * 520.0, 9.0).yz * (0.00040 * 520.0 * near); }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s; let p = v.v0.xz; let near = 1.0 - smoothstep(1.5, 5.0, v.cam_dist); let mid = 1.0 - smoothstep(6.0, 20.0, v.cam_dist);
     let big = n3(vec3<f32>(p.x * 0.9, 2.0, p.y * 0.9)); let some = n3(vec3<f32>(p.x * 5.0, 3.0, p.y * 5.0)); let g = n3(vec3<f32>(p.x * 420.0, 0.0, p.y * 420.0)); let f = n3(vec3<f32>(p.x * 150.0, 4.0, p.y * 150.0));
     var c = mix(vec3<f32>(0.235, 0.100, 0.046), vec3<f32>(0.400, 0.205, 0.105), 0.25 + 0.4 * some + 0.35 * big);
-    c = c * (0.86 + 0.28 * f) * (1.0 + near * 0.6 * (g - 0.5));
+    c = c * (0.86 + 0.28 * f) * (1.0 + near * 0.28 * (g - 0.5));
     // Grit, pale and dark; bits of straw and leaf trodden small.
-    c = mix(c, vec3<f32>(0.55, 0.42, 0.28), near * 0.7 * smoothstep(0.84, 0.92, g)); c = mix(c, vec3<f32>(0.045, 0.026, 0.018), near * 0.7 * smoothstep(0.82, 0.92, f) * step(0.4, g));
+    c = mix(c, vec3<f32>(0.55, 0.42, 0.28), near * 0.35 * smoothstep(0.84, 0.92, g)); c = mix(c, vec3<f32>(0.045, 0.026, 0.018), near * 0.35 * smoothstep(0.82, 0.92, f) * step(0.4, g));
     let bit = n3(vec3<f32>(p.x * 230.0 + p.y * 170.0 * sin(some * 9.0), 8.0, p.y * 60.0 - p.x * 70.0 * sin(some * 9.0))); c = mix(c, vec3<f32>(0.42, 0.30, 0.15), mid * 0.45 * smoothstep(0.86, 0.93, bit));
     // Dug or trodden: darker, damper, as it is under its crust.
     c = mix(c, c * vec3<f32>(0.50, 0.42, 0.38), v.v1.x);
     o.base_color = c;
-    let e = 0.0012; let h = crumbs(p, near); let k = mid / e; let dx = (crumbs(p + vec2<f32>(e, 0.0), near) - h) * k; let dz = (crumbs(p + vec2<f32>(0.0, e), near) - h) * k;
-    o.normal = normalize(s.normal + vec3<f32>(-dx, 0.0, -dz) * 0.75); o.roughness = 0.94; o.specular = 0.3; o.metallic = 0.0; return o;
+    let d = crumbs(p, near, some) * mid;
+    o.normal = normalize(s.normal + vec3<f32>(-d.x, 0.0, -d.y) * 0.75); o.roughness = 0.94; o.specular = 0.3; o.metallic = 0.0; return o;
 }`;
 const STRAW = `
 module hook;
@@ -106,12 +114,12 @@ export function place(scene) {
     const worked = (t) => { const down = changes.map((c) => clamp((t - c.t) / 0.07)), key = down.join(); if (key === shown) return; shown = key; P.set(P0); for (let i = 0; i < C.length; i += 4) C[i] = 0; changes.forEach((c, k) => { const d = down[k]; if (d > 0) for (const [i, dy, dark] of c.l) { P[3 * i + 1] += dy * d; C[4 * i] = 1 - (1 - C[4 * i]) * (1 - dark * d); } }); earth.updateMesh({ positions: P, colors: C, indices: I }, { recomputeNormals: true }); };
 
     // Grass: thick behind it, thin before it, none in its way.
-    const grass = [[], []], tuftAt = (x, z, s) => grass[rnd() < 0.5 ? 0 : 1].push(row(ry(6.3 * rnd()), [x, high(x, z), z], [s, s * (0.8 + 0.5 * rnd()), s])); for (let k = 0; k < 2600; k++) { const x = -0.45 - 15 * rnd() ** 1.7, z = -7 + 17 * rnd(); if (clear(x, z) > 0.30 + 0.25 * rnd() && mottle(0.9 * x, 6, 0.9 * z) > -0.45) tuftAt(x, z, 0.75 + 0.85 * rnd()); } for (let k = 0; k < 420; k++) { const x = 0.34 + 4 * rnd() ** 1.2, z = -5 + 12 * rnd(); if (clear(x, z) > 0.30 && !(z > -0.6 && z < 3.6 && x < 2.9)) tuftAt(x, z, 0.6 + 0.8 * rnd()); }
+    const grass = [[], []], tuftAt = (x, z, s) => grass[rnd() < 0.5 ? 0 : 1].push(row(ry(6.3 * rnd()), [x, high(x, z), z], [s, s * (0.8 + 0.5 * rnd()), s])); for (let k = 0; k < 2000; k++) { const x = -0.45 - 15 * rnd() ** 1.7, z = -7 + 17 * rnd(); if (clear(x, z) > 0.30 + 0.25 * rnd() && mottle(0.9 * x, 6, 0.9 * z) > -0.45) tuftAt(x, z, 0.75 + 0.85 * rnd()); } for (let k = 0; k < 330; k++) { const x = 0.34 + 4 * rnd() ** 1.2, z = -5 + 12 * rnd(); if (clear(x, z) > 0.30 && !(z > -0.6 && z < 3.6 && x < 2.9)) tuftAt(x, z, 0.6 + 0.8 * rnd()); }
     for (const [x, z, s] of [[-0.42, 0.35, 0.8], [-0.36, 1.05, 0.65], [-0.62, 1.55, 1.0], [0.36, -0.05, 0.55], [-0.50, 2.75, 0.9], [-0.30, 3.10, 1.0], [0.10, 3.0, 0.8], [0.42, 2.85, 0.7]]) if (clear(x, z) > 0.20) tuftAt(x, z, s);
     grass.forEach((g, i) => many('grass', tuft(5 + i, 95), g, STRAW, 'straw', { twoSided: true, roughness: 0.6 }));
     // Dead leaves, twigs, crumbs of earth.
-    const tones = [[0.30, 0.150, 0.060], [0.22, 0.105, 0.045], [0.38, 0.230, 0.095], [0.16, 0.085, 0.045], [0.42, 0.290, 0.120]]; for (let v = 0; v < 3; v++) { const L = []; for (let k = 0; k < 420; k++) { const x = -3.2 + 4.6 * rnd(), z = -1.6 + 6 * rnd(), c = clear(x, z), s = 0.030 + 0.034 * rnd(); if (c < 0.05 + 0.13 * rnd() || Math.hypot(x - HOLE[0], z - HOLE[2]) < 0.16 || Math.hypot(x - 0.25, z - HOLE[2]) < 0.14) continue; L.push(row(mul(ry(6.3 * rnd()), mul(rx(0.5 * (rnd() - 0.5)), rz(0.6 * (rnd() - 0.5) + (rnd() < 0.3 ? Math.PI : 0)))), [x, high(x, z) + 0.10 * s + 0.002, z], s, V.mul(tones[Math.floor(5 * rnd())], 0.8 + 0.5 * rnd()))); } many('leaves', leaf([0.7, 1.3, 1.9][v], [0.5, 1.1, -0.8][v]), L, LITTER, 'litter', { twoSided: true, roughness: 0.7 }); }
-    const crumb = lump(3, 7, (d) => 1 + 0.35 * mottle(1.7 * d[0], 1.7 * d[1] + 4, 1.7 * d[2])), C1 = []; for (let k = 0; k < 1500; k++) { const x = -1.6 + 2.9 * rnd(), z = -0.8 + 4.3 * rnd(), s = 0.0012 + 0.0060 * rnd() ** 5; C1.push(row(ry(6 * rnd()), [x, high(x, z) + 0.2 * s, z], s, V.mul([0.33, 0.165, 0.085], 0.6 + 0.7 * rnd()))); } many('crumbs', crumb, C1, null, null, { roughness: 0.95 });
+    const tones = [[0.30, 0.150, 0.060], [0.22, 0.105, 0.045], [0.38, 0.230, 0.095], [0.16, 0.085, 0.045], [0.42, 0.290, 0.120]]; for (let v = 0; v < 3; v++) { const L = []; for (let k = 0; k < 420; k++) { const x = -3.2 + 4.6 * rnd(), z = -1.6 + 6 * rnd(), c = clear(x, z), s = 0.030 + 0.034 * rnd(); if (c < 0.05 + 0.13 * rnd() || Math.hypot(x - HOLE[0], z - HOLE[2]) < 0.24 || Math.hypot(x - 0.28, z - HOLE[2] - 0.10) < 0.20) continue; L.push(row(mul(ry(6.3 * rnd()), mul(rx(0.5 * (rnd() - 0.5)), rz(0.6 * (rnd() - 0.5) + (rnd() < 0.3 ? Math.PI : 0)))), [x, high(x, z) + 0.10 * s + 0.002, z], s, V.mul(tones[Math.floor(5 * rnd())], 0.8 + 0.5 * rnd()))); } many('leaves', leaf([0.7, 1.3, 1.9][v], [0.5, 1.1, -0.8][v]), L, LITTER, 'litter', { twoSided: true, roughness: 0.7 }); }
+    const crumb = lump(3, 7, (d) => 1 + 0.35 * mottle(1.7 * d[0], 1.7 * d[1] + 4, 1.7 * d[2])), C1 = []; for (let k = 0; k < 1500; k++) { const x = -1.6 + 2.9 * rnd(), z = -0.8 + 4.3 * rnd(), s = 0.0012 + 0.0060 * rnd() ** 5; C1.push(row(ry(6 * rnd()), [x, high(x, z) + 0.2 * s, z], s, V.mul([0.33, 0.165, 0.085], 0.6 + 0.7 * rnd()))); } const G1 = []; for (let k = 0; k < 6500; k++) { const r = 0.42 * rnd() ** 0.7, g = 6.283 * rnd(), x = HOLE[0] + 0.06 + r * Math.cos(g), z = HOLE[2] + 0.04 + 1.2 * r * Math.sin(g), s = 0.0006 + 0.0018 * rnd() ** 3; if (Math.hypot(x - HOLE[0], (z - HOLE[2] + 0.01) * 0.7) < 0.045) continue; G1.push(row(ry(6 * rnd()), [x, high(x, z) + 0.15 * s, z], s, V.mul([0.36, 0.175, 0.088], 0.65 + 0.6 * rnd()))); } many('grains', lump(3, 4, (d) => 1 + 0.3 * mottle(1.7 * d[0], 1.7 * d[1] + 4, 1.7 * d[2])), G1, null, null, { roughness: 0.95, castsShadow: false }); many('crumbs', crumb, C1, null, null, { roughness: 0.95 });
     const twigs = []; for (let k = 0; k < 90; k++) { const x = -2.6 + 3.9 * rnd(), z = -1.4 + 5.6 * rnd(); if (clear(x, z) < 0.17 || Math.hypot(x - HOLE[0], z - HOLE[2]) < 0.2) continue; twigs.push(row(mul(ry(6.3 * rnd()), rx(0.1 * (rnd() - 0.5))), [x, high(x, z) + 0.003, z], [0.7 + rnd(), 0.7 + rnd(), 0.6 + 1.4 * rnd()], V.mul([0.23, 0.17, 0.13], 0.6 + 0.8 * rnd()))); } many('twigs', bough(Array.from({ length: 9 }, (_, i) => [0.006 * Math.sin(i), 0.0015 * Math.sin(2 * i), -0.05 + 0.0125 * i]), 0.0018, 7), twigs, BARK, 'bark', { roughness: 0.9 });
     // A fallen bough behind it, the tree itself farther back, and the bush beyond.
     const bend = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n)); put(scene.createMesh({ name: 'bough', data: undefined, ...parts(bough(bend(90, (u) => { const x = -1.05 - 0.25 * Math.sin(2.2 * u), z = 0.35 + 2.7 * u; return [x, high(x, z) + 0.040 + 0.03 * Math.sin(5 * u), z]; }), 0.062, 56)), color: [1, 1, 1], roughness: 0.9 }), BARK, 'bark');

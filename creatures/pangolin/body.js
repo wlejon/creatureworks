@@ -35,8 +35,8 @@ const TRUNK = SPINE.map(([n, z]) => [n, z]), holder = (z) => { if (z < tailZ(0))
 export const CLAWS = [];
 for (const s of [1, -1]) {
     const [l0, l1] = s > 0 ? [0, 1] : [2, 3], f = LEG.fore[3], h = LEG.hind[3];
-    for (const [x, back, long, r] of [[-0.0175, 0.006, 0.018, 0.0042], [-0.0095, -0.004, 0.038, 0.0060], [0.0005, -0.008, 0.050, 0.0074], [0.0110, -0.004, 0.040, 0.0062], [0.0185, 0.006, 0.017, 0.0042]]) CLAWS.push({ bone: `leg${l1}.3`, at: [s * (f[0] + x), f[1] - 0.004, f[2] + 0.006 - back], way: V.unit([s * x * 5, -0.45, 1]), to: [0, -1, -0.25], long, r, bend: 1.0, fore: true });
-    for (const [x, back, long, r] of [[-0.0190, 0.012, 0.0105, 0.0042], [-0.0100, 0.002, 0.0130, 0.0050], [0.0005, 0, 0.0135, 0.0053], [0.0110, 0.004, 0.0125, 0.0049], [0.0190, 0.014, 0.0100, 0.0041]]) CLAWS.push({ bone: `leg${l0}.3`, at: [s * (h[0] + x), 0.0125, h[2] + 0.0205 - back], way: V.unit([s * x * 9, -0.30, 1]), to: [0, -1, 0], long, r, bend: 0.5, fore: false });
+    for (const [x, back, long, r] of [[-0.0185, 0.004, 0.025, 0.0044], [-0.0095, -0.004, 0.038, 0.0060], [0.0005, -0.008, 0.050, 0.0074], [0.0110, -0.004, 0.040, 0.0062], [0.0195, 0.004, 0.024, 0.0044]]) CLAWS.push({ bone: `leg${l1}.3`, at: [s * (f[0] + x), f[1] - 0.004, f[2] + 0.006 - back], way: V.unit([s * x * 5, -0.45, 1]), to: [0, -1, -0.25], long, r, bend: 1.0, fore: true });
+    for (const [x, back, long, r] of [[-0.0200, 0.0110, 0.0170, 0.0042], [-0.0105, 0.0020, 0.0200, 0.0050], [0.0005, 0, 0.0210, 0.0053], [0.0115, 0.0035, 0.0195, 0.0049], [0.0205, 0.0125, 0.0160, 0.0041]]) CLAWS.push({ bone: `leg${l0}.3`, at: [s * (h[0] + x), 0.0125, h[2] + 0.0215 - back], way: V.unit([s * x * 9, -0.30, 1]), to: [0, -1, 0], long, r, bend: 0.5, fore: false });
 }
 
 function parts() {
@@ -49,8 +49,8 @@ function parts() {
     both('head', [0.0180, 0.1165, 0.298], [0.0130, 0.1085, 0.342], 0.0130, 0.0085, { melt: 0.010 });
     both('head', [0.0188, 0.1330, 0.3225], [0.0172, 0.1302, 0.3410], 0.0052, 0.0040, { melt: 0.005 });
     both('head', [0.0190, 0.1205, 0.3240], [0.0170, 0.1185, 0.3400], 0.0046, 0.0036, { melt: 0.005 });
-    both('head', V.add(EYE.at, V.mul(EYE.way, 0.0035)), V.add(EYE.at, V.mul(EYE.way, 0.011)), 0.0040, 0.0062, { cut: true, melt: 0.0022 });
-    both('head', [0.0268, 0.1385, 0.2990], [0.0282, 0.1230, 0.2950], 0.0040, 0.0036, { melt: 0.006 }); both('head', [0.0318, 0.1330, 0.3045], [0.0322, 0.1265, 0.3030], 0.0021, 0.0019, { cut: true, melt: 0.0030 });
+    both('head', V.add(EYE.at, V.mul(EYE.way, 0.0030)), V.add(EYE.at, V.mul(EYE.way, 0.011)), 0.0042, 0.0046, { cut: true, melt: 0.0016 });
+    both('head', [0.0268, 0.1385, 0.2990], [0.0282, 0.1230, 0.2950], 0.0040, 0.0036, { melt: 0.006 }); both('head', [0.0352, 0.1345, 0.3035], [0.0362, 0.1245, 0.3010], 0.0026, 0.0024, { cut: true, melt: 0.0016 });
     // Its muzzle's end: a soft round pad, a nostril each side of it, a small slit of a mouth under it.
     put('head', [0, 0.0955, 0.3920], [0, 0.0925, 0.4010], 0.0082, 0.0070, { flat: 1.22, melt: 0.005 }); both('head', [0.0046, 0.0958, 0.4055], [0.0086, 0.0948, 0.4010], 0.0019, 0.0012, { cut: true, melt: 0.0012 });
     both('head', [0, 0.0862, 0.4020], [0.0072, 0.0868, 0.3900], 0.0013, 0.0010, { cut: true, melt: 0.0014 });
@@ -62,7 +62,7 @@ function parts() {
     // Its fore legs: short, thick, their feet broad at the claws.
     both('leg1.0', V.add(f[0], [-0.004, 0, 0]), f[1], 0.042, 0.0260, { mid: 0.0390, melt: 0.020 }); both('leg1.1', f[1], f[2], 0.0260, 0.0180, { mid: 0.0240, melt: 0.012 });
     both('leg1.2', f[2], V.add(f[3], [0, 0.002, -0.004]), 0.0185, 0.0150, { flat: 1.10, flatb: 1.35, melt: 0.008 }); both('leg1.3', V.add(f[3], [0, 0.001, -0.004]), V.add(f[3], [0, -0.003, 0.004]), 0.0140, 0.0105, { flat: 1.45, flatb: 1.70, melt: 0.006 });
-    for (const c of CLAWS) L.push({ a: V.add(c.at, V.mul(c.way, -0.008)), b: V.add(c.at, V.mul(c.way, 0.0015)), ra: 1.55 * c.r, rb: 1.30 * c.r, bone: OF[c.bone], melt: 0.0035 });
+    for (const c of CLAWS) L.push({ a: V.add(c.at, V.mul(c.way, -0.008)), b: V.add(c.at, V.mul(c.way, -0.0010)), ra: 1.50 * c.r, rb: (c.fore ? 1.18 : 1.05) * c.r, bone: OF[c.bone], melt: 0.0035 });
     return L;
 }
 
