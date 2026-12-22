@@ -28,9 +28,11 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
         let p = eye + d * (mid - half_ + step_ * ((i as f32) + 0.5)); let l = dot(p - root, way); if (l < 0.0 || l > ${(REACH - 0.01).toFixed(4)}) { continue; }
         let line = part(l); let w = wide_at(l); let off = p - line.at; let q = vec2<f32>(dot(off, x), dot(off, y)) / w; let r = length(q); if (r > 1.75) { continue; }
         // (Not all of it is thrown as far: or its end is a wall.)
-        let c = part(l * (1.0 + 0.03 * r * r + (0.44 * n3(vec3<f32>(q * 1.7, params.time * 1.6)) + 0.30 * n3(vec3<f32>(q * 4.1, params.time * 2.3))) * smoothstep(0.3, 2.2, l))); if (c.much < 0.01) { continue; }
+        let short = 0.44 * n3(vec3<f32>(q * 1.7, params.time * 1.6)) * smoothstep(0.3, 2.2, l); let c = part(l * (1.0 + 0.03 * r * r + short + 0.30 * n3(vec3<f32>(q * 4.1, params.time * 2.3)) * smoothstep(0.3, 2.2, l))); if (c.much < 0.01) { continue; }
+        // (But its grain is laid by the smooth of that alone: where the one ran steep from side to side, the other came out as stripes.)
+        let laid = part(l * (1.0 + 0.03 * r * r + 0.12 * smoothstep(0.3, 2.2, l) + 0.25 * short));
         // (What is outermost is held back by the air: it is older than the middle at the same place, and so the whole turns itself inside out as it goes.)
-        let born = params.time - c.age - 0.12 * c.age * r * r; let k = vec3<f32>(q * 1.15, born * 6.0);
+        let born = params.time - laid.age - 0.12 * laid.age * r * r; let k = vec3<f32>(q * 1.15, born * 6.0);
         let pull = vec3<f32>(n3(k * 0.9 + vec3<f32>(3.0, 7.0, 1.0)), n3(k * 0.9 + vec3<f32>(19.0, 2.0, 5.0)), n3(k * 0.9 + vec3<f32>(8.0, 31.0, 9.0))) - vec3<f32>(0.5);
         let m = k + pull * (0.25 + 2.6 * c.age) + vec3<f32>(0.0, -0.8 * c.age, 0.0);
         let big = n3(m * 1.5); let some = n3(m * 3.3 + vec3<f32>(5.0)); /* (the fine of it long at her lips: where it is stopped it lies pressed together, and is as long as it is wide only there) */ let g = m * vec3<f32>(1.0, 1.0, 0.35); let n = 0.46 * big + 0.27 * some + 0.17 * n3(g * 7.1) + 0.10 * n3(g * 15.0);
