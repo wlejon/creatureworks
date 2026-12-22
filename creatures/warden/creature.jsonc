@@ -11,8 +11,8 @@
         "a long narrow helm drawn down to a prow, with a brow, a band of black glass for a face and a line of amber light in that, two ringed horns laid back in one long curve and two pairs of vanes behind its cheeks; two arms that end in sickles of black glass, poised before its breast; eleven plates down its back, each with a blade out of its ridge, that rise like hackles; pauldrons of three lames, ribs that lap over each other, greaves full at the calf, feet that are points; a ringed tail with a glaive at its end; a gold line inlaid along every edge, and gold in the cracks where it has been mended"
     ],
     "shows": {
-        "Wake after a long time": ["course", "warden_wakes", { "where": "ash", "light": "low", "from": [0.6, 0.02], "wider": 0.92, "aside": [0, -0.58, 0.15] }],
-        "Come down on what moved": ["course", "warden_leaps", { "where": "ash", "light": "low", "from": [0.8, 0.03], "wider": 0.98, "aside": [0, -0.5, 0.2] }],
+        "Wake after a long time": ["course", "warden_wakes", { "where": "ash", "light": "low", "from": [0.6, 0.02], "wider": 0.97, "aside": [0, -0.63, 0.15] }],
+        "Come down on what moved": ["course", "warden_leaps", { "where": "ash", "light": "low", "from": [0.8, 0.03], "wider": 0.98, "aside": [0, -0.64, 0.2] }],
         "Give one warning": ["course", "warden_warns", { "where": "ash", "light": "left", "from": [0.5, 0.04], "wider": 0.96, "aside": [0, -0.55, 0.3] }],
         "Drill, with nobody there": ["course", "warden_drills", { "where": "snow", "light": "low", "from": [0.45, 0.03], "wider": 1.0, "aside": [0, -0.55, 0.2] }],
         "Wait for someone": [
