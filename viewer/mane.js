@@ -4,7 +4,7 @@
 //       worked out once for all of an act, so that it can be gone through both ways
 //   swinging(scene, read, kept) -> { count, step(dt, at, by, facing, wind), reset(at, by, facing), move(by, facing), destroy() }
 //       worked out as it goes, for one that is ridden or driven: nobody knows where it will be next
-// kept: maps/<creature>_solid.json's: bones, parts and `hair`: { sets: [{ name, hairs, locks, spread, uneven?: how much shorter its shortest lock is (0.34), tapers?: how much closer it is at its end (0..1), guides: [{ bones: [a, b, how much b], at, way, long, out, off }] }], meets: { set: bones' names }, colour, tip,
+// kept: maps/<creature>_solid.json's: bones, parts and `hair`: { sets: [{ name, hairs, locks, spread, uneven?: how much shorter its shortest lock is (0.34), tapers?: how much closer it is at its end (0..1), falls?: { many, ragged, point, drawn } the greater locks its locks fall in: how many, how much shorter the shortest is, how much shorter one's outer hairs are than its middle ones, how far they are drawn to that (0..1), guides: [{ bones: [a, b, how much b], at, way, long, out, off }] }], meets: { set: bones' names }, colour, tip,
 //     fine?: how wide a hair is (1), dull?: how much less it shines, loose?: how much less its locks draw together toward their ends (0..1) }
 import { deep, solid } from "../motion/solid.js";
 /** Who has such hair. */
@@ -69,12 +69,17 @@ function ribbons(scene, read, kept) {
     const { sets } = kept.hair, guides = sets.flatMap((s) => s.guides), G = guides.length; let seed = 7; const any = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     const SEG = 14, many = sets.reduce((s, q) => s + q.hairs, 0), V = 2 * (SEG + 1) * many, P = new Float32Array(3 * V), U = new Float32Array(2 * V), C = new Float32Array(4 * V), I = new Uint32Array(6 * SEG * many); let v = 0, n = 0, from = 0;
     for (const s of sets) {
-        const last = s.guides.length - 1;
+        const last = s.guides.length - 1, some = (k, j) => { const q = Math.sin(k * 41.317 + j * 17.77 + 2.3) * 24634.6345; return q - Math.floor(q); };
         for (let h = 0; h < s.hairs; h++) {
             // (They go in locks: each stands by itself at its root, and goes in to the middle of its lock toward its end. No two locks are as long, and few hairs of one are as long as it.)
             const L = Math.floor(any() * s.locks), own = (k) => { const q = Math.sin(L * 12.9898 + k * 78.233) * 43758.5453; return q - Math.floor(q); }, middle = Math.max(0.02, Math.min(last - 0.02, (L + own(1)) / s.locks * last)), g = Math.max(0, Math.min(last - 1e-3, middle + (any() + any() - 1) * 1.5 * last / s.locks));
-            const at = [from + g, (1 - (s.uneven ?? 0.34) * own(2)) * (1 - 0.5 * any() ** 2), any(), own(3)], spread = s.spread, dx = spread[0] * ((own(4) - 0.5) * 1.2 + 0.4 * (any() + any() - 1)), dz = spread[1] * ((own(5) - 0.5) * 1.2 + 0.4 * (any() + any() - 1));
-            for (let j = 0; j <= SEG; j++) for (const side of [0, 1]) { const in1 = 1 - (s.tapers ?? 0) * (j / SEG) ** 1.5; P.set([dx * in1, 0.05 * (middle - g), dz * in1], 3 * v); U.set([j / SEG, side], 2 * v); C.set(at, 4 * v); if (j < SEG && side) { const a = v - 1; I.set([a, a + 1, a + 2, a + 2, a + 1, a + 3], n); n += 6; } v++; }
+            // (And its locks in greater ones, if it is told of those: each as long as it likes, its middle hairs the longest, drawn together to a point.)
+            let short = 1, draw = 0; if (s.falls) {
+                const { many, ragged = 0.4, point = 0.4, drawn: pull = 0.6 } = s.falls, u = g / last * many, edge = (k) => k + (k > 0 && k < many ? 0.7 * (some(k, 1) - 0.5) : 0); let k = Math.min(many - 1, Math.floor(u)); if (u < edge(k)) k--; else if (u >= edge(k + 1)) k++; k = Math.max(0, Math.min(many - 1, k));
+                const a = edge(k), b = edge(k + 1), d = (u - (a + b) / 2) / ((b - a) / 2); short = (1 - ragged * some(k, 2)) * (1 - point * Math.min(1, Math.abs(d)) ** 1.6); draw = pull * (0.6 + 0.4 * some(k, 3)) * -d * (b - a) / 2 / many * last / (0.85 * Math.max(0.05, 1 - (kept.hair.loose ?? 0)));
+            }
+            const at = [from + g, short * (1 - (s.uneven ?? 0.34) * own(2)) * (1 - 0.5 * any() ** 2), any(), own(3)], spread = s.spread, dx = spread[0] * ((own(4) - 0.5) * 1.2 + 0.4 * (any() + any() - 1)), dz = spread[1] * ((own(5) - 0.5) * 1.2 + 0.4 * (any() + any() - 1));
+            for (let j = 0; j <= SEG; j++) for (const side of [0, 1]) { const in1 = 1 - (s.tapers ?? 0) * (j / SEG) ** 1.5; P.set([dx * in1, 0.05 * (middle - g + draw), dz * in1], 3 * v); U.set([j / SEG, side], 2 * v); C.set(at, 4 * v); if (j < SEG && side) { const a = v - 1; I.set([a, a + 1, a + 2, a + 2, a + 1, a + 3], n); n += 6; } v++; }
         }
         from += s.guides.length;
     }
