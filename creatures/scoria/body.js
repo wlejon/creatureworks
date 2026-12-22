@@ -63,6 +63,23 @@ export function parts() {
     FINGERS.forEach((f, i) => { const r = [0.0310, 0.0250, 0.0190, 0.0110]; for (let j = 0; j < 3; j++) both(`f*${i}${j}`, f[j], f[j + 1], r[j], r[j + 1], { melt: 0.012 }); });
     return L;
 }
+/**
+ * What of her breast and her neck a place on them goes with, by how far along her neck it is: each joint's bend is given over a quarter of a metre to each side of it, and from her breast into her neck over more.
+ * (Evened out along the skin alone it was all in a hand's breadth: her throat came down over her breast like a sleeve over a pipe, her nape creased, and lying down the root was drawn out thin.)
+ */
+const NECKED = (() => { const L = drawn([[0, 1.360, 0.020], [0, 1.390, 0.420], ...NECK], 90), at = [0]; for (let i = 1; i < L.length; i++) at.push(at[i - 1] + V.len(V.sub(L[i], L[i - 1])));
+    const S = NECK.slice(0, -1).map((p) => at[L.reduce((a, q, i) => (V.len(V.sub(q, p)) < V.len(V.sub(L[a], p)) ? i : a), 0)]), own = [OF.chest, ...S.map((_, k) => OF[`neck${k}`])], WIDE = 0.10;
+    // (How far along: the mean of all of the line that is about as near as the nearest of it, or it would leap where the line bends.)
+    const along = (p) => { let best = 1e9; const D = L.map((q) => { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2; best = Math.min(best, d); return d; }); let sum = 0, s = 0; D.forEach((d, i) => { const w = Math.exp(-(d - best) / (2 * WIDE * WIDE)); sum += w; s += w * at[i]; }); return s / sum; };
+    return { own, of(p) { const s = along(p), past = S.map((q, k) => { const r = k ? 0.25 : 0.32; return smooth(q - r, q + r, s); }); return own.map((_, k) => Math.max(0, (k ? past[k - 1] : 1) - (past[k] ?? 0))); } }; })();
+/** The hold of every place on her breast and her neck, shared out so; what other bones have of it they keep. */
+function necked(P, W, B) {
+    const mine = new Set(NECKED.own);
+    for (let v = 0; v < W.length / 4; v++) { let all = 0, neck = 0; const rest = []; for (let e = 4 * v; e < 4 * v + 4; e++) { if (mine.has(B[e])) { all += W[e]; if (B[e] !== OF.chest) neck += W[e]; } else if (W[e] > 0) rest.push([B[e], W[e]]); }
+        if (!(all > 0) || (!neck && P[3 * v + 2] < 0.2)) continue;
+        const got = [...rest, ...NECKED.of([P[3 * v], P[3 * v + 1], P[3 * v + 2]]).map((w, k) => [NECKED.own[k], w * all])].filter(([, w]) => w > 0).sort((p, q) => q[1] - p[1]).slice(0, 4), sum = got.reduce((t, g) => t + g[1], 0);
+        for (let e = 0; e < 4; e++) { B[4 * v + e] = got[e]?.[0] ?? 0; W[4 * v + e] = got[e] ? got[e][1] / sum : 0; } }
+}
 /** Her plain skin: { P, N, I, W, B }. */
 export function skinOf(cell = 0.0150) {
     // (Three pieces, that each is made on a grid no larger than itself: all of her but her wings from the elbow out, and those two, each begun inside the end of her upper arm.)
@@ -73,6 +90,7 @@ export function skinOf(cell = 0.0150) {
     const { W, B } = evened(made.weights, b, NAMES.length, near, (v) => { const k = name(v), at = [Math.abs(P[3 * v]), P[3 * v + 1], P[3 * v + 2]];
         // (About her hips and her shoulders her skin gives over a good way round: her legs go far back as she leaps, and held close by it would tear bare there.)
         const wide = /^(pelvis|loin|chest|tail0|[HF][LR][01])$/.test(k) ? Math.max(150 * smooth(0.46, 0.14, V.len(V.sub(at, [0.24, 1.17, -0.62]))), 90 * smooth(0.36, 0.12, V.len(V.sub(at, [0.25, 1.12, 0.48])))) : 0; return Math.round(fine * wide) + Math.round(fine * (/^(head|jaw)/.test(k) ? 2 : /^neck/.test(k) ? 14 : /^toe/.test(k) ? 2 : /^[HF][LR]3/.test(k) ? 3 : /^[HF][LR]/.test(k) ? 10 : /^(f[LR]|hand|arm)/.test(k) ? 3 : /^tail/.test(k) ? 14 : 18)); });
+    necked(P, W, B);
     // (Whose the skin about her mouth is, by place: under the line of her lips her jaw's, over it her head's, all of it from a little behind the corner on.)
     for (let v = 0; v < n; v++) { const y = P[3 * v + 1], z = P[3 * v + 2], jaw = y < lipAt(z), open = smooth(LIPS[0][0] - 0.10, LIPS[0][0] + 0.03, z); if (open <= 0 || y < NECK.at(-1)[1] - 0.45 || !/^(head|jaw|neck7)/.test(NAMES[B[4 * v]])) continue; const near2 = jaw ? open * smooth(NECK.at(-1)[1] - 0.30, NECK.at(-1)[1] - 0.20, y) : open, own = OF[jaw ? 'jaw' : 'head'], had = [0, 1, 2, 3].map((k) => [B[4 * v + k], W[4 * v + k] * (1 - near2)]).filter(([q]) => q !== own).sort((p, q) => q[1] - p[1]).slice(0, 3), all = had.reduce((t, h) => t + h[1], 0); const was = [0, 1, 2, 3].reduce((t, k) => t + (B[4 * v + k] === own ? W[4 * v + k] : 0), 0), mine = near2 + (1 - near2) * was; [[own, all > 0 ? mine : 1], ...had.map(([q, g]) => [q, g / (all || 1) * (1 - mine)])].forEach(([q, g], k) => { B[4 * v + k] = q; W[4 * v + k] = g; }); for (let k = had.length + 1; k < 4; k++) W[4 * v + k] = 0; }
     return { P, N, I, W, B };
@@ -94,7 +112,7 @@ export function webs() {
         const flank = [A(WING.elbow, `upper${k}`, 0.030), A(FLANK[0], 'chest'), A(FLANK[1], 'chest'), A(FLANK[2], 'loin'), A(FLANK[3], 'pelvis')], last = [A(WING.elbow, `arm${k}`, 0.030), A(WING.wrist, `arm${k}`, 0.012), ...f(3).slice(1)];
         // (rib a, rib b, how full it can blow, how deep its free edge is drawn in)
         return [[f(0), f(1), 0.16, 0.20], [f(1), f(2), 0.18, 0.20], [f(2), f(3), 0.20, 0.18], [last, flank, 0.26, 0.16],
-            [[A(WING.elbow, `arm${k}`, 0.030), A(WING.wrist, `arm${k}`, 0.012)], [A(WING.shoulder, `upper${k}`), A([0.150, 1.600, 0.720], 'chest')], 0.10, 0.22]].map(([a, b, full, drawn], i) => ({ a, b, full, drawn, side, pleats: [4, 4, 5, 9, 7][i], rooted: i > 3 ? 1 : 0, out: OF[`arm${k}`] }));
+            [[A(WING.elbow, `arm${k}`, 0.030), A(WING.wrist, `arm${k}`, 0.012)], [A(WING.shoulder, `upper${k}`), A([0.150, 1.600, 0.720], 'chest')], 0.10, 0.22]].map(([a, b, full, drawn], i) => ({ a, b, full, drawn, side, pleats: [4, 4, 5, 9, -8][i], rooted: i > 3 ? 1 : 0, out: OF[`arm${k}`] }));
     }), { across: 90 }));
 }
 /** What is horn on her: two great horns from behind her brows, two small under them, a claw to each toe and thumb: as spindles. U: how far along, what it is (0 horn, 1 claw). */

@@ -3,7 +3,7 @@
 //   const w = webbed(panels) -> { P, N, U, C, I, W, B, count, size, fold(M, loads) }
 //       panels: [{ a, b, out, full, drawn, side }]: a, b: its two ribs, from where they are nearest each other out to its free edge, each [[place, bone]...] of up to 8 (places as the body was made); out: a bone, whose own +y is the
 //       skin's outer side; full: how far it blows out (m); drawn: how far in its free edge hangs (0..1); side: which of the loads it takes (0, 1 ...); under: how far under its ribs' middles it is fast (m), or a rib's place says its own, third: [place, bone, under]: two panels
-//       at one rib are to say the same there, or there is sky between them; pleats: how many (4); rooted: 1 if its root's edge too is fast to something (an upper arm), so that no pleat stands there (0)
+//       at one rib are to say the same there, or there is sky between them; pleats: how many (4), under 0 for as many on its inner side; rooted: 1 if its root's edge too is fast to something (an upper arm), so that no pleat stands there (0)
 //       W, B: bound to bones all the same, for a still body only (bodies/clay.js)
 //   w.fold(M, loads) -> what its buffer is to hold: M: its bones' matrices (sixteen each, from where they were made), loads: how full of air (-1..1), one a side. Written each time it moves:
 //       node = scene.createMesh({ positions: w.P, normals: w.N, uvs: w.U, colors: w.C, indices: w.I, twoSided: true ... }); node.cullMargin = <how far it ever goes from where it was made, m: or it is not drawn there>; node.setShaderBuffer('ribs', bro.kernel.createBuffer(w.fold(M)))
