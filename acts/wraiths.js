@@ -13,7 +13,7 @@ export const WRAITHS = {
     // It looks at a hand, back and palm; at the other; it takes hold of its two edges and opens itself, to see who is in there; and there is nobody. It pulls itself shut, quickly. It looks round whether
     // anyone saw. And then it lays a hand over the light, so that the wind should not get at it, and stands a little straighter.
     wraith_rises: {
-        time: 35, before: 4, back: 12.0, place: [[0, 0, 0, 2.5], ...flow([[6.8, 0, 0, 2.5], [9.2, 0, 0, 1.3], [11.6, 0, 0, 0.1]])], wind: [[0.3, 2.4, 0.8, 0.5], [1.5, 0.3, 0, 0.8], [2.8, 2.2, 1.0, 0.5], [4.2, 0.1, 0, 1.0], [31.5, 1.1, 0.3, 1.2]], gusts: 0.4,
+        time: 35, before: 4, back: 12.0, hood: 1.1 /* (closer, it drew the cloak off its arm as it pulled itself shut) */, place: [[0, 0, 0, 2.5], ...flow([[6.8, 0, 0, 2.5], [9.2, 0, 0, 1.3], [11.6, 0, 0, 0.1]])], wind: [[0.3, 2.4, 0.8, 0.5], [1.5, 0.3, 0, 0.8], [2.8, 2.2, 1.0, 0.5], [4.2, 0.1, 0, 1.0], [31.5, 1.1, 0.3, 1.2]], gusts: 0.4,
         parts: {
             up: [[0, 0.49, 0.01], [0.9, 0.52, 0.9], [2.0, 0.49, 0.8], [3.0, 0.54, 0.7], [3.9, 0.505, 0.9], [4.8, 0.535, 0.9], [5.8, 0.51, 1.0], [7.0, 1, 4.4], [21.6, 0.96, 0.25], [27, 0.95, 1], [31, 1.02, 1.0]],
             will: [[0, 0.75, 0.01], [7.7, 1, 1.5]], glow: [[0, 0, 0.01], [12.6, 0.9, 0.6], [21.25, 1.7, 0.15], [22.8, 1, 0.6], [27.6, 0.7, 1], [31, 1.1, 1]], heart: [[0, 0.12, 0.01], [0.9, 0.45, 0.8], [2.0, 0.15, 0.8], [3.0, 0.7, 0.7], [3.9, 0.25, 0.7], [4.7, 1.0, 0.5], [5.2, 0.25, 0.7], [6.2, 1.1, 0.5], [7.0, 0.5, 0.5], [7.9, 1.25, 1.4], [10.8, 0.8, 1.0], [19.9, 1.7, 0.9], [22.0, 0.65, 0.4], [28.4, 1.15, 1.2]],

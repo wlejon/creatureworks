@@ -5,7 +5,7 @@
 // The strips (body.js's RAGS) are three threads wide. All of it is moved by very small steps (XPBD, Macklin et al.): it hardly stretches, bends easily, lies on what is in it, on the ground and on
 // itself, cloak on strip and strip on strip, and the air drags on it.
 // (With from and to in the score, s, only that stretch of it: it stands, takes up what it is at then, and goes on.)
-// score: { time, before: s it hangs before it begins, back: s, place: [[t, x, z, yaw]], wind: [[t, x, z, over]], gusts, parts: { channel: [[t, value, over]] } }, channels: OWN.
+// score: { time, before: s it hangs before it begins, back: s, place: [[t, x, z, yaw]], wind: [[t, x, z, over]], gusts, hood: how long its hood's threads are, in lengths of what they lie on (1.02), parts: { channel: [[t, value, over]] } }, channels: OWN.
 //   back: what comes before that time is worked out backwards from there: it falls down empty, and is shown the other way about. So it gathers itself up off the ground, filled from beneath,
 //   the cloth before what is in it, and is just as it should hang by the time it stands. (Pushed up from under, a heap comes up in a knot.) It has to be still at that time.
 import { acted, add, app, ease, mul, rx, ry, rz } from '../../motion/cloth.js';
@@ -51,11 +51,18 @@ export const M = 120, HOOD = 0.46, LONG = 2.26, STEP = 0.021, R = Math.round(LON
 export const broad = (s) => (s < HOOD ? mix(0.74, 0.66, ease((s - 0.2) / (HOOD - 0.2))) : 0.66 + 2.2 * (s - HOOD) ** 0.82);
 const N1 = M * R, MANY = RAGS.length; export const ALL = N1 + 3 * MANY * RAG, WIDTHS = Float64Array.from({ length: R }, (_, j) => broad(j * STEP) / (M - 1)), rag = (q, i, k) => N1 + 3 * (q * RAG + k) + i;
 
-function edges() {
-    const a = [], b = [], rest = [], soft = [], put = (p, q, l, k) => { a.push(p); b.push(q); rest.push(l); soft.push(k); };
+/** How long each thread is from one row to the next, for i across: in its hood it is cut to the shape of it, for down the middle of its back that is a third less than at its edge, and what was over lay there in small pleats, one to every two rows. */
+function cut(ease) {
+    const D = new Float64Array(M * R).fill(STEP), on = (j, i) => hooded(j / ROWS, Math.abs(2 * i / (M - 1) - 1)), far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+    for (let i = 0; i < M; i++) for (let j = 0; j < ROWS; j++) D[j * M + i] = Math.max(0.6 * STEP, Math.min(STEP, ease * far(on(j, i), on(j + 1, i))));
+    return D;
+}
+function edges(ease) {
+    const D = cut(ease), down = (p, k) => { let l = 0; for (let q = 0; q < k; q++) l += D[p + q * M]; return l; }, a = [], b = [], rest = [], soft = [], put = (p, q, l, k) => { a.push(p); b.push(q); rest.push(l); soft.push(k); };
     for (let j = 0; j < R; j++) for (let i = 0; i < M; i++) { const p = j * M + i, w = WIDTHS[j];
-        if (i + 1 < M) put(p, p + 1, w, 1); if (j + 1 < R) { put(p, p + M, STEP, 1); const d = Math.hypot(STEP, 0.5 * (w + WIDTHS[j + 1])); if (i + 1 < M) put(p, p + M + 1, d, 0.25); if (i > 0) put(p, p + M - 1, d, 0.25); }
-        if (i + 4 < M && w < 0.012) put(p, p + 4, 4 * w, 0.03); else if (i + 2 < M) put(p, p + 2, 2 * w, 0.02); if (j + 2 < R) put(p, p + 2 * M, 2 * STEP, 0.025); if (j + 5 < R) put(p, p + 5 * M, 5 * STEP, 0.006); }
+        if (i + 1 < M) put(p, p + 1, w, 1); if (j + 1 < R) { put(p, p + M, D[p], 1); const d = Math.hypot(D[p], 0.5 * (w + WIDTHS[j + 1])); if (i + 1 < M) put(p, p + M + 1, d, 0.25); if (i > 0) put(p, p + M - 1, d, 0.25); }
+        // (Along its length thick wool does not bend within a hand's breadth: softer, it lay in pleats of two rows wherever it was pressed together. Across, it falls in folds as it likes.)
+        if (i + 4 < M && w < 0.012) put(p, p + 4, 4 * w, 0.03); else if (i + 2 < M) put(p, p + 2, 2 * w, 0.02); if (j + 2 < R) put(p, p + 2 * M, down(p, 2), 0.3); if (j + 5 < R) put(p, p + 5 * M, down(p, 5), 0.006); }
     // (Its hood, folded over its crown, is one with its other half there.)
     for (let i = 0; i < M / 2; i++) { put(i, M - 1 - i, 0.0015, 1); put(M + i, M + M - 1 - i, 1.7 * STEP, 0.15); }
     RAGS.forEach(({ long, wide }, q) => { const d = long / (RAG - 1), w = wide / 2, x = Math.hypot(d, w); for (let k = 0; k < RAG; k++) for (let i = 0; i < 3; i++) { const p = rag(q, i, k); if (i < 2) put(p, p + 1, w, 0.8); if (k + 1 < RAG) { put(p, p + 3, d, 1); if (i < 2) put(p, p + 4, x, 0.2); if (i) put(p, p + 2, x, 0.2); } if (k + 2 < RAG) put(p, p + 6, 2 * d, 0.03); if (i === 0) put(p, p + 2, 2 * w, 0.12); } });
@@ -121,7 +128,7 @@ const hooded = (s, w) => { const [x, y, z] = rim(s), [yb, zb, out] = spine(s); r
 function hood(X, S, rows, g, H, h) { for (let j = 0; j < rows; j++) { const k = h * (1 - 0.95 * j / rows); for (let i = 0; i < M; i++) { const p = 3 * (j * M + i), a = S[p], b = S[p + 1], c = S[p + 2]; X[p] += k * (g[0] + H[0] * a + H[1] * b + H[2] * c - X[p]); X[p + 1] += k * (g[1] + H[3] * a + H[4] * b + H[5] * c - X[p + 1]); X[p + 2] += k * (g[2] + H[6] * a + H[7] * b + H[8] * c - X[p + 2]); } } }
 
 export function worn(score) {
-    const rate = 60, keep = 30, SUB = 10, dt = 1 / rate / SUB, n = ALL, act = acted(score, rate, OWN, SOON), { A, of, wide: w } = act, E = edges(), I = new Int32Array(500000), J = new Int32Array(500000), L = new Float64Array(500000), head = new Int32Array(CELLS), next = new Int32Array(n), T0 = Math.max(score.back ?? 0, score.from ?? 0), before = score.before ?? 2;
+    const rate = 60, keep = 30, SUB = 10, dt = 1 / rate / SUB, n = ALL, act = acted(score, rate, OWN, SOON), { A, of, wide: w } = act, E = edges(score.hood ?? 1.02), I = new Int32Array(500000), J = new Int32Array(500000), L = new Float64Array(500000), head = new Int32Array(CELLS), next = new Int32Array(n), T0 = Math.max(score.back ?? 0, score.from ?? 0), before = score.before ?? 2;
     const at = (s, u) => { const i = Math.max(0, Math.min(act.n - 2, s)); return (k) => mix(A[i * w + of[k]], A[(i + 1) * w + of[k]], u); }, when = (t) => { const f = (t - act.from) * rate, i = Math.floor(f); return at(i, f - i); }, [S0, S1] = [score.from ?? 0, score.to ?? score.time].map((t) => Math.floor(t * keep)), steps = S1 - S0, P = new Float32Array(3 * n * steps), out = new Float32Array(EACH * steps), rushed = [0, 0], said = { worst: 0, when: 0, crowd: 0 };
     let X = new Float64Array(3 * n), V = new Float64Array(3 * n); const Y = new Float64Array(3 * n), N = new Float64Array(3 * n), was = new Float64Array(3 * n), free = new Int32Array(n);
     const shape = new Float64Array(3 * M * (ROWS + 1)), rims = Array.from({ length: ROWS + 1 }, (_, j) => rim(j / ROWS)); for (let j = 0; j <= ROWS; j++) for (let i = 0; i < M; i++) { const u = i / (M - 1), [a, b, c] = hooded(j / ROWS, Math.abs(2 * u - 1)); shape.set([u < 0.5 ? a : -a, b, c], 3 * (j * M + i)); }
