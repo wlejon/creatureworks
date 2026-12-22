@@ -1,0 +1,17 @@
+{
+    "title": "Ground pangolin",
+    "group": "Four legs",
+    "family": "reptile",
+    "says": "A ground pangolin, life size: it goes on its hind feet alone, its hands held together before it, in a coat of horn plates that slide over one another.",
+    // (Both are show.js: seen from wherever one likes, and as it was filmed.)
+    "shows": {
+        "Dig for ants, and be frightened by a fruit": ["staged", "pangolin", { "from": [1.15, -0.14] }],
+        "The same, as it was filmed": ["staged", "pangolin", { "filmed": true }]
+    },
+    // (A mammal in a reptile's coat: soft soled, ten kilos, and no voice but its breath.)
+    "sound": { "weight": 0.09, "feet": { "foot": "pad", "weight": 0.09 }, "throat": null },
+    "who": [
+        "a ground pangolin (Temminck's) walking on its hind legs",
+        "a small low cone of a head with small dark eyes and no teeth, an arched back, a tail nearly as wide as its body and as long, large overlapping brown horn scales everywhere but its face and its belly, three long curved claws on each fore foot held up before its chest, round soled hind feet"
+    ]
+}
