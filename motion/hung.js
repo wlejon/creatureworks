@@ -21,7 +21,9 @@ const twistOf = (m, u) => { const w = Math.sqrt(Math.max(0, 1 + m[0] + m[4] + m[
 const turned = (a, b, t) => { const d = clamp(dot(a, b), -1, 1), w = Math.acos(d); if (w < 1e-3) return unit(mixed(a, b, t)); const s = Math.sin(w); if (s < 1e-3) return unit(mixed(a, b, t)); return add(a.map((v) => v * Math.sin((1 - t) * w) / s), b, Math.sin(t * w) / s); };
 export const HANGS = {
     pendle: { gravity: 9.81 * 4, rate: 120, loose: 0.5, quick: 1.2, middle: [0, 3.16, -0.012], palm: 0.2, bough: 0.1, gives: 0.006, springs: 3.1, calm: 1.1, hz: 1.9, lids: 0.06, body: { at: [0, 3.14, 0], r: [0.5, 0.6, 0.5] }, curls: [[X, 1.15], [X, 1.45]],
-        chains: [{ bones: Array.from({ length: 10 }, (_, i) => `tail${i}`), hz: 0.35, damp: 0.2, slack: true, most: 1.9, in: 1.2 }, { bones: ['ear+'], hz: 3.4, damp: 0.3, most: 0.9, in: 0.5 }, { bones: ['ear-'], hz: 3.4, damp: 0.3, most: 0.9, in: 0.5 }] },
+        // (Its ears: the way each stands, the left's; how long; how far from the middle of an arm all of it keeps; how far it is turned for that at most, rad.)
+        ears: { way: unit([0.86, 0.42, -0.3]), long: 0.39, clear: 0.20, most: 1.3 },
+        chains: [{ bones: Array.from({ length: 10 }, (_, i) => `tail${i}`), hz: 0.35, damp: 0.2, slack: true, most: 1.9, in: 1.2, round: { on: 'chest', at: [0, 3.14, 0], r: [0.56, 0.66, 0.56] } }, { bones: ['ear+'], hz: 3.4, damp: 0.3, most: 0.9, in: 0.5 }, { bones: ['ear-'], hz: 3.4, damp: 0.3, most: 0.9, in: 0.5 }] },
 };
 const CHANNELS = 'pull nod tilt bend twist tuck kick swing ears jaw throat breath holds lid pupil glow brow sway rock'.split(' ');
 /** The least of f, from x, stepping by `by`: a simplex that walks downhill. */
@@ -127,6 +129,16 @@ export function hung(body, score) {
     }
     // (A tail does as it is told for as long as it is told, and hangs else.)
     dangle(body, steps, rate, how.chains.filter((c) => c.bones.every((b) => of[b] !== undefined)).map((c) => (c.slack ? { ...c, hz: (t) => c.hz + 1.5 * clamp(2 * Math.abs(ch.swing(t + t0))) } : c)), G); for (const s of steps) for (const c of how.chains) for (const name of c.bones) { const b = of[name], o = 16 * b, m = s.at; s.M[b] = [m[o], m[o + 4], m[o + 8], m[o + 1], m[o + 5], m[o + 9], m[o + 2], m[o + 6], m[o + 10]]; s.J[b] = [m[o + 12] + s.where[0], m[o + 13], m[o + 14] + s.where[2]]; }
+    // (Its ears keep clear of its arms and of its own body, which its head turns round in: each goes the least it must from where it was, back or forward and up or down, and not from one side of an arm to the other at once.)
+    if (how.ears) for (const q of Object.values(SIDES)) {
+        const { way: d0, long, clear, most } = how.ears, b = of[`ear${q.s}`], d = [q.g * d0[0], d0[1], d0[2]], N = steps.length, bent = ([a, c]) => mul(about(Y, q.g * a), about(Z, q.g * c)); let was = [0, 0]; const need = steps.map((s) => {
+            const H = s.M[of.head], T = s.M[of.chest], S = s.J[q.arm], arm = sub(s.J[q.fore], S), l2 = dot(arm, arm), own = app(mul(flip(H), s.M[b]), d), root = s.J[b], mid = add(s.J[of.chest], app(T, sub(how.body.at, rest[of.chest]))), inT = flip(T);
+            const costs = (x) => { const w = app(H, app(bent(x), own)); let f = 0.15 * (x[0] ** 2 + x[1] ** 2) + 0.5 * ((x[0] - was[0]) ** 2 + (x[1] - was[1]) ** 2); for (const u of [0.4, 0.7, 1]) { const p = add(root, w, u * long), v = sub(p, S), k = clamp(dot(v, arm) / l2); f += 9 * Math.max(0, clear - len(sub(v, arm.map((e) => e * k)))) + 5 * Math.max(0, 1 + 0.25 * u - len(app(inT, sub(p, mid)).map((e, j) => e / how.body.r[j]))); } return f; };
+            let best = [costs(was), was]; for (const by of [0.4, 0.2, 0.1, 0.05, 0.025]) for (let go = true; go;) { go = false; const at = best[1]; for (const [e, o] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const x = [clamp(at[0] + by * e, -most, most), clamp(at[1] + by * o, -most, most)], f = costs(x); if (f < best[0] - 1e-6) { best = [f, x]; go = true; } } }
+            return (was = best[1]);
+        }), wide = Math.round(0.12 * rate);
+        for (const [i, s] of steps.entries()) { const x = [0, 0]; let sum = 0; for (let k = -wide; k <= wide; k++) { const w = Math.cos(Math.PI * k / (2 * wide + 2)) ** 2, n = need[clamp(i + k, 0, N - 1)]; x[0] += w * n[0]; x[1] += w * n[1]; sum += w; } const H = s.M[of.head], m = mul(H, mul(bent(x.map((v) => v / sum)), mul(flip(H), s.M[b]))), o = 16 * b; s.M[b] = m; for (let e = 0; e < 3; e++) for (let c = 0; c < 3; c++) s.at[o + 4 * e + c] = m[3 * c + e]; }
+    }
     if (worst[0] > 0.04) said.push(['an arm is too short to hold', worst[1], worst[2], worst[0]]);
     return { time, rate, frame: (t) => steps[clamp(Math.round((t - t0) * rate), 0, n - 1)], said, goes, holds, boughs: boughs.map(({ at, along, dips }) => ({ at, along, dips })), HZ, t0, of, SIDES, place, FULL, how };
 }
