@@ -119,7 +119,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let lies = smoothstep(0.25, 0.85, params.ash * (0.5 + 0.9 * n3(vec3<f32>(p.xz * 6.0, 11.0)))) ; c = mix(c, vec3<f32>(0.19, 0.18, 0.17) * (0.8 + 0.4 * fine), 0.85 * lies);
     // (What comes through: less by the ribs and the arm, where it is thick, and through its vessels; most in the middle of a field, toward the edge.)
     let thin = (0.30 + 0.70 * smoothstep(0.02, 0.34, m)) * (0.55 + 0.45 * smoothstep(0.10, 0.75, q.y)) * (0.70 + 0.60 * mottle);
-    o.base_color = c * vec3<f32>(1.0, 0.74, 0.70); o.roughness = 0.56 + 0.14 * fine; o.specular = 0.10; o.leaf = 1.0; o.subsurface = 0.46 * thin * mix(1.0, 0.12, smoothstep(0.24, 0.42, v.v0.w)) /* (shut, it lies in many folds, and little comes through them all; and where it is rooted it is thick) */ * mix(0.06, 1.0, smoothstep(0.03, 0.15, q.y)) * (1.0 - 0.85 * v1) * (1.0 - 0.45 * v2) * (1.0 - lies);
+    o.base_color = c * vec3<f32>(1.0, 0.74, 0.70); o.roughness = 0.56 + 0.14 * fine; o.specular = 0.10; o.leaf = 1.0; /* (Never none at all: a leaf that says 0 is given a green leaf's share by the engine, and where ash lay thick on it it shone yellow.) */ o.subsurface = 0.004 + 0.46 * thin * mix(1.0, 0.12, smoothstep(0.24, 0.42, v.v0.w)) /* (shut, it lies in many folds, and little comes through them all; and where it is rooted it is thick) */ * mix(0.06, 1.0, smoothstep(0.03, 0.15, q.y)) * (1.0 - 0.85 * v1) * (1.0 - 0.45 * v2) * (1.0 - lies);
     let rough = (vec3<f32>(n3(p * 85.0), n3(p * 85.0 + vec3<f32>(31.0)), n3(p * 85.0 + vec3<f32>(67.0))) - vec3<f32>(0.5)) * 0.10 * near;
     // (Not where the sun only grazes it: a shadow is looked for a little off the side the sun is on, and grain that turns that side about from place to place breaks the shadow into flakes.)
     o.normal = normalize(s.normal + rough * smoothstep(0.06, 0.30, abs(dot(s.normal, ${WGSL(SUN)}))));
@@ -147,12 +147,12 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     // (What stands out of each, worked out for all of it first: what is asked of its neighbours has to be asked in every pixel.)
     let inner = step(5.0, uv.x); let what = uv.y; let lid_ = step(1.5, uv.x) * (1.0 - inner); let q = vec2<f32>((uv.x - 2.0) * 2.5, uv.y); let rim = step(abs(uv.y), 0.00001) * lid_;
     // Her palate has ridges across it, bowed forward; her gullet, cheeks and tongue are fine-grained and wet.
-    let far = v.v0.w; let ridge = 0.5 + 0.5 * sin(p.z * 250.0 + 2600.0 * p.x * p.x + 7.0 * n3(vec3<f32>(abs(p.x) * 24.0, 0.0, p.z * 26.0))); let palate = step(what, 0.5); let flesh = palate * 0.0024 * ridge * ridge + 0.0010 * grit(p * 120.0) + step(1.5, what) * step(what, 2.5) * 0.0011 * grit(p * 420.0);
+    let far = v.v0.w; let ridge = 0.5 + 0.5 * sin(p.z * 170.0 + 1900.0 * p.x * p.x + 9.0 * n3(vec3<f32>(abs(p.x) * 24.0, 0.0, p.z * 26.0))); let palate = step(what, 0.5); let flesh = palate * (0.0004 + 0.0018 * n3(p * 31.0)) * ridge * ridge + 0.0010 * grit(p * 120.0) + step(1.5, what) * step(what, 2.5) * 0.0011 * grit(p * 420.0);
     // A lid: small scales, and folds that lie one under the other from where it is drawn up; both end before its wet edge.
     let b = pebble(p * 330.0); let dome = smoothstep(0.62, 0.10, b.w); let deep = length(q - vec2<f32>(0.0, 1.10)); let t = (deep + 0.05 * n3(p * 210.0)) / 0.24; let fold = pow(abs(sin(3.1416 * t)), 0.55); let folds_ = (1.0 - rim) * smoothstep(1.72, 1.45, deep); let edge = max(smoothstep(0.90, 1.0, q.x) * rim, (1.0 - rim) * smoothstep(0.915, 0.945, length(q)));
     let skin = (0.00075 * dome + 0.0019 * fold * folds_) * (1.0 - edge); let stands = raised(s.normal, v.world_pos, inner * flesh + lid_ * skin);
     if (uv.x > 5.0) {
-        o.base_color = v.v0.xyz * (0.55 + 0.70 * grit(p * 42.0)) * mix(1.0, 0.74 + 0.26 * ridge, palate); o.roughness = 0.24 + 0.2 * k; o.normal = stands;
+        o.base_color = v.v0.xyz * (0.55 + 0.70 * grit(p * 42.0)) * mix(1.0, 0.88 + 0.12 * ridge, palate); o.roughness = 0.24 + 0.2 * k; o.normal = stands;
         // (Lit from down her throat when she is hot: her gullet is what burns, and all before it is flesh that its light falls on.)
         let fire = params.glow * smoothstep(0.55, 1.0, params.wave) * (0.75 + 0.5 * n3(p * 9.0 - vec3<f32>(0.0, 0.0, 6.0 * params.time)));
         o.emissive = (coal(1.7 * fire * exp(-far * far / 0.0230)) + o.base_color * vec3<f32>(1.0, 0.50, 0.15) * fire * 0.22 / (0.016 + far * far)) * params.white; return o;
