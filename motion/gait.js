@@ -66,9 +66,10 @@ export function make(body, spec, S = 120) {
         }
         const w = spec.weight ?? 1, y = driven(up, spec.time), p = driven(over, spec.time);
         // (Vaulting: highest as a leg that bears it stands under it.)
-        const v = new Float64Array(S);
-        for (const l of L) for (let s = 0; s < S; s++) v[s] += Math.cos(TAU * 2 * (s / S - l.on - l.duty / 2)) / L.length;
-        for (let s = 0; s < S; s++) { rise[s] = w * y[s] + (spec.vault ?? 0) * v[s]; tip[s] = (spec.rock ?? 1) * p[s]; }
+        // (Each end of it over its own legs: in a walk of four beats its withers are up as its croup is down, and its back seesaws between them. All its legs taken together, the one had undone the other, and it glided.)
+        const ends = [L.filter((l) => !l.fore), L.filter((l) => l.fore)].filter((E) => E.length), V = ends.map((E) => Float64Array.from({ length: S }, (_, s) => E.reduce((a, l) => a + Math.cos(TAU * 2 * (s / S - l.on - l.duty / 2)) / E.length, 0)));
+        const mid = ends.map((E) => E.reduce((a, l) => a + bones[l.bone].at[2] / E.length, 0)), span = ends.length > 1 ? mid[1] - mid[0] : 0, far = span ? Math.max(0, Math.min(1, (middle[2] - mid[0]) / span)) : 0;
+        for (let s = 0; s < S; s++) { const a = (spec.vault ?? 0) * V[0][s], b = (spec.vault ?? 0) * (V[1] ?? V[0])[s]; rise[s] = w * y[s] + mix(a, b, far); tip[s] = (spec.rock ?? 1) * p[s] + (span ? Math.atan2(a - b, span) : 0); }
     }
 
     // --- where each foot's tip is: on the ground going back under it, then through the air to where it lands ---

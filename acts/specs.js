@@ -15,7 +15,7 @@ export const SPECS = {
     // Never off the ground: a hind foot, then the fore of its side, each rolling flat onto its pad. 4.5 km/h.
     elephant_walk: {
         prepare: (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.65, 1.25] : [1, -0.75]; l.hold ??= l.fore ? [-1, 0.5] : [1, -0.7]; }),
-        time: 1.98, speed: 1.03 * ELEPHANT, gravity: 9.81 * ELEPHANT, weight: 0, vault: 0.009, rock: 0, crouch: 0.003, give: 0.016, gaze: { neck: ['neck0'], level: 0.4, hold: [0, 0] },
+        time: 1.98, speed: 1.03 * ELEPHANT, gravity: 9.81 * ELEPHANT, weight: 0, vault: 0.009, rock: 0, crouch: 0.003, give: 0.016, gaze: { neck: ['neck0'], level: 0.4, hold: [0.35, 0] },
         legs: four({ duty: 0.69, ahead: 0.27, lift: 0.085, out: -0.035, follow: 0.9, early: 0.6, peak: 0.45, toe: [-0.06, 0, 0.42, 0.7], share: 0.22 }, { duty: 0.67, ahead: 0.29, lift: 0.1, out: -0.03, slide: 0.05, follow: 0.9, early: 0.6, peak: 0.42, toe: [-0.08, 0, 0.4, 0.95], share: 0.28 }, [0, 0.21, 0.5, 0.71]),
         plan: { pairs: [{ legs: [0, 2], lag: [0.45, 0.5] }, { legs: [1, 3], lag: [0.45, 0.5] }] },
         turn: {
@@ -30,7 +30,7 @@ export const SPECS = {
     // The glider: a bear's walk, low and swaggering, each fore foot turned in as it swings; its shoulders roll, its head hangs and swings, its tail drags after.
     glider_walk: {
         prepare: (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.85, 1.1] : [1, -1]; l.hold ??= l.fore ? [-1, 0.55] : [1, -0.8]; }),
-        time: 1.3, speed: 0.95, weight: 0, vault: 0.014, rock: 0, crouch: 0.035, give: 0.012, gaze: { neck: ['neck0', 'neck1'], level: 0.55, hold: [0.1, 0] },
+        time: 1.3, speed: 0.95, weight: 0, vault: 0.014, rock: 0, crouch: 0.035, give: 0.012, gaze: { neck: ['neck0', 'neck1'], level: 0.55, hold: [0.5, 0] },
         legs: four({ duty: 0.66, ahead: 0.3, lift: 0.09, out: -0.05, follow: 0.85, peak: 0.42 }, { duty: 0.64, ahead: 0.28, lift: 0.13, out: -0.06, slide: 0.06, follow: 0.9, peak: 0.38 }, [0, 0.22, 0.5, 0.72]),
         plan: { pairs: [{ legs: [0, 2], lag: [0.45, 0.5] }, { legs: [1, 3], lag: [0.45, 0.5] }] },
         turn: {
@@ -42,7 +42,7 @@ export const SPECS = {
     // The great dragon, twenty metres long (built a quarter of its size): slow and vast, each foot set down and leaned on, its head carried still on a swaying neck, its tail a long wave after it.
     dragon_walk: {
         prepare: (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.8, 1.15] : [1, -1.05]; l.hold ??= l.fore ? [-1, 0.45] : [1, -0.8]; }),
-        time: 2.2, speed: 0.55, gravity: 9.81 / 4, weight: 0, vault: 0.014, rock: 0, crouch: 0.03, give: 0.016, gaze: { neck: ['neck0', 'neck1', 'neck2', 'neck3'], level: 0.7, hold: [0.6, 0] },
+        time: 2.2, speed: 0.55, gravity: 9.81 / 4, weight: 0, vault: 0.008, rock: 0, crouch: 0.03, give: 0.016, gaze: { neck: ['neck0', 'neck1', 'neck2', 'neck3'], level: 0.7, hold: [0.82, 0] },
         legs: four({ duty: 0.67, ahead: 0.5, lift: 0.13, out: -0.07, follow: 0.85, peak: 0.42 }, { duty: 0.65, ahead: 0.3, lift: 0.16, out: -0.07, slide: 0.06, follow: 0.9, peak: 0.38 }, [0, 0.22, 0.5, 0.72]),
         plan: { pairs: [{ legs: [0, 2], lag: [0.45, 0.5] }, { legs: [1, 3], lag: [0.45, 0.5] }] },
         turn: {
@@ -67,7 +67,7 @@ export const SPECS = {
     // The breaker, six metres at the shoulder (built at a third of that): it goes on its palms, its shoulders heaving over each arm as that takes its weight, its shield swinging slowly low before it.
     breaker_walk: {
         prepare: (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.7, 1.2] : [1, -0.9]; l.hold ??= l.fore ? [-1, 0.5] : [1, -0.7]; }),
-        time: 1.95, speed: 0.6, gravity: 9.81 / 3.4, weight: 0, vault: 0.016, rock: 0, crouch: 0.05, give: 0.02, gaze: { neck: ['neck0', 'neck1'], level: 0.35, hold: [0, 0] },
+        time: 1.95, speed: 0.6, gravity: 9.81 / 3.4, weight: 0, vault: 0.016, rock: 0, crouch: 0.05, give: 0.02, gaze: { neck: ['neck0', 'neck1'], level: 0.35, hold: [0.55, 0] },
         legs: four({ duty: 0.68, ahead: 0.24, lift: 0.1, out: -0.04, follow: 0.85, early: 0.6, peak: 0.42, share: 0.21 }, { duty: 0.66, ahead: 0.27, lift: 0.14, out: -0.05, slide: 0.07, follow: 0.9, early: 0.6, peak: 0.4, share: 0.29 }, [0, 0.22, 0.5, 0.72]),
         plan: { pairs: [{ legs: [0, 2], lag: [0.45, 0.5] }, { legs: [1, 3], lag: [0.45, 0.5] }] },
         turn: {
@@ -79,7 +79,7 @@ export const SPECS = {
     // The hunter: a long loose walk, its head low and level before it, its shoulders rolling over its fores, its tail swung slowly after its hips.
     hunter_walk: {
         prepare: (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.8, 1.15] : [1, -1.05]; l.hold ??= l.fore ? [-1, 0.35] : [1, -0.9]; }),
-        time: 0.94, speed: 1.15, weight: 0, vault: 0.011, rock: 0, crouch: 0.045, give: 0.013, gaze: { neck: ['neck0', 'neck1', 'neck2'], level: 0.6, hold: [0.2, 0] },
+        time: 0.94, speed: 1.15, weight: 0, vault: 0.011, rock: 0, crouch: 0.045, give: 0.013, gaze: { neck: ['neck0', 'neck1', 'neck2'], level: 0.6, hold: [0.4, 0] },
         legs: four({ duty: 0.63, ahead: 0.3, lift: 0.085, out: -0.035, follow: 0.85, peak: 0.4 }, { duty: 0.61, ahead: 0.23, lift: 0.12, out: -0.04, slide: 0.07, follow: 0.85, peak: 0.36 }, [0, 0.23, 0.5, 0.73]),
         plan: { pairs: [{ legs: [0, 2], lag: [0.45, 0.5] }, { legs: [1, 3], lag: [0.45, 0.5] }] },
         turn: {
@@ -152,7 +152,7 @@ export const SPECS = {
     // each foot lifting cleanly out of the water film, its cantilevered neck nodding gently, its oar-tail swaying in counterbalance. 3.5 km/h.
     shoal_walk: {
         prepare: (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.8, 1.15] : [1, -1.05]; l.hold ??= l.fore ? [-1, 0.4] : [1, -0.85]; }),
-        time: 1.48, speed: 0.96, weight: 0, vault: 0.015, rock: 0, crouch: 0.035, give: 0.014, gaze: { neck: ['neck0', 'neck1', 'neck2'], level: 0.72, hold: [0.5, 0] },
+        time: 1.48, speed: 0.96, weight: 0, vault: 0.012, rock: 0, crouch: 0.035, give: 0.014, gaze: { neck: ['neck0', 'neck1', 'neck2'], level: 0.72, hold: [0.72, 0] },
         legs: four({ duty: 0.66, ahead: 0.42, lift: 0.125, out: 0.025, follow: 0.85, peak: 0.42, toe: [-0.08, 0.04, 0.52, 0.9] }, { duty: 0.64, ahead: 0.42, lift: 0.155, out: 0.025, slide: 0.07, follow: 0.85, peak: 0.38, toe: [-0.1, 0.04, 0.48, 0.95] }, [0, 0.24, 0.5, 0.74]),
         plan: { pairs: [{ legs: [0, 2], lag: [0.45, 0.5] }, { legs: [1, 3], lag: [0.45, 0.5] }] },
         turn: {
@@ -165,7 +165,7 @@ export const SPECS = {
     // crisp dry foot lifts, proud steady wind-watching head on its arched neck, slender rudder-tail counterbalancing. 3.6 km/h.
     shear_walk: {
         prepare: (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.8, 1.12] : [1, -1.04]; l.hold ??= l.fore ? [-1, 0.4] : [1, -0.85]; }),
-        time: 1.14, speed: 0.98, weight: 0, vault: 0.013, rock: 0, crouch: 0.032, give: 0.012, gaze: { neck: ['neck0', 'neck1', 'neck2'], level: 0.72, hold: [0.45, 0] },
+        time: 1.14, speed: 0.98, weight: 0, vault: 0.009, rock: 0, crouch: 0.032, give: 0.012, gaze: { neck: ['neck0', 'neck1', 'neck2'], level: 0.72, hold: [0.7, 0] },
         legs: four({ duty: 0.65, ahead: 0.34, lift: 0.105, out: -0.015, follow: 0.85, peak: 0.43, toe: [-0.08, 0.02, 0.46, 0.85] }, { duty: 0.63, ahead: 0.33, lift: 0.125, out: -0.018, slide: 0.05, follow: 0.85, peak: 0.39, toe: [-0.08, 0.02, 0.44, 0.88] }, [0, 0.24, 0.5, 0.74]),
         plan: { pairs: [{ legs: [0, 2], lag: [0.45, 0.5] }, { legs: [1, 3], lag: [0.45, 0.5] }] },
         turn: {
