@@ -1,0 +1,16 @@
+{
+    "title": "Brim",
+    "group": "Under the ground",
+    "order": 0,
+    "family": "spirit",
+    "says": "Two of them, no longer than a hand, in a cave where one shaft of day comes down. They live on light, and light is only in what drips.",
+    // (Both are show.js: seen from wherever one likes, and as it was filmed.)
+    "shows": {
+        "The second drop": ["staged", "brim", { "from": [0.5, -0.12] }],
+        "The same, as it was filmed": ["staged", "brim", { "filmed": true }]
+    },
+    "who": [
+        "a made-up animal of wet limestone caves, as long as a hand, with no bone in it, and its young one",
+        "it goes on one long soft foot with a thin rippling hem edged in coral, can stand the fore half of itself up like a neck, has a small wide-lipped face with two eyes on stalks that draw in, a collar on fourteen rays that lies back along it or opens into a violet flower that is a cup, and two rows of clear fingers down each side of its back in which it keeps light"
+    ]
+}
