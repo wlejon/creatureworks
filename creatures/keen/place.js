@@ -38,8 +38,8 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let grain = n2(p * 260.0); c = mix(c, vec3<f32>(0.70, 0.76, 0.84), dust * 0.55); c = mix(c, vec3<f32>(0.80, 0.85, 0.91) * (0.92 + 0.08 * grain), snow);
     // Old scratches; a face not quite level.
     let old = smoothstep(0.985, 1.0, 1.0 - abs(n2(vec2<f32>(p.x * 1.1 + 0.35 * p.y, p.y * 0.05)) - 0.5) * 2.0) * close; c = mix(c, vec3<f32>(0.5, 0.58, 0.62), 0.14 * old);
-    let tip = (vec2<f32>(n2(p * 1.3), n2(p * 1.3 + vec2<f32>(5.0))) - vec2<f32>(0.5)) * 0.010 + (vec2<f32>(n2(p * 11.0), n2(p * 11.0 + vec2<f32>(5.0))) - vec2<f32>(0.5)) * 0.006 * close + (vec2<f32>(n2(p * vec2<f32>(5.0, 16.0)), n2(p * vec2<f32>(5.0, 16.0) + vec2<f32>(8.0))) - vec2<f32>(0.5)) * 0.22 * snow * near + (vec2<f32>(n2(p * vec2<f32>(38.0, 90.0)), n2(p * vec2<f32>(38.0, 90.0) + vec2<f32>(6.0))) - vec2<f32>(0.5)) * 0.42 * snow * close;
-    o.normal = normalize(vec3<f32>(tip.x, 1.0, tip.y)); o.base_color = c; o.roughness = mix(0.055 + 0.16 * dust + 0.10 * clamp(white, 0.0, 1.0) + 0.10 * smoothstep(30.0, 200.0, far), 0.72, snow); o.specular = mix(1.0, 0.4, snow); o.metallic = 0.0; o.snow = 0.0; return o;
+    let tip = (vec2<f32>(n2(p * 1.3), n2(p * 1.3 + vec2<f32>(5.0))) - vec2<f32>(0.5)) * 0.010 + (vec2<f32>(n2(p * 11.0), n2(p * 11.0 + vec2<f32>(5.0))) - vec2<f32>(0.5)) * 0.006 * close + (vec2<f32>(n2(p * vec2<f32>(5.0, 16.0)), n2(p * vec2<f32>(5.0, 16.0) + vec2<f32>(8.0))) - vec2<f32>(0.5)) * 0.22 * snow * near + (vec2<f32>(n2(p * vec2<f32>(38.0, 90.0)), n2(p * vec2<f32>(38.0, 90.0) + vec2<f32>(6.0))) - vec2<f32>(0.5)) * 0.17 * snow * close;
+    o.normal = normalize(vec3<f32>(tip.x, 1.0, tip.y)); o.base_color = c; o.roughness = mix(0.022 + 0.16 * dust + 0.10 * clamp(white, 0.0, 1.0) + 0.10 * smoothstep(30.0, 200.0, far), 0.72, snow); o.specular = mix(1.0, 0.4, snow); o.metallic = 0.0; o.snow = 0.0; return o;
 }
 pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { return s; }`;
 const HILLS = `
@@ -68,10 +68,13 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
 const CUT = `
 module hook;
 import mesh;
+import scene;
 struct Params { time: f32 }
 @binding(4, 0) var params: uniform<Params>;
 ${NOISE}
-pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; let w = max(v.color.y * 0.0085, v.cam_dist * 0.00055); let m = v.normal * (v.color.x * w); o.pos = v.pos + m; o.world_pos = v.world_pos + m; o.normal = vec3<f32>(0.0, 1.0, 0.0); o.v0 = vec4<f32>(v.uv, v.color.x, min(1.0, v.color.y * 0.0085 / w)); return o; }
+pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; 
+    // (Never less than a pixel of a picture 720 lines high to either side as it is seen, lying down before one, and fainter for that: thinner, it is seen as a row of dashes.)
+    let across = length(cross(v.normal, normalize(v.world_pos))); let w = max(v.color.y * 0.0085, min(0.05, v.cam_dist / (abs(scene::camera.proj[1][1]) * 360.0) * 0.85 / max(across, 0.12))); let m = v.normal * (v.color.x * w); o.pos = v.pos + m; o.world_pos = v.world_pos + m; o.normal = vec3<f32>(0.0, 1.0, 0.0); o.v0 = vec4<f32>(v.uv, v.color.x, min(1.0, v.color.y * 0.0085 / w)); return o; }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s; let there = step(v.v0.x, params.time); let ragged = n2(vec2<f32>(v.v0.y * 190.0, v.v0.z * 2.0)); let w = abs(v.v0.z) + 0.45 * (ragged - 0.3);
     o.base_color = vec3<f32>(0.80, 0.88, 0.93); o.roughness = 0.6; o.specular = 0.4; o.alpha = there * smoothstep(1.0, 0.55, w) * (0.60 + 0.40 * ragged) * (0.25 + 0.75 * v.v0.w); o.normal = vec3<f32>(0.0, 1.0, 0.0); o.snow = 0.0; return o;
@@ -111,6 +114,7 @@ export function place(scene, act, S) {
         const m = new Mesh({ positions: new Float32Array(P), indices: new Uint32Array(I) }); m.computeFlatNormals?.(); add(scene.createInstancedMesh({ name: 'slabs', mesh: m, capacity: T.length / 16, instances: new Float32Array(T), twoSided: true, color: [1, 1, 1], roughness: 0.4 }), SLAB, 'keen_slab.bk'); }
 
     // ── What its horn does to the ice ──
+    // (depthBias: what is blended is tested against the nearest of a pixel's depths, and from far off a pixel of ice reaches further toward the eye than the cut lies over it.)
     const cuts = act.tracks.map((A, k) => { const P = [], N = [], U = [], C = [], I = []; let s = 0, last = null; for (let f = 0; f < act.count; f++) { const o = 6 * f, p = [A[o], 0.0025, A[o + 2]], on = A[o + 5] > 0.5; if (!on) { last = null; continue; } if (last && V.len(V.sub(p, last.p)) < 0.004) continue; const d = last ? V.unit(V.sub(p, last.p)) : [A[o + 3], 0, A[o + 4]]; if (last) s += V.len(V.sub(p, last.p)); const n = [d[2], 0, -d[0]], hard = k === 2 ? 0.45 : clamp(0.55 + 2.2 * Math.abs(act.feel[8 * f]) + 0.10 * Math.abs(act.feel[8 * f + 4] * act.feel[8 * f + 3]) + (act.name === 'keen_rings' && f > 6 * RATE && f < 14.2 * RATE ? 0.7 : 0), 0.4, 1.7), i = P.length / 3; for (const e of [-1, 1]) { P.push(...p); N.push(...n); U.push(f / RATE, s); C.push(e, hard, 0, 1); } if (last) I.push(i - 2, i - 1, i, i - 1, i + 1, i); last = { p }; } if (I.length < 6) return null;
         return add(scene.createMesh({ name: `cut ${k}`, positions: new Float32Array(P), normals: new Float32Array(N), uvs: new Float32Array(U), colors: new Float32Array(C), indices: new Uint32Array(I), color: [1, 1, 1, 0.99], roughness: 0.6, castsShadow: false, twoSided: true, depthBias: [-2, 0] }), CUT, 'keen_cut.bk', { time: 0 }); }).filter(Boolean);
     for (const n of cuts) n.frustumCulled = false;
@@ -123,10 +127,12 @@ export function place(scene, act, S) {
     const PUFFS = 60, puffs = new Float32Array(16 * PUFFS), quad = new Mesh({ positions: new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) }), breath = add(scene.createInstancedMesh({ name: 'breath', mesh: quad, capacity: PUFFS, instances: puffs, castsShadow: false, twoSided: true, color: [1, 1, 1, 0.99] }), PUFF, 'keen_puff.bk', { sun: SUN, bright: 1 }); breath.frustumCulled = false;
     const blows = S.breaths.flatMap((t, i) => Array.from({ length: 9 }, (_, k) => ({ t: t + 0.07 * k + 0.02 * rnd(), a: rnd(), v: 0.75 - 0.05 * k, i }))); let eye = [0, 1, 5];
     const M = act.bones, spot = (t, p, b) => { const f = clamp(Math.round(t * RATE), 0, act.count - 1), o = 16 * (M * f + b), A = act.all; return [0, 1, 2].map((e) => A[o + e] * p[0] + A[o + 4 + e] * p[1] + A[o + 8 + e] * p[2] + A[o + 12 + e]); };
-    return { sun: SUN, breath, seen(e) { eye = e; },
+    let last = null;
+    return { sun: SUN, breath, seen(e) { const cut = V.len(V.sub(e, eye)) > 0.4; eye = e; if (cut && last) this.at(...last); },     // (Seen from elsewhere at once: what is turned to the eye is laid out again.)
         at(t, wind, head) {
-            for (const n of cuts) n.setShaderUniform('time', t); let n = 0; list.fill(0); const c = [0, 2].map((e) => act.chest[3 * clamp(Math.round(t * RATE), 0, act.count - 1) + e]);
-            const put = (x, y, z, s, a) => { if (n >= MOST) return; const q = Math.cos(a) * s, k = Math.sin(a) * s, o = 16 * n++; list[o] = q; list[o + 2] = k; list[o + 3] = x; list[o + 5] = s; list[o + 7] = y; list[o + 8] = -k; list[o + 10] = q; list[o + 11] = z; list[o + 12] = list[o + 13] = list[o + 14] = list[o + 15] = 1; };
+            last = [t, wind, head]; for (const n of cuts) n.setShaderUniform('time', t); let n = 0; list.fill(0); const c = [0, 2].map((e) => act.chest[3 * clamp(Math.round(t * RATE), 0, act.count - 1) + e]);
+            // (One right before the eye would be seen as a white slab.)
+            const put = (x, y, z, s, a) => { if (n >= MOST) return; s *= smooth(0.35, 1.1, Math.hypot(x - eye[0], y - eye[1], z - eye[2])); if (s <= 0) return; const q = Math.cos(a) * s, k = Math.sin(a) * s, o = 16 * n++; list[o] = q; list[o + 2] = k; list[o + 3] = x; list[o + 5] = s; list[o + 7] = y; list[o + 8] = -k; list[o + 10] = q; list[o + 11] = z; list[o + 12] = list[o + 13] = list[o + 14] = list[o + 15] = 1; };
             for (let i = 0; i < bits.length; i++) { const b = bits[i], s = t - b.t; if (s < 0) break; if (s > 2.2) continue; const e = (1 - Math.exp(-b.k * s)) / b.k, y = b.p[1] + (b.v[1] + 9.81 / b.k) * e - 9.81 * s / b.k; if (y < 0) { if (s > 1.4) continue; const g = 0.7 * e; put(b.p[0] + b.v[0] * g, 0.002, b.p[2] + b.v[2] * g, b.size * (1 - s / 1.4), i); continue; } put(b.p[0] + b.v[0] * e, y, b.p[2] + b.v[2] * e, b.size, i + 9 * s); }
             for (const d of drift) { const w = 9, x = ((d.p[0] * 2 * w - wind.gone * d.v - c[0]) % (2 * w) + 2 * w) % (2 * w) - w, z = ((d.p[2] * 2 * w - c[1]) % (2 * w) + 2 * w) % (2 * w) - w; put(c[0] + x, 0.01 + 0.55 * d.p[1] * smooth(0.5, 6, wind.now) + 0.02 * Math.sin(3 * t + d.a), c[1] + z, d.size * smooth(1, 5, wind.now), d.a + 5 * t); }
             chips.setInstances(list); puffs.fill(0); let k = 0;

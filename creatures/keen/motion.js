@@ -37,7 +37,7 @@ const ZERO = () => 0;
 /** Each: time, and by the time: high (its breast over the ice), nose (its breast tipped, + down), look [aside, down, tilted], reach [aside, up, ahead] (its head from under its breast's middle), jaw, shade [left, right] (0 a slit, 1 open), open, feet, and what drives it. */
 export const ACTS = {
     keen_sails: (() => {
-        const strokes = [[6.35, 1], [7.22, -1], [8.05, 1], [8.86, -1]], S = { time: 33, strokes, from: [0, 0] };
+        const strokes = [[6.35, 1, 'from standing'], [7.22, -1], [8.05, 1], [8.86, -1]], S = { time: 33, strokes, from: [0, 0] };
         S.wind = keys([0, 0.5], [2.0, 0.7], [3.2, 5.0], [4.2, 3.4], [6.5, 6.0], [10, 7.0], [13, 8.6], [18, 7.8], [22, 8.4], [27, 6.5], [30, 4.0], [33, 2.8]);
         S.head = keys([0, 0.32], [5.2, 0.32], [7.0, 0.20], [9.5, 0.02], [12, 0.10], [14.5, -0.10], [17.4, 0.02], [18.4, 0.25], [20.2, 1.52], [22.0, 2.72], [23.0, 2.92], [25.4, 2.80], [27.2, 2.05], [28.7, 1.66], [33, 1.62]);
         S.open = keys([0, 0], [9.55, 0], [10.25, 0.42], [10.95, 1], [27.9, 1], [28.5, 0.75], [29.9, 0], [33, 0]);
@@ -48,10 +48,10 @@ export const ACTS = {
         const aside = keys([0, 0.30], [2.5, 0.30], [3.05, 0.62], [4.1, 0.70], [5.3, 0.25], [6.4, 0.05], [9.3, 0], [9.9, 0.35], [10.8, 0.15], [12.5, 0.05], [17.0, 0.05], [17.8, 0.55], [20.5, 0.40], [22.5, 0], [26.3, -0.45], [28.4, -0.10], [30.2, 0], [30.75, 0.78], [32.4, 0.80], [33, 0.76]), nod = keys([0, 0.10], [2.4, 0.10], [3.0, 0.02], [4.4, -0.16], [5.6, -0.10], [6.3, 0.10], [9.4, 0.08], [10.2, -0.10], [11.4, 0.05], [28, 0.02], [29.3, 0.14], [30.4, -0.08], [33, -0.04]), tilt = keys([0, 0.05], [3, 0.05], [3.6, -0.12], [5, 0], [30.9, 0], [31.6, 0.16], [33, 0.14]);
         S.look = (t) => [aside(t) + 0.02 * Math.sin(1.7 * t), nod(t) + 0.015 * Math.sin(2.3 * t + 1), tilt(t)];
         const up = keys([0, 0.050], [2.5, 0.050], [3.4, 0.20], [4.2, 0.30], [5.3, 0.62], [6.2, 0.535], [9.4, 0.500], [10.3, 0.60], [11.5, 0.415], [12.6, 0.375], [17, 0.375], [18.0, 0.42], [22, 0.375], [27.0, 0.40], [28.8, 0.44], [30.2, 0.63], [33, 0.645]), ahead = keys([0, 0.455], [2.5, 0.455], [3.4, 0.43], [4.2, 0.40], [5.3, 0.36], [6.2, 0.43], [9.4, 0.44], [10.3, 0.38], [11.5, 0.46], [28.8, 0.455], [30.2, 0.36], [33, 0.35]);
-        S.reach = (t) => [0, up(t), ahead(t)]; S.jaw = keys([0, 0], [30.0, 0], [30.25, 0.16], [30.7, 0.04], [31.5, 0.02], [33, 0]);
-        const L = keys([0, 0], [2.62, 0], [2.95, 0.55], [3.6, 0.85], [5.2, 0.60], [6.5, 0.22], [9.7, 0.45], [10.5, 0.18], [17.5, 0.28], [23, 0.18], [29.6, 0.25], [30.6, 0.95], [31.9, 0.95], [32.3, 0.05], [33, 0]); S.shade = (t) => [L(t), L(t - 0.09)];
+        S.reach = (t) => [0, up(t), ahead(t)]; S.jaw = keys([0, 0], [28.55, 0], [28.80, 0.16], [29.3, 0.04], [30.6, 0.015], [33, 0]);
+        const L = keys([0, 0], [2.62, 0], [2.95, 0.55], [3.6, 0.90], [5.2, 0.80], [6.5, 0.55], [9.7, 0.70], [10.8, 0.36], [17.5, 0.60], [19.5, 0.36], [23, 0.36], [29.6, 0.55], [30.6, 0.95], [31.9, 0.95], [32.3, 0.05], [33, 0]); S.shade = (t) => [L(t), L(t - 0.09)];
         S.wide = keys([0, 0.80], [4.6, 0.82], [5.6, 0.96], [9.5, 0.97], [11.5, 1.05], [28, 1.04], [30.5, 0.97], [33, 0.96]); S.ahead = keys([0, -0.10], [4.4, -0.10], [5.6, 0], [10.5, 0], [12, 0.05], [28.5, 0.05], [29.5, 0.12], [31, 0], [33, 0]);
-        S.breaths = [1.2, 5.6, 7.5, 9.2, 30.3, 31.7];
+        S.breaths = [1.2, 5.6, 7.5, 9.2, 28.8];   // (none while its face is looked at from near, at the end)
         const at = driven(S); S.at = at; return S;
     })(),
     keen_rings: (() => {
@@ -68,9 +68,11 @@ export const ACTS = {
         const up = keys([0, 0.52], [2.4, 0.50], [3.6, 0.32], [4.5, 0.185], [5.3, 0.130], [13.9, 0.130], [14.8, 0.46], [16.2, 0.57], [18.2, 0.715], [20.9, 0.695], [21.7, 0.735], [25.2, 0.715], [26.3, 0.60], [30, 0.60]), ahead = keys([0, 0.43], [2.6, 0.45], [4.4, 0.43], [5.3, 0.415], [13.9, 0.415], [14.9, 0.42], [16.2, 0.40], [18.2, 0.285], [25.2, 0.285], [26.4, 0.38], [30, 0.38]);
         S.reach = (t) => [0, up(t), ahead(t)];
         S.jaw = (t) => { let o = 0.05 * bump(t, 5.8, 6.1) + 0.05 * bump(t, 13.4, 13.9); for (const [a, l] of S.notes) o = Math.max(o, 0.34 * smooth(a - 0.12, a + 0.25, t) * smooth(a + l + 0.10, a + l - 0.7, t) * (0.86 + 0.14 * Math.sin(5.5 * TAU * (t - a) / 3))); return o; };
-        const L = keys([0, 0.20], [2.8, 0.25], [3.9, 0.75], [5.4, 0.55], [5.9, 0], [14.0, 0], [14.8, 0.60], [16.4, 0.25], [18.0, 0.05], [25.4, 0.05], [25.9, 0.95], [27.6, 0.95], [28.4, 0.90], [29.3, 0.90], [29.6, 0.05], [30, 0.05]); S.shade = (t) => [L(t), L(t - 0.07)];
+        const L = keys([0, 0.55], [2.8, 0.55], [3.9, 0.90], [5.4, 0.75], [6.0, 0.22], [13.6, 0.22], [14.6, 0.80], [16.4, 0.60], [18.0, 0.22], [18.5, 0.10], [21.0, 0.40], [21.6, 0.10], [25.4, 0.16], [25.9, 0.95], [27.6, 0.95], [28.4, 0.90], [29.3, 0.90], [29.6, 0.05], [30, 0.05]); S.shade = (t) => [L(t), L(t - 0.07)];
         S.wide = keys([0, 0.97], [4.4, 0.97], [5.6, 1.0], [14, 1.0], [17.8, 1.04], [30, 1.02]); S.ahead = keys([0, 0], [4.8, 0], [5.8, 0.04], [13.8, 0.04], [15, 0], [30, 0]);
-        S.shuffles = [6.15, 13.6]; S.tail = keys([0, 0], [5.4, 0], [6.3, 0.13], [13.4, 0.13], [14.6, 0], [30, 0]); S.breaths = [2.2, 4.9, 14.6, 21.05, 25.5, 27.4]; return S;
+        S.shuffles = [6.15, 13.6]; S.tail = keys([0, 0], [5.4, 0], [6.3, 0.13], [13.4, 0.13], [14.6, 0], [30, 0]); S.breaths = [2.2, 4.9, 14.6, 25.6, 27.4];
+        // (Going round, its runners are set along the ring beforehand, and stay so.)
+        const along = keys([0, 0], [5.35, 0], [6.05, 1], [13.9, 1], [14.6, 0], [30, 0]); S.set = (t, s) => { const x = HALF * S.wide(t), z = ANKLE[2] + S.ahead(t) - behind(t); return [Math.atan2(-z * s, x), along(t)]; }; return S;
     })(),
 };
 export const LONG = ACTS.keen_sails.time, BLOWN = true;     // (BLOWN: it leans on the wind, judge/borne.js)
@@ -86,11 +88,16 @@ function reached(root, names, to, base) {
 const laidOn = (base, a, b, p, q) => mul(swing(V.unit(turn(base, V.sub(AT[OF[b]], AT[OF[a]]))), V.unit(V.sub(q, p))), base);
 /** Where a foot is from where it stands, in its own frame, and how far its runner is from the ice. */
 function stepping(S, s, t) {
-    let f = [0, 0, 0]; const much = S.short ?? 1; for (const [a, k] of S.strokes ?? []) if (k === s) {
+    let f = [0, 0, 0]; const much = S.short ?? 1; for (const [a, k, from] of S.strokes ?? []) if (k === s) {
+        // (From standing it cannot push along: the foot is set turned out, stays where it is in the ice, and it goes away from it.)
+        if (from) { if (t <= a - 0.45 || t >= a + PUSH + HOME) continue; const q0 = S.at(a), put = (p) => V.add([q0.x, 0, q0.z], turn(ry(q0.yaw), p)), stand = (at) => [s * HALF * S.wide(at), 0, ANKLE[2] + S.ahead(at)], w = put(V.add(stand(a), [0.02 * s, 0, 0.15])), stays = (at) => { const q = S.at(at), l = inFrame(ry(q.yaw), V.sub(w, [q.x, 0, q.z])), h = stand(at); return [(l[0] - h[0]) * s, 0, l[2] - h[2]]; }, out = 0.62 * s, set = out + q0.yaw;
+            if (t <= a) { const u = smooth(a - 0.45, a - 0.02, t), e = stays(a); return [e[0] * u, 0.050 * Math.sin(Math.PI * u), e[2] * u, [out, u]]; }
+            if (t <= a + PUSH) { const e = stays(t); return [...e, [set - S.at(t).yaw, 1]]; }
+            const u = smooth(a + PUSH, a + PUSH + HOME, t), e = stays(a + PUSH), v = stays(a + PUSH - 0.02), k2 = (t - a - PUSH) * (1 - u); return [0, 1, 2].map((i) => (i === 1 ? 0.060 * Math.sin(Math.PI * u) : e[i] * (1 - u) + (e[i] - v[i]) / 0.02 * k2 * (1 - u))).concat([[set - S.at(t).yaw, 1 - u]]); }
         if (t > a - REACH && t <= a) { const u = smooth(a - REACH, a, t); f = [-0.05 * u, 0.050 * Math.sin(Math.PI * u), 0.17 * u]; } else if (t > a && t <= a + PUSH) { const u = (t - a) / PUSH, e = u * u * (3 - 2 * u); f = [-0.05 + 0.25 * e, 0, 0.17 - 0.44 * e]; } else if (t > a + PUSH && t < a + PUSH + HOME) { const u = smooth(a + PUSH, a + PUSH + HOME, t); f = [0.20 * (1 - u), 0.060 * Math.sin(Math.PI * u), -0.27 * (1 - u)]; } }
     f = [f[0] * much, f[1] * much, f[2] * much];
     // (Going round about its chin: each runner by turns is set ahead and draws back.)
-    if (S.shuffles && t > S.shuffles[0] && t < S.shuffles[1]) { const on = smooth(S.shuffles[0], S.shuffles[0] + 0.3, t) * smooth(S.shuffles[1], S.shuffles[1] - 0.5, t), q = ((1.45 * (t - S.shuffles[0]) + (s > 0 ? 0 : 0.5)) % 1 + 1) % 1, drawn = q < 0.68 ? 0.5 - q / 0.68 : -0.5 + smooth(0.68, 1, q); f[2] += -s * 0.0 + 0.10 * drawn * on * s; f[1] += on * (q > 0.68 ? 0.028 * Math.sin(Math.PI * (q - 0.68) / 0.32) : 0) * smooth(9.4, 7.6, t); }
+    if (S.shuffles && t > S.shuffles[0] && t < S.shuffles[1]) { const on = smooth(S.shuffles[0], S.shuffles[0] + 0.3, t) * smooth(S.shuffles[1], S.shuffles[1] - 0.5, t), q = ((1.45 * (t - S.shuffles[0]) + (s > 0 ? 0 : 0.5)) % 1 + 1) % 1, drawn = q < 0.68 ? 0.5 - q / 0.68 : -0.5 + smooth(0.68, 1, q); const [way] = S.set(t, s), by = 0.10 * drawn * on * s * smooth(0.1, 1.2, Math.abs(S.at(t).turn)); f[2] += by * Math.cos(way); f[0] += by * Math.sin(way) * s; f[1] += on * (q > 0.68 ? 0.028 * Math.sin(Math.PI * (q - 0.68) / 0.32) : 0) * smooth(9.4, 7.6, t); }
     return f;
 }
 export function pose(S, t) {
@@ -114,7 +121,7 @@ export function pose(S, t) {
         // (Which way its foot goes over the ice, in its own frame: its runner is turned to that.)
         // (A foot that stops and goes the other way does not spin its runner round: the 0.04; and no ankle is quicker than a twentieth of a second or two.)
         const e = 1 / 120, toed = (at) => { const o = S.at(at), was = stepping(S, s, at - e), next = stepping(S, s, at + e), now = stepping(S, s, at), go = [(next[0] - was[0]) * s / (2 * e) + o.turn * (ANKLE[2] + S.ahead(at) + now[2]) + (o.drift ?? 0), o.v + (next[2] - was[2]) / (2 * e) - o.turn * s * (HALF * S.wide(at) + now[0])]; return clamp(Math.atan2(go[0] * go[1], go[1] * go[1] + 0.04), -0.95, 0.95); };
-        let toe = 0; for (const [d, w] of [[-0.06, 1], [-0.03, 2], [0, 3], [0.03, 2], [0.06, 1]]) toe += toed(t + d) * w / 9;
+        let toe = 0; const [own, much] = f[3] ?? S.set?.(t, s) ?? [0, 0]; if (much < 1) for (const [d, w] of [[-0.06, 1], [-0.03, 2], [0, 3], [0.03, 2], [0.06, 1]]) toe += toed(t + d) * w / 9; toe += (own - toe) * much;
         feet.push({ s, down: f[1] < 0.004 && !(q.roll > 0.012 && s !== q.lee), toe }); });
     for (const [k, l] of [[0, 'L'], [1, 'R']]) { const f = feet[k], s = f.s, shut = [0, 1].map((e) => about(shadeAxis(s), (e ? 1 : -1) * 0.80 * shade[k])); R[OF[`blade${l}`]] = mul(yaw, mul(ry(f.toe), mul(rolled, rx(f.down ? 0 : -0.10)))); for (const e of [0, 1]) hung(`shade${l}${e}`, 'head', mul(Rh, shut[e])); hung(`eye${l}`, 'head', Rh); }
     return { P, R, q, feet, Rb, yaw, high };
@@ -128,7 +135,7 @@ export function bake(name = 'keen_sails') {
     const sail = chains([{ name: 'sail', K: JOINTS, rays: spars }], { dt, drag: 60, aim: (veil, i) => { const g = spars[i], o = smooth(0, 1, clamp(1.35 * open - 0.35 * (i / (spars.length - 1)))), shut = 1.545 - 0.012 * i, a = shut + (g.open - shut) * o, bend = 0.05 + (g.bend - 0.05) * o, to = clamp(3.2 * load, -1, 1) * 0.34 * o, aside = (i % 2 ? 1 : -1) * 0.020 * (1 - o); return { root: local(rootOf(g)), turn: mul(b.R[OF[g.root[2] > -0.05 ? 'chest' : 'loin']], ry(-to * Math.min(1, 0.35 + 0.65 * g.u))), out: [Math.sin(aside), Math.cos(aside), 0], back: (y) => a + bend * y * y }; },
         stiff: (veil, y) => 0.30 - 0.17 * y,
         wind: (p, e, y, t) => { const o = open, side = turn(b.yaw, [1, 0, 0]), F = o * (250 * load * (0.35 + 0.65 * y) + flog * 55 * y * Math.sin(31 * t - 5.2 * y - 1.1 * p[e + 2]) + 6 * Math.sin(9 * t + 3 * p[e + 1])); return [side[0] * F, -4, side[2] * F]; } });
-    const tells = chains(STREAMERS.map((s, i) => ({ name: s.brow ? `brow ${s.brow > 0 ? 'left' : 'right'}` : `streamer ${s.spar}`, K: 14, ribbon: true, rays: [{ long: s.long }], of: s, i })), { dt, drag: 70, floor: 0.006, aim: (veil) => { const s = veil.of; if (s.brow) return { root: local(V.add(b.P[OF.head], turn(b.R[OF.head], V.sub([s.brow * 0.050, 0.494, 0.545], AT[OF.head])))), turn: b.R[OF.head], out: [s.brow, 0.15, 0], back: () => 1.05 }; const v = sail.veils[0], o = 3 * (s.spar * JOINTS + JOINTS - 1), end = [v.p[o], v.p[o + 1], v.p[o + 2]], d = V.unit(V.sub(end, [v.p[o - 3], v.p[o - 2], v.p[o - 1]])); return { root: end, turn: facing(V.mul(d, -1), [0, 1, 0.01]), out: [0, 1, 0], back: () => Math.PI / 2 }; },
+    const tells = chains(STREAMERS.map((s, i) => ({ name: s.brow ? `brow ${s.brow > 0 ? 'left' : 'right'}` : `streamer ${s.spar}`, K: 14, ribbon: true, rays: [{ long: s.long }], of: s, i })), { dt, drag: 70, floor: 0.006, aim: (veil) => { const s = veil.of; if (s.brow) return { root: local(V.add(b.P[OF.head], turn(b.R[OF.head], V.sub([s.brow * 0.0535, 0.4947, 0.538], AT[OF.head])))), turn: b.R[OF.head], out: [s.brow, 0.15, 0], back: () => 1.05 }; const v = sail.veils[0], o = 3 * (s.spar * JOINTS + JOINTS - 1), end = [v.p[o], v.p[o + 1], v.p[o + 2]], d = V.unit(V.sub(end, [v.p[o - 3], v.p[o - 2], v.p[o - 1]])); return { root: end, turn: facing(V.mul(d, -1), [0, 1, 0.01]), out: [0, 1, 0], back: () => Math.PI / 2 }; },
         stiff: (veil, y) => (veil.of.brow ? 0.10 * (1 - y) ** 3 : 0.05 * (1 - y) ** 4) + 0.0004,
         wind: (p, e, y, t) => { const f = Math.hypot(...air), g = 170 / (6 + f), curl = 0.75 * g * f * Math.sin(13 * t - 8 * y) * y / (f + 0.1); return [g * air[0] + curl * air[2], -9 + 0.45 * g * f * Math.sin(9.7 * t - 6 * y + 1) * y, g * air[2] - curl * air[0]]; } });
     const go = (t, first) => { now = t; b = pose(S, t); const q = b.q; open = S.open(t); load = q.load; flog = Math.max(smooth(0.42, 0.20, q.near) * smooth(2, 6, Math.hypot(...q.air)), 0.55 * smooth(0, 0.3, open) * smooth(1, 0.6, open)) * (S.strokes.length > 2 ? 1 : 0.12); air = turn(b.yaw, [q.air[0], 0, q.air[1]]); sail.step(t, first); tells.step(t, first); };

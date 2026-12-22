@@ -2,7 +2,7 @@
 //   keen(scene, { veils }) -> { nodes, count, bones, pose(M), sail(f, load, flog, open, time), blown(way, rough), destroy() }
 import { kept } from '../../bodies/kept.js';
 import { LAID, joints, sheet } from '../../lib/look/sheets.js';
-import { AT, coat, eyes, hard, held, skinOf } from './body.js';
+import { AT, coat, eyes, hard, held, skinOf, within } from './body.js';
 import { SPARS, spars } from './sizes.js';
 
 const NOISE = `
@@ -17,8 +17,10 @@ fn n2_(x: f32) -> f32 { return n3(vec3<f32>(x, 11.0, 6.0)); }`;
 const SKIN = `
 module hook;
 import mesh;
-pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; o.v0 = vec4<f32>(v.rest, 0.0); return o; }
-pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { var o = s; o.base_color = mix(vec3<f32>(0.014, 0.013, 0.016), vec3<f32>(0.16, 0.125, 0.10), smoothstep(0.458, 0.444, v.v0.y) * smoothstep(0.46, 0.52, v.v0.z)); o.roughness = 0.62; o.specular = 0.35; o.snow = 0.0; return o; }`;
+pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; o.v0 = vec4<f32>(v.rest, v.color.x); return o; }
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { var o = s; o.base_color = mix(vec3<f32>(0.014, 0.013, 0.016), vec3<f32>(0.16, 0.125, 0.10), smoothstep(0.458, 0.444, v.v0.y) * smoothstep(0.46, 0.52, v.v0.z));
+    // (color.x: how far in its mouth: wine, wet, ridged across its roof.)
+    let ridge = 0.5 + 0.5 * sin(v.v0.z * 900.0 - abs(v.v0.x) * 420.0); let wet = smoothstep(0.25, 0.6, v.v0.w); o.base_color = mix(o.base_color, vec3<f32>(0.20, 0.038, 0.048) * (0.55 + 0.45 * ridge) * smoothstep(0.50, 0.66, v.v0.z), wet); o.roughness = mix(0.62, 0.24, wet); o.specular = mix(0.35, 0.8, wet); o.snow = 0.0; return o; }`;
 
 // Its coat: each card a lock of four hairs, turned to the eye; lit as some of a strand and some of the coat it lies in.
 const COAT = `
@@ -73,10 +75,16 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
         let scar = smoothstep(0.80, 0.96, n3(vec3<f32>(p.y * 700.0, p.z * 9.0, p.x * 90.0))) * smoothstep(0.45, 0.85, out); c = mix(c, vec3<f32>(0.66, 0.60, 0.50), 0.55 * scar * near); rough = 0.20 + 0.25 * scar + 0.10 * fine; thin = smoothstep(0.45, 1.0, out) * 0.75 + 0.3 * smoothstep(0.7, 1.0, along);
     } else if (what < 1.5) {
         let grain = n3(vec3<f32>(p.x * 520.0, p.y * 90.0, p.z * 45.0)); c = mix(vec3<f32>(0.020, 0.016, 0.016), vec3<f32>(0.30, 0.155, 0.055), smoothstep(0.35, 0.90, out + 0.30 * (grain - 0.5))); c = mix(c, vec3<f32>(0.56, 0.40, 0.22), smoothstep(0.88, 1.0, out)); c = c * (0.80 + 0.4 * grain); rough = 0.36; thin = 0.5 * out;
+    } else if (what > 2.5) {
+        // Wet: the lining nearly black at the back and wine where it is drawn over its jaws; the tongue paler, rough along its top.
+        let fold = n3(vec3<f32>(p.x * 260.0, out * 5.0, p.z * 260.0)); let bud = n3(p * 1400.0);
+        if (what < 3.5) { c = mix(vec3<f32>(0.030, 0.004, 0.008), vec3<f32>(0.21, 0.035, 0.045), smoothstep(0.30, 1.0, along) * (0.5 + 0.5 * abs(2.0 * out - 1.0))) * (0.65 + 0.6 * fold); thin = 0.35; }
+        else { c = mix(vec3<f32>(0.13, 0.020, 0.032), vec3<f32>(0.42, 0.115, 0.115), smoothstep(0.0, 0.8, along)) * (0.75 + 0.45 * bud * out); thin = 0.3; }
+        rough = 0.16 + 0.16 * bud;
     } else {
-        // A shade: ivory, ringed as a shell is, stained toward its hinge, its rim beside the slit dark as slate.
+        // A shade: horn as its runners are, ringed as a shell is, honey where it is thin, stained toward its hinge, its rim beside the slit dark as slate.
         let ring = 0.5 + 0.5 * sin(out * 46.0 + 2.2 * wander + 1.2 * sin(along * 7.0)); let vein = n3(vec3<f32>(along * 60.0, out * 9.0, p.x * 60.0));
-        c = mix(vec3<f32>(0.36, 0.27, 0.185), vec3<f32>(0.76, 0.69, 0.57), smoothstep(0.05, 0.75, out)); c = c * (0.74 + 0.24 * ring * near + 0.18 * vein); c = mix(c, vec3<f32>(0.30, 0.115, 0.035), 0.55 * smoothstep(0.16, 0.0, abs(along - 0.5) - 0.42 + 0.10 * out)); c = mix(c, vec3<f32>(0.030, 0.024, 0.024), smoothstep(0.900, 0.965, out)); rough = 0.27 + 0.10 * vein; thin = 0.35;
+        c = mix(vec3<f32>(0.060, 0.030, 0.016), vec3<f32>(0.33, 0.185, 0.075), smoothstep(0.10, 0.85, out)); c = c * (0.74 + 0.24 * ring * near + 0.18 * vein); c = mix(c, vec3<f32>(0.30, 0.115, 0.035), 0.55 * smoothstep(0.16, 0.0, abs(along - 0.5) - 0.42 + 0.10 * out)); c = mix(c, vec3<f32>(0.030, 0.024, 0.024), smoothstep(0.900, 0.965, out)); rough = 0.27 + 0.10 * vein; thin = 0.35;
     }
     o.base_color = c; o.roughness = rough; o.specular = 1.0; o.metallic = 0.0; o.subsurface = thin * (0.4 + 0.6 * (1.0 - ne)); o.snow = 0.0; return o;
 }`;
@@ -151,17 +159,22 @@ const TELL = `
 module hook;
 import mesh;
 ${SAILED}
-pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; let y = v.uv.y; let wide = 0.0030 + 0.0095 * pow(sin(3.14159 * min(1.0, 0.10 + 0.90 * y)), 0.8) * smoothstep(0.0, 0.3, y);
-    // (Turned half to the eye, and never thinner than a pixel or so, or it is seen as a row of bits.)
-    let it = laid(vec2<f32>(1.0, y), wide); let side = laid(vec2<f32>(2.0, y), 1.0).p - it.p; let at = v.world_pos + (it.p - v.pos); let t = laid(vec2<f32>(1.0, min(1.0, y + 0.03)), 1.0).p - laid(vec2<f32>(1.0, max(0.0, y - 0.03)), 1.0).p; let faced = normalize(cross(t, at) + vec3<f32>(1e-7, 0.0, 0.0)); let a = normalize(faced * (sign(dot(faced, side)) + 0.001) + side * 0.8); let p = it.p + a * ((v.uv.x - 1.0) * max(wide, length(at) * 0.0007));
-    o.pos = p; o.world_pos = v.world_pos + (p - v.pos); o.normal = normalize(cross(t, a) + vec3<f32>(0.0, 1e-7, 0.0)); o.v0 = vec4<f32>(v.uv, 0.0, 0.0); return o; }
+${NOISE}
+// A plume: a quill as fine as a bristle at its root, with soft barbs down both its sides, longest two thirds of the way along and drawn out to nothing at its end. It is as deep as it is wide, so whoever looks sees it so wide.
+pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; let y = v.uv.y; let wide = 0.0013 + 0.0125 * smoothstep(0.03, 0.62, y) * pow(max(0.0, 1.0 - pow(y, 5.0)), 0.7) - 0.0011 * smoothstep(0.7, 1.0, y);
+    let it = laid(vec2<f32>(1.0, y), 0.001).p; let at = v.world_pos + (it - v.pos); let t = normalize(laid(vec2<f32>(1.0, min(1.0, y + 0.05)), 0.001).p - laid(vec2<f32>(1.0, max(0.0, y - 0.05)), 0.001).p + vec3<f32>(0.0, 0.0, 1e-6)); let e = normalize(at); let a = normalize(cross(t, e) + vec3<f32>(1e-6, 0.0, 0.0)); let k = v.uv.x - 1.0; let w = max(wide, length(at) * 0.0007); let p = it + a * (k * w);
+    o.pos = p; o.world_pos = v.world_pos + (p - v.pos); o.normal = normalize(cross(a, t) * -sign(dot(cross(a, t), e)) + a * (0.8 * k)); o.v0 = vec4<f32>(v.uv, wide / w, wide); return o; }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s; let w = abs(v.v0.x - 1.0); let y = v.v0.y; let stem = smoothstep(0.24, 0.10, w); var c = mix(vec3<f32>(0.30, 0.03, 0.045), vec3<f32>(0.96, 0.62, 0.20), smoothstep(0.05, 0.6, y)); c = mix(c, vec3<f32>(0.035, 0.016, 0.040), smoothstep(0.86, 0.90, y)); c = mix(c, vec3<f32>(0.10, 0.025, 0.03), 0.8 * stem);
-    o.base_color = c; o.roughness = 0.5; o.specular = 0.4; o.leaf = 1.0; o.subsurface = 0.8 * params.lit * (1.0 - stem); o.snow = 0.0; return o;
+    var o = s; let w = abs(v.v0.x - 1.0); let side = sign(v.v0.x - 1.0); let y = v.v0.y; let near = 1.0 - smoothstep(1.0, 3.5, v.cam_dist);
+    // (Its barbs lean toward its end, each as long as it happens to be; from further off they are one soft edge.)
+    let run = y * 105.0 - w * 3.2 + side * 0.25; let one = h31(vec3<f32>(floor(run), side * 3.0 + 5.0, 2.0)); let gap = abs(fract(run) - 0.5) * 2.0; let quill = smoothstep(0.0016, 0.0008, w * v.v0.w); let plume = smoothstep(0.03, 0.14, y);
+    let barb = step(w, 0.62 + 0.38 * one) * smoothstep(1.0, 0.72, gap + 0.55 * w * w); let soft = smoothstep(1.0, 0.35, w); o.alpha = max(max(quill, 1.0 - plume), mix(soft, barb, near));
+    var c = mix(vec3<f32>(0.045, 0.014, 0.018), vec3<f32>(0.50, 0.085, 0.030), smoothstep(0.02, 0.30, y)); c = mix(c, vec3<f32>(0.90, 0.47, 0.13), smoothstep(0.28, 0.72, y)); c = mix(c, vec3<f32>(0.050, 0.020, 0.045), smoothstep(0.80, 0.95, y + 0.10 * (one - 0.5))); c = c * (0.72 + 0.45 * one * near + 0.2 * (1.0 - near)); c = mix(c, vec3<f32>(0.10, 0.030, 0.022), 0.75 * quill * near);
+    o.base_color = c; o.roughness = 0.55; o.specular = 0.3; o.leaf = 1.0; o.subsurface = 0.7 * params.lit * (1.0 - quill) * plume; o.snow = 0.0; return o;
 }`;
 
 export function keen(scene, { veils = [], hairs = 170000 } = {}) {
-    const made = kept('keen_made', ['creatures/keen/body.js', 'creatures/keen/sizes.js', 'bodies/hide.js', 'bodies/vec.js', 'bodies/eyes.js'], () => { const skin = skinOf(); return { skin, hard: hard(), eyes: eyes(), coat: coat(skin, hairs) }; }, String(hairs)), nodes = {}, buffers = [], base = { metallic: 0, color: [1, 1, 1], twoSided: true };
+    const made = kept('keen_made', ['creatures/keen/body.js', 'creatures/keen/sizes.js', 'bodies/hide.js', 'bodies/vec.js', 'bodies/eyes.js'], () => { const skin = skinOf(), n = skin.P.length / 3, three = (A, v) => [A[3 * v], A[3 * v + 1], A[3 * v + 2]]; skin.C = new Float32Array(4 * n); for (let v = 0; v < n; v++) skin.C.set([within(three(skin.P, v), three(skin.N, v), skin.B[4 * v]), 0, 0, 1], 4 * v); return { skin, hard: hard(), eyes: eyes(), coat: coat(skin, hairs) }; }, String(hairs)), nodes = {}, buffers = [], base = { metallic: 0, color: [1, 1, 1], twoSided: true };
     const add = (name, node, module, uniforms) => { node.setShader({ module, file: `keen_${name}.bk`, ...(uniforms ? { uniforms } : {}) }); node.frustumCulled = false; return (nodes[name] = node); }, body = (name, m, more, module, uniforms) => add(name, scene.createSkinnedMesh({ name: `keen ${name}`, mesh: new Mesh({ positions: m.P, normals: m.N, indices: m.I, ...(m.U ? { uvs: m.U } : {}), ...(m.C ? { colors: m.C } : {}), ...(m.T ? { tangents: m.T } : {}) }), skin: held(m.W, m.B), ...base, ...more }), module, uniforms);
     body('skin', made.skin, { roughness: 0.6 }, SKIN);
     body('hairs', made.coat, { alphaCutoff: 0.12, alphaToCoverage: true, vertexColorTint: true, castsShadow: false, flesh: true, subsurface: 0.4 }, COAT, { blown: [0, 0, 0], rough: 0 });
@@ -171,7 +184,7 @@ export function keen(scene, { veils = [], hairs = 170000 } = {}) {
         const q = sheet({ ...web }, { across: 8, down: 3 }), hang = (name, m, more, module, v, film) => { const n = add(name, scene.createMesh({ name: `keen ${name}`, positions: m.P, normals: m.N, uvs: m.U, colors: m.C, indices: m.I, ...base, ...more }), module, uniforms); n.setShaderBuffer('film_of', film); moving.push([n, v]); }; buffers.push(q.joints); hang('sail', q, { alphaCutoff: 0.5, alphaToCoverage: true, roughness: 0.45, subsurface: 1 }, SAIL, web, q.joints);
         const L = 56, M = 8, P = [], N = [], U = [], C = [], I = []; for (let i = 0; i < SPARS; i++) for (let j = 0; j <= L; j++) for (let k = 0; k <= M; k++) { const o = P.length / 3; P.push(0, 0, 0); N.push(0, 1, 0); U.push(i, j / L); C.push(0, k / M, 0, 1); if (j < L && k < M) I.push(o, o + 1, o + M + 1, o + 1, o + M + 2, o + M + 1); } P.splice(0, 3, q.P[0], q.P[1], q.P[2]); P.splice(P.length - 3, 3, ...q.P.slice(-3));
         hang('spars', { P: new Float32Array(P), N: new Float32Array(N), U: new Float32Array(U), C: new Float32Array(C), I: new Uint32Array(I) }, { roughness: 0.35 }, SPAR, web, q.joints);
-        for (const v of veils) if (v !== web) { const t = sheet(v, { down: 3 }); buffers.push(t.joints); hang(v.name, t, { roughness: 0.5, subsurface: 1, castsShadow: true }, TELL, v, t.joints); }
+        for (const v of veils) if (v !== web) { const t = sheet(v, { down: 6 }); buffers.push(t.joints); hang(v.name, t, { alphaCutoff: 0.35, alphaToCoverage: true, roughness: 0.5, subsurface: 1, castsShadow: true }, TELL, v, t.joints); }
     }
     const skinned = ['skin', 'hairs', 'horn', 'eyes'].map((k) => nodes[k]);
     return { nodes, count: made.coat.count, bones: AT.length, spars,
