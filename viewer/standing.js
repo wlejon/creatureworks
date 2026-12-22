@@ -52,8 +52,8 @@ export function standing(scene, home, name) {
 /** The same of any creature, those too that are drawn their own way (creatures/<name>/look.js: `<name>(scene)` or `draw<Name>(scene)`), by what they give the scene to draw, stood as they were made.
  * One whose shape is not in its meshes (a cloth, laid as it is drawn) says itself how it stands: its look.js's  stands(scene, moment) -> what <name>(scene) gives, already posed, and
  * places: { <a node's name>: { P, N } } where these are, bones: where its bones are, eye: { at, r }, pose({ lid, jaw })?   moment: `<act>:<s>`, where that is asked for (near.sh <name>@<act>:<s>). */
-export async function stood(scene, home, whole) {
-    const [name, moment] = whole.split('@'); if (!fs.existsSync(`${home}/creatures/${name}/look.js`)) { if (moment) throw new Error(`NEAR: only one drawn its own way that has a stands() is seen at a moment (${name} is not): viewer/look.sh`); return standing(scene, home, name); }
+export async function stood(scene, home, whole, all = false) {   // (`all`: one of several bodies with all of them, each in its seat; else its own alone)
+    const [name, moment] = whole.split('@'); if (all && !moment && fs.existsSync(`${home}/creatures/${name}/seats.js`)) return seated(scene, home, name, await import(`../creatures/${name}/${'seats'}.js`)); if (!fs.existsSync(`${home}/creatures/${name}/look.js`)) { if (moment) throw new Error(`NEAR: only one drawn its own way that has a stands() is seen at a moment (${name} is not): viewer/look.sh`); return standing(scene, home, name); }
     const look = await import(`../creatures/${name}/${'look'}.js`), { NAMES, AT, EYE } = await import(`../creatures/${name}/${'body'}.js`), draw = look.stands ?? look[name] ?? look[`draw${name[0].toUpperCase()}${name.slice(1)}`]; if (!draw) throw new Error(`NEAR: creatures/${name}/look.js has no ${name}(scene), draw${name[0].toUpperCase()}${name.slice(1)}(scene) or stands(scene)`); if (moment && !look.stands) throw new Error(`NEAR: ${name} says of no moment how it stands (no stands() in its look.js)`);
     const nodes = [], given = new Map(), laid = new Map(), blank = () => new Proxy({ visible: true }, { get: (t, k, me) => t[k] ?? (k === 'setSkinningMatrices' ? (m) => { if (m?.length) laid.set(me, Float32Array.from(m)); } : () => blank()), set: (t, k, v) => { t[k] = v; return true; } }), on = new Proxy(scene ?? {}, { get: (t, k) => { const f = t[k]; if (scene && typeof f !== 'function') return f; return (...a) => { const o = scene ? f.apply(t, a) : blank(); if (/^create(Mesh|SkinnedMesh)$/.test(k)) { nodes.push(o); given.set(o, a[0]); } return o; }; } });
     // (With no GPU there is nowhere to keep what a shader is given: what asks for a place there is given one that keeps nothing.)
@@ -72,6 +72,22 @@ export async function stood(scene, home, whole) {
     const eye = drawn.eye ?? (EYE?.at && EYE.r ? { at: EYE.at, r: EYE.r } : null), jaw = NAMES.indexOf('jaw'), free = !look.stands;
     return pieced(whole, nodes, { names: NAMES, rest: at, P: Float32Array.from(P), N: Float32Array.from(N), I: Uint32Array.from(I), C: coloured ? Float32Array.from(C) : null, n: sort.length, bone: Uint32Array.from(bone), held: { W, B }, kind: (i) => (sort[i] === skin ? 'skin' : sort[i]), thin, eye, jaw: free && jaw >= 0, lids: !!drawn.lids, destroy: () => drawn.destroy?.(),
         pose({ lid = 0, jaw: open = 0 } = {}) { if (drawn.stand) { drawn.stand({ lid, jaw: open }); return; } if (!free || jaw < 0) return; const o = 16 * jaw, c = Math.cos(open), s = Math.sin(open), [, y, z] = AT[jaw]; still[o + 5] = still[o + 10] = c; still[o + 6] = s; still[o + 9] = -s; still[o + 13] = y - c * y + s * z; still[o + 14] = z - s * y - c * z; drawn.pose(still); } });
+}
+/** A creature of several bodies: its own, and in each of its seats (its seats.js: SEATS, WORN) another, its neck half gone over the way that seat faces. The bones of the first in a seat keep their names, those of the next have a "-" after them: what is looked at by its bones' names is the first's. */
+function seated(scene, home, name, { SEATS, WORN }) {
+    const all = [standing(scene, home, name)], put = [(p) => p], turn = [(v) => v];
+    for (const { at, way } of SEATS) {
+        const it = standing(scene, home, WORN), root = it.rest(it.names.indexOf('neck0')), l = Math.hypot(...way), half = [way[0] / l, 1 + way[1] / l, way[2] / l], h = Math.hypot(...half), q = [half[2] / h, 0, -half[0] / h, 1 + half[1] / h], m = Math.hypot(...q), [x, y, z, w] = q.map((v) => v / m);
+        const r = (v) => { const a = [y * v[2] - z * v[1] + w * v[0], z * v[0] - x * v[2] + w * v[1], x * v[1] - y * v[0] + w * v[2]]; return [v[0] + 2 * (y * a[2] - z * a[1]), v[1] + 2 * (z * a[0] - x * a[2]), v[2] + 2 * (x * a[1] - y * a[0])]; }, o = r(root).map((v, e) => at[e] - v);
+        for (const n of it.nodes) { n.setPosition(...o); n.setRotation(x, y, z, w); } all.push(it); put.push((p) => r(p).map((v, e) => v + o[e])); turn.push(r);
+    }
+    const sum = (f) => all.reduce((s, it) => [...s, s.at(-1) + f(it)], [0]), from = sum((it) => it.n), bones = sum((it) => it.names.length), n = from.at(-1), three = (key, how) => { const o = new Float32Array(3 * n); all.forEach((it, k) => { for (let i = 0; i < it.n; i++) o.set(how[k]([it[key][3 * i], it[key][3 * i + 1], it[key][3 * i + 2]]), 3 * (from[k] + i)); }); return o; };
+    const joined = (T, wide, get, add = () => 0) => { const o = new T(wide * n); all.forEach((it, k) => { const a = get(it), d = add(k); for (let i = 0; i < wide * it.n; i++) o[wide * from[k] + i] = a[i] + d; }); return o; }, which = (i) => { let k = 0; while (i >= from[k + 1]) k++; return k; }, eyed = all.findIndex((it) => it.eye), e = eyed >= 0 ? all[eyed].eye : null;
+    return pieced(name, all.flatMap((it) => it.nodes), {
+        names: all.flatMap((it, k) => it.names.map((b) => (k > 1 ? `${b}-` : b))), rest: all.flatMap((it, k) => it.names.map((_, i) => put[k](it.rest(i)))), P: three('P', put), N: three('N', turn), I: Uint32Array.from(all.flatMap((it, k) => Array.from(it.I, (i) => i + from[k]))), C: joined(Float32Array, 4, (it) => it.C), n,
+        bone: joined(Uint32Array, 1, (it) => it.bone, (k) => bones[k]), held: { W: joined(Float32Array, 4, (it) => it.held.W), B: joined(Uint32Array, 4, (it) => it.held.B, (k) => bones[k]) }, kind: (i) => { const k = which(i); return all[k].kind(i - from[k]); },
+        eye: e && { at: put[eyed](e.at), r: e.r, way: turn[eyed](e.way ?? [1, 0.12, 0.35]) }, jaw: all.some((it) => it.jaw), lids: true, pose: (how) => { for (const it of all) it.pose(how); }, destroy: () => { for (const it of all) it.destroy(); },
+    });
 }
 /** Places and the ways they face, laid by what their bones are given. */
 function lain({ P, N, W, B }, M) {

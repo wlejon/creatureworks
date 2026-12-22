@@ -1,5 +1,6 @@
 // Finds where a creature's skin goes through itself in an act: which parts, when, how deep, how much of it.
 //   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgeskin.js -- <home> <act, as judge/judgecourse.js kept it> [moments a second] [from] [to] [other ways its wing's bones point shut, as JSON: { arm: [...], fingers: [...] }]
+// It looks so many times a second, and besides at the moments when any bone turns quickest, and just after them.
 // (Its skin is carried by its bones as lib/look/carry.bk's first step does; its muscles and its fur are not looked at.)
 import { curve } from "../motion/skinned.js";
 const fs = require('fs'), PER = 24, WIDE = 0.6, [home, name, often = '3', from = '0', to = '1e9'] = bro.app.argv, say = (s) => console.log(`COURSE ${s}`);
@@ -40,7 +41,19 @@ function swung(at, [upper, lower, out, foot], fore) {
     }
     return [m, from];
 }
-for (let w = 0, t = Number(from); ways ? w < held1.list.length : t <= Math.min(most, G.time); w++, t += ways ? 1e-6 : 1 / Number(often)) {
+/** Where a bone turns quickest against the one it goes on from, and a little after, when it has got there: a mouth that is thrown open is open for less than lies between two even moments. Each bone's own two quickest, or a mouth would be passed over for ears that flick. A sixth of a second apart at least. */
+const GOT = 0.12;
+function quick(a, b) {
+    const up = W.bones.map(([, p], i) => { let best = -1, near = 9e9; for (let k = 0; k < i; k++) { const d = Math.hypot(...p.map((v, e) => v - W.bones[k][1][e])); if (d < near) { near = d; best = k; } } return best; }), STEP = Math.max(1, Math.round(G.rate / 30)), all_ = [];
+    /** How bone i stands to bone k at step s, by rows of nine. */
+    const to = (s, i, k) => { const m = G.wide * s + 16 * i, n = G.wide * s + 16 * k, o = []; for (let c = 0; c < 3; c++) for (let d = 0; d < 3; d++) { let v = 0; for (let e = 0; e < 3; e++) v += all[m + 4 * c + e] * all[n + 4 * d + e]; o.push(v); } return o; };
+    const taken = [];
+    for (let i = 0; i < nb; i++) { if (up[i] < 0) continue; let then = null; all_.length = 0; for (let s = Math.max(0, Math.round(a * G.rate)); s <= Math.min(G.steps - 1, b * G.rate); s += STEP) { const now = to(s, i, up[i]); if (then) all_.push([Math.acos(Math.max(-1, Math.min(1, (now.reduce((q, v, e) => q + v * then[e], 0) - 1) / 2))), s / G.rate]); then = now; }
+        const mine = []; for (const [turn, t] of all_.sort((p, q) => q[0] - p[0])) { if (mine.length >= 2 || turn < 0.03) break; if (mine.every((v) => Math.abs(v - t) >= 0.5)) mine.push(t); } for (const t of mine) if (taken.every((v) => Math.abs(v - t) >= 1 / 6)) taken.push(t); }
+    return taken.flatMap((t) => [t, t + GOT]).filter((t) => t <= b);
+}
+const until = Math.min(most, G.time), times = []; if (ways) held1.list.forEach((_, w) => times.push(Number(from) + 1e-6 * w)); else { for (let t = Number(from); t <= until; t += 1 / Number(often)) times.push(t); times.push(...quick(Number(from), until)); times.sort((a, b) => a - b); }
+for (const [w, t] of times.entries()) {
     const s = Math.min(G.steps - 1, Math.round(t * G.rate)); let now = all.subarray(G.wide * s, G.wide * s + 16 * nb), foot; if (ways) [now, foot] = swung(now, held1.list[w], held1.fore); carry(now); looked++; head.fill(-1); let through = 0; const c = (v) => Math.floor(v / R);
     for (let i = 0; i < n; i++) if (L.place[4 * i + 3]) { const k = key(c(p[3 * i]), c(p[3 * i + 1]), c(p[3 * i + 2])); next[i] = head[k]; head[k] = i; }
     for (let i = 0; i < n; i += 3) if (L.place[4 * i + 3]) {

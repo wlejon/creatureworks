@@ -17,6 +17,10 @@ void vp;
 const cast = +whom ? viewer.shown.cast[+whom] : null, ons = cast && names.map((n) => cast.carried(n)), spot = (t, j) => { if (ons) return ons[j](Math.min(M.time - 1e-3, t), cast.rest(names[j])).at; const s = S(t), i = 3 * (s * nb + j); return [X[i], X[i + 1], X[i + 2] - (M.loops ? M.long * t / M.time : 0)]; };
 const toe = (t, f) => { if (ons) { const r = body.legs[f].tip; return ons[feet[f].bone](Math.min(M.time - 1e-3, t), r).at; } const s = 3 * S(t), T = feet[f].T; return [T[s], T[s + 1], T[s + 2] - (M.loops ? M.long * t / M.time : 0)]; };
 const mean = (l) => l.reduce((s, p) => s.map((v, e) => v + p[e] / l.length), [0, 0, 0]), trunk = R.trunk.length ? R.trunk : [0], middle = (t) => mean(trunk.map((j) => spot(t, j))), chest = trunk.at(-1), hips = trunk[0];
+// (What else of it is a body of its own, as each of two heads is: those in its act that are no creature by themselves. They are in the pictures of all of it; what is measured is this one.)
+const alone = (a) => viewer.picks.some((p) => p.c.id === a.split('_')[0]), worn = +whom || !viewer.shown.cast ? [] : [spec].flat().slice(1).flatMap((a, k) => { const o = viewer.shown.cast[k + 1]; return typeof a !== 'string' || alone(a) || !o ? [] : JSON.parse(fs.readFileSync(`${HOME}/viewer/gone/${a}.json`, 'utf8')).names.map((n) => ((go, r) => (t) => go(Math.min(M.time - 1e-3, t), r).at)(o.carried(n), o.rest(n))); });
+/** Where every joint of it is then, and how far the middle of all that is over its trunk's. */
+const whole = (t) => [...names.map((_, j) => spot(t, j)), ...worn.map((at) => at(t))], over = !worn.length ? 0 : mean([0, 0.25, 0.5, 0.75, 1].map((u) => { const t = a + (b - a - 0.02) * u, y = whole(t).map((p) => p[1]); return [0, (Math.max(...y) + Math.min(...y)) / 2 - middle(t)[1], 0]; }))[1], centre = (t) => middle(t).map((v, e) => v + (e === 1 ? over : 0));
 /** Which way it heads (rad), on the whole, about a time. (One that stands up heads as its hips and its shoulders lie across.) */
 const heads = (t, span = 0.3) => { let x = 0, z = 0; const two = body.legs?.length === 2, [l, r] = two ? [body.legs.find((g) => g.side > 0).bone, body.legs.find((g) => g.side < 0).bone] : []; for (let k = -4; k <= 4; k++) { const u = Math.max(0, Math.min(M.time - 0.01, t + span * k / 4)), p = spot(u, two ? r : hips), q = spot(u, two ? l : chest), d = q.map((v, e) => v - p[e]), n = Math.hypot(d[0], d[2]) || 1; x += (two ? -d[2] : d[0]) / n; z += (two ? d[0] : d[2]) / n; } return Math.atan2(x, z); };
 // --- the eye ---
@@ -36,8 +40,8 @@ text(`${c.name ?? id}: "${act}"   ${a.toFixed(1)} to ${b.toFixed(1)} s${M.loops 
 text('Time goes to the right in all that follows. Numbered lines: the strangest moments, seen from near by at the foot of the sheet. Orange: its left legs, blue: its right.', 20, 56, 16, DIM);
 let y = 68;
 // 1: pictures along the time.
-{ const n = 10, w = Math.floor((X1 - X0) / n), h = Math.round(w * 0.86), size = Math.max(...[0, 0.25, 0.5, 0.75, 1].map((u) => { const t = a + (b - a - 0.02) * u, m = middle(t); return Math.max(...names.map((_, j) => { const p = spot(t, j); return Math.hypot(...p.map((v, e) => v - m[e])); })); })), side = heads((a + b) / 2, (b - a) / 2);
-  for (let k = 0; k < n; k++) { const t = a + (b - a) * (k + 0.5) / n; look(t, middle(t), side + Math.PI / 2, 1.16 * size / F()); taken(); const cut = Math.round(W0 * 0.07); pen.drawImage(near, 0, cut, W0, W0 * 0.86, X0 + k * w + 1, y, w - 2, h); text(`${t.toFixed(2)} s`, X0 + k * w + 6, y + h - 7, 15, '#fff'); }
+{ const n = 10, w = Math.floor((X1 - X0) / n), h = Math.round(w * 0.86), size = Math.max(...[0, 0.25, 0.5, 0.75, 1].map((u) => { const t = a + (b - a - 0.02) * u, m = centre(t); return Math.max(...whole(t).map((p) => Math.hypot(...p.map((v, e) => v - m[e])))); })), side = heads((a + b) / 2, (b - a) / 2);
+  for (let k = 0; k < n; k++) { const t = a + (b - a) * (k + 0.5) / n; look(t, centre(t), side + Math.PI / 2, 1.16 * size / F()); taken(); const cut = Math.round(W0 * 0.07); pen.drawImage(near, 0, cut, W0, W0 * 0.86, X0 + k * w + 1, y, w - 2, h); text(`${t.toFixed(2)} s`, X0 + k * w + 6, y + h - 7, 15, '#fff'); }
   text('from its side,', 20, y + 40, 16); text('all through', 20, y + 60, 16); y += h + 8; }
 const TOP = y; y += 24;
 // 2: how each limb swings: from its root to its end, against upright, as seen from its side.
