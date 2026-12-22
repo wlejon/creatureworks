@@ -2,10 +2,8 @@
 //   chameleon(scene, { cell, round, rings }) -> { nodes, count, pose(matrices), show(how far its colours have gone over, 0..1.2), tongue(from, to, fat), destroy() }
 import { V, clamp, smooth } from '../../bodies/vec.js';
 import { AT, EYE, OF, held, lipAt, skinOf } from './body.js';
-import { keptIn } from '../../bodies/hide.js';
-import { HOME } from '../../tools/home.js';
+import { kept } from '../../bodies/kept.js';
 import { atLip, below, onTurret, painted, scales, tones } from './hide.js';
-const fs = require('fs');
 
 const SCALE = `
 module hook;
@@ -108,9 +106,7 @@ function parted(skin) {
 }
 
 export function chameleon(scene, { cell = 0.0045, close = 1, round = 10, rings } = {}) {
-    // (Its scales are made again when their shapes are changed, and not for their colours.)
-    const text = ['creatures/chameleon/body.js', 'creatures/chameleon/hide.js', 'bodies/hide.js', 'bodies/vec.js'].map((f) => fs.readFileSync(`${HOME}/${f}`, 'utf8').split('// ── Its colours')[0]).join('')+ JSON.stringify([cell, close, round, rings]);
-    const plain = skinOf(cell), hide = keptIn(`${HOME}/maps/chameleon_scales${round}`, text, () => scales(plain, { close, round, rings })), { skin, mouth: m } = parted(plain), nodes = {}, dyes = bro.kernel.createBuffer(painted(hide));
+    const { plain, hide } = kept('chameleon_hide', ['creatures/chameleon/body.js', 'creatures/chameleon/hide.js', 'bodies/hide.js', 'bodies/vec.js'], () => { const { P, N, I, W, B } = skinOf(cell), plain = { P, N, I, W, B }, h = scales(plain, { close, round, rings }); return { plain, hide: { ...h, pieces: h.pieces.map(({ p, n, r, kind }) => ({ p, n, r, kind })) } }; }, JSON.stringify([cell, close, round, rings])), { skin, mouth: m } = parted(plain), nodes = {}, dyes = bro.kernel.createBuffer(painted(hide));
     const make = (name, part, module, more) => { const node = scene.createSkinnedMesh({ name: `chameleon ${name}`, ...part, metallic: 0, color: [1, 1, 1], vertexColorTint: true, flesh: true, subsurface: 0.3, ...more }); node.setShader({ module, file: `chameleon_${name}.bk` }); node.frustumCulled = false; nodes[name] = node; return node; };
     make('skin', skin, SKIN, { roughness: 0.75 });
     make('scales', { mesh: new Mesh({ positions: hide.P, normals: hide.N, uvs: hide.U, indices: hide.I }), skin: held(hide.W, hide.B) }, SCALE, { roughness: 0.45, flesh: false, twoSided: true }).setShaderBuffer('tones', dyes);

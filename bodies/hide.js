@@ -53,14 +53,6 @@ export function grid(size, [lo, hi], most) {
         near(x, y, z, reach) { let many = 0; const a1 = cx(x + reach), b0 = cy(y - reach), b1 = cy(y + reach), d0 = cz(z - reach), d1 = cz(z + reach); for (let a = cx(x - reach); a <= a1; a++) for (let b = b0; b <= b1; b++) for (let d = d0; d <= d1; d++) for (let i = head[(a * ny + b) * nz + d]; i >= 0 && many < 8192; i = next[i]) found[many++] = i; return many; } };
 }
 const boxOf = (P, more = 0) => { const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i < P.length; i++) { const e = i % 3; if (P[i] < lo[e]) lo[e] = P[i]; if (P[i] > hi[e]) hi[e] = P[i]; } return [lo.map((v) => v - more), hi.map((v) => v + more)]; };
-/** What make() gives ({ count, pieces, P, N, U, W, B, I, each }), kept in `file` and read from there while `key` (the text it all depends on) is the same. */
-export function keptIn(file, key, make) {
-    const fs = require('fs'); let h = 2166136261; for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619); h >>>= 0;
-    const parts = [['P', Float32Array], ['N', Float32Array], ['U', Float32Array], ['W', Float32Array], ['B', Uint32Array], ['I', Uint32Array]];
-    if (fs.existsSync(`${file}.json`)) { const j = JSON.parse(fs.readFileSync(`${file}.json`, 'utf8')); if (j.key === h) { const raw = fs.readFileSync(`${file}.bin`), all = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.byteLength); let at = 0; const o = { count: j.count, each: j.each, pieces: j.pieces }; for (const [k, T] of parts) { o[k] = new T(all, at, j.long[k]); at += 4 * j.long[k]; } return o; } }
-    const o = make(), long = Object.fromEntries(parts.map(([k]) => [k, o[k].length])), all = new Uint8Array(4 * Object.values(long).reduce((a, b) => a + b, 0)); let at = 0; for (const [k] of parts) { all.set(new Uint8Array(o[k].buffer, o[k].byteOffset, o[k].byteLength), at); at += o[k].byteLength; }
-    fs.writeFileSync(`${file}.bin`, all); fs.writeFileSync(`${file}.json`, JSON.stringify({ key: h, count: o.count, each: o.each, long, pieces: o.pieces.map((g) => ({ p: g.p.map((v) => +v.toFixed(5)), n: g.n.map((v) => +v.toFixed(3)), r: +g.r.toFixed(5), kind: g.kind })) })); return o;
-}
 
 /**
  * skin { P, N, I, W, B } covered. seeds: pieces set by hand ({ p, n, ...what say gives }), which are not moved and which the rest make room for.

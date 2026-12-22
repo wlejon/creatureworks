@@ -76,12 +76,21 @@ ground.setShader({ module: read('viewer/ground.bk'), file: 'ground.bk', modules:
 /** The open ground's grass; and who is so big that it is short beside them. */
 const grass = meadow(scene, read, ground), HEAVY = by('heavy');
 
+/** Those that stage themselves: creature -> its show.js's stage(scene). */
+const STAGES = {}; for (const m of manifests()) if (Object.values(m.shows ?? {}).some(([how]) => how === 'staged')) STAGES[m.name] = (await import(`../creatures/${m.name}/${'show'}.js`)).stage;
 /** The one shown: { draw(t), time, gone(t), middle(t), wide, destroy() }. */
 let shown = null, t = 0, pace = 1, playing = true, followed = [0, 0, 0], wanted = null;
 const made = new Map(), bodyOf = (name) => { if (!made.has(name)) { const b = (BUG[name] ?? STRUTTER[name] ?? FLIER[name] ?? BIRD[name])(); b.name = name; if (made.size > 2) made.delete(made.keys().next().value); made.set(name, b); } return made.get(name); };
 const WORKED = { centipede: hundred };
 const still = { middle: () => null, gone: () => 0 };
 const MAKE = {
+    /** One that stages itself (its show.js): its own body, covering, place and light. `filmed`: seen as its film sees it, and not from where the one who looks would be. */
+    staged(spec, _, { filmed } = {}) {
+        const s = STAGES[spec](scene), suns = [sun, fill].map((l) => [l, l.intensity]); for (const [l] of suns) l.intensity = 0; ground.visible = false; let seen = null;
+        return { time: s.time, loops: false, count: s.count, middle: s.middle, wide: s.wide, filmed: filmed && ((u) => (seen = s.eye(u))),
+            draw(u) { s.draw(u); s.seen?.(filmed ? s.eye(u)[0] : cam.pos); if (!filmed) return; const [, , , sharp, deep = 1, blur = 9] = s.eye(u); scene.setDepthOfField(blur ? { focusDistance: sharp, focalLength: 0.9 * deep * sharp, maxBlur: blur * innerHeight / 1080 } : null); },
+            destroy() { s.destroy(); for (const [l, k] of suns) l.intensity = k; ground.visible = true; scene.setAtmosphere(LAND); scene.setBloom({ threshold: 1.1, intensity: 0.35 }); scene.setDepthOfField(null); if (seen) cam.fov = 28; } };
+    },
     stride(spec, name, { where } = {}) { const s = gaited(furred(scene, `${HOME}/viewer/worn`, name, FUR), JSON.parse(read(`maps/gait/${spec}.json`))), [y, z, wide = 2.6] = s.look ?? [0.82, 0];
         // (One with a mane: it streams in the wind of its going.)
         const hair = HAIRED.includes(name) && mane(scene, read, JSON.parse(read(`maps/${name}_solid.json`)), { pose: (u) => ({ at: s.at(u / s.time), by: [0, 0, 0] }), time: s.time, loops: true, wind: [0, 0, -s.long / s.time] });
@@ -435,6 +444,7 @@ vp.onFrame((went) => {
     if (shown.round) { const g = shown.round(Math.min(t, shown.time)), d = g - (shown.rounded ?? 0); if (Math.abs(d) > 1e-7) { const [x, y, z, w] = cam.rot, s = Math.sin(d / 2), c = Math.cos(d / 2), S = Math.sin(d), C = Math.cos(d), [a, , b] = cam.pos.map((v, e) => v - cam.pivot[e]); cam.rot = [c * x + s * z, c * y + s * w, c * z - s * x, c * w - s * y]; cam.pos = [cam.pivot[0] + C * a + S * b, cam.pos[1], cam.pivot[2] + C * b - S * a]; } shown.rounded = g; }
     if (shown.zoom) { const z = shown.zoom(Math.min(t, shown.time)), k = z / (shown.zoomed ?? 1); if (Math.abs(k - 1) > 1e-6) { cam.pos = cam.pos.map((v, e) => cam.pivot[e] + (v - cam.pivot[e]) * k); cam.dist *= k; } shown.zoomed = z; }
     const c = centre(); for (const k of ['pivot', 'pos']) cam[k] = cam[k].map((v, e) => v + c[e] - followed[e]); followed = c;
+    if (shown.filmed) { const [from, to, fov] = shown.filmed(Math.min(t, shown.time)), v = from.map((q, e) => q - to[e]), far = Math.hypot(...v); cam.pos = [...from]; cam.pivot = [...to]; cam.dist = far; cam.fov = fov; cam.rot = orbitRotation(Math.atan2(v[0], v[2]), -Math.asin(v[1] / far)); }
     if (playing || document.activeElement !== $('time')) $('time').value = String(t % shown.time);
     $('clock').textContent = `${(t % shown.time).toFixed(2)} s`; film.drew(t, pace, playing);
 });

@@ -1,0 +1,14 @@
+{
+    "title": "Lull",
+    "group": "Of the sky",
+    "family": "spirit",
+    // (Both are show.js: seen from wherever one likes, and as it was filmed.)
+    "shows": {
+        "Drink a star": ["staged", "lull", { "from": [0.2, -0.12] }],
+        "The same, as it was filmed": ["staged", "lull", { "filmed": true }]
+    },
+    "who": [
+        "a made-up creature that swims in the air over still water before it is day, and drinks the stars out of it",
+        "a long thin body in scales of pearl, a small head with large dark eyes and two feathered feelers, no legs; veils on fine rays down its back, under its tail and from its breast, as thin as a fighting fish's fins"
+    ]
+}

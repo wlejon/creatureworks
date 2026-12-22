@@ -2,6 +2,11 @@
     "title": "Panther chameleon",
     "group": "Four legs",
     "family": "reptile",
+    // (Both are show.js: seen from wherever one likes, and as it was filmed.)
+    "shows": {
+        "Hunt, and be pleased about it": ["staged", "chameleon", { "from": [1.45, -0.08] }],
+        "The same, as it was filmed": ["staged", "chameleon", { "filmed": true }]
+    },
     "who": [
         "a male panther chameleon on a bough",
         "a tall narrow body, a helmet rising behind its head, a ridge from each brow to its nose, eyes like turrets, each looking its own way, feet like mittens closed round the bough, a crest of small spines down its back, a long tail that coils"

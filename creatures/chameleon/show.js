@@ -1,13 +1,14 @@
 // The chameleon's act, whole: it, its bough, the fly, and where it is seen from.
 //   stage(scene, opts) -> { time, film: [[act's time, camera]...], draw(t), eye(t, camera) -> [from, to, fov, how near it is sharp], count }
 import { V, clamp, smooth } from '../../bodies/vec.js';
+import { kept } from '../../bodies/kept.js';
 import { chameleon } from './look.js';
-import { LONG, RATE, TIMES, bake, bough, fly, out, shown } from './motion.js';
+import { LONG, RATE, TIMES, bake, fly, out, shown } from './motion.js';
 import { place } from './place.js';
 export const TITLE = 'Hunt, and be pleased about it';
 
 export function stage(scene, opts = {}) {
-    const ev = opts.ev ?? 13.9, act = bake(), it = chameleon(scene, opts), M = 16 * act.bones, here = place(scene, { white: 1.25 * 2 ** ev });
+    const ev = opts.ev ?? 13.9, act = kept('chameleon_act', ['creatures/chameleon/motion.js', 'creatures/chameleon/body.js', 'bodies/vec.js'], bake), it = chameleon(scene, opts), M = 16 * act.bones, here = place(scene, { white: 1.25 * 2 ** ev });
     scene.setExposure({ mode: 'fixed', ev }); scene.setMSAA(8);
     const at3 = (A, t) => { const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k; return [0, 1, 2].map((e) => A[3 * k + e] * (1 - u) + A[3 * k + 3 + e] * u); }, soft = (A, t, w) => { let s = [0, 0, 0], all = 0; for (let k = -6; k <= 6; k++) { const g = Math.exp(-k * k / 12); s = V.add(s, V.mul(at3(A, clamp(t + k * w / 6, 0, LONG)), g)); all += g; } return V.mul(s, 1 / all); };
     const seat = fly(TIMES.FIRE, null).at, ease = smooth;
@@ -24,6 +25,7 @@ export function stage(scene, opts = {}) {
     const m = new Float32Array(M);
     return { time: LONG, film, act, it, count: it.count, nodes: it.nodes, middle: (t) => V.add(soft(act.heart, t, 0.6), [0, -0.05, -0.05]), wide: 1.9,
         eye(t, camera = 'film') { const [from, to, fov] = VIEWS[camera](t), n = at3(act.nose, t), d = V.len(V.sub(V.add(n, [0.03, 0, -0.14]), from)); return [from, to, fov, d, 0.55]; },
+        destroy() { it.destroy(); here.destroy(); },
         draw(t) {
             const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k, A = act.all; for (let i = 0; i < M; i++) m[i] = A[M * k + i] * (1 - u) + A[M * (k + 1) + i] * u;
             it.pose(m); it.show(shown(t));
@@ -34,4 +36,3 @@ export function stage(scene, opts = {}) {
             here.fly(fly(t, tip ?? lips), t);
         } };
 }
-export { bough };

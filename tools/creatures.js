@@ -15,6 +15,12 @@ export const FILES = {
     'acts.js': 'what it does: one table for each kind of act it has, { act name: ... } (acts/load.js)',
     'sounds.js': 'what only it makes: SOUNDS, ACTS, also, stepped (sound/heard.js)',
     'skin.bk': 'the skin program its worn skin is drawn with (furred.bk calls it)',
+    'hide.js': 'what grows on its skin, piece by piece (bodies/hide.js)',
+    'look.js': 'it drawn, if it is drawn its own way: export <name>(scene, opts) -> { nodes, count, pose(M), destroy() }',
+    'motion.js': 'its act, worked out whole: export bake() -> its bones at every frame',
+    'place.js': 'where it is, and its light: export place(scene, opts) -> { ..., destroy() }',
+    'show.js': 'it all put together: export stage(scene, opts) -> { time, film, draw(t), eye(t, camera), middle(t), wide, count, destroy() }',
+    'views.js': 'the sides still.sh sees it from',
     'README.md': 'anything more to be said of it',
 };
 /** The tables acts.js may export, and what each act in it is. */

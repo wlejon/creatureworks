@@ -50,7 +50,34 @@ Draw a long body's sections out into many through a smooth curve, as the glider'
 
 ## 3. Shape it
 
-There are two ways. **Sculpted** gives the better looks, and the glider is made so: its shape, its coat and its skin are ours throughout. **From studies** has the image model finish a blocked-in body and fits the skin to its pictures; what comes of it is sound and rather plain.
+There are three ways. **Covered** makes all of it in code, with no pictures, and its scales are real shapes: the chameleon and Lull are made so. **Sculpted** looks better of the two that use pictures, and the glider is made so: its shape, its coat and its skin are ours throughout. **From studies** has the image model finish a blocked-in body and fits the skin to its pictures; what comes of it is sound and rather plain.
+
+### Covered
+
+The body is a plain smooth skin. What is seen is what grows on it: scales, granules, plates, spines, each a small solid with edges, fitted between its neighbours and carried by the bones under it. The creature draws itself and stages its own act, in files of its own (`creatures/chameleon/` and `creatures/lull/` are the two to read):
+
+| File | What it says |
+| --- | --- |
+| `body.js` | its bones, and its plain skin with their weights |
+| `hide.js` | what grows where: `say(p, n)` gives each place's width, way, height, flatness and point to `covered()` (`bodies/hide.js`, which lists them all) |
+| `look.js` | the colours and light of all of it |
+| `motion.js` | `bake()`: its whole act, frame by frame |
+| `place.js` | where it is, and its light |
+| `show.js` | `stage(scene, opts)`: all of that together, and its film's cameras |
+
+`kept(name, files, make)` (`bodies/kept.js`) keeps what takes long to work out in `maps/`, until a file it is made from changes.
+
+    bash tools/still.sh <name> <view[:shown[:part]]>...       it at rest, from the sides its views.js names
+    bash tools/staged.sh <name> look <sheet> <t[:camera[:part]],...>       moments of its act on one sheet
+    bash tools/staged.sh <name> film       its film, 4K and 1080 lines
+    . tools/env.sh; cpu 90 judge/veils.js <name> [from s] [to s]       whether long thin things sweep or shake, and how fast the bones they hang from turn
+
+In `creature.jsonc`, `"shows": { "<act>": ["staged", "<name>", {}] }` puts it in the viewer, and `{ "filmed": true }` shows it there by its film's cameras.
+
+- Look from as near as the film goes, and nearer. Scales have to grow smaller toward the lips, the eyes and the toes, and lie along the body; all of one size they read as beads.
+- A piece is as wide as its place allows. Where two parts of the skin nearly touch and are not one (two lips), `apart(g, h)` keeps their pieces from pressing on each other.
+- Let what is thin be laid by its vertex hook from joints worked out beforehand, as Lull's veils are. Laid in script each frame, they took twenty times as long. The mesh's resting places must span all the room it moves in, or it is not drawn when they are out of sight.
+- A veil that shakes mostly hangs from a body that turns too fast: look at the bones' line of `judge/veils.js` first, and widen the path there.
 
 ### Sculpted
 
