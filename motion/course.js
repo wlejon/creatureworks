@@ -216,7 +216,8 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
                 // (Up a wall it is how far it is out from that, not how high, that goes evenly.)
                 let p3 = [x, plan.tilt ? y + steep * rise * (1 - (e.with ?? 1) * smooth(4 * q) * smooth(4 * (1 - q))) : Math.max(y, l.tip[1]), z]; phi[s] += mix(b.lies ?? 0, f.lies ?? 0, smooth(q)) - tilt[s];
                 let palm = null, hung = null; const fly = plan.air?.(t); if (fly?.share) { const W = fly.over ?? 0.45, g = fly.share * smooth((t - b.off) / W) * smooth((f.on - t) / W), to = carried(l, s); p3 = p3.map((v, k) => mix(v, to[k], g)); phi[s] = mix(phi[s], fly.toe[l.fore ? 1 : 0], g); if (l.fore && fly.palm) palm = { ...fly.palm, share: g * fly.palm.share }; if (fly.hangs) hung = [g * fly.hangs, fly.nose]; }
-                rows.push({ p: p3, palm, hung, air: smooth(q / 0.3) * smooth((1 - q) / 0.3), down: null, q });
+                // (How far it is folded as one that is carried: it goes there and back over `folds` of its step, and in a hop too short for that, only as far as it has time to.)
+                const over = e.folds ?? 0.3; rows.push({ p: p3, palm, hung, air: smooth(q / over) * smooth((1 - q) / over) * Math.min(1, long / (0.15 * QUICK)) ** 2, down: null, q });
             }
             // (Before its first footfall and after its last: as it was nearest to it.)
             let near = rows.find(Boolean); for (let s = 0; s < S; s++) { if (rows[s]) near = rows[s]; else rows[s] = near; }

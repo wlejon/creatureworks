@@ -35,7 +35,7 @@ export const DANCES = {
     },
     sprite_bops: {
         creature: 'sprite', time: TIME, marks: {},
-        leaps: [...every(28, 48, 2, (t) => [{ t: t - 0.09, lands: t, sinks: 0.07, gives: 0.06, gathers: 0.16, apart: [0, 0] }]), { t: AGAIN - 0.09, lands: AGAIN, sinks: 0.05, gives: 0.06, gathers: 0.3, apart: [0, 0] }],
+        leaps: [...every(28, 48, 2, (t) => [{ t: t - 0.075, lands: t, sinks: 0.07, gives: 0.06, gathers: 0.16, lifts: 0.05, apart: [0, 0] }]), { t: AGAIN - 0.09, lands: AGAIN, sinks: 0.05, gives: 0.06, gathers: 0.3, lifts: 0.05, apart: [0, 0] }],
         place: [[0, 0, 0, 0.3], [b(26), 0, 0, 0.3], [b(27), 0, 0, 0], [END, 0, 0, 0], [LOOKS, 0, 0, 0], [LOOKS + 0.6, 0, 0, 0.5], [AGAIN - 1.9, 0, 0, 0.5], [AGAIN - 1.3, 0, 0, 0], [TIME, 0, 0, 0]],
         parts: {
             look: [[0, 0.2, 0.1, 0.1], [b(4), -0.5, 0, 0.12], [b(9), 0.5, -0.2, 0.12], [b(12), 0, 0, 0.12], [b(20), 0.7, -0.4, 0.15], [b(23), 0, -0.1, 0.15], [LOOKS, 0.8, 0, 0.1], [AGAIN - 1.4, 0, -0.1, 0.15]],

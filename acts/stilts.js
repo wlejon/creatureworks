@@ -68,7 +68,7 @@ export const STILTS = {
     // It has found that the water goes out in rings when it puts a foot in it. It does it again. It does it with the other foot. Somebody calls, a long way off: it is all alone out here. It runs, its ears flying, and does not stop until it is in under her; and from there looks out, and has not been anywhere.
     stiltling_follows: turned({
         creature: 'stiltling', time: 41.5, marks: {}, notes: [...HERE, ...MINE],
-        place: by([-0.8, 2.3, -7.1, 0.35], [5.2, 2.3, -7.1, 0.35], [6.6, 2.3, -6.85, 0.2], [13.9, 2.3, -6.85, 0.2], [15.0, 2.36, -6.1, 0.0], [19.0, 2.1, -1.5, -0.1], [20.6, 1.35, -0.2, -0.95], [22.4, 0.05, -0.04, -1.5], [31.6, 0.05, -0.04, -1.5], [33.6, -1.1, 0.35, -1.0], [35.6, -1.75, 1.9, -0.1], [44, -1.8, 11.1, 0]),
+        place: by([-0.8, 2.3, -7.1, 0.35], [5.1, 2.3, -7.1, 0.35], [7.2, 2.3, -6.85, 0.2], [13.9, 2.3, -6.85, 0.2], [15.0, 2.36, -6.1, 0.0], [19.0, 2.1, -1.5, -0.1], [20.6, 1.35, -0.2, -0.95], [22.4, 0.05, -0.04, -1.5], [31.6, 0.05, -0.04, -1.5], [33.6, -1.1, 0.35, -1.0], [35.6, -1.75, 1.9, -0.1], [44, -1.8, 11.1, 0]),
         runs: [{ from: 14.1, to: 21.8, ...TROT }, { from: 32.2, to: 43.4, ...TROT, beat: 1.06, lift: 0.4 }],
         stamps: [{ leg: 1, t: 1.6, lift: 1.1, takes: 0.9 }, { leg: 1, t: 4.0, lift: 1.35, takes: 0.9 }, { leg: 3, t: 8.0, lift: 1.35, takes: 0.85 }, { leg: 1, t: 9.6, lift: 1.1, takes: 0.8 }],
         parts: all({

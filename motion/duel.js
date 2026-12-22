@@ -54,11 +54,11 @@ export function fight(body, who) {
     const face = act(body, DUELLED[who > 0 ? 'stag_a' : 'stag_b']);
     return {
         time: END, to: END + 0.7, prepare: bend, yaw: heads, path, marks: { locks: LOCKS, steam: who > 0 ? [{ t: 33, over: 2.8, hard: 0.95 }, { t: 36.4, over: 0.22, hard: 0.6 }, { t: 37.1, over: 0.22, hard: 0.6 }] : [] },
-        stances: stepping(body, place, { from: -0.7, to: END + 0.7, limit: (t) => (braced(t) > 0.5 ? [0.17, 0.17] : [0.2, 0.2]), swing: 0.24, lift: 0.09, ahead: (t) => [-0.1 - 0.1 * braced(t), -0.04 * braced(t)], aside: (t) => { const round = who < 0 ? ease(PART, 30.5, t) * (1 - ease(33, 34, t)) : 0; return [0.03 + 0.05 * braced(t) + 0.04 * round, 0.01 + 0.04 * braced(t) + 0.09 * round]; }, restless: (t) => (braced(t) > 0.5 ? 1.6 : 4) }),
+        stances: stepping(body, place, { from: -0.7, to: END + 0.7, limit: (t) => (braced(t) > 0.5 ? [0.17, 0.17] : [0.2, 0.2]), swing: 0.28, lift: 0.09, ahead: (t) => [-0.1 - 0.1 * braced(t), -0.04 * braced(t)], aside: (t) => { const round = who < 0 ? ease(PART, 30.5, t) * (1 - ease(33, 34, t)) : 0; return [0.03 + 0.05 * braced(t) + 0.04 * round, 0.01 + 0.04 * braced(t) + 0.09 * round]; }, restless: (t) => (braced(t) > 0.5 ? 1.6 : 4) }),
         push(t) { const a = facing(t), p = press(t); return [-p * Math.sin(a), 0, -p * Math.cos(a)]; },
         headTo(t) { const a = facing(t), m = mid(t), d = LOCK.gap / 2 + away(t), w = who * wring(t), s = LOCK.side * Math.cos(w); return { share: locked(t), at: [m[0] - d * Math.sin(a) + s * Math.cos(a), high(t) + LOCK.side * Math.sin(w), m[1] - d * Math.cos(a) - s * Math.sin(a)], yaw: a, nose: LOCK.nose, roll: LOCK.roll, wring: w }; },
         pitch: (t) => 0.05 * braced(t), high: (t) => -0.05 * braced(t) - 0.02 * braced(t) * Math.min(1, press(t) / 4), every: 6, rounds: 4, crouch: 0.045, gyration: 0.42, give: 0.009, grip: 1.2, lag: 0.05, ahead: 0.02, look: 0.08,
-        legs: [0, 1, 2, 3].map((i) => (i % 2 ? { slide: 0.07, peak: 0.4, follow: 0.2, early: 0.2 } : { peak: 0.45, follow: 0.2, early: 0.2 })),
+        legs: [0, 1, 2, 3].map((i) => (i % 2 ? { slide: 0.07, folds: 0.5, peak: 0.4, follow: 0.2, early: 0.2 } : { peak: 0.45, follow: 0.2, early: 0.2 })),
         back: { pelvis: [0, -0.15], loin: [0.02, 0.12], chest: [0.02, 0.1], neck0: [0.1, 0], neck1: [0.02, 0], neck2: [0, 0], head: [-0.1, 0] }, neck: ['neck0', 'neck1', 'neck2'], level: 0.5, hold: [0.4, 0.15], stiff: 0.03,
         also(t, state) {
             const l = low(t), b = braced(t), o = { ...face.also(t, state) }, put = (n, v) => { o[n] = (o[n] ?? [0, 0, 0]).map((w, e) => w + v[e]); };
