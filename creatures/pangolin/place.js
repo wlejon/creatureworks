@@ -81,11 +81,12 @@ const PEEL = `
 module hook;
 import mesh;
 ${NOISE}
-pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; o.v0 = vec4<f32>(v.uv, 0.0, 0.0); o.v1 = vec4<f32>(v.rest, 0.0); return o; }
+pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; o.v0 = vec4<f32>(v.uv, v.instance_index as f32, 0.0); o.v1 = vec4<f32>(v.rest, 0.0); return o; }
+// (Ripe and fallen: dull ochre and olive, no two alike, bruised brown where they struck and dusty with the red earth they rolled in.)
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s; let p = v.v1.xyz; let spot = smoothstep(0.70, 0.80, n3(p * 520.0)); let blush = smoothstep(0.35, 0.75, n3(p * 60.0 + vec3<f32>(4.0)));
-    var c = mix(vec3<f32>(0.46, 0.44, 0.075), vec3<f32>(0.62, 0.47, 0.085), blush); c = mix(c, vec3<f32>(0.20, 0.15, 0.05), 0.65 * spot); c = mix(c, vec3<f32>(0.075, 0.050, 0.030), smoothstep(0.93, 0.97, normalize(p).y));
-    o.base_color = c; o.roughness = 0.36; o.specular = 0.6; o.subsurface = 0.35; return o;
+    var o = s; let own = v.v0.z; let p = v.v1.xyz; let q = p + vec3<f32>(own * 0.37, own * 0.11, 0.0); let spot = smoothstep(0.62, 0.78, n3(q * 520.0)); let blush = smoothstep(0.30, 0.75, n3(q * 60.0 + vec3<f32>(4.0))); let bruise = smoothstep(0.52, 0.72, n3(q * 95.0 + vec3<f32>(9.0))); let dust = smoothstep(0.40, 0.75, n3(q * 150.0 + vec3<f32>(2.0)));
+    var c = mix(vec3<f32>(0.215, 0.200, 0.052), vec3<f32>(0.360, 0.225, 0.050), clamp(blush * 0.7 + 0.45 * fract(own * 0.618 + 0.2), 0.0, 1.0)); c = mix(c, vec3<f32>(0.130, 0.062, 0.026), 0.75 * bruise); c = mix(c, vec3<f32>(0.090, 0.060, 0.025), 0.65 * spot); c = mix(c, vec3<f32>(0.33, 0.165, 0.085), 0.40 * dust); c = mix(c, vec3<f32>(0.075, 0.050, 0.030), smoothstep(0.93, 0.97, normalize(p).y));
+    o.base_color = c; o.roughness = mix(0.46, 0.85, max(0.7 * dust, 0.6 * bruise)); o.specular = 0.5; o.subsurface = 0.2; return o;
 }`;
 export const quat = (m) => { const t = m[0] + m[4] + m[8]; if (t > 0) { const w = Math.sqrt(1 + t) / 2; return [(m[7] - m[5]) / (4 * w), (m[2] - m[6]) / (4 * w), (m[3] - m[1]) / (4 * w), w]; } const i = m[0] > m[4] ? (m[0] > m[8] ? 0 : 2) : m[4] > m[8] ? 1 : 2, j = (i + 1) % 3, k = (i + 2) % 3, r = Math.sqrt(Math.max(1e-9, 1 + m[4 * i] - m[4 * j] - m[4 * k])), q = [0, 0, 0, 0]; q[i] = r / 2; q[j] = (m[3 * j + i] + m[3 * i + j]) / (2 * r); q[k] = (m[3 * k + i] + m[3 * i + k]) / (2 * r); q[3] = (m[3 * k + j] - m[3 * j + k]) / (2 * r); return q; };
 const row = (F, at, s, c = [1, 1, 1]) => { const k = Array.isArray(s) ? s : [s, s, s]; return [F[0] * k[0], F[1] * k[1], F[2] * k[2], at[0], F[3] * k[0], F[4] * k[1], F[5] * k[2], at[1], F[6] * k[0], F[7] * k[1], F[8] * k[2], at[2], ...c, 1]; };
