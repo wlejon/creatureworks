@@ -1,96 +1,26 @@
 // The badger drawn: its skin, its strands, what is hard of it and what is wet, all on one set of bones.
 import { ONE, V, turn } from '../../bodies/vec.js';
 import { heldBy } from '../../bodies/plain.js';
+import { NOISE, pelted } from '../../lib/look/pelt.js';
 import { AT, NAMES, UP } from './body.js';
 import { shut } from './head.js';
 import { made } from './made.js';
 
-const HASH = 'fn h31(p: vec3<f32>) -> f32 { let q = fract(p * vec3<f32>(0.1031, 0.1030, 0.0973)); let d = dot(q, q.yzx + vec3<f32>(33.33)); return fract((q.x + q.y + d) * (q.z + d)); } fn n3(p: vec3<f32>) -> f32 { let i = floor(p); let f = fract(p); let w = f * f * (3.0 - 2.0 * f); let a = mix(mix(h31(i), h31(i + vec3<f32>(1.0, 0.0, 0.0)), w.x), mix(h31(i + vec3<f32>(0.0, 1.0, 0.0)), h31(i + vec3<f32>(1.0, 1.0, 0.0)), w.x), w.y); let b = mix(mix(h31(i + vec3<f32>(0.0, 0.0, 1.0)), h31(i + vec3<f32>(1.0, 0.0, 1.0)), w.x), mix(h31(i + vec3<f32>(0.0, 1.0, 1.0)), h31(i + vec3<f32>(1.0, 1.0, 1.0)), w.x), w.y); return mix(a, b, w.z); }';
-const FUR = `
-module hook;
-import mesh;
-import scene;
-struct Params { sway: vec3<f32>, soil: f32 }
-@binding(4, 0) var params: uniform<Params>;
-${HASH}
-pub fn vertex(v: mesh::Vertex) -> mesh::Vertex {
-    var o = v;
-    let u = v.color.w;
-    let along = v.uv.y * u;
-    // Hair lags what carries it, and stirs a little in the air.
-    let stir = sin(v.time * 1.7 + v.rest.z * 19.0 + v.rest.y * 27.0) * 0.030 + sin(v.time * 2.9 + v.rest.x * 41.0) * 0.014;
-    var bend = params.sway * u * along + v.normal * stir * u * along;
-    let l = length(bend); let most = 0.6 * along;
-    if (l > most) { bend = bend * (most / max(l, 1e-6)); }
-    // What would hang into the ground lies on it.
-    let high = v.world_pos.y + scene::camera.eye_world.y + bend.y;
-    bend.y = bend.y + max(0.0, 0.006 + 0.004 * fract(v.uv.y * 9000.0) - high) * step(0.012, v.uv.y);
-    let to_eye = normalize(v.world_pos);
-    let across = normalize(cross(v.tangent.xyz, to_eye) + vec3<f32>(1e-6, 0.0, 0.0));
-    let least = v.cam_dist * 0.00030;
-    let w = sign(v.uv.x) * max(abs(v.uv.x), least * (1.0 - 0.45 * u)) * mix(1.0, 1.0 - 0.80 * u * u, smoothstep(1.1, 2.6, v.cam_dist));
-    let move = bend + across * w;
-    o.pos = v.pos + move;
-    o.world_pos = v.world_pos + move;
-    let card = (v.vertex_index / 10) as f32;
-    o.v0 = vec4<f32>(v.tangent.xyz, u);
-    o.v1 = vec4<f32>(v.rest, v.uv.y);
-    o.v2 = vec4<f32>(v.normal, along);
-    o.v3 = vec4<f32>(sign(v.uv.x), fract(card * 0.61803398875), fract(card * 0.754877666), v.tangent.w);
-    return o;
-}
-pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s;
-    let u = v.v0.w; let t = normalize(v.v0.xyz); let n = normalize(v.v2.xyz); let e = -normalize(v.world_pos);
-    // The card parted into four hairs, each its own length and shade; past where a pixel takes in one of them they are seen together.
-    let x4 = (v.v3.x * 0.5 + 0.5) * 4.0; let which = clamp(floor(x4), 0.0, 3.0); let apart = 1.0 - smoothstep(0.35, 1.3, fwidth(x4));
-    let r1 = h31(vec3<f32>(v.v3.y * 311.0, v.v3.z * 173.0, which * 7.3 + 1.0)); let r2 = h31(vec3<f32>(v.v3.z * 257.0, which * 3.1 + 2.0, v.v3.y * 199.0)); let r3 = h31(vec3<f32>(which * 5.7 + 3.0, v.v3.y * 139.0, v.v3.z * 283.0));
-    // A round strand is lit across its length: its way out is that of the coat, less what goes along it, and a little toward the eye.
-    let out = normalize(n - t * (0.65 * dot(n, t))); let round = normalize(e - t * dot(e, t));
-    o.normal = normalize(out + round * mix(0.12, 0.45, apart) + cross(t, round) * (r2 - 0.5) * 0.5 * apart);
-    let near = 1.0 - smoothstep(1.1, 2.6, v.cam_dist); let q = u / (0.72 + 0.28 * r1); let off = abs(x4 - which - 0.5) * 2.0;
-    let thick = mix(2.4, mix(1.10, 0.10, smoothstep(0.30, 1.0, q)), near);
-    o.alpha = select(q > 1.0 + 0.5 * (1.0 - near), 0.0, 1.0 - smoothstep(thick - 0.12, thick + 0.12, off));
-    var c = v.color.rgb;
-    // Its guard hairs: pale below, black, white at their ends.
-    if (v.v3.w > 0.03) {
-        let at = mix(0.30, 0.46, r3); let end = mix(0.74, 0.90, r2);
-        let dark = smoothstep(at - 0.10, at + 0.08, u) * (1.0 - smoothstep(end - 0.05, end + 0.06, u));
-        c = mix(c, vec3<f32>(0.022, 0.018, 0.016), dark * v.v3.w * mix(0.80, 0.96, r1));
-    }
-    c = c * mix(1.0, 0.80 + 0.42 * r2, 0.25 + 0.75 * apart);
-    let short = 1.0 - smoothstep(0.004, 0.022, v.v1.w);
-    c = c * mix(mix(mix(0.62, 0.42, near), 0.62, short), 1.0, smoothstep(0.0, 0.62, u));
-    // (From afar what a lock hides and what it shows are seen together: its coat evens out, as grey as it is on the whole.)
-    c = mix(c, vec3<f32>(0.120, 0.110, 0.098), 0.66 * smoothstep(1.05, 1.60, v.cam_dist) * smoothstep(0.3, 0.9, v.v3.w) * smoothstep(0.1, 0.5, u));
-    // Earth on it, once it has dug: on its muzzle and its fore feet.
+/** Its coat: guard hairs pale below, black, white at their ends, and from afar as grey as they are together; and earth on it, once it has dug, on its muzzle and its fore feet. */
+const COAT = {
+    band: { color: [0.022, 0.018, 0.016] }, evens: { to: [0.120, 0.110, 0.098], much: 0.66 }, own: { params: 'soil: f32', code: `
     if (params.soil > 0.0) {
         let r = v.v1.xyz; let m = n3(r * 420.0) * 0.35 + n3(r * 130.0 + vec3<f32>(7.0)) * 0.65;
         let where_on = max(0.8 * smoothstep(0.360, 0.415, r.z) * smoothstep(0.150, 0.170, r.y), 1.2 * smoothstep(0.060, 0.015, r.y) * smoothstep(0.02, 0.06, r.z));
         let level = 1.0 - 0.62 * params.soil * where_on;
         c = mix(c, vec3<f32>(0.070, 0.044, 0.028), smoothstep(level - 0.10, level + 0.14, m + 0.16 * (r1 - 0.5)) * mix(0.75, 0.45, smoothstep(0.10, 0.08, r.y)));
-    }
-    o.base_color = c;
-    o.roughness = 0.46;
-    o.specular = 0.62 * smoothstep(0.25, 0.85, u);
-    o.metallic = 0.0;
-    o.subsurface = 0.50 * smoothstep(0.25, 0.95, u);
-    return o;
-}
-pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s;
-    let u = v.v0.w; let n = normalize(v.v2.xyz); let short = 1.0 - smoothstep(0.004, 0.022, v.v1.w);
-    o.sky_normal = n;
-    o.sky_visibility = mix(mix(0.32, 0.88, short), 1.0, smoothstep(0.0, 0.85, u));
-    o.sun_visibility = smoothstep(-0.62, 0.05, dot(n, s.to_sun)) * mix(mix(0.36, 0.60, short), 1.0, smoothstep(0.0, 0.65, u));
-    return o;
-}`;
+    }` } };
 const REST = `
 module hook;
 import mesh;
 struct Params { soil: f32, white: f32 }
 @binding(4, 0) var params: uniform<Params>;
-${HASH}
+${NOISE}
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s;
     let e = -normalize(v.world_pos); let n = normalize(v.normal);
@@ -133,7 +63,7 @@ export function badger(scene, { hairs = 1, cell = 0.0034 } = {}) {
     const it = made({ hairs, cell }), nodes = {}, hold = heldBy(AT.length), eight = NAMES.length;
     const make = (name, g, more, module) => { const n = scene.createSkinnedMesh({ name, mesh: new Mesh({ positions: g.P, normals: g.N, colors: g.C, indices: g.I, ...(g.U ? { uvs: g.U } : {}), ...(g.T ? { tangents: g.T } : {}) }), skin: hold(g.W, g.B), metallic: 0, color: [1, 1, 1], vertexColorTint: true, ...more }); if (module) n.setShader({ module, file: `badger_${name}.bk` }); nodes[name] = n; };
     make('body', it.body, { roughness: 0.9, subsurface: 0.3, flesh: true }); make('hard', it.hard, { roughness: 0.6, twoSided: true }, REST); make('wet', it.wet, { twoSided: true }, REST); make('whisk', it.whisk, { twoSided: true, castsShadow: false, roughness: 0.4 });
-    make('fur', it.fur, { alphaCutoff: 0.12, alphaToCoverage: true, twoSided: true, castsShadow: false, subsurface: 0.5 }, FUR);
+    nodes.fur = pelted(scene, it.fur, hold(it.fur.W, it.fur.B), COAT);
     const all = Object.values(nodes), pose = (M) => { for (const n of all) n.setSkinningMatrices(M); };
     return { nodes, count: it.fur.count, bones: eight, pose,
         /** Its hair's lag (a way, m a m of hair) and how much earth is on it (0..1), and on its nose, which is clean before the rest. */

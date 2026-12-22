@@ -5,7 +5,7 @@ import { skinOf } from './body.js';
 import { skinColours, strands } from './fur.js';
 import { hardAndWet } from './head.js';
 
-const FROM = ['body', 'groom', 'fur', 'head'].map((f) => `creatures/badger/${f}.js`);
+const FROM = ['body', 'groom', 'fur', 'head'].map((f) => `creatures/badger/${f}.js`).concat('bodies/pelt.js');
 export const made = ({ hairs = 1, cell = 0.0034 } = {}) => {
     const T = [Date.now()], skin = kept('badger_skin', FROM.slice(0, 1), () => skinOf(cell), `${cell}`); T.push(Date.now());
     const it = kept('badger_made', FROM, () => { const { P, N, I, W, B } = skin, C = skinColours(skin); T.push(Date.now()); const fur = strands(skin, { hairs }); T.push(Date.now()); return { body: { P, N, C, I, W, B }, fur, ...hardAndWet() }; }, `${hairs} ${cell}`);
