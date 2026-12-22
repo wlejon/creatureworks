@@ -2,7 +2,7 @@
 //   pangolin(scene) -> { nodes, count, bones, plain, pose(matrices, how), tongue(places | null), destroy() }
 //     how: { lift(x, y, z, i) -> how far the plate rooted there at rest is raised (rad); lid: 0 open .. 1 shut }
 import { V, about, mul, random, turn } from '../../bodies/vec.js';
-import { LID, eyeballs, lidAxis, lids } from '../../bodies/eyes.js';
+import { eyeballs, lidAxis } from '../../bodies/eyes.js';
 import { kept } from '../../bodies/kept.js';
 import { mottle } from '../../bodies/noise.js';
 import { AT, CLAWS, EYE, NAMES, OF, held, lineAt, skinOf } from './body.js';
@@ -92,7 +92,7 @@ ${NOISE}
 pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; o.v0 = vec4<f32>(v.uv, 0.0, 0.0); o.v1 = vec4<f32>(v.rest, 0.0); return o; }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s; o.metallic = 0.0;
-    if (v.v0.x > 1.5) { o.base_color = vec3<f32>(0.095, 0.068, 0.052) * (0.65 + 0.7 * n3(v.v1.xyz * 1500.0)); o.roughness = 0.6; o.specular = 0.45; o.subsurface = 0.3; return o; }
+    if (v.v0.x > 1.5) { o.base_color = vec3<f32>(0.122, 0.089, 0.069) * (0.75 + 0.5 * n3(v.v1.xyz * vec3<f32>(700.0, 2600.0, 700.0))) * mix(1.0, 0.35, smoothstep(0.90, 0.98, v.v0.y)); o.roughness = 0.8; o.specular = 0.25; o.subsurface = 0.3; return o; }
     // An eye that is nearly all dark: a brown ring about a wide pupil, seen only in good light.
     let r = length(v.v0.xy); let a = atan2(v.v0.y, v.v0.x);
     o.base_color = mix(vec3<f32>(0.002), vec3<f32>(0.060, 0.026, 0.010) * (0.7 + 0.3 * sin(a * 31.0)), smoothstep(0.55, 0.64, r) * smoothstep(0.98, 0.82, r)); o.roughness = 0.05; o.specular = 1.0;
@@ -114,7 +114,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { var o = s;
 /** The colours of its bare skin: grey and brown on its face, paler and pinker beneath, its nose dark. rgb, and how wet. */
 export function bare([x, y, z]) {
     const wob = mottle(26 * x, 26 * y, 26 * z), low = smooth01((lineLow(z) - y) / 0.03), nose = smooth01((z - 0.393) / 0.010); let c = V.mix([0.105, 0.078, 0.060], [0.165, 0.113, 0.085], Math.max(0.15, low) * (0.75 + 0.35 * wob));
-    const d = Math.hypot(Math.abs(x) - EYE.at[0], y - EYE.at[1], z - EYE.at[2]); c = V.mix(c, [0.052, 0.038, 0.031], 0.85 * smooth01((0.0125 - d) / 0.007)); c = V.mix(c, [0.070, 0.047, 0.040], nose); c = V.mix(c, [0.030, 0.020, 0.017], 0.8 * smooth01((0.0022 - Math.abs(y - 0.0868 - 0.004 * smooth01((0.392 - z) / 0.02))) / 0.0016) * smooth01((z - 0.372) / 0.01)); if (y < 0.045 && z < 0.24) c = V.mix(c, [0.120, 0.085, 0.062], 0.7); return [...V.mul(c, 0.9 + 0.2 * wob), 0.8 * nose];
+    const d = Math.hypot(Math.abs(x) - EYE.at[0], y - EYE.at[1], z - EYE.at[2]); c = V.mix(c, [0.052, 0.038, 0.031], 0.6 * smooth01((0.0115 - d) / 0.006)); c = V.mix(c, [0.070, 0.047, 0.040], nose); c = V.mix(c, [0.030, 0.020, 0.017], 0.8 * smooth01((0.0022 - Math.abs(y - 0.0868 - 0.004 * smooth01((0.392 - z) / 0.02))) / 0.0016) * smooth01((z - 0.372) / 0.01)); if (y < 0.045 && z < 0.24) c = V.mix(c, [0.120, 0.085, 0.062], 0.7); return [...V.mul(c, 0.9 + 0.2 * wob), 0.8 * nose];
 }
 const smooth01 = (u) => { const v = Math.max(0, Math.min(1, u)); return v * v * (3 - 2 * v); }, lineLow = (z) => (z > 0.29 ? 0.112 - 0.25 * (z - 0.33) : z > 0.2 ? 0.120 : 0.140);
 
@@ -129,7 +129,6 @@ function clawed() {
 function bristles({ P, N, W, B }) {
     const n = P.length / 3, rnd = random(5), out = { P: [], N: [], U: [], W: [], B: [], I: [] }; for (let v = 0; v < n; v++) {
         const p = [P[3 * v], P[3 * v + 1], P[3 * v + 2]], d = [N[3 * v], N[3 * v + 1], N[3 * v + 2]], z = p[2], face = z > 0.27, from = lineAt(z), low = p[1] < from.c[1] - 0.30 * from.h; if (z < -0.22 || z > 0.392 || (!face && !low) || (p[1] < 0.030 && z < 0.24) || rnd() > (face ? 0.85 : 0.5) || Math.hypot(Math.abs(p[0]) - EYE.at[0], p[1] - EYE.at[1], z - EYE.at[2]) < 0.0108 || (/^leg/.test(NAMES[B[4 * v]]) && d[0] * Math.sign(p[0]) > 0.12) || (!face && Math.abs(p[0]) > 0.045 && d[0] * Math.sign(p[0]) > 0.2 && ((z > 0.10 && z < 0.215) || (z > -0.14 && z < 0.01)))) continue; // (None grows through its plates.)
-
         const long = (face ? 0.0022 + 0.0050 * smooth01((0.375 - z) / 0.07) : 0.0085) * (0.6 + 0.8 * rnd()), wide = face ? 0.00010 : 0.00013, way = V.unit(V.add(V.mul(d, 0.42 + 0.3 * rnd()), [0.35 * (rnd() - 0.5), -0.25 + 0.3 * (rnd() - 0.5), -0.9])), side = V.unit(V.cross(way, d)), at = V.add(p, [0.002 * (rnd() - 0.5), 0, 0.002 * (rnd() - 0.5)]), own = rnd(), o = out.P.length / 3;
         for (let i = 0; i <= 2; i++) { const u = i / 2, q = V.add(V.add(at, V.mul(way, long * u)), [0, -0.12 * long * u * u, 0]); for (const s of i < 2 ? [1, -1] : [0]) { out.P.push(...V.add(q, V.mul(side, s * wide * (1 - 0.4 * u)))); out.N.push(...d); out.U.push(u, own); for (let e = 0; e < 4; e++) { out.W.push(W[4 * v + e]); out.B.push(B[4 * v + e]); } } } out.I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
     return { mesh: new Mesh({ positions: new Float32Array(out.P), normals: new Float32Array(out.N), uvs: new Float32Array(out.U), indices: new Uint32Array(out.I) }), skin: held(new Float32Array(out.W), new Uint32Array(out.B)) };
@@ -144,7 +143,8 @@ export function pangolin(scene, { cell = 0.0034 } = {}) {
     const same = (many) => { const b = new Float32Array(16 * many); for (let i = 0; i < 16 * many; i++) b[i] = i % 16 % 5 === 0 ? 1 : 0; return b; };
     on.sets.forEach((s, k) => { const m = new Mesh({ positions: s.P, normals: s.N, uvs: s.U, colors: s.C, indices: s.I, tangents: tangents(s) }); put(`plates${k}`, { mesh: m, skin: new bro.rigging.SkinData({ boneWeights: s.W, boneIndices: s.B, inverseBindMatrices: same(s.count), boneCount: s.count }) }, PLATE, { roughness: 0.5, twoSided: true }); });
     put('hairs', bristles(plain), HAIR, { roughness: 0.5, twoSided: true }); put('claws', clawed(), CLAW, { roughness: 0.45, twoSided: true });
-    const E = [1, -1].map((s) => ({ at: [EYE.at[0] * s, EYE.at[1], EYE.at[2]], way: [EYE.way[0] * s, EYE.way[1], EYE.way[2]], r: EYE.r })), ball = eyeballs(E.map((e) => ({ ...e, bone: OF.head, much: 0.62 })), 30), cap = lids(E.map((e, i) => ({ ...e, bone: OF[i ? 'lid-' : 'lid+'] })), 18);
+    const E = [1, -1].map((s) => ({ at: [EYE.at[0] * s, EYE.at[1], EYE.at[2] + 0.0008], way: [EYE.way[0] * s, EYE.way[1], EYE.way[2]], r: 1.15 * EYE.r })), ball = eyeballs(E.map((e) => ({ ...e, bone: OF.head, much: 0.62 })), 30), // (Its lids: the upper goes down over the eye, nearly half a ball of skin; the lower stays, and they meet a little under its middle.)
+        above = (w, a) => V.add(V.mul(w, Math.cos(a)), V.mul(V.cross(w, lidAxis(w)), Math.sin(a))), cap = eyeballs(E.flatMap((e, i) => [{ ...e, r: 1.07 * e.r, way: above(e.way, 1.85), much: 0.445, bone: OF[i ? 'lid-' : 'lid+'] }, { ...e, r: 1.045 * e.r, way: above(e.way, -1.72), much: 0.37, bone: OF.head }]), 24); for (let i = 0; i < cap.U.length; i += 2) { cap.U[i + 1] = Math.hypot(cap.U[i], cap.U[i + 1]); cap.U[i] = 2; }
     for (const [k, m] of [['eyes', ball], ['lids', cap]]) put(k, { mesh: new Mesh({ positions: m.P, normals: m.N, uvs: m.U, indices: m.I }), skin: held(m.W, m.B) }, WET, { roughness: 0.05, twoSided: true });
     // Its tongue: a thin wet cord, drawn again through its places as they are told.
     const L = 40, S = 10, tp = new Float32Array(3 * (L + 1) * (S + 1)), tn = new Float32Array(tp.length), tu = new Float32Array(2 * (L + 1) * (S + 1)), ti = []; for (let i = 0; i <= L; i++) for (let j = 0; j <= S; j++) { tu.set([i / L, j / S], 2 * (i * (S + 1) + j)); if (i < L && j < S) { const a = i * (S + 1) + j, d = a + S + 1; ti.push(a, a + 1, d, a + 1, d + 1, d); } }
@@ -152,7 +152,7 @@ export function pangolin(scene, { cell = 0.0034 } = {}) {
     const M = new Float32Array(16 * AT.length), axes = E.map((e) => lidAxis(e.way)), X = on.place;
     return { nodes, count: on.count, bones: AT.length, plain, on,
         pose(m, { lift, lid = 0 } = {}) {
-            M.set(m); E.forEach((e, i) => { const b = 16 * OF[i ? 'lid-' : 'lid+'], h = 16 * OF.head, R = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => m[h + 4 * c + r])), T = mul(R, about(axes[i], LID * (0.20 + 0.80 * lid))), q = turn(R, e.at), p = [0, 1, 2].map((k) => m[h + 12 + k] + q[k]), d = V.sub(p, turn(T, e.at)); for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) M[b + 4 * c + r] = T[3 * r + c]; M[b + 12 + r] = d[r]; } });
+            M.set(m); E.forEach((e, i) => { const b = 16 * OF[i ? 'lid-' : 'lid+'], h = 16 * OF.head, R = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => m[h + 4 * c + r])), T = mul(R, about(axes[i], 1.12 * lid)), q = turn(R, e.at), p = [0, 1, 2].map((k) => m[h + 12 + k] + q[k]), d = V.sub(p, turn(T, e.at)); for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) M[b + 4 * c + r] = T[3 * r + c]; M[b + 12 + r] = d[r]; } });
             for (const k of ['skin', 'hairs', 'claws', 'eyes', 'lids']) nodes[k].setSkinningMatrices(M); lay(M, lift && ((i) => lift(X[3 * i], X[3 * i + 1], X[3 * i + 2], i))).forEach((F, k) => nodes[`plates${k}`].setSkinningMatrices(F));
         },
         /** at(u) -> its place at u of its length, from its mouth out; nothing: it is in. */

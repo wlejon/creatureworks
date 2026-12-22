@@ -28,18 +28,23 @@ fn sloped(p: vec2<f32>, k: f32) -> vec3<f32> {
     let a = h31(vec3<f32>(i.x, k, i.y)); let b = h31(vec3<f32>(i.x + 1.0, k, i.y)); let c = h31(vec3<f32>(i.x, k, i.y + 1.0)); let e = h31(vec3<f32>(i.x + 1.0, k, i.y + 1.0));
     return vec3<f32>(mix(mix(a, b, w.x), mix(c, e, w.x), w.y), mix(b - a, e - c, w.y) * d.x, mix(c - a, e - b, w.x) * d.y);
 }
+/** n3 at a whole height k: only its four corners there count. */
+fn flat3(x: f32, k: f32, z: f32) -> f32 {
+    let p = vec2<f32>(x, z); let i = floor(p); let f = fract(p); let w = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h31(vec3<f32>(i.x, k, i.y)), h31(vec3<f32>(i.x + 1.0, k, i.y)), w.x), mix(h31(vec3<f32>(i.x, k, i.y + 1.0)), h31(vec3<f32>(i.x + 1.0, k, i.y + 1.0)), w.x), w.y);
+}
 /** The slope of smoothstep(a, b, v) where v (its value first) slopes so. */
 fn risen(a: f32, b: f32, v: vec3<f32>) -> vec2<f32> { let t = clamp((v.x - a) / (b - a), 0.0, 1.0); return v.yz * (6.0 * t * (1.0 - t) / (b - a)); }
 /** Which way they slope: worked out with the height, so that each grain is looked up once. */
 fn crumbs(p: vec2<f32>, near: f32, some: f32) -> vec2<f32> { return risen(0.50, 0.95, sloped(p * 70.0, 1.0)) * (0.0013 * 70.0 * smoothstep(0.25, 0.70, some)) + risen(0.55, 0.90, sloped(p * 190.0, 5.0)) * (0.0011 * 190.0) + sloped(p * 520.0, 9.0).yz * (0.00040 * 520.0 * near); }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s; let p = v.v0.xz; let near = 1.0 - smoothstep(1.5, 5.0, v.cam_dist); let mid = 1.0 - smoothstep(6.0, 20.0, v.cam_dist);
-    let big = n3(vec3<f32>(p.x * 0.9, 2.0, p.y * 0.9)); let some = n3(vec3<f32>(p.x * 5.0, 3.0, p.y * 5.0)); let g = n3(vec3<f32>(p.x * 420.0, 0.0, p.y * 420.0)); let f = n3(vec3<f32>(p.x * 150.0, 4.0, p.y * 150.0));
+    let big = flat3(p.x * 0.9, 2.0, p.y * 0.9); let some = flat3(p.x * 5.0, 3.0, p.y * 5.0); let g = flat3(p.x * 420.0, 0.0, p.y * 420.0); let f = flat3(p.x * 150.0, 4.0, p.y * 150.0);
     var c = mix(vec3<f32>(0.235, 0.100, 0.046), vec3<f32>(0.400, 0.205, 0.105), 0.25 + 0.4 * some + 0.35 * big);
     c = c * (0.86 + 0.28 * f) * (1.0 + near * 0.28 * (g - 0.5));
     // Grit, pale and dark; bits of straw and leaf trodden small.
     c = mix(c, vec3<f32>(0.55, 0.42, 0.28), near * 0.35 * smoothstep(0.84, 0.92, g)); c = mix(c, vec3<f32>(0.045, 0.026, 0.018), near * 0.35 * smoothstep(0.82, 0.92, f) * step(0.4, g));
-    let bit = n3(vec3<f32>(p.x * 230.0 + p.y * 170.0 * sin(some * 9.0), 8.0, p.y * 60.0 - p.x * 70.0 * sin(some * 9.0))); c = mix(c, vec3<f32>(0.42, 0.30, 0.15), mid * 0.45 * smoothstep(0.86, 0.93, bit));
+    let turned = sin(some * 9.0); let bit = flat3(p.x * 230.0 + p.y * 170.0 * turned, 8.0, p.y * 60.0 - p.x * 70.0 * turned); c = mix(c, vec3<f32>(0.42, 0.30, 0.15), mid * 0.45 * smoothstep(0.86, 0.93, bit));
     // Dug or trodden: darker, damper, as it is under its crust.
     c = mix(c, c * vec3<f32>(0.50, 0.42, 0.38), v.v1.x);
     o.base_color = c;

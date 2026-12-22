@@ -8,7 +8,7 @@ import { FROM, HOLE, LONG, RATE, TIMES, bake, breath, bristle, lid, licks, shaki
 import { place } from './place.js';
 export const TITLE = 'Dig for ants, and be frightened by a fruit';
 
-const NEAR = { arm: ['leg1.1', [0, 0.02, 0], [0.75, 0.10, 0.20], 20], knee: ['leg0.1', [0, 0, 0], [0.75, 0.08, 0.20], 20], inner: ['loin1', [0, -0.05, 0], [0.70, -0.02, 0.55], 24], flank: ['back', [0.05, 0, 0], [0.80, 0.30, 0.10], 24], face: ['head', [0, -0.01, 0.03], [0.42, 0.06, 0.28], 20] };
+const NEAR = { arm: ['leg1.1', [0, 0.02, 0], [0.75, 0.10, 0.20], 20], knee: ['leg0.1', [0, 0, 0], [0.75, 0.08, 0.20], 20], inner: ['loin1', [0, -0.05, 0], [0.70, -0.02, 0.55], 24], flank: ['back', [0.05, 0, 0], [0.80, 0.30, 0.10], 24], face: ['head', [0, -0.01, 0.03], [0.42, 0.06, 0.28], 20], eye: ['lid+', [0, 0, 0], [0.42, 0.06, 0.20], 6] };
 
 export function stage(scene, opts = {}) {
     const act = kept('pangolin_act', FROM, bake), it = pangolin(scene, opts), here = place(scene), M = 16 * act.bones, m = new Float32Array(M);
