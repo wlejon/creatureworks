@@ -8,6 +8,7 @@ import { heardOf } from "./heard.js";
 import { ABOUT, beds, placeOf } from "./places.js";
 import { MATTER } from "../lib/sound/matter.js";
 import * as voices from "./voices.js";
+import "./songs.js";    // (it adds birds and splashes to MATTER: whoever is heard may be made of them)
 import { random } from "../lib/sound/noise.js";
 import { RATE, clamp } from "./kit.js";
 export { RATE } from "./kit.js";
