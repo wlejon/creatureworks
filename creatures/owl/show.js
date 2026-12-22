@@ -20,7 +20,7 @@ export function stage(scene, opts = {}) {
         [8.9, () => [[1.00, top + 0.33, 1.34], [0.02, top + 0.275, 0], 25]],
         [12.05, (t) => [[-0.12, top + 0.40, 1.02 - 0.03 * (t - 8.9)], [0, top + 0.425, 0.03], 17]],
         // (From ahead of it: it comes away from the trunk, not across it.)
-        [LEAVE + 0.70, (t) => { const c = spot(act.chest, Math.min(t, LEAVE + 0.70), 0.2); return [[1.35, top + 0.02, 2.95], [0.3 * c[0], top + 0.10 + 0.5 * (c[1] - top - 0.2), 0.10 + 0.6 * Math.max(0, c[2])], 30]; }],
+        [LEAVE + 0.70, (t) => { const c = spot(act.chest, Math.min(t, LEAVE + 0.70), 0.2); return [[1.55, top - 0.02, 3.35], [0.3 * c[0], top + 0.10 + 0.90 * (c[1] - top - 0.2), 0.10 + 0.74 * Math.max(0, c[2])], 29]; }],
         // Low over the snow beside it, going as it goes, a little ahead: its head is still, its wings are not.
         [LEAVE + 2.30, (t) => { const c = spot(act.chest, t, 0.35), u = t - LEAVE - 0.70; return [[2.35 - 0.10 * u, 0.62, c[2] + 1.30 - 0.32 * u], [0.02, c[1] - 0.10 * smooth(0.2, 0.9, u), c[2] + 0.05 + 0.10 * u], 27]; }],
         // Straight at us, drawn near while it is far; its feet come out in front of it, and it is in.
