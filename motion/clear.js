@@ -24,6 +24,8 @@ export function clear(body, frames, rate, over = 0.07 /* (how long before it wou
         const all = []; for (let i = 0; i < body.x.length; i++) { let sum = 0, most = 0, b = -1; for (let k = 0; k < 4; k++) { const w = body.w[4 * i + k]; if (!ids.includes(body.b[4 * i + k])) continue; sum += w; if (w > most) { most = w; b = body.b[4 * i + k]; } } if (sum > 0.6) all.push({ b, p: [body.x[i], body.y[i], body.z[i]] }); }
         if (all.length < 4) continue; const root = ids[0], from = bones[root].at, up = bones[root].parent, some = []; { const far = all.map((q) => Math.hypot(...sub(q.p, from))); for (let k = 0; k < Math.min(MANY, all.length); k++) { const i = far.indexOf(Math.max(...far)); some.push(all[i]); all.forEach((q, j) => { far[j] = Math.min(far[j], Math.hypot(...sub(q.p, all[i].p))); }); } }
         const long = Math.max(...some.map((q) => Math.hypot(...sub(q.p, from)))), skin = 0.03 * long; for (const q of some) { q.v = sub(q.p, bones[q.b].at); q.own = stood.map((o) => deep(o, ...q.p, skin)?.[0] ?? 0); }
+        // (Its root, inside its head as it is made, is not seen whatever else that is in: nothing is turned for it.)
+        const seen = some.filter((q) => !stood.some((o, k) => others[k].name === 'head' && deep(o, ...q.p, 0))); if (seen.length >= 4) some.splice(0, some.length, ...seen);
         const by = Array.from({ length: n }, () => [0, 0, 0]) /* (how far it is turned, in its head's own ways) */; let touched = false;
         // Each moment by itself first: the least turn that gets it out, or out by most; none where no turn is worth it (its head bowed on to its breast has its ears in its nape whatever they do).
         const need = by.map(() => null), STEP = Math.max(1, Math.round(rate / 40));
