@@ -87,6 +87,7 @@ What such bodies and acts share is made already:
 | --- | --- |
 | `bodies/hide.js` | the scales, spines and granules on a skin |
 | `bodies/feathers.js` | feathers as real shapes: small ones grown over a skin, `quill()` for a wing's and a tail's, each on its own bone, and the shader that draws their barbs (the owl) |
+| `bodies/dress.js` | those feathers on a bird of `bodies/plume.js`, in all its acts: a bird says only what grows where, and its colours (the eagle, the robin, the pigeon, the hummingbird) |
 | `bodies/plain.js` | a skin's hold on its bones, and the plain body the tools take |
 | `bodies/eyes.js` | eyeballs, and lids that shut over them |
 | `motion/ways.js` | a way through places, by length, that a spine follows: each link where the nose was |
