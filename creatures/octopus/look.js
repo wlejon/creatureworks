@@ -3,7 +3,7 @@
 //     told (0..1 unless said): stone (how much it is coloured as the rubble it sits on), pale (blanched), cloud (a dark band going over it: where it is, from 0 its mantle's end to 1 its arms'; -1 none), dark, blush (a flush of red-brown),
 //     stand (its papillae up), lid (its eyes shut), slit (how wide its pupils), front (how far the change from stone to its own colour has come over it, from its eyes out: 0 none of it, 1 all), gape (its mantle's edge open), time (s)
 import { kept } from '../../bodies/kept.js';
-import { AT, EYE, eyes, papillae, siphon, skin, suckers } from './body.js';
+import { AT, EYE, LIDS, eyes, papillae, siphon, skin, suckers } from './body.js';
 
 /** What everything under this water shares: noise, and the light the waves over it draw on whatever is there. */
 export const SEA = `
@@ -19,6 +19,12 @@ pub fn n3(p: vec3<f32>) -> f32 {
 pub fn fbm(p: vec3<f32>) -> f32 { let q = vec3<f32>(0.8 * p.x + 0.6 * p.z, p.y, 0.8 * p.z - 0.6 * p.x); return 0.52 * n3(p) + 0.28 * n3(q * 2.03 + vec3<f32>(7.1)) + 0.14 * n3(p * 4.1 + vec3<f32>(3.7)) + 0.06 * n3(q * 8.3); }
 /** Which way noise rises there. */
 pub fn rise(p: vec3<f32>) -> vec3<f32> { let e = 0.12; let a = n3(p); return vec3<f32>(n3(p + vec3<f32>(e, 0.0, 0.0)) - a, n3(p + vec3<f32>(0.0, e, 0.0)) - a, n3(p + vec3<f32>(0.0, 0.0, e)) - a) / e; }
+/** The shadow of a shark going over, 0 .. 1: its body, its fins, its tail. q: from its middle; to: the way it goes. */
+pub fn shark(q: vec2<f32>, to: vec2<f32>) -> f32 {
+    let a = dot(q, to); let b = abs(q.x * to.y - q.y * to.x); let e = 0.05; let body = smoothstep(1.0 + 3.0 * e, 1.0 - 3.0 * e, length(vec2<f32>(a / (0.80 + 0.12 * step(a, 0.0)), b / 0.15)));
+    let f = b - 0.08; let fin = smoothstep(-e, e, 0.30 - 0.85 * f - a) * smoothstep(-e, e, a - 0.06 + 0.62 * f) * smoothstep(0.52 + e, 0.52 - e, b); let tail = smoothstep(-e, e, -0.80 - 0.7 * b - a) * smoothstep(-e, e, a + 0.94 + 0.95 * b) * smoothstep(0.30 + e, 0.30 - e, b);
+    return max(body, max(fin, tail));
+}
 /** The net of light, a quarter .. 1 (more than 1 a light's share cannot be: the sun over it is made that much brighter), its mean near 0.4: where the sun is bent together by the waves. at: a place in the world; sun: the way to it. */
 pub fn net(at: vec3<f32>, sun: vec3<f32>, t: f32) -> f32 {
     let q = (at.xz - sun.xz * (at.y / max(sun.y, 0.2))) * 8.2; let turn = 6.2831853; let wrapped = q - floor(q / turn) * turn - vec2<f32>(250.0); var i = wrapped; var c = 1.0; let s = 0.55 * t + 23.0;
@@ -55,9 +61,15 @@ fn holds(kind: i32, a: i32, q: f32, before: bool) -> Held {
 }
 fn put(h: Held, p: vec3<f32>) -> vec3<f32> { return h.x * p.x + h.y * p.y + h.z * p.z + h.o; }
 fn turned(h: Held, n: vec3<f32>) -> vec3<f32> { return h.x * n.x + h.y * n.y + h.z * n.z; }
+const EYE_AT = vec3<f32>(EYE_X, EYE_Y, EYE_Z);
+const EYE_WAY = vec3<f32>(WAY_X, WAY_Y, WAY_Z);
+/** Where a place is in its lids' opening: along it and up it, 1 at its edge as it is open; how far out. */
+fn in_lids(rest: vec3<f32>) -> vec3<f32> { let p = vec3<f32>(abs(rest.x), rest.y, rest.z) - EYE_AT; let side = normalize(cross(vec3<f32>(0.0, 1.0, 0.0), EYE_WAY)); return vec3<f32>(dot(p, side) / WIDE_X, dot(p, cross(EYE_WAY, side)) / WIDE_Y, dot(p, EYE_WAY)); }
+/** A place on their lip, drawn together as they shut. */
+fn drawn_in(rest: vec3<f32>) -> vec3<f32> { let q = in_lids(rest); let side = normalize(cross(vec3<f32>(0.0, 1.0, 0.0), EYE_WAY)); let over = cross(EYE_WAY, side) * vec3<f32>(sign(rest.x), 1.0, 1.0); return rest - over * (q.y * WIDE_Y * 0.93 * params.lid * smoothstep(1.5, 1.0, length(q.xy))); }
 struct Laid { p: vec3<f32>, n: vec3<f32>, x: vec3<f32>, y: vec3<f32>, up: f32 }
 fn laid(i: i32, n0: vec3<f32>, rest: vec3<f32>, back: f32, before: bool) -> Laid {
-    let a = spot_a[i]; let who = who_of[i]; let kind = who.x as i32; let f = a.w; let h = holds(kind, who.y as i32, who.z, before); var p = put(h, a.xyz); var n = normalize(turned(h, n0)); var x = h.x; var y = h.y;
+    var a = spot_a[i]; let who = who_of[i]; let kind = who.x as i32; if (kind == 0 && who.y > 6.5) { a = vec4<f32>(drawn_in(a.xyz), a.w); } let f = a.w; let h = holds(kind, who.y as i32, who.z, before); var p = put(h, a.xyz); var n = normalize(turned(h, n0)); var x = h.x; var y = h.y;
     if (f > 0.0 && who.w >= 0.0) {
         let b = spot_b[i]; let g = holds(kind, who.w as i32, who.z, before); let q = put(g, b.xyz); let way = q - p; let d = length(way); let long = length(b.xyz - a.xyz); n = normalize(mix(n, normalize(turned(g, n0)), f)); x = mix(h.x, g.x, f); y = mix(h.y, g.y, f); p = mix(p, q, f);
         if (long > 0.0005) { let t = way / max(d, 1e-5); let soft = smoothstep(0.0, 0.16, f); n = normalize(n - t * dot(n, t) * soft); let bag = 0.42 * long * sqrt(clamp(1.0 - d / long, 0.0, 1.0)); let over = select(back > 0.2, 1.0, -1.0); p = p + n * (over * bag * sin(3.14159 * f)); n = normalize(n - over * t * (bag * 3.14159 * cos(3.14159 * f) / max(d + bag, 0.004)) * soft * (1.0 - soft * 0.2)); }
@@ -68,7 +80,7 @@ fn laid(i: i32, n0: vec3<f32>, rest: vec3<f32>, back: f32, before: bool) -> Laid
     // (In the web, how far it is drawn out instead, less than nothing: its bags of colour are not to be seen as streaks.)
     if (f > 0.0 && who.w >= 0.0) { let b = spot_b[i]; let g = holds(kind, who.w as i32, who.z, before); up = up - max(length(put(g, b.xyz) - put(h, a.xyz)) / max(length(b.xyz - a.xyz), 0.0004) - 1.0, 0.0) * smoothstep(0.0, 0.10, f); }
     return Laid(p, n, x, y, up);
-}`.replace(/LIMB/g, '12').replace(/LINKS/g, '26');
+}`.replace(/LIMB/g, '12').replace(/LINKS/g, '26').replace(/(EYE|WAY)_([XYZ])\b/g, (_, of, k) => (of === 'EYE' ? EYE.at : EYE.way)['XYZ'.indexOf(k)].toFixed(5)).replace(/WIDE_X/g, LIDS[0].toFixed(5)).replace(/WIDE_Y/g, LIDS[1].toFixed(5));
 const VERTEX = `
 pub fn vertex(v: mesh::Vertex) -> mesh::Vertex {
     var o = v; let it = laid(v.vertex_index as i32, v.normal, v.rest, v.color.x, v.before); o.pos = it.p; o.world_pos = v.world_pos + (it.p - v.pos); o.normal = it.n;
@@ -81,8 +93,6 @@ pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
 
 // Its colours. Under all of it a pale ground that gives back what light there is; over that three sheets of little bags of colour, yellow, red-brown and black, each bag drawn out wide or let shut to a dot by itself.
 const SKIN = `${HEAD}${LAID}${VERTEX}
-const EYE_AT = vec3<f32>(EYE_X, EYE_Y, EYE_Z);
-const EYE_WAY = vec3<f32>(WAY_X, WAY_Y, WAY_Z);
 /** How far from the middle of its lids' opening, 1 at their edge. (Longer than high, and higher in front.) */
 fn lids(rest: vec3<f32>) -> f32 {
     let p = vec3<f32>(abs(rest.x), rest.y, rest.z) - EYE_AT; let away = dot(p, EYE_WAY); if (away < 0.004 || length(p) > 0.03) { return 9.0; }
@@ -97,21 +107,23 @@ fn bags(p: vec3<f32>, how: f32, seed: f32, px: f32) -> f32 {
     return mix(best, mean, far);
 }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s; let p = v.v0.xyz; let up = max(v.v0.w, 0.0); let drawn = 1.0 + 1.2 * max(-v.v0.w, 0.0); let back = v.v1.x; let along = v.v1.y; let web = v.v1.z; let e = -normalize(v.world_pos); let t = params.time;
+    var o = s; let p = v.v0.xyz; let up = max(v.v0.w, 0.0); let drawn = 1.0 + 1.2 * max(-v.v0.w, 0.0); let along = v.v1.y; let web = v.v1.z; let back = select(v.v1.x > 0.2, mix(v.v1.x, 0.92, web), v.v1.x); let e = -normalize(v.world_pos); let t = params.time;
     let px = v.cam_dist * 0.0011 / max(abs(scene::camera.proj[1][1]), 0.5) * 1080.0 / 1080.0;
     // How far from its eyes, along it: what changes begins there.
     let eye = length(vec3<f32>(abs(p.x), p.y, p.z) - EYE_AT); let far = clamp(length(p - vec3<f32>(0.0, 0.055, 0.0)) / 0.34, 0.0, 1.0) + 0.30 * (sea::fbm(p * 38.0) - 0.5) + 0.10 * (sea::n3(p * 300.0) - 0.5);
-    let came = smoothstep(far - 0.10, far + 0.10, params.front * 1.35 - 0.15); let stone = params.stone * (1.0 - came);
+    let came = smoothstep(far - 0.24, far + 0.24, params.front * 1.63 - 0.29); let stone = params.stone * (1.0 - came);
     // Rubble: great soft-edged patches, pale and dark, grown over with green-brown and a little pink; what stands up on it has pale points.
-    let m1 = sea::fbm(p * 30.0 + vec3<f32>(4.0)); let m2 = sea::fbm(p * 74.0 + vec3<f32>(9.0)); let m3 = sea::fbm(p * 210.0); let patchy = smoothstep(0.40, 0.60, m1 * 0.62 + m2 * 0.38); let point = smoothstep(0.0008, 0.0036, up);
-    let s_dark = mix(0.62, 0.20, patchy) + 0.40 * (m3 - 0.5) - 0.30 * point; let s_red = mix(0.26, 0.10, patchy) + 0.36 * (m2 - 0.5) - 0.12 * point; let s_gold = mix(0.50, 0.30, patchy) + 0.5 * (m3 - 0.5);
+    // (Where its web is drawn out, what is drawn on it would be drawn out into streaks: there it goes into its mean.)
+    let calm = smoothstep(1.15, 1.9, drawn);
+    let m1 = sea::fbm(p * 30.0 + vec3<f32>(4.0)); let m2 = mix(sea::fbm(p * 74.0 + vec3<f32>(9.0)), 0.5, 0.8 * calm); let m3 = mix(sea::fbm(p * 210.0), 0.5, calm); let patchy = smoothstep(0.38, 0.60, m1 * 0.62 + m2 * 0.38); let point = smoothstep(0.0008, 0.0036, up);
+    let s_dark = mix(0.46, 0.06, patchy) + 0.46 * (m3 - 0.5) - 0.22 * point; let s_red = mix(0.24, 0.08, patchy) + 0.36 * (m2 - 0.5) - 0.12 * point; let s_gold = mix(0.42, 0.22, patchy) + 0.5 * (m3 - 0.5);
     // Its own: warm brown over a paler ground, netted darker, rows of pale spots down its arms, its arms' edges and its web ringed.
-    let fleck = sea::fbm(p * 95.0 + vec3<f32>(21.0)); let net = 1.0 - smoothstep(0.02, 0.15, abs(sea::fbm(p * 62.0) - 0.5)); let arm = smoothstep(0.36, 0.42, along);
+    let fleck = mix(sea::fbm(p * 95.0 + vec3<f32>(21.0)), 0.5, calm); let net = mix(1.0 - smoothstep(0.02, 0.15, abs(sea::fbm(p * 62.0) - 0.5)), 0.45, calm); let arm = smoothstep(0.36, 0.42, along);
     let row = arm * smoothstep(0.0032, 0.0018, length(vec2<f32>((fract(v.v2.w * 58.0) - 0.5) / 58.0, (abs(v.v1.w - 0.305) - 0.12) * 0.05))) * smoothstep(0.95, 0.6, along);
     var o_dark = 0.22 + 0.34 * net * (0.4 + 0.6 * fleck) + 0.22 * (m2 - 0.5) + 0.16 * arm * (1.0 - web); var o_red = 0.70 + 0.35 * (fleck - 0.5) + 0.12 * (1.0 - arm); var o_gold = 0.60 + 0.5 * (m2 - 0.5);
     let spot = max(row, smoothstep(0.66, 0.74, sea::fbm(p * 52.0 + vec3<f32>(31.0))) * (1.0 - arm) * 0.8); o_dark = mix(o_dark, 0.02, spot * 0.9); o_red = mix(o_red, 0.16, spot * 0.9); o_gold = mix(o_gold, 0.25, spot * 0.6);
     // A band of dark that goes over it, broad and soft, from its mantle's end out along its arms.
-    if (params.cloud > -0.5) { let at = clamp(0.30 * (0.215 - p.y) / 0.2 * step(0.012, p.y) + step(p.y, 0.012) * (0.30 + 0.70 * smoothstep(0.35, 1.0, along)), 0.0, 1.0); let band = smoothstep(0.17, 0.05, abs(at - params.cloud + 0.05 * (m1 - 0.5))) ; o_dark = o_dark + 0.62 * band; o_red = o_red + 0.25 * band; }
+    if (params.cloud > -0.5) { let at = clamp(0.30 * (0.215 - p.y) / 0.2 * step(0.012, p.y) + step(p.y, 0.012) * (0.30 + 0.70 * smoothstep(0.35, 1.0, along)), 0.0, 1.0); let band = smoothstep(0.26, 0.02, abs(at - params.cloud + 0.34 * (m1 - 0.5))) ; o_dark = o_dark + 0.46 * band; o_red = o_red + 0.22 * band; }
     o_dark = o_dark + 0.50 * params.dark; o_red = o_red + 0.35 * params.blush;
     var dark = mix(o_dark, s_dark, stone); var red = mix(o_red, s_red, stone); var gold = mix(o_gold, s_gold, stone);
     // Frightened: all of them let shut at once, but about its eyes and along its web's edge, which are black.
@@ -119,20 +131,23 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     // (A dark bar runs through its eye at any time; it is paler beneath.)
     dark = dark + 0.30 * smoothstep(0.0135, 0.010, eye) * (1.0 - fear) + 0.22 * smoothstep(0.0040, 0.0015, abs(p.y - 0.0585 - 0.10 * (p.z - 0.005))) * smoothstep(0.034, 0.018, eye) * (1.0 - stone);
     let beneath = 1.0 - back; let shy = mix(1.0, 0.35, beneath); dark = clamp(dark * shy, 0.0, 1.0); red = clamp(red * mix(1.0, 0.55, beneath), 0.0, 1.0); gold = clamp(gold, 0.0, 1.0);
-    let wide = max(px, 0.0006 * (drawn - 1.0)); let k1 = bags(p * 780.0, gold, 3.0, wide * 780.0); let k2 = bags(p * 640.0 + vec3<f32>(17.3), red, 11.0, wide * 640.0); let k3 = bags(p * 560.0 + vec3<f32>(41.7), dark, 29.0, wide * 560.0);
+    let wide = max(px, 0.0020 * (drawn - 1.0)); let k1 = bags(p * 1120.0, gold, 3.0, wide * 1120.0); let k2 = bags(p * 920.0 + vec3<f32>(17.3), red, 11.0, wide * 920.0); let k3 = bags(p * 800.0 + vec3<f32>(41.7), dark, 29.0, wide * 800.0);
     // What is under them: white in its thick skin, with a cold sheen on it that comes and goes with how it is looked at; greener when it is a stone.
-    let ne = max(dot(normalize(s.normal), e), 0.0); let sheen = 0.5 + 0.5 * cos(6.2832 * (1.3 * ne + 2.0 * m1) + vec3<f32>(0.4, 2.0, 3.1)); var c = mix(vec3<f32>(0.62, 0.55, 0.46), vec3<f32>(0.44, 0.60, 0.62) * (0.5 + 0.8 * sheen), 0.26 * (1.0 - stone)); c = mix(c, mix(vec3<f32>(0.40, 0.34, 0.22), vec3<f32>(0.17, 0.19, 0.075), smoothstep(0.45, 0.62, sea::fbm(p * 44.0 + vec3<f32>(61.0)))), 0.75 * stone);
-    c = mix(c, vec3<f32>(0.56, 0.58, 0.54), 0.75 * fear); c = mix(c, vec3<f32>(0.66, 0.55, 0.50), 0.55 * beneath * (1.0 - fear)); c = mix(c, vec3<f32>(0.52, 0.26, 0.27), stone * 0.55 * smoothstep(0.60, 0.68, sea::fbm(p * 40.0 + vec3<f32>(80.0))));
-    c = mix(c, vec3<f32>(0.56, 0.30, 0.075), 0.80 * k1); c = mix(c, vec3<f32>(0.215, 0.058, 0.026), 0.90 * k2); c = mix(c, vec3<f32>(0.026, 0.015, 0.012), 0.93 * k3);
+    let ne = max(dot(normalize(s.normal), e), 0.0); let sheen = 0.5 + 0.5 * cos(6.2832 * (1.3 * ne + 2.0 * m1) + vec3<f32>(0.4, 2.0, 3.1)); var c = mix(vec3<f32>(0.62, 0.55, 0.46), vec3<f32>(0.44, 0.60, 0.62) * (0.5 + 0.8 * sheen), 0.26 * (1.0 - stone));    c = mix(c, vec3<f32>(0.56, 0.58, 0.54), 0.75 * fear); c = mix(c, mix(vec3<f32>(0.66, 0.55, 0.50), vec3<f32>(0.40, 0.215, 0.145) * (0.75 + 0.5 * m1), web), mix(0.55, 0.85, web) * beneath * (1.0 - fear));
+    // (As a stone, the very colours of the reef it sits on, in patches as large as there: brown-green felt, crusts of dull pink, green, bare pale places (place.js).)
+    var reef = mix(vec3<f32>(0.150, 0.125, 0.060), vec3<f32>(0.34, 0.285, 0.150), m3); reef = mix(reef, vec3<f32>(0.46, 0.39, 0.29), smoothstep(0.50, 0.66, m2 * 0.6 + m3 * 0.4)); reef = mix(reef, vec3<f32>(0.26, 0.31, 0.105), 0.80 * smoothstep(0.50, 0.62, sea::fbm(p * 24.0 + vec3<f32>(70.0)))); reef = mix(reef, vec3<f32>(0.52, 0.245, 0.265) * (0.7 + 0.6 * m3), 0.88 * smoothstep(0.535, 0.60, sea::fbm(p * 19.0 + vec3<f32>(40.0)) * 0.75 + m3 * 0.25)); reef = mix(reef, vec3<f32>(0.55, 0.50, 0.40), 0.45 * point); reef = reef * (0.66 * mix(0.55, 1.10, smoothstep(0.30, 0.55, m2 * 0.45 + m3 * 0.55)) * mix(0.50, 1.12, smoothstep(0.0001, 0.0022, up + 0.0022 * beneath + 0.0022 * web))); c = mix(c, reef, 0.95 * stone);
+    c = mix(c, vec3<f32>(0.56, 0.30, 0.075), mix(0.80, 0.30, stone) * k1); c = mix(c, vec3<f32>(0.215, 0.058, 0.026), mix(0.90, 0.45, stone) * k2); c = mix(c, vec3<f32>(0.026, 0.015, 0.012), mix(0.93, 0.72, stone) * k3);
     // Its mantle's edge, and the dark within; the crease under each point.
     let edge = smoothstep(0.012, -0.012, p.z) * smoothstep(0.0918, 0.0906, p.y) * smoothstep(0.0855, 0.0895, p.y) * step(along, 0.34); c = c * (1.0 - 0.80 * edge); c = c * mix(1.0, 0.72 + 0.40 * smoothstep(0.0, 0.0012, up), params.stand * 0.8 * back);
     // Its skin is not smooth: fine folds, and finer grain. (Which way those lie, by how what carries it is turned.)
     let bx = v.v2.xyz; let by = normalize(v.v3.xyz - bx * dot(bx, v.v3.xyz)); let bz = cross(bx, by); let close = 1.0 - smoothstep(0.0005, 0.0016, px); let near = 1.0 - smoothstep(0.0002, 0.0007, px);
     let g = sea::rise(p * 260.0) * (0.34 * close * (0.6 + 0.9 * params.stand)) + sea::rise(p * 900.0) * (0.22 * near) + sea::rise(p * 95.0 + vec3<f32>(5.0)) * 0.20 * stone; let lift = bx * g.x + by * g.y + bz * g.z; let n = normalize(s.normal); o.normal = normalize(n - (lift - n * dot(lift, n)));
-    let l = lids(p); o.alpha = step(1.0, l); /* (and not its colour's fourth number, which is a place and not how clear it is) */ let lip = smoothstep(1.55, 1.02, l); c = mix(c, vec3<f32>(0.035, 0.022, 0.016), 0.80 * smoothstep(1.22, 1.05, l)); if (l < 3.0) { let q = vec3<f32>(sign(p.x) * EYE_AT.x, EYE_AT.y, EYE_AT.z); let inn = normalize(q + vec3<f32>(sign(p.x), 1.0, 1.0) * EYE_WAY * 0.0126 - p); o.normal = normalize(o.normal + (bx * inn.x + by * inn.y + bz * inn.z) * (0.55 * lip)); }
+    let rim = v.v1.w > 1.5; let l = select(rim, 9.0, lids(p)); o.alpha = step(1.0, l); /* (and not its colour's fourth number, which is a place and not how clear it is) */ let lip = smoothstep(1.55, 1.02, l);
+    if (rim) { let q = in_lids(p); let r = length(q.xy); c = mix(c * (0.72 + 0.28 * smoothstep(0.98, 1.25, r)), vec3<f32>(0.030, 0.018, 0.014), smoothstep(0.93, 0.82, r)); }
+    if (l < 3.0) { let q = vec3<f32>(sign(p.x) * EYE_AT.x, EYE_AT.y, EYE_AT.z); let inn = normalize(q + vec3<f32>(sign(p.x), 1.0, 1.0) * EYE_WAY * 0.0126 - p); o.normal = normalize(o.normal + (bx * inn.x + by * inn.y + bz * inn.z) * (0.55 * lip)); }
     if (params.look.w > 0.5) { c = vec3<f32>(0.42, 0.40, 0.38); }
     o.base_color = c; o.roughness = mix(0.36, 0.62, max(stone, params.stand * 0.7)) + 0.10 * (m3 - 0.5); o.specular = 0.75; o.metallic = 0.0; o.subsurface = mix(0.34, 0.55, web); return o;
-}${LIGHT}`.replace(/EYE_X/g, EYE.at[0].toFixed(5)).replace(/EYE_Y/g, EYE.at[1].toFixed(5)).replace(/EYE_Z/g, EYE.at[2].toFixed(5)).replace(/WAY_X/g, EYE.way[0].toFixed(5)).replace(/WAY_Y/g, EYE.way[1].toFixed(5)).replace(/WAY_Z/g, EYE.way[2].toFixed(5));
+}${LIGHT}`;
 
 // Its suckers: pale, a rim that takes the light, dark down in the cup. Set down, each spreads and is pressed flat (color.w: its own number).
 const CUPS = `${HEAD}${LAID}
@@ -141,7 +156,7 @@ pub fn vertex(v: mesh::Vertex) -> mesh::Vertex {
 }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s; o.alpha = 1.0; /* (or the engine takes its colour's fourth number for how clear it is, and the page behind the picture shows through) */ let k = v.v0.w; let r = v.v2.x; let grain = sea::n3(v.v0.xyz * 1500.0); let ray = sea::n3(v.v0.xyz * 700.0); let deep = smoothstep(0.55, 0.95, k);
-    var c = mix(vec3<f32>(0.62, 0.47, 0.40), vec3<f32>(0.80, 0.70, 0.60), smoothstep(0.1, 0.5, k)); c = mix(c, vec3<f32>(0.34, 0.135, 0.10), 0.85 * smoothstep(0.55, 0.78, k)); c = mix(c, vec3<f32>(0.06, 0.02, 0.018), smoothstep(0.80, 0.95, k)); c = c * (0.82 + 0.3 * grain) * (0.9 + 0.2 * ray); c = mix(c, vec3<f32>(0.80, 0.80, 0.76), 0.5 * params.pale * (1.0 - deep));
+    var c = mix(vec3<f32>(0.52, 0.31, 0.24), vec3<f32>(0.72, 0.56, 0.46), smoothstep(0.1, 0.55, k)); c = mix(c, vec3<f32>(0.50, 0.24, 0.17), 0.45 * smoothstep(0.45, 0.65, sea::n3(v.v0.xyz * 260.0))); c = mix(c, vec3<f32>(0.34, 0.135, 0.10), 0.85 * smoothstep(0.55, 0.78, k)); c = mix(c, vec3<f32>(0.06, 0.02, 0.018), smoothstep(0.80, 0.95, k)); c = c * (0.82 + 0.3 * grain) * (0.9 + 0.2 * ray); c = mix(c, vec3<f32>(0.80, 0.80, 0.76), 0.5 * params.pale * (1.0 - deep));
     o.base_color = c; o.roughness = 0.34; o.specular = 0.8; o.metallic = 0.0; o.subsurface = 0.5; return o;
 }${LIGHT}`;
 const PIPE = `${HEAD}${LAID}${VERTEX}
@@ -158,7 +173,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var c = mix(vec3<f32>(0.62, 0.40, 0.13), vec3<f32>(0.70, 0.62, 0.42), smoothstep(0.35, 0.75, r)) * (0.40 + 0.95 * thread); c = mix(c, vec3<f32>(0.10, 0.045, 0.022), 0.75 * smoothstep(0.50, 0.66, cloudy + 0.10 * sin(a * 9.0))); c = mix(c, vec3<f32>(0.20, 0.08, 0.03), 0.65 * smoothstep(0.13, 0.05, abs(q.y - 0.02)) * smoothstep(0.35, 0.6, abs(q.x)));
     // (A little lower in its middle, as a smile turned over is not.)
     let high = 0.085 + 0.26 * params.slit; let y = q.y + 0.10 * q.x * q.x; let box = vec2<f32>(abs(q.x) - (0.50 - high), abs(y)); let slot = length(max(vec2<f32>(max(box.x, 0.0), box.y), vec2<f32>(0.0))) - high; c = c * smoothstep(-0.005, 0.02, slot); c = mix(c, vec3<f32>(0.90, 0.74, 0.44) * (0.5 + 0.7 * thread), 0.75 * smoothstep(0.075, 0.03, slot) * smoothstep(0.0, 0.03, slot));
-    c = mix(c, vec3<f32>(0.03, 0.02, 0.016), smoothstep(0.72, 0.90, r)); let way = n * (2.0 * dot(n, e)) - e; let lamp = smoothstep(0.90, 0.985, dot(way, normalize(vec3<f32>(params.sun.x, params.sun.y * 1.1, params.sun.z)))) + 0.35 * smoothstep(0.55, 0.9, way.y) * smoothstep(0.35, 0.65, sea::n3(way * 6.0 + vec3<f32>(0.4 * params.time)));
+    c = mix(c, vec3<f32>(0.03, 0.02, 0.016), smoothstep(0.54, 0.74, r)); c = c * mix(1.0, 0.50, smoothstep(0.18, 0.62, q.y)); /* (its upper lid stands over it) */ let way = n * (2.0 * dot(n, e)) - e; let lamp = smoothstep(0.90, 0.985, dot(way, normalize(vec3<f32>(params.sun.x, params.sun.y * 1.1, params.sun.z)))) + 0.35 * smoothstep(0.55, 0.9, way.y) * smoothstep(0.35, 0.65, sea::n3(way * 6.0 + vec3<f32>(0.4 * params.time)));
     o.base_color = mix(c, vec3<f32>(0.75, 0.90, 0.92), 0.50 * clamp(lamp, 0.0, 1.0)); o.roughness = 0.06; o.specular = 1.0; o.metallic = 0.0; o.subsurface = 0.0; return o;
 }${LIGHT}`;
 export const MODULES = { sea: SEA };

@@ -21,7 +21,7 @@ const SKIN = {
     slit: keys([0, 0.10], [WHEN.eye + 0.5, 0.42], [WHEN.eye + 1.7, 0.14], [WHEN.shadow, 0.2], [WHEN.white, 0.95], [WHEN.gone + 1.5, 0.75], [27.5, 0.45], [29.5, 0.12]),
 };
 /** A dark band runs over it from its mantle's end to its arms', again and again, as it goes over the sand. */
-const cloud = (t) => { for (const [a, long] of [[10.7, 1.15], [12.0, 1.05], [13.2, 1.0]]) if (t >= a && t < a + long) return -0.2 + 1.5 * (t - a) / long; return -1; };
+const cloud = (t) => { for (const [a, long] of [[11.4, 1.7], [13.7, 1.3]]) if (t >= a && t < a + long) return -0.2 + 1.5 * (t - a) / long; return -1; };
 
 export function stage(scene, opts = {}) {
     const act = kept('octopus_act', FROM, bake), here = reef(scene, act), it = octopus(scene, { bare: false }), M = 16 * act.bones, m = new Float32Array(M);
@@ -44,7 +44,8 @@ export function stage(scene, opts = {}) {
         // There is a stone there.
         [99, (t) => { const u = smooth(27.2, 30.6, t), c = chest(t, 0.4), e = eyes(LONG - 0.5); return [V.mix([-0.33, 0.27, 0.84], V.add(e, [0.155, 0.095, 0.40]), u), V.mix([c[0] + 0.05, 0.110, c[2]], V.add(e, [-0.008, 0.008, 0]), u), 33 - 10 * u, V.mix(V.add(c, [0, 0, 0.03]), V.add(e, [0, 0, 0.02]), u)]; }],
     ];
-    const film = []; for (let f = 0; f < LONG * 60; f++) film.push([f / 60, 'film']);
+    // (At two cuts the film goes on a little later than it left off: the walk is long, and its arm is not yet in the picture of the hole. It ends as its eye is all but shut.)
+    const film = [], OUT = [[10.2, 11.35], [16.3, 16.75], [31.0, LONG]]; for (let f = 0; f < LONG * 60; f++) if (!OUT.some(([a, b]) => f / 60 >= a && f / 60 < b)) film.push([f / 60, 'film']);
     const NEAR = { eye: (t) => { const e = eyes(t); return [V.add(e, [0.06, 0.05, 0.25]), e, 20, V.add(e, [0, 0, 0.02])]; }, wide: (t) => { const c = chest(t, 0.4); return [V.add(c, [0.25, 0.45, 1.15]), c, 38, c]; }, high: (t) => { const c = chest(t, 0.4); return [V.add(c, [0.02, 1.35, 0.5]), c, 38, c]; }, hole: () => [[hole[0] - 0.12, hole[1] + 0.16, hole[2] + 0.30], hole, 28, hole], behind: (t) => { const c = chest(t, 0.4); return [V.add(c, [-0.5, 0.35, -0.75]), c, 38, c]; } };
     return { time: LONG, film, act, it, nodes: it.nodes, count: it.count, middle: (t) => chest(t), wide: 0.55,
         eye(t, camera = 'film') { const [from, to, fov, at] = NEAR[camera] ? NEAR[camera](t) : SHOTS.find(([until]) => t < until)[1](t); from[1] = Math.max(from[1], land(from[0], from[2]) + 0.03); const d = V.dot(V.sub(at, from), V.unit(V.sub(to, from))); return [from, to, fov, Math.max(0.08, d), 0.55, 6]; },
