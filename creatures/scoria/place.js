@@ -8,7 +8,7 @@ import { jetOf } from './fire.js';
 import { FALLS, HERE, LEAP } from './motion.js';
 import { AT, LIPS, NECK, OF, hd } from './body.js';
 
-const FIRE = [32.02, 33.70]; // (from when to when it comes out of her: motion.js's jaw and glow go with it)
+const FIRE = [32.02, 33.54]; // (from when to when it comes out of her: motion.js's jaw and glow go with it. Over as her head begins to fall: the last of it is not blown at the ground)
 const hash = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }, n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b; };
 const brink = (x) => 1.32 + 0.35 * (n2(0.9 * x + 40, 3) - 0.5) - 0.020 * x * x / (1 + 0.03 * Math.abs(x) ** 1.3);
 export function high(x, z) {
@@ -219,7 +219,7 @@ export function place(scene, { white, act, rate }) {
         // (The farthest first: they are drawn one over the other.)
         const list = []; for (const p of puffs) { const s = t - p.t; if (s < 0 || s > p.life) continue; const e = (1 - Math.exp(-p.drag * s)) / p.drag, w = s - e, at = [p.p[0] + p.v[0] * e + WIND[0] * w, p.p[1] + p.v[1] * e + p.rise * w, p.p[2] + p.v[2] * e + WIND[2] * w]; list.push([p, s, at, V.len(V.sub(at, from))]); } list.sort((a, b) => b[3] - a[3]); clouds.fill(0);
         list.slice(-MOST).forEach(([p, s, at], k) => { const u = s / p.life, z = V.unit(V.sub(from, at)), x = V.unit(V.cross([0, 1, 0], z)), y = V.cross(z, x), size = p.from + (p.to - p.from) * (1 - Math.exp(-2.6 * u)) / 0.926, o = 16 * k; for (let r = 0; r < 3; r++) { clouds[o + 4 * r] = x[r] * size; clouds[o + 4 * r + 1] = y[r] * size; clouds[o + 4 * r + 2] = z[r] * size; clouds[o + 4 * r + 3] = at[r]; } clouds[o + 12] = p.much * smooth(0, p.slow ?? 0.06, u) * (1 - u) ** 1.3; clouds[o + 13] = p.own; clouds[o + 14] = p.what; clouds[o + 15] = s; }); mist.setInstances(clouds);
-        card.fill(0); if (jet.burns(t, FIRE)) { jet.place(t, from, card); jetBuf.write(jet.nodes); } fire.setInstances(card);
+        card.fill(0); if (jet.burns(t, FIRE)) { jet.place(t, FIRE[1] - 0.08, from, card); jetBuf.write(jet.nodes); } fire.setInstances(card);
         { const lit = blown(t - 0.06), root = spot(t, on('jaw'), hd([0, 2.612, 1.80])), way = V.unit(V.sub(spot(t, on('jaw'), hd([0, 2.715, 2.40])), root)); for (const { l, far, much } of lamps) { l.position = V.add(root, V.mul(way, far)); l.intensity = lit * much * white * (0.84 + 0.16 * Math.sin(47 * t + far) * Math.sin(19 * t)); } }
         bits.fill(0); let n = 0; const one = (at, size, spin, c, hot) => { const a = Math.cos(spin) * size, b = Math.sin(spin) * size, o = 16 * n++; bits[o] = a; bits[o + 2] = b; bits[o + 3] = at[0]; bits[o + 5] = 0.45 * size; bits[o + 6] = 0.4 * b; bits[o + 7] = at[1]; bits[o + 8] = -b; bits[o + 10] = a; bits[o + 11] = at[2]; bits[o + 12] = c; bits[o + 13] = 0.95 * c; bits[o + 14] = 0.92 * c; bits[o + 15] = hot; };
         // (The night's ash has all come down by the time she stands: against a bright sky a flake is only a spot in the picture.)

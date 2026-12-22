@@ -1,6 +1,6 @@
 // Scoria's fire: one body of flame, looked through step by step along each line of sight, not a heap of cards. Every part of it is known by when it left her lips: that is what its shape is made of, so its tongues go
 // out with it, slower and slower, are drawn out where it is fast and roll up where it is stopped, and none swims in its place.
-//   jetOf({ out(t) -> [from where, which way] (m, a unit), blown(t) -> 0 .. 1 }) -> { module(PARAMS, NOISE), place(t, eye, m) -> its card's matrix into m, nodes: what its buffer 'jet' is to hold after place() }
+//   jetOf({ out(t) -> [from where, which way] (m, a unit), blown(t) -> 0 .. 1 }) -> { module(PARAMS, NOISE), place(t, last, eye, m) -> its card's matrix into m, nodes: what its buffer 'jet' is to hold after place() }
 import { V, clamp } from '../../bodies/vec.js';
 
 /** How fast it leaves her (m/s), how it is held up by the air (1/s): it comes FAST / DRAG far and no farther; and how long it burns (s). */
@@ -51,10 +51,11 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
 export function jetOf({ out, blown }) {
     const nodes = new Float32Array(4 * (HEAD + 2 * MANY)), FINE = 70;
     return { module, nodes, burns: (t, [a, b]) => t > a && t < b + BURNS,
-        place(t, eye, m) {
-            const [root, way] = out(t), rows = []; let far = -1;
+        /** (`last`: when she stops. From then on it hangs in the air as she left it, whatever her head does: laid along her head still, what burned on sank as she let it sink.) */
+        place(t, last, eye, m) {
+            const [root, way] = out(Math.min(t, last)), rows = []; let far = -1;
             // (Where each part of it is by now: it went the way her head faced then, not the way it does now.)
-            for (let i = 0; i <= FINE; i++) { const age = BURNS * i / FINE, [p, w] = out(t - age), go = FAST / DRAG * (1 - Math.exp(-DRAG * age)), at = V.add(V.add(p, V.mul(w, go)), [0, 0.75 * age * age, 0]), l = V.dot(V.sub(at, root), way); if (l <= far) continue; far = l; rows.push([l, at, age, blown(t - age)]); }
+            for (let i = 0; i <= FINE; i++) { const age = BURNS * i / FINE, [p, w] = out(Math.min(t - age, last)), go = FAST / DRAG * (1 - Math.exp(-DRAG * age)), at = V.add(V.add(p, V.mul(w, go)), [0, 0.75 * age * age, 0]), l = V.dot(V.sub(at, root), way); if (l <= far) continue; far = l; rows.push([l, at, age, blown(t - age)]); }
             const x = V.unit(V.cross([0, 1, 0], way)), y = V.cross(way, x); nodes.set([...root, 0, ...way, 0, ...x, 0, ...y, 0]);
             for (let k = 0, i = 0; k < MANY; k++) { const l = REACH * k / (MANY - 1); while (i < rows.length - 2 && rows[i + 1][0] < l) i++; const [a, b] = [rows[i], rows[i + 1]], u = clamp((l - a[0]) / (b[0] - a[0] || 1)), at = V.mix(a[1], b[1], u); nodes.set([...at, a[2] + (b[2] - a[2]) * u], 4 * (HEAD + k)); nodes.set([l > b[0] ? 0 : a[3] + (b[3] - a[3]) * u, 0, 0, 0], 4 * (HEAD + MANY + k)); }
             // (Its card goes through its middle, and faces the eye: so her cheek on this side lies before it, and the other behind it.)
