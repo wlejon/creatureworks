@@ -2,7 +2,9 @@
 #   tools/staged.sh <creature> clay <sheet> <t[:side],...> [bones]        its act in clay on its bare ground, film/<sheet>.jpg: no coat and no place to be made first, for while its motion is worked on. bones (a pattern of names, ^FL) are drawn over it     (viewer/clayact.js)
 #   tools/staged.sh <creature> limb <bones> <from s> <to s> [rows]        what those bones do then, in numbers: where, how high, how fast, how bent, how long, how turned; to be read before a cause is guessed at     (judge/limb.js)
 #   tools/staged.sh <creature> look <sheet> <t[:camera[:part]],...>      stills on one sheet, film/<sheet>.jpg, each with its time and camera on it; 21..25/0.5 is every half second between     (W, T: each picture's size; C: how many across; S: how wide each is on the sheet)
-#   tools/staged.sh <creature> film                                     film/<creature>_4k.webm, and film/<creature>.mp4 brought down to 1080 lines, both with its sound     (one at a time: the card is shared)
+#                                                                       part: only those (body+web); or -web, all but that; ~light0, ~shadows, without that light or any shadow; =albedo, =normals, =roughness, that alone: one moment so, side by side, tells what a fault is of
+#   tools/staged.sh <creature> draft [from s] [to s]                    a small quick film, 720 lines, no sound, film/<creature>_draft.webm: how it moves, before the great one is made
+#   tools/staged.sh <creature> film                                  film/<creature>_4k.webm, and film/<creature>.mp4 brought down to 1080 lines, both with its sound     (one at a time: the card is shared)
 #   tools/staged.sh <creature> sound                                    its sound made afresh and laid under the films it has
 #   tools/staged.sh <creature> judge [from s] [to s]                      is it borne by what it touches: hangs, topples, glides, sinks, jumps (judge/borne.js)
 #   tools/staged.sh <creature> keep                                      one that is alive in its act (motion.js: ALIVE): played once on the card and written down, for the judges to read; they ask for it themselves
@@ -18,6 +20,7 @@ case $2 in
   limb) keptalive $a | grep -E "FAIL|rror" | grep -v permissions; cpu 300 judge/limb.js $a "${@:3}" | grep -E "LIMB|rror|    at" | grep -v permissions | sed 's/^\[INFO\]  LIMB //' ;;
   film) bare 580 3840 2160 viewer/film.js $a film "$H/film/${a}_4k.webm" | say
     ffmpeg -v error -y -i film/${a}_4k.webm -vf scale=1920:1080:flags=area -c:v libx264 -preset medium -crf 15 -pix_fmt yuv420p -movflags +faststart film/$a.mp4 < /dev/null && ls -la film/$a.mp4; sounded ;;
+  draft) f=${3:-0}; n=$(( (${4:-999} - f) * 60 )); bare 300 1280 720 viewer/film.js $a film "$H/film/${a}_draft.webm" $(( f * 60 )) $n | say; ls -la film/${a}_draft.webm ;;
   sound) sounded ;;
   keep) keptalive $a | grep -E "KEPT|rror|    at" | grep -v permissions | cut -c1-300 ;;
   judge) keptalive $a | grep -E "FAIL|rror" | grep -v permissions; cpu 110 judge/borne.js $a ${@:3} | grep -E "BORNE|rror|    at" | cut -c1-300 ;;

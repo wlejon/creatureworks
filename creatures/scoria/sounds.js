@@ -1,6 +1,6 @@
 // What is heard of Scoria: seven metres of her breathing in her sleep; her plates sliding over each other as she moves; ash; her feet on cinder; the skin of her wings filling; her call, and the fire that comes with it; and
 // the air she pushes under her as she goes, less each time, till there is only the wind.
-import { BEATS, FALLS, LEAP, SLOW } from './motion.js';
+import { BEATS, FALLS, LAST, LEAP, SLOW } from './motion.js';
 import { some, tread } from '../../sound/kit.js';
 
 const wakes = (time, { air, struck, throat }) => {
@@ -15,12 +15,13 @@ const wakes = (time, { air, struck, throat }) => {
     for (const [at, long, loud] of [[9.9, 2.2, 0.16], [13.7, 1.6, 0.17], [15.9, 1.5, 0.15], [18.1, 1.9, 0.13], [20.4, 1.1, 0.14], [30.1, 1.0, 0.08], [34.3, 1.0, 0.18]]) plates(at, long, loud);
     // Up: she says something of it. The yawn: her breath drawn in, and let go on a falling note.
     put(14.5, throat({ long: 1.5, f: [[0, 58], [0.5, 66], [1.5, 46]], a: [[0, 0], [0.3, 1], [0.9, 0.5], [1.5, 0]], f1: [[0, 300], [1.5, 240]], f2: [[0, 700]], vowel: 'o', tract: 0.42, breath: 0.6, open: 0.4, jitter: 0.05, sub: 0.35 }), 0.26, 11);
+    put(15.62, air({ long: 0.85, f: [[0, 520], [0.2, 380], [0.85, 180]], a: [[0, 0], [0.08, 1], [0.35, 0.5], [0.85, 0]], q: 0.6 }), 0.20, 12);   // (up: her breath let go)
     put(18.25, air({ long: 1.2, f: [[0, 300], [1.2, 900]], a: [[0, 0], [0.9, 1], [1.2, 0]], q: 0.8 }), 0.14, 13); put(19.4, throat({ long: 1.15, f: [[0, 96], [0.25, 112], [1.15, 54]], a: [[0, 0], [0.12, 1], [0.6, 0.6], [1.15, 0]], f1: [[0, 620], [1.15, 300]], f2: [[0, 1250], [1.15, 760]], vowel: 'a', tract: 0.45, breath: 1.1, open: 0.55, jitter: 0.03, sub: 0.2 }), 0.30, 15);
     // She shakes: plates, the skin of her wings slapping, and what comes off her coming down.
     plates(21.8, 1.35, 0.85, 8.6, 1700); for (let i = 0; i < 11; i++) put(21.95 + i * 0.116, air({ long: 0.09, f: [[0, 950], [0.09, 330]], a: [[0, 0], [0.006, 1], [0.09, 0]], q: 0.7 }), 0.17 * Math.sin(Math.PI * (i + 1) / 12.5), 4 + i, { pan: i % 2 ? 0.4 : -0.4 }); put(22.3, air({ long: 2.3, f: [[0, 2600], [2.3, 1500]], a: [[0, 0], [0.4, 1], [2.3, 0]], q: 0.5 }), 0.055, 17);
     for (const [i, [, , t, hard]] of FALLS.entries()) { if (t < 9) continue; put(t - 0.015, tread(0.62, 'earth', { hard: 0.75 + 0.3 * hard, long: 0.7 }), 0.36 * hard, 3 + i % 11, { pan: i % 2 ? 0.15 : -0.15 }); }
     // Her wings open: skin drawn tight, one and then the other.
-    for (const [t, g, pan] of [[30.0, 0.9, -0.35], [30.14, 0.75, 0.35]]) { put(t, air({ long: 1.2, f: [[0, 240], [0.55, 620], [1.2, 300]], a: [[0, 0], [0.45, 1], [1.2, 0]], q: 0.6 }), 0.17 * g, 21, { pan }); put(t + 0.72, air({ long: 0.13, f: [[0, 700], [0.13, 210]], a: [[0, 0], [0.004, 1], [0.13, 0]], q: 0.8 }), 0.26 * g, 22, { pan }); }
+    for (const [t, g, pan] of [[30.0, 0.9, -0.35], [30.34, 0.75, 0.35]]) { put(t, air({ long: 1.2, f: [[0, 240], [0.55, 620], [1.2, 300]], a: [[0, 0], [0.45, 1], [1.2, 0]], q: 0.6 }), 0.17 * g, 21, { pan }); put(t + 0.72, air({ long: 0.13, f: [[0, 700], [0.13, 210]], a: [[0, 0], [0.004, 1], [0.13, 0]], q: 0.8 }), 0.26 * g, 22, { pan }); }
     // Her breath drawn; her call; the fire that rides on it.
     put(30.75, air({ long: 1.1, f: [[0, 260], [1.1, 760]], a: [[0, 0], [0.85, 1], [1.1, 0]], q: 0.8 }), 0.16, 23);
     for (const [k, gain, f1, f2, seed, pan] of [[1, 0.50, 520, 1050, 25, 0], [1.012, 0.34, 430, 1500, 26, -0.3], [1.498, 0.20, 640, 1320, 27, 0.3]]) put(31.88, throat({ long: 2.3, f: [[0, 62 * k], [0.28, 104 * k], [0.9, 112 * k], [1.6, 92 * k], [2.3, 48 * k]], a: [[0, 0], [0.13, 1], [1.3, 0.9], [1.8, 0.5], [2.3, 0]], f1: [[0, 0.6 * f1], [0.3, f1], [1.7, 0.9 * f1], [2.3, 0.5 * f1]], f2: [[0, 0.8 * f2], [0.3, f2], [2.3, 0.7 * f2]], vowel: 'a', tract: 0.42, breath: 0.7, open: 0.5, jitter: 0.045, shimmer: 0.12, sub: 0.45 }), gain, seed, { pan, echo: 0.35 });
@@ -29,8 +30,8 @@ const wakes = (time, { air, struck, throat }) => {
     // Down; and off. Each beat of her wings a wall of air; the first of them blows the ledge clean.
     put(LEAP - 0.10, tread(0.80, 'earth', { hard: 1.4, long: 0.3 }), 0.60, 33); BEATS.forEach(([a, b], i) => { const long = b - a + 0.25, g = [1, 0.72, 0.62, 0.5][i], far = Math.min(0.5, 0.12 * i); put(a, air({ long, f: [[0, 95], [0.55 * (b - a), 250], [long, 120]], a: [[0, 0], [0.55 * (b - a), 1], [long, 0]], q: 0.5, color: 'brown' }), 1.05 * g, 34 + i, { far }); put(b - 0.16, air({ long: 0.30, f: [[0, 800], [0.30, 240]], a: [[0, 0], [0.05, 1], [0.30, 0]], q: 0.6 }), 0.20 * g, 40 + i, { far }); });
     put(LEAP + 0.15, air({ long: 1.8, f: [[0, 3000], [1.8, 1300]], a: [[0, 0], [0.12, 1], [1.8, 0]], q: 0.4 }), 0.10, 45); for (let i = 0; i < 40; i++) put(LEAP + 0.2 + 1.6 * some(i, 0.618) ** 1.5, struck({ freq: 700 + 1900 * some(i, 0.37), hard: 0.002, modes: [[1, 0.014, 1], [2.7, 0.008, 0.5]] }), 0.09 * some(i, 0.73) ** 2, 2 + i % 31, { pan: 1.2 * (some(i, 0.41) - 0.5) });
-    // Two more, unhurried and far off; then the wind over what she lies on, and it goes with her.
-    SLOW.forEach(([a, b], i) => put(a, air({ long: b - a + 0.45, f: [[0, 80], [0.6 * (b - a), 190], [b - a + 0.45, 90]], a: [[0, 0], [0.6 * (b - a), 1], [b - a + 0.45, 0]], q: 0.5, color: 'brown' }), [0.42, 0.26][i], 50 + i, { far: 0.5 + 0.2 * i }));
+    // Three more, unhurried and far off; then the wind over what she lies on, and it goes with her.
+    [...SLOW, LAST].forEach(([a, b], i) => put(a, air({ long: b - a + 0.45, f: [[0, 80], [0.6 * (b - a), 190], [b - a + 0.45, 90]], a: [[0, 0], [0.6 * (b - a), 1], [b - a + 0.45, 0]], q: 0.5, color: 'brown' }), [0.42, 0.26, 0.24][i], 50 + i, { far: Math.min(0.75, 0.5 + 0.2 * i) }));
     put(39.9, air({ long: 7.4, f: [[0, 260], [1.6, 540], [4.6, 400], [7.4, 300]], a: [[0, 0], [1.2, 1], [3.4, 0.7], [7.4, 0]], q: 0.5 }), 0.22, 47);
     return out.filter((e) => e.at >= 0 && e.at < time);
 };

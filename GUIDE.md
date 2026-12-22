@@ -99,6 +99,7 @@ What the tools ask of each by name. The act is worked out once for the film and 
     bash tools/staged.sh <name> look <sheet> <t[:camera[:part]],...>       moments of its act on one sheet
     bash tools/staged.sh <name> clay <sheet> <t[:side],...> [bones]     its act in clay on its bare ground, in seconds: for while its motion is worked on, before its coat and its place are there; those bones drawn over it
     bash tools/staged.sh <name> limb <bones> <from> <to> [moments]    what those bones do then, in numbers: how fast, how bent, how long, how turned. A judge says when and which; look here for why, before guessing
+    bash tools/staged.sh <name> draft [from] [to]       a small quick film of it, about a second for each of its own: see it move before the great one is made
     bash tools/staged.sh <name> film       its film, 4K and 1080 lines, with its sound (sound: that alone made afresh and laid under the films it has)
     bash tools/staged.sh <name> judge [from s] [to s]       whether what it touches bears it: hangs, topples, glides, sinks, jumps
     bash tools/bald.sh <name> [from s] [to s] [every s]       where a feathered one shows bare skin as it moves: how much, when, where that is at rest, how far it is drawn out
@@ -170,7 +171,7 @@ Work in plain clay until the shape is right with no colour to help it. It takes 
     bash tools/clay.sh <name> 0.0085 0 side,quarter,head,mouth       (views: side quarter front rear top head mouth, face and cheek for one that is tall, skull skullside skullfront its head alone as large as the picture; the 0 leaves its wings off)
 
 - Build what lies under the skin: the muscle that shuts the jaw, the brow, the cheek's bone, the shoulder blade, the knee's cap. `melt` is how softly a part runs into the rest, `flat` and `square` its section, `cut` takes away. The head is what is looked at most: give it half of the work.
-- What is finer than the cell (8.5 mm) cannot be built of parts. Ears are thin sheets laid on (`bodies/pinna.js`). Lids are grown over its eyes as it is drawn, of its own skin, and shut over them (`lib/look/lids.js`): `lids` in `creature.jsonc` says how far open they are and how they slant. A body with lids of its own (`bodies/lids.js`) keeps those unless it says `lids`.
+- What is finer than the cell (8.5 mm) cannot be built of parts. Ears are thin sheets laid on (`bodies/pinna.js`). A bare nose, its nostrils and their rims are a fine sheet too, laid on the muzzle's end (`bodies/nose.js`; a deer's goes down to its lip, pendle's is a small knob: `onLip: false`). Lids are grown over its eyes as it is drawn, of its own skin, and shut over them (`lib/look/lids.js`): `lids` in `creature.jsonc` says how far open they are and how they slant. A body with lids of its own (`bodies/lids.js`) keeps those unless it says `lids`.
 - One animal, one covering. A bare reptile's head on a furred body does not hold together, however good each is. Carry the coat over the face and down to the toes, thinning; let an edge between two colours be uneven, and pass through a third.
 
 When the clay is right:
@@ -344,6 +345,12 @@ Write the thought before the keys: what it wants, what happens, what it makes of
 - 'moor' is moss, old grass and grey stones as big as a cow, life size, under long hills.
 - 'flats' is shallow water to the horizon: it gives back whatever stands in it, and rings go out from every foot and from a bill, by the act's own footfalls (`stir` in `viewer/flats.js`). A creature that is nearly all outline, seen from low down (`from`'s second number about 0.03), belongs there.
 - Where there is an atmosphere, fog does nothing: thicken its haze (`mist`).
+- **A place of your own** (`place.js`; Brim's cave and Scoria's ledge are the ones to read) is lit by you alone:
+  - Light is counted as a camera counts it. `scene.setExposure({ mode: 'fixed', ev })` and `white = 1.25 * 2 ** ev`: what sends `white` to the eye is drawn as white. So every intensity and every `emissive` is a number times `white` (a low sun 5 to 10, a sky that fills about 1, a flame a metre or two off 20 to 50). A lamp of intensity 5 with `ev` 13 does shine: ten thousand times too faintly to be seen.
+  - What gives light off (`emissive`) lights nothing about it unless there is bounce: give it a `point` light as well, whose `range` ends near by.
+  - `shadowNormalBias` is a length, in proportion to the scene: 0.05 for a dragon, 0.02 on a table top. Too great, hard black stripes lie over everything uneven.
+  - In a mirror (still water, wet stone) what is seen is lit by the plain sun; a surface's `light` hook is not asked. A shaft of light that only the hook makes shines everywhere in the water: give it a real roof with a hole in it.
+  - When something looks wrong, ask what it is of: `tools/staged.sh <name> look why "26,26:film:~shadows,26:film:~light0,26:film:-web,26:film:=albedo,26:film:=normals"` is one moment without its shadows, without its first light, without a part, its bare colour, its shape alone.
 - Read the camera line that `look.sh` prints before aiming. `aside` and the second number of `eye` are in metres of what is looked at, not of the picture; a negative height puts the creature higher in the picture.
 
 ### Its sound
