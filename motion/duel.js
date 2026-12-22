@@ -54,7 +54,7 @@ export function fight(body, who) {
     const face = act(body, DUELLED[who > 0 ? 'stag_a' : 'stag_b']);
     return {
         time: END, to: END + 0.7, prepare: bend, yaw: heads, path, marks: { locks: LOCKS, steam: who > 0 ? [{ t: 33, over: 2.8, hard: 0.95 }, { t: 36.4, over: 0.22, hard: 0.6 }, { t: 37.1, over: 0.22, hard: 0.6 }] : [] },
-        stances: stepping(body, place, { from: -0.7, to: END + 0.7, limit: (t) => (braced(t) > 0.5 ? [0.17, 0.17] : [0.2, 0.2]), swing: 0.28, lift: 0.09, ahead: (t) => [-0.1 - 0.1 * braced(t), -0.04 * braced(t)], aside: (t) => { const round = who < 0 ? ease(PART, 30.5, t) * (1 - ease(33, 34, t)) : 0; return [0.03 + 0.05 * braced(t) + 0.04 * round, 0.01 + 0.04 * braced(t) + 0.09 * round]; }, restless: (t) => (braced(t) > 0.5 ? 1.6 : 4) }),
+        stances: stepping(body, place, { from: -0.7, to: END + 0.7, limit: (t) => (braced(t) > 0.5 ? [0.17, 0.17] : [0.2, 0.2]), swing: 0.28, lift: 0.09, ahead: (t) => [-0.1 - 0.1 * braced(t), -0.04 * braced(t)], aside: (t) => { const round = who < 0 ? ease(PART, 30.5, t) * (1 - ease(33, 34, t)) : 0; return [0.03 + 0.05 * braced(t) + 0.04 * round, 0.01 + 0.04 * braced(t) + 0.09 * round]; }, restless: (t) => (braced(t) > 0.5 ? 1.6 : 4) }).map((f) => (body.legs[f.leg].fore && f.after ? { ...f, after: { ...f.after, lift: 0.7 * f.after.lift } } : f)) /* (short quick steps, his weight on them: his fore feet only just clear the ground) */,
         push(t) { const a = facing(t), p = press(t); return [-p * Math.sin(a), 0, -p * Math.cos(a)]; },
         headTo(t) { const a = facing(t), m = mid(t), d = LOCK.gap / 2 + away(t), w = who * wring(t), s = LOCK.side * Math.cos(w); return { share: locked(t), at: [m[0] - d * Math.sin(a) + s * Math.cos(a), high(t) + LOCK.side * Math.sin(w), m[1] - d * Math.cos(a) - s * Math.sin(a)], yaw: a, nose: LOCK.nose, roll: LOCK.roll, wring: w }; },
         pitch: (t) => 0.05 * braced(t), high: (t) => -0.05 * braced(t) - 0.02 * braced(t) * Math.min(1, press(t) / 4), every: 6, rounds: 4, crouch: 0.045, gyration: 0.42, give: 0.009, grip: 1.2, lag: 0.05, ahead: 0.02, look: 0.08,
@@ -67,7 +67,8 @@ export function fight(body, who) {
         life: face.life,
     };
 }
-function bend(body) { for (const l of body.legs) { l.bend ??= l.fore ? [-0.75, 1.1] : [1, -1.05]; l.hold ??= l.fore ? [-1, 0.25] : [1, -0.9]; } }
+// (Their elbows bend as much for how far the leg is folded in the air as on the ground, or nearly: where they bend less, the whole upper arm is thrown forward and back in every short step.)
+function bend(body) { for (const l of body.legs) { l.bend ??= l.fore ? [-1.1, 1] : [1, -1.05]; l.hold ??= l.fore ? [-1, 0.25] : [1, -0.9]; } }
 /** What is heard of it besides their steps and their breath: bone on bone as they strike, and as they strain, dry, never twice the same; their weight thrown onto the ground they are on. `clack(hard, many)`: matter.js's, `pan`. */
 export function clashes({ tread, ground }) {
     const out = [], put = (at, hard, many, gain, i) => out.push({ at, graph: { matter: 'clack', hard, many }, gain, seed: 3 + i, pan: 0.15 * Math.sin(2.3 * i), echo: 0.25 });

@@ -23,7 +23,7 @@ export const COURSE = {
         t = strides(st, t, 2, GALLOP);
         // The skid: its haunches go down and its hinds slide under it, its fores braced and stamping.
         const s0 = t;
-        st.push({ leg: 0, on: s0, off: s0 + 0.62, slides: [0.42, 0.12], aside: 0.07 }, { leg: 2, on: s0 + 0.05, off: s0 + 0.78, slides: [0.4, 0.05], aside: 0.07 });
+        st.push({ leg: 0, on: s0, off: s0 + 0.62, slides: [0.42, 0.12], aside: 0.07, after: { lift: 0.14 } }, { leg: 2, on: s0 + 0.05, off: s0 + 0.78, slides: [0.4, 0.05], aside: 0.07, after: { lift: 0.14 } });   // (low: its haunches are down by its hocks still)
         st.push({ leg: 1, on: s0 + 0.16, off: s0 + 0.36, ahead: 0.2, aside: 0.05, after: { lift: 0.18 } }, { leg: 3, on: s0 + 0.23, off: s0 + 0.5, ahead: 0.22, aside: 0.05, after: { lift: 0.2 } });
         // Round: its fores cross over to where it will go, a hind steps after them.
         st.push({ leg: 1, on: s0 + 0.52, off: s0 + 0.74, ahead: 0.05, aside: 0.08, after: { lift: 0.2 } }, { leg: 3, on: s0 + 0.68, off: s0 + 0.9, ahead: 0.05, aside: 0.06, after: { lift: 0.25 } });
