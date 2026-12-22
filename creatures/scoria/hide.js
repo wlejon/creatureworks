@@ -72,7 +72,7 @@ export function scales(skin,{ close = 0.8, round = 9, rings } = {}) {
     const say = (p, m, v) => {
         const k = boneAt(v), big = noise(p, 9), g = { way: [0, -0.10, -1], kind: 'body', group: below(p), high: 0.44, flat: 0.10, point: 0.12, lean: 0.35, long: 1.25 };
         if (/^(f[LR]|hand)/.test(k)) return null;
-        if (/^arm/.test(k) && Math.abs(p[0]) < 0.948) return null; // (the round end of it, that lies inside her upper arm)
+        if (/^arm/.test(k) && Math.abs(p[0]) < 0.958) return null; // (the round end of it, that lies inside her upper arm)
         if (/^arm/.test(k)) return { ...g, r: 0.0125, way: [Math.sign(p[0]), 0, 0], kind: 'wing' };
         if (/^upper/.test(k)) return { ...g, r: 0.0150, way: [Math.sign(p[0]), 0, -0.3], kind: 'wing' };
         if (/^toe/.test(k)) return { ...g, r: 0.0125, high: 0.5, flat: 0.3, point: 0, lean: 0.2, way: [0, -0.4, 1], long: 1, kind: 'foot' };
