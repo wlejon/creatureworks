@@ -13,7 +13,7 @@ export function stage(scene, opts = {}) {
     scene.setExposure({ mode: 'fixed', ev }); scene.setMSAA(8);
     const at3 = (A, t) => { const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k; return [0, 1, 2].map((e) => A[3 * k + e] * (1 - u) + A[3 * k + 3 + e] * u); }, soft = (A, t, w) => { let s = [0, 0, 0], sum = 0; for (let k = -6; k <= 6; k++) { const g = Math.exp(-k * k / 12); s = V.add(s, V.mul(at3(A, clamp(t + k * w / 6, 0, LONG)), g)); sum += g; } return V.mul(s, 1 / sum); };
     const spot = (t, b, p) => { const o = 16 * (act.bones * Math.round(clamp(t * RATE, 0, act.count - 1)) + OF[b]), A = act.all; return [0, 1, 2].map((e) => A[o + e] * p[0] + A[o + 4 + e] * p[1] + A[o + 8 + e] * p[2] + A[o + 12 + e]); }, right = ([x, y, z]) => [-x, y, z], eyeAt = spot(8, 'head', right(EYE.at)), eyeOut = V.unit(V.sub(spot(8, 'head', right(V.add(EYE.at, EYE.way))), eyeAt));
-    const LEFT = 42.0, SHOTS = [
+    const LEFT = 43.0,SHOTS = [
         // Where she is; and a heap of cinder with the sun behind it, breathing.
         [3.3, (t) => { const c = at3(act.chest, 0), u = t / 3.3; return [V.add(c, [3.0 - 0.4 * u, 1.9 - 0.1 * u, -8.6 + 0.5 * u]), V.add(c, [-0.7, 1.0, 0]), 46]; }],
         [6.6, (t) => { const c = at3(act.chest, 0), u = (t - 3.3) / 3.3; return [V.add(c, [1.5 - 0.25 * u, 1.05, -4.3 + 0.25 * u]), V.add(c, [0.55, 0.15, 0]), 36]; }],
@@ -29,7 +29,7 @@ export function stage(scene, opts = {}) {
         // She goes; and is seen going, out over the cloud.
         [37.55, (t) => { const c = soft(act.chest, t, 0.4), u = smooth(LEAP - 0.2, 37.5, t); return [[-3.6, 1.5 + 0.2 * u, -4.2], V.mix(V.add(c, [0, 0.35, 0.4]), c, u), 50 - 14 * u]; }],
         // (Along with her till it is behind her; then it is left behind, slower and slower, and she grows small before the sun.)
-        [99, (t) => { const s = Math.min(t, LEFT) + (t > LEFT ? (1 - Math.exp(-0.9 * (t - LEFT))) / 0.9 : 0), c = soft(act.chest, t, 0.5), b = soft(act.chest, s, 0.5), u = smooth(37.55, 43.5, t); return [V.add(b, [7.6 - 5.6 * u, 1.6 + 1.9 * Math.sin(Math.PI * u) + 0.3 * u, 7.5 - 15.5 * u]), V.add(c, [0, -0.1 + 0.5 * u, -0.5 + 1.2 * u]), 44]; }],
+        [99, (t) => { const s = Math.min(t, LEFT) + (t > LEFT ? (1 - Math.exp(-0.7 * (t - LEFT))) / 0.7 : 0), c = soft(act.chest, t, 0.5), b = soft(act.chest, s, 0.5), u = smooth(37.55, 43.5, t); return [V.add(b, [7.6 - 5.6 * u, 1.6 + 1.9 * Math.sin(Math.PI * u) + 0.3 * u, 7.5 - 15.5 * u]), V.add(c, [0, -0.1 + 0.5 * u, -0.5 + 1.2 * u]), 44]; }],
     ];
     const film = []; for (let f = 0; f < LONG * 60; f++) film.push([f / 60, 'film']);
     return { time: LONG, film, act, it, nodes: it.nodes, count: it.count, middle: (t) => V.mix(at3(act.chest, t), at3(act.hips, t), 0.45), wide: 6.2,
