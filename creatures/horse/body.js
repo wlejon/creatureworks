@@ -52,7 +52,7 @@ function hoof({ vertex, sheet }, leg, n) {
         const r = sub(row[i === U ? 1 : i + 1], row[i === 0 ? U - 1 : i - 1]), d = sub(P[Math.min(P.length - 1, j + 1)][i], P[Math.max(0, j - 1)][i]), v = [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]], c = at([398 + dx, 850], out); let l = Math.hypot(...v) || 1; if (v[0] * (p[0] - c[0]) + v[1] * (p[1] - c[1]) + v[2] * (p[2] - c[2]) < 0) l = -l;
         // (Rings down it, and paler toward the ground.)
         const t = Math.max(0, (rows[j][0] - 836) / 32), k = 0.8 + 0.2 * Math.sin(rows[j][0] * 2.1); return vertex(p, v.map((x) => x / l), [0.05 + 0.05 * t, 0.041 + 0.04 * t, 0.033 + 0.03 * t].map((x) => x * k), 0, bone);
-    })));
+    })), true);
 }
 /** Its long hair (viewer/mane.js): its mane along its crest, fallen to its left; a forelock between its ears; its tail, from all round its dock. */
 export const HORSE_HAIR = (() => {

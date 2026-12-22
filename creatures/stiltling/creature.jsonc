@@ -2,6 +2,7 @@
     // (Its skin is drawn by the stilt's skin.bk.)
     "kin": "stilt",
     "skins": { "stiltling": 1 },
+    "lids": { "up": 0.68, "down": 0.7, "slant": -0.06 },
     "rate": [0.45, 1.1, 0.25, 1.2],
     "sound": { "weight": 0.3, "throat": { "f": 210, "up": 0.9, "tract": 0.95, "vowel": "u", "rough": 0.05, "breath": 0.5, "loud": 0.4, "air": 0.1, "echo": 0.2, "quaver": 6, "falls": 0.2 } },
     // (Its young one is worked out as large as it, and set down at less than half that: so it is quicker, and falls faster.)

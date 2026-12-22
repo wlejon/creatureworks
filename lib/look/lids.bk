@@ -72,12 +72,23 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let rim = v.v1.w;
     // Its rim is bare, dark and wet; over its upper lid is a fold, where it goes in as it opens.
     // (Shut, it is drawn out from its rim, and what is bare of it with it.)
-    let wide = mix(1.0, 0.3, params.shut);
+    let wide = mix(1.0, 0.95, params.shut);
     let bare = smoothstep(0.17 * wide, 0.05 * wide, rim);
     let fold = exp(-pow((rim - 0.36) / 0.055, 2.0)) * v.v2.w * (1.0 - 0.8 * params.shut);
+    // Come down, it is a thin skin over a ball: fine creases along it, unevenly, that end before its corners; the short hair on it in streaks; darker toward the line where the two meet.
+    let shut = smoothstep(0.25, 1.0, params.shut);
+    let on = (v.v1.xyz - vec3<f32>(params.eye.x * sign(v.v1.x), params.eye.yz)) / max(params.eye.w, 1e-5);
+    let soft = grain::noise(on * 1.9 + 3.0);
+    let streak = grain::noise(vec3<f32>(on.x * 9.0, on.y * 26.0, on.z * 9.0) + vec3<f32>(0.0, on.z * 9.0, 0.0) + 11.0);
+    let w = rim * 62.0 + 4.0 * soft.w;
+    let held = shut * smoothstep(0.06, 0.16, rim) * smoothstep(0.62, 0.34, rim) * mix(0.45, 1.0, v.v2.w);
+    let crease = smoothstep(0.45, 1.0, sin(w)) * held;
+    let line = shut * smoothstep(0.16, 0.0, rim);
+    let haired = smoothstep(0.02, 0.10, v.v0.w) * smoothstep(0.62, 0.40, rim);
+    o.base_color = o.base_color * (1.0 - 0.15 * crease) * (1.0 - 0.45 * line) * (1.0 + 0.8 * haired * (streak.w - 0.1)) * (1.0 - 0.22 * shut * smoothstep(0.30, 0.55, rim) * smoothstep(0.80, 0.55, rim));
     o.base_color = mix(o.base_color * (1.0 - 0.55 * fold), vec3<f32>(0.010, 0.007, 0.006), 0.94 * bare);
-    o.roughness = mix(o.roughness, 0.28, smoothstep(0.10, 0.02, rim));
-    let g = (k.rise - n0 * dot(k.rise, n0)) * (1.0 - bare) * smoothstep(0.0, 0.5, rim);
+    o.roughness = mix(o.roughness, 0.28, smoothstep(0.10, 0.02, rim) * (1.0 - 0.7 * shut));
+    let g = (k.rise - n0 * dot(k.rise, n0)) * (1.0 - bare) * smoothstep(0.0, 0.5, rim) + vec3<f32>(0.0, 1.0, 0.0) * (0.24 * held * cos(w) * smoothstep(-0.2, 0.9, sin(w))) + streak.xyz * (0.10 * haired);
     let turned = t * dot(g, t0) + cross(n, t) * dot(g, cross(n0, t0));
     o.normal = normalize(s.normal - turned);
     if (SCENE_DEBUG(creature)) { o.debug = vec4<f32>(1.0, 0.0, 1.0, 1.0); }

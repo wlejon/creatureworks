@@ -3,6 +3,7 @@
     "group": "Invented",
     "order": 2,
     "skins": { "glider": 2 },
+    "lids": { "up": 0.62, "down": 0.62, "slant": 0.1 },
     "rate": [0.3, 1, 0.12, 0.8],
     "sound": { "weight": 0.4, "wings": { "kind": "skin", "size": 0.9, "loud": 0.24 }, "throat": { "f": 190, "up": 0.5, "tract": 0.9, "vowel": "u", "rough": 0.1, "breath": 0.7, "loud": 0.5, "air": 0.12 } },
     "how": {

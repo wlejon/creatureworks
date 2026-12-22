@@ -5,6 +5,7 @@
     "group": "Together",
     "order": 9,
     "skins": { "stag": 2 },
+    "lids": { "up": 0.7, "down": 0.64, "slant": 0.04 },
     "rate": [0.6, 1, 0.22, 0.8],
     "family": "hoofed",
     "sound": { "weight": 0.36, "throat": { "f": 110, "up": 0.3, "tract": 0.82, "vowel": "o", "rough": 0.3, "breath": 0.4, "loud": 0.5, "air": 0.09 } },

@@ -3,6 +3,7 @@
     "group": "Invented",
     "order": 0,
     "skins": { "shear": 1 },
+    "lids": { "up": 0.68, "down": 0.68, "out": 1.6 },
     "rate": [0.36, 1.15, 0.15, 1.05],
     // The shear (~72 kg): clear resonant high-altitude horn-call carrying across the chasm with strong pillar-echo, crisp breath, compact rock paws.
     "sound": { "weight": 0.34, "wings": { "kind": "feather", "size": 0.78, "loud": 0.22 }, "throat": { "f": 285, "up": 0.82, "tract": 0.88, "vowel": "o", "rough": 0.08, "breath": 0.42, "loud": 0.62, "air": 0.12, "echo": 0.68 } },
