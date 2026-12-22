@@ -6,10 +6,12 @@
 //   BURIED       under the skin all over, so never seen (one by its jaw is only said to be hidden: its mouth is shut)
 //   RAGGED       its skin has loose bits, open edges, or holes right through it (more than it was meant to: a mouth cut in too thin a jaw)
 //   THIN         skin no thicker than the cells it was cut from, and where
-//   EYES         more black balls on its left than one: they are taken for one eye, as wide as all of them (life.js)
+//   TIED         skin that goes more than half with a bone of another part, not a neighbour's: a shoulder with the ear over it (ties.js; `ties` after the names: only this)
+//   EYES        more black balls on its left than one: they are taken for one eye, as wide as all of them (life.js)
 // Each line: FAULT <name> <what>: ...; and last FAULTS <name>: how many.
 import { stood, hashed } from '../viewer/standing.js';
-const [home, list] = scriptArgs, DIRS = Array.from({ length: 26 }, (_, i) => { const y = 1 - 2 * (i + 0.5) / 26, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [r * Math.cos(a), y, r * Math.sin(a)]; });
+import { ties } from './ties.js'; import { bodyOf } from '../bodies/load.js';
+const [home, list, only] = scriptArgs, DIRS = Array.from({ length: 26 }, (_, i) => { const y = 1 - 2 * (i + 0.5) / 26, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [r * Math.cos(a), y, r * Math.sin(a)]; });
 /** Where a shut skin has holes right through it: the ways round it that nothing fills. (A tree of its edges from one place, a tree of its faces that crosses none of those; each edge in neither shuts such a way, two to a hole.) */
 function loops(faces, { P, bone, names }) {
     const id = new Map(), at = []; for (const f of faces) for (const i of f) if (!id.has(i)) { id.set(i, at.length); at.push(i); }
@@ -21,7 +23,17 @@ function loops(faces, { P, bone, names }) {
     const out = []; for (const e of E.values()) if (!e.used) { let a = e.p, b = e.q; const way = [a, b]; while (a !== b) { if (deep[a] >= deep[b]) { a = up[a]; way.push(a); } else { b = up[b]; way.push(b); } } const S = way.map(spot); let far = 0; for (const p of S) far = Math.max(far, Math.hypot(...p.map((v, i) => v - S[0][i]))); out.push([far, `${(1000 * far).toFixed(0)} mm round at ${S[0].map((v) => v.toFixed(3)).join(' ')} on ${names[bone[at[e.p]]]}`]); }
     return out.sort((a, b) => a[0] - b[0]).filter((_, i) => i % 2 === 0).slice(0, 10).map(([, s]) => s);
 }
+/** What of its skin is tied to a bone that is not its own part's, nor near it. */
+async function tied(name, it, fault) {
+    const who = name.split('@')[0].replace(/_(mid|far)$/, ''); if (!it.held || !require('fs').existsSync(`${home}/creatures/${who}/body.js`)) return;
+    const found = ties(it, (await bodyOf(who))(0.05)); if (!found) return;
+    const cm = (v) => (1e4 * v).toFixed(v < 1e-3 ? 1 : 0), say = (t) => `the skin of its ${t.part} goes with its ${t.to}: ${cm(t.half)} cm2 of it more than half, ${cm(t.area)} at all (${(100 * t.share).toFixed(2)}% of its skin), most (${(100 * t.most).toFixed(0)}%) at ${t.at.map((v) => v.toFixed(3)).join(' ')}`;
+    // (Held less than half by another's bone it still goes mostly with its own, and a little of that is where any two parts meet: that is told, and is no fault.)
+    const bad = found.filter((t) => t.much > 2e-5), least = found.filter((t) => !bad.includes(t)); for (const t of bad.slice(0, 12)) fault('TIED', say(t));
+    if (least.length) console.log(`  FAULTS? ${name}: tied a little: ${least.slice(0, 4).map((t) => `${t.part} to ${t.to} ${(100 * t.most).toFixed(0)}%, ${cm(t.area)} cm2`).join('; ')}`);
+}
 for (const name of list.split(',')) {
+    if (only === 'ties') { let n = 0; await tied(name, await stood(null, home, name), (what, text) => { n++; console.log(`FAULT ${name} ${what}: ${text}`); }); console.log(`FAULTS ${name}: ${n || 'none'} (its ties alone)`); continue; }
     const began = Date.now(), it = await stood(null, home, name), { P, N, I, piece, pieces } = it, say = []; const mm = (v) => (1000 * v).toFixed(1), where = (g) => `piece of ${g.places.length} places on ${g.bone}, ${g.size.map(mm).join(' x ')} mm about ${g.at.map((v) => v.toFixed(3)).join(' ')} (${g.kind})`;
     const fault = (what, text) => { say.push(what); console.log(`FAULT ${name} ${what}: ${text}`); }, tris = pieces.map(() => []); for (let t = 0; t < I.length; t += 3) tris[piece[I[t]]].push(t);
     // (Places that lie on one another are one here, or every seam is an open edge.)
@@ -60,6 +72,7 @@ for (const name of list.split(',')) {
         const tip = (b) => { const m = /^(.*?)[.]?(\d+)$/.exec(b); if (!m || /^leg/.test(b)) return /^tail$/.test(b) && !it.names.includes('tail2'); const last = Math.max(...it.names.filter((q) => q.startsWith(m[1])).map((q) => Number(/(\d+)$/.exec(q)?.[1] ?? 0))); return Number(m[2]) > 0.5 * last; };
         for (const [b, [n, all, least, at]] of thin) if (n > 3 && n > 0.02 * all && !tip(b) && !/^(ear|flap|lobe|wing|fin|plate|frill)/.test(b)) fault('THIN', `${(100 * n / all).toFixed(0)}% of its skin on ${b} is under ${mm(1.6 * cell)} mm through (cut from cells of ${mm(cell)}); thinnest ${mm(least)} at ${at.map((v) => v.toFixed(3)).join(' ')}`);
     }
+    await tied(name, it, fault);
     const balls = it.lids ? pieces.filter((g) => g.kind === 'black ball' && g.at[0] > 0) : []; if (balls.length > 1) fault('EYES', `${balls.length} black balls on its left are taken for one eye of ${it.eye ? mm(2 * it.eye.r) : '?'} mm: ${balls.slice(0, 5).map((g) => `${mm(g.size[1])} mm at ${g.at.map((v) => v.toFixed(3)).join(' ')}`).join('; ')}`);
     for (const { what, g, text, many } of [...alike.values()].slice(0, 14)) fault(what, `${many > 1 ? `${many} like this: ` : ''}${where(g)}: ${text}`);
     console.log(`FAULTS ${name}: ${say.length ? `${say.length}: ${[...new Set(say)].join(', ')}` : 'none'} (${pieces.length} pieces, ${Date.now() - began} ms)`);

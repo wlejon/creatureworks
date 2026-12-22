@@ -3,6 +3,7 @@
 import { bodyOf } from "../bodies/load.js";
 import { dress } from "../bodies/coat.js";
 import { skinner } from "../bodies/skin.js";
+import { freed } from "../bodies/parted.js";
 const fs = require('fs');
 // (evens: how many times over its skin is evened as it is carried, 36 unless said. One made coarser wants fewer: as the square of its cell.)
 const [creature, path, out, evens] = bro.app.argv, t0 = Date.now();
@@ -28,7 +29,9 @@ if (body.eased) {
     const now = faced(); for (const F of [Fl, Fh]) for (let i = 0; i < 3 * n; i += 3) { const v = [0, 1, 2].map((k) => F[i + k] + now[i + k] - was[i + k]), l = Math.hypot(...v) || 1; for (let k = 0; k < 3; k++) F[i + k] = v[k] / l; }
     say(`eased, ${(1000 * most).toFixed(0)} mm at most`);
 }
-const W4 = skin.boneWeights, B4 = skin.boneIndices, sk = skinner(body, P);
+// (One freed of bones that are not its parts' own, bodies/parted.js: again where its skin was fitted, which is not quite where it was built.)
+if (body.freed) body.skin = freed({ ...body, mesh: { positions: P, indices: I } }, body.freed).skin;
+const W4 = body.skin.boneWeights, B4 = body.skin.boneIndices, sk = skinner(body, P);
 // (What colour a place is goes by the way it faces: evened, because where a belly is nearly flat the skin steps with the cells it was cut from, and its coat would be painted in boxes.)
 const faces = evened(sk.N, 3, 14); for (let i = 0; i < n; i++) { const l = Math.hypot(faces[3 * i], faces[3 * i + 1], faces[3 * i + 2]) || 1; for (let a = 0; a < 3; a++) faces[3 * i + a] /= l; }
 const dressed = await dress(creature, body, P, faces, sk.whole);

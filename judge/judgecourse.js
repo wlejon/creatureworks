@@ -3,6 +3,7 @@
 import { course } from "../motion/course.js";
 import { COURSE } from "../acts/courses.js"; import { ownCourse } from "../acts/load.js";
 import { thickness } from "./check.js";
+import { trunk, told as goes } from "./inside.js";
 import { dangle } from "../motion/dangle.js";
 const fs = require('fs'), [HOME, name, picture, part, tried] = bro.app.argv, /* (`part`: only the stretch its plan says, quickly; nothing kept. `tried`: what of its plan to change, as JSON) */ say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
 const body = JSON.parse(fs.readFileSync(`${HOME}/maps/${name.split('_')[0]}_body.json`, 'utf8')), plan = (COURSE[name] ?? await ownCourse(name))(body, tried ? JSON.parse(tried) : {}); plan.prepare(body); if (part) Object.assign(plan, plan.part); if (tried) { const { weigh, ...rest } = JSON.parse(tried); Object.assign(plan, rest); plan.weigh = { ...plan.weigh, ...weigh }; }
@@ -40,6 +41,10 @@ say(`height ${told(range(C[1]))}; pitch ${told(range(c.pitch), 57.3)}; lean ${to
     const thick = thickness(body), hits = new Map();
     for (let s = 0; s < S; s += 2) if (inside(s)) for (let a = 0; a < body.legs.length; a++) for (let b = a + 1; b < body.legs.length; b++) for (let i = body.legs[a].bone + 1; i < body.legs[a].bone + 3; i++) for (let j = body.legs[b].bone + 1; j < body.legs[b].bone + 3; j++) { const r = thick.get(i) + thick.get(j), d = r - between(P(s, i), P(s, i + 1), P(s, j), P(s, j + 1)), k = `${tag[a]} and ${tag[b]}`; if (d > 0.12 * r && !(hits.get(k)?.[0] >= d)) hits.set(k, [d, time(s)]); }
     for (const [k, [d, t]] of hits) fail(`${k} pass through each other, ${(100 * d).toFixed(1)} cm deep at ${t.toFixed(2)}`);
+}
+{ // --- nor through its own trunk ---
+    const T = trunk(HOME, name.split('_')[0], body), every = Math.max(1, Math.round(rate / 10)), all = []; for (let s = 0; s < S; s += every) if (inside(s)) all.push(s);
+    if (T) for (const h of T.over((i) => steps[all[i]].at, all.length, (i) => time(all[i]))) fail(goes(h));
 }
 { // --- how smoothly it goes: no bone's end is thrown harder than a running leg is ---
     const top = [];

@@ -5,6 +5,7 @@ import { mouth } from "../../bodies/jaw.js";
 import { lids } from "../../bodies/lids.js";
 import { pinna } from "../../bodies/pinna.js";
 import { skinned, GREY } from "../../bodies/body.js";
+import { freed } from "../../bodies/parted.js";
 // Its neck, trunk and dock: [x, y, half as thick]. (Its picture's back is hollower than a fit horse's: it is a little straighter here.)
 const TRUNK = drawn([[206, 124, 50], [238, 146, 60], [283, 177, 69], [335, 246, 90], [385, 313, 113], [432, 388, 130], [480, 390, 141], [540, 399, 129], [600, 403, 121], [660, 400, 118], [720, 386, 113], [780, 372, 106], [825, 363, 94], [862, 356, 76], [886, 342, 52], [908, 326, 27], [930, 336, 17], [948, 362, 13], [957, 396, 10], [960, 428, 6]], 120);
 const WIDE = [[206, 40], [240, 42], [285, 46], [335, 54], [385, 72], [432, 92], [480, 106], [540, 118], [600, 123], [660, 123], [720, 117], [780, 108], [825, 98], [862, 80], [886, 52], [908, 25], [930, 16], [948, 12.5], [960, 8]];
@@ -105,4 +106,5 @@ export const horseOpts = {
         const row = [[79, 3.2, 3.2], [80.5, 8.8, 3.2], [84, 12.5, 2.9]]; HORSE_MOUTH.teeth(t, horn, { of: HORSE.of, r: 3.2, root: 4, sharp: 0.35, color: () => [0.42, 0.36, 0.25], row, below: row });
     },
 };
-export const make = (cell = 0.0125, real = false) => ({ ...HORSE_MOUTH.hang({ frame: HORSE, ...skinned(HORSE, horseParts(), { ...horseOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: HORSE_MOUTH, eased, evens, mid: 0.1, tips: {}, look: [1.05, 0.2, 3.9] });
+// (freed: its dock hangs against its rump, and would draw the skin there out with it as it lifts.)
+export const make = (cell = 0.0125, real = false) => ({ ...freed(HORSE_MOUTH.hang({ frame: HORSE, ...skinned(HORSE, horseParts(), { ...horseOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) })), mouth: HORSE_MOUTH, eased, evens, mid: 0.1, tips: {}, look: [1.05, 0.2, 3.9] });

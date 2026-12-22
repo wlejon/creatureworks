@@ -5,6 +5,7 @@ import { mouth } from "../../bodies/jaw.js";
 import { lids } from "../../bodies/lids.js";
 import { drawn, horn } from "../../bodies/measured.js";
 import { skinned, GREY } from "../../bodies/body.js";
+import { freed } from "../../bodies/parted.js";
 const trunk = [[0, 0.99, 1.0], [0, 0.82, 1.05], [0, 0.66, 1.07], [0, 0.51, 1.07], [0, 0.37, 1.06], [0, 0.24, 1.05], [0, 0.13, 1.06]], END = [0, 0.05, 1.1];
 const tail = [[0, 0.98, -0.72], [0, 0.8, -0.79], [0, 0.6, -0.8]];
 export const ELEPHANT = frameOf({
@@ -103,4 +104,5 @@ export const elephantOpts = { melt: 0.016, share: 0.07, more: (t) => {
     }
     for (const [n, leg] of ELEPHANT.legs.entries()) { const [x, , z] = leg.at[3]; for (const a of NAILS[leg.fore ? 1 : 0]) { const q = (r, y) => [x + r * Math.sin(a), y, z + 0.013 + r * Math.cos(a)]; /* (Broad and low, most of it in the foot.) */ horn(t, [q(0.095, 0.058), q(0.104, 0.045), q(0.1085, 0.03), q(0.1085, 0.015)], 0.0105, { bone: of[`leg${n}.3`], color: (u) => NAIL.map((v) => v * (0.72 + 0.4 * smooth(0, 0.7, u))), flat: 2.2, across: [Math.cos(a), 0, -Math.sin(a)], sharp: 0.1, U: 12, V: 20 }); } }
 } };
-export const make = (cell = 0.0125, real = false) => ({ ...ELEPHANT_MOUTH.hang({ frame: ELEPHANT, ...skinned(ELEPHANT, elephantParts(), { ...elephantOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: ELEPHANT_MOUTH, mid: 0.12, tips: {}, look: [0.68, 0.12] });
+// (freed: its ears lie over its shoulders, and would take the skin there with them as they spread.)
+export const make = (cell = 0.0125, real = false) => ({ ...freed(ELEPHANT_MOUTH.hang({ frame: ELEPHANT, ...skinned(ELEPHANT, elephantParts(), { ...elephantOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) })), mouth: ELEPHANT_MOUTH, mid: 0.12, tips: {}, look: [0.68, 0.12] });
