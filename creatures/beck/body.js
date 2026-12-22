@@ -7,6 +7,8 @@ import { feathers } from '../../bodies/feathers.js';
 import { making } from '../../bodies/plain.js';
 
 const mix = (a, b, t) => a + (b - a) * t;
+/** What is meant, for judge/faults.js: its lids, open, lie in under its face. */
+export const MEANT = { seen: /^(lid|under)[+-]/ };
 export const NECK = [[0, 1.000, 0.140], [0, 1.040, 0.190], [0, 1.095, 0.222], [0, 1.160, 0.228], [0, 1.228, 0.213], [0, 1.298, 0.196], [0, 1.368, 0.190], [0, 1.434, 0.200], [0, 1.488, 0.222], [0, 1.520, 0.250]];
 export const EYE = { at: [0.0310, 1.5440, 0.2905], way: V.unit([0.87, 0.10, 0.48]), r: 0.0150 };
 export const HIP = [0.060, 0.885, -0.020], KNEE = [0.070, 0.768, 0.078], HOCK = [0.060, 0.375, -0.075], FOOT = [0.055, 0.020, 0.000], TOES = [{ turn: 0, long: 0.105 }, { turn: 30, long: 0.088 }, { turn: -32, long: 0.086 }, { turn: 180, long: 0.046 }];

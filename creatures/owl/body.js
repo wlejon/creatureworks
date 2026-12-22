@@ -15,6 +15,8 @@ const laid = (p) => V.add(MIDDLE, turn(rx(UPRIGHT * RAD), V.sub(p, MIDDLE)));
 export const HEAD = [0, 0.452, 0.014], EYE = { at: [0.0290, 0.4830, 0.0625], way: V.unit([0.10, -0.02, 0.99]), r: 0.0128 }, NECKS = 12;
 /** Its eyes themselves: great tubes that cannot turn, set deep, of which only the front shows in its face; `seen`: how much of a ball's half that is. */
 export const BALL = { at: [EYE.at[0], EYE.at[1], 0.0497], r: 0.0168, seen: 0.68 };
+/** What is meant, for judge/faults.js. Its wings are made through its flank and laid over it as they are drawn (look.js, `lie`); its lids, open, lie in under its face. */
+export const MEANT = { seen: /^(lid|under|nail|f|g|arm|hand|upper)[+-]/ };
 
 // ── Its wings' and its tail's feathers: where each is on its bones ───────────
 const across = (i, n, shift, low, high, round = 0) => { const a = (i + shift) / (n - 0.5), mid = 0.45 * low + 0.55 * high; return mix(mix(low, mid, round), mix(high, mid, round), a); };
