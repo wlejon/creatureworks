@@ -3,7 +3,7 @@
 //     told (0..1 unless said): stone (how much it is coloured as the rubble it sits on), pale (blanched), cloud (a dark band going over it: where it is, from 0 its mantle's end to 1 its arms'; -1 none), dark, blush (a flush of red-brown),
 //     stand (its papillae up), lid (its eyes shut), slit (how wide its pupils), front (how far the change from stone to its own colour has come over it, from its eyes out: 0 none of it, 1 all), gape (its mantle's edge open), time (s)
 import { kept } from '../../bodies/kept.js';
-import { AT, EYE, LIDS, eyes, papillae, siphon, skin, suckers } from './body.js';
+import { AT, EYE, LIDS, ROOT, WEB, eyes, papillae, siphon, skin, suckers } from './body.js';
 
 /** What everything under this water shares: noise, and the light the waves over it draw on whatever is there. */
 export const SEA = `
@@ -50,6 +50,7 @@ const LAID = `
 @binding(4, 17) var spot_b: read_buffer<vec4<f32>>;
 @binding(4, 18) var who_of: read_buffer<vec4<f32>>;
 @binding(4, 19) var lift_of: read_buffer<vec4<f32>>;
+@binding(4, 20) var bones_late: read_buffer<vec4<f32>>;
 struct Held { x: vec3<f32>, y: vec3<f32>, z: vec3<f32>, o: vec3<f32> }
 fn bone(i: i32, before: bool) -> Held { let k = 4 * i; if (before && bones_then.len() > 0) { return Held(bones_then[k].xyz, bones_then[k + 1].xyz, bones_then[k + 2].xyz, bones_then[k + 3].xyz); } return Held(bones[k].xyz, bones[k + 1].xyz, bones[k + 2].xyz, bones[k + 3].xyz); }
 fn which(kind: i32, a: i32, j: i32) -> i32 { if (kind == 0) { return clamp(j, 0, 7); } if (kind == 3) { return select(j < 0, 2, 8 + clamp(j, 0, 1)); } return select(j < 0, 0, LIMB + a * LINKS + clamp(j, 0, LINKS - 1)); }
@@ -60,6 +61,11 @@ fn holds(kind: i32, a: i32, q: f32, before: bool) -> Held {
     for (var e = 0; e < 4; e = e + 1) { let b = bone(which(kind, a, (k as i32) + e - 1), before); h.x = h.x + b.x * w[e]; h.y = h.y + b.y * w[e]; h.z = h.z + b.z * w[e]; h.o = h.o + b.o * w[e]; } return h;
 }
 fn put(h: Held, p: vec3<f32>) -> vec3<f32> { return h.x * p.x + h.y * p.y + h.z * p.z + h.o; }
+/** How far a place on an arm was from where it is, a moment ago (the mean of the last fifth of a second): what is slack comes after it. */
+fn behind(a: i32, q: f32, p: vec3<f32>) -> vec3<f32> {
+    let c = q - 0.5; let u = c - floor(c); var d = vec3<f32>(0.0);
+    for (var e = 0; e < 2; e = e + 1) { let j = which(1, a, (floor(c) as i32) + e); let k = 4 * j; d = d + (put(Held(bones_late[k].xyz, bones_late[k + 1].xyz, bones_late[k + 2].xyz, bones_late[k + 3].xyz), p) - put(bone(j, false), p)) * select(e == 0, 1.0 - u, u); } return d;
+}
 fn turned(h: Held, n: vec3<f32>) -> vec3<f32> { return h.x * n.x + h.y * n.y + h.z * n.z; }
 const EYE_AT = vec3<f32>(EYE_X, EYE_Y, EYE_Z);
 const EYE_WAY = vec3<f32>(WAY_X, WAY_Y, WAY_Z);
@@ -71,16 +77,25 @@ struct Laid { p: vec3<f32>, n: vec3<f32>, x: vec3<f32>, y: vec3<f32>, up: f32 }
 fn laid(i: i32, n0: vec3<f32>, rest: vec3<f32>, back: f32, before: bool) -> Laid {
     var a = spot_a[i]; let who = who_of[i]; let kind = who.x as i32; if (kind == 0 && who.y > 6.5) { a = vec4<f32>(drawn_in(a.xyz), a.w); } let f = a.w; let h = holds(kind, who.y as i32, who.z, before); var p = put(h, a.xyz); var n = normalize(turned(h, n0)); var x = h.x; var y = h.y;
     if (f > 0.0 && who.w >= 0.0) {
-        let b = spot_b[i]; let g = holds(kind, who.w as i32, who.z, before); let q = put(g, b.xyz); let way = q - p; let d = length(way); let long = length(b.xyz - a.xyz); n = normalize(mix(n, normalize(turned(g, n0)), f)); x = mix(h.x, g.x, f); y = mix(h.y, g.y, f); p = mix(p, q, f);
-        if (long > 0.0005) { let t = way / max(d, 1e-5); let soft = smoothstep(0.0, 0.16, f); n = normalize(n - t * dot(n, t) * soft); let bag = 0.42 * long * sqrt(clamp(1.0 - d / long, 0.0, 1.0)); let over = select(back > 0.2, 1.0, -1.0); p = p + n * (over * bag * sin(3.14159 * f)); n = normalize(n - over * t * (bag * 3.14159 * cos(3.14159 * f) / max(d + bag, 0.004)) * soft * (1.0 - soft * 0.2)); }
+        let b = spot_b[i]; let g = holds(kind, who.w as i32, who.z, before); let q = put(g, b.xyz); let way = q - p; let d = length(way); let long = length(b.xyz - a.xyz); n = normalize(mix(n, normalize(turned(g, n0)), f)); x = mix(h.x, g.x, f); y = mix(h.y, g.y, f);
+        // (Past where it goes from arm to arm it is a hem along each, and is drawn out no wider than it was made, however far the next one is.)
+        let much = d / max(long, 0.0004); let joined = smoothstep(WEB_IN + 0.040, WEB_IN, length(a.xz) - ROOT_AT); let wide = mix(1.15, much, joined); let part = f * min(1.0, wide / max(much, 0.01)); p = mix(p, q, part);
+        if (long > 0.0005) {
+            // (What of it is too long between its arms hangs in one bag and in folds that run out along them, the more in folds the nearer they are to each other; none is drawn alike. Drawn out, its edge is pulled in toward the crown in a hollow. And it comes after its arms: it bellies to where they were a moment ago.)
+            let pi = 3.14159; let t = way / max(d, 1e-5); let soft = smoothstep(0.0, 0.10, f); let over = select(back > 0.2, 1.0, -1.0); let high = turned(h, vec3<f32>(0.0, 1.0, 0.0)) * (1.0 - f) + turned(g, vec3<f32>(0.0, 1.0, 0.0)) * f + vec3<f32>(0.0, 0.02, 0.0); let face = normalize(high - t * dot(high, t) + vec3<f32>(0.0, 1e-5, 0.0)); /* (which way its upper side is, by its two arms, the same for both its sides and its hem) */ n = normalize(mix(n - t * dot(n, t) * soft, face * over, soft)); let s1 = sin(pi * f); let s3 = sin(3.0 * pi * f); let s5 = sin(5.0 * pi * f);
+            let spare = 0.44 * sqrt(max(long * long - d * d, 0.0)); let gathered = smoothstep(0.10, 0.55, 1.0 - d / long); let v3 = sea::n3(rest * 34.0 + vec3<f32>(3.0)) - 0.42; let v5 = sea::n3(rest * 52.0 + vec3<f32>(60.0)) - 0.35; let bag = spare * mix(0.62, 0.30, gathered); let c3 = spare * mix(0.20, 0.42, gathered) * v3; let c5 = spare * mix(0.16, 0.34, gathered) * v5;
+            p = p + face * (bag * s1 + c3 * s3 + c5 * s5); let steep = pi * (bag * cos(pi * f) + 3.0 * c3 * cos(3.0 * pi * f) + 5.0 * c5 * cos(5.0 * pi * f)); n = normalize(n * max(d, 0.004) - t * (over * steep * soft));
+            let out = smoothstep(0.045, 0.13, length(rest.xz)); let drawn = max(d / long - 1.0, 0.0); let crown = put(bone(0, before), vec3<f32>(0.0, 0.010, 0.0)); p = p + (crown - p) * (s1 * s1 * out * joined * min(0.34, 0.40 * drawn));
+            let was = mix(behind(who.y as i32, who.z, a.xyz), behind(who.w as i32, who.z, b.xyz), f); let far = length(was); let most = 0.10 * long + 0.45 * spare; p = p + was * (0.55 * s1 * out * most / (most + far));
+        }
     }
     // What stands up on it, and its mantle's edge, open as it draws breath.
     var up = 0.0; if (kind < 2) { let l = lift_of[i]; let e = clamp(params.stand * (0.75 + 0.7 * sea::n3(rest * 46.0)), 0.0, 1.25); up = l.x * e; p = p + n * up; n = normalize(n - (h.x * l.y + h.y * l.z + h.z * l.w) * (0.9 * e)); }
     if (kind == 0) { let edge = smoothstep(0.0892, 0.0912, rest.y) * smoothstep(0.112, 0.093, rest.y) * smoothstep(0.012, -0.012, rest.z); p = p + n * (edge * 0.0042 * params.gape); }
     // (In the web, how far it is drawn out instead, less than nothing: its bags of colour are not to be seen as streaks.)
-    if (f > 0.0 && who.w >= 0.0) { let b = spot_b[i]; let g = holds(kind, who.w as i32, who.z, before); up = up - max(length(put(g, b.xyz) - put(h, a.xyz)) / max(length(b.xyz - a.xyz), 0.0004) - 1.0, 0.0) * smoothstep(0.0, 0.10, f); }
+    if (f > 0.0 && who.w >= 0.0) { let b = spot_b[i]; let g = holds(kind, who.w as i32, who.z, before); let much = length(put(g, b.xyz) - put(h, a.xyz)) / max(length(b.xyz - a.xyz), 0.0004); up = up - max(min(much, mix(1.15, much, smoothstep(WEB_IN + 0.040, WEB_IN, length(a.xz) - ROOT_AT))) - 1.0, 0.0) * smoothstep(0.0, 0.10, f); }
     return Laid(p, n, x, y, up);
-}`.replace(/LIMB/g, '12').replace(/LINKS/g, '26').replace(/(EYE|WAY)_([XYZ])\b/g, (_, of, k) => (of === 'EYE' ? EYE.at : EYE.way)['XYZ'.indexOf(k)].toFixed(5)).replace(/WIDE_X/g, LIDS[0].toFixed(5)).replace(/WIDE_Y/g, LIDS[1].toFixed(5));
+}`.replace(/LIMB/g, '12').replace(/LINKS/g, '26').replace(/(EYE|WAY)_([XYZ])\b/g, (_, of, k) => (of === 'EYE' ? EYE.at : EYE.way)['XYZ'.indexOf(k)].toFixed(5)).replace(/WEB_IN/g, WEB[0].toFixed(5)).replace(/ROOT_AT/g, ROOT.toFixed(5)).replace(/WIDE_X/g, LIDS[0].toFixed(5)).replace(/WIDE_Y/g, LIDS[1].toFixed(5));
 const VERTEX = `
 pub fn vertex(v: mesh::Vertex) -> mesh::Vertex {
     var o = v; let it = laid(v.vertex_index as i32, v.normal, v.rest, v.color.x, v.before); o.pos = it.p; o.world_pos = v.world_pos + (it.p - v.pos); o.normal = it.n;
@@ -114,7 +129,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let came = smoothstep(far - 0.24, far + 0.24, params.front * 1.63 - 0.29); let stone = params.stone * (1.0 - came);
     // Rubble: great soft-edged patches, pale and dark, grown over with green-brown and a little pink; what stands up on it has pale points.
     // (Where its web is drawn out, what is drawn on it would be drawn out into streaks: there it goes into its mean.)
-    let calm = smoothstep(1.15, 1.9, drawn);
+    let calm = 0.8 * smoothstep(1.7, 3.2, drawn);
     let m1 = sea::fbm(p * 30.0 + vec3<f32>(4.0)); let m2 = mix(sea::fbm(p * 74.0 + vec3<f32>(9.0)), 0.5, 0.8 * calm); let m3 = mix(sea::fbm(p * 210.0), 0.5, calm); let patchy = smoothstep(0.38, 0.60, m1 * 0.62 + m2 * 0.38); let point = smoothstep(0.0008, 0.0036, up);
     let s_dark = mix(0.46, 0.06, patchy) + 0.46 * (m3 - 0.5) - 0.22 * point; let s_red = mix(0.24, 0.08, patchy) + 0.36 * (m2 - 0.5) - 0.12 * point; let s_gold = mix(0.42, 0.22, patchy) + 0.5 * (m3 - 0.5);
     // Its own: warm brown over a paler ground, netted darker, rows of pale spots down its arms, its arms' edges and its web ringed.
@@ -130,8 +145,10 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let mask = smoothstep(0.024, 0.013, eye + 0.004 * (m2 - 0.5)); let fear = params.pale; dark = mix(dark, 0.06 + 0.92 * mask + 0.45 * smoothstep(0.35, 0.95, web) * smoothstep(0.42, 0.5, along), fear); red = mix(red, 0.07 + 0.35 * mask, fear); gold = mix(gold, 0.10, fear);
     // (A dark bar runs through its eye at any time; it is paler beneath.)
     dark = dark + 0.30 * smoothstep(0.0135, 0.010, eye) * (1.0 - fear) + 0.22 * smoothstep(0.0040, 0.0015, abs(p.y - 0.0585 - 0.10 * (p.z - 0.005))) * smoothstep(0.034, 0.018, eye) * (1.0 - stone);
-    let beneath = 1.0 - back; let shy = mix(1.0, 0.35, beneath); dark = clamp(dark * shy, 0.0, 1.0); red = clamp(red * mix(1.0, 0.55, beneath), 0.0, 1.0); gold = clamp(gold, 0.0, 1.0);
-    let wide = max(px, 0.0020 * (drawn - 1.0)); let k1 = bags(p * 1120.0, gold, 3.0, wide * 1120.0); let k2 = bags(p * 920.0 + vec3<f32>(17.3), red, 11.0, wide * 920.0); let k3 = bags(p * 800.0 + vec3<f32>(41.7), dark, 29.0, wide * 800.0);
+    let beneath = 1.0 - back; let shy = mix(1.0, 0.35, beneath); dark = clamp(dark * shy, 0.0, 1.0); red = clamp(red * mix(1.0, 0.55, beneath), 0.0, 1.0); gold = clamp(gold * mix(1.0, 0.55, beneath * web), 0.0, 1.0);
+    // (Vessels go out through its web, branching: seen the better the thinner it is.)
+    let wander = vec3<f32>(sea::n3(p * 70.0), sea::n3(p * 70.0 + vec3<f32>(9.0)), sea::n3(p * 70.0 + vec3<f32>(17.0))) * 0.9; let v1 = abs(sea::n3(p * 46.0 + wander) - 0.5); let v2 = abs(sea::n3(p * 118.0 + wander * 1.6 + vec3<f32>(30.0)) - 0.5); let vein = web * max(smoothstep(0.050, 0.012, v1), 0.6 * smoothstep(0.060, 0.015, v2)); red = clamp(red + 0.30 * vein * (1.0 - fear), 0.0, 1.0); dark = clamp(dark + 0.34 * vein * (1.0 - 0.6 * fear), 0.0, 1.0);
+    let wide = max(px, 0.0004 * (drawn - 1.0)); let k1 = bags(p * 1120.0, gold, 3.0, wide * 1120.0); let k2 = bags(p * 920.0 + vec3<f32>(17.3), red, 11.0, wide * 920.0); let k3 = bags(p * 800.0 + vec3<f32>(41.7), dark, 29.0, wide * 800.0);
     // What is under them: white in its thick skin, with a cold sheen on it that comes and goes with how it is looked at; greener when it is a stone.
     let ne = max(dot(normalize(s.normal), e), 0.0); let sheen = 0.5 + 0.5 * cos(6.2832 * (1.3 * ne + 2.0 * m1) + vec3<f32>(0.4, 2.0, 3.1)); var c = mix(vec3<f32>(0.62, 0.55, 0.46), vec3<f32>(0.44, 0.60, 0.62) * (0.5 + 0.8 * sheen), 0.26 * (1.0 - stone));    c = mix(c, vec3<f32>(0.56, 0.58, 0.54), 0.75 * fear); c = mix(c, mix(vec3<f32>(0.66, 0.55, 0.50), vec3<f32>(0.40, 0.215, 0.145) * (0.75 + 0.5 * m1), web), mix(0.55, 0.85, web) * beneath * (1.0 - fear));
     // (As a stone, the very colours of the reef it sits on, in patches as large as there: brown-green felt, crusts of dull pink, green, bare pale places (place.js).)
@@ -146,6 +163,8 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     if (rim) { let q = in_lids(p); let r = length(q.xy); c = mix(c * (0.72 + 0.28 * smoothstep(0.98, 1.25, r)), vec3<f32>(0.030, 0.018, 0.014), smoothstep(0.93, 0.82, r)); }
     if (l < 3.0) { let q = vec3<f32>(sign(p.x) * EYE_AT.x, EYE_AT.y, EYE_AT.z); let inn = normalize(q + vec3<f32>(sign(p.x), 1.0, 1.0) * EYE_WAY * 0.0126 - p); o.normal = normalize(o.normal + (bx * inn.x + by * inn.y + bz * inn.z) * (0.55 * lip)); }
     if (params.look.w > 0.5) { c = vec3<f32>(0.42, 0.40, 0.38); }
+    // (Between its arms it is thin, and what sun falls on the other side of it is seen through it, red, its vessels dark in it.)
+    if (web > 0.05) { let seen = o.normal * sign(dot(o.normal, e)); let through = web * smoothstep(0.05, -0.55, dot(seen, params.sun)) * (1.0 - 0.6 * vein) * params.shade * (1.0 - params.plain); o.emissive = o.emissive + sqrt(max(c, vec3<f32>(0.0))) * vec3<f32>(1.0, 0.42, 0.24) * (5200.0 * through * (0.35 + sea::net(v.world_pos + scene::camera.eye_world.xyz, params.sun, t))); o.glint = 1.0; }
     o.base_color = c; o.roughness = mix(0.36, 0.62, max(stone, params.stand * 0.7)) + 0.10 * (m3 - 0.5); o.specular = 0.75; o.metallic = 0.0; o.subsurface = mix(0.34, 0.55, web); return o;
 }${LIGHT}`;
 
@@ -161,7 +180,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
 }${LIGHT}`;
 const PIPE = `${HEAD}${LAID}${VERTEX}
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
-    var o = s; o.alpha = 1.0; let p = v.v0.xyz; let within = smoothstep(1.0, 1.4, v.v1.w); let m = sea::fbm(p * 160.0); var c = mix(vec3<f32>(0.46, 0.33, 0.26), vec3<f32>(0.20, 0.075, 0.040), smoothstep(0.35, 0.65, m) * (1.0 - params.pale) * 0.8); c = mix(c, vec3<f32>(0.74, 0.74, 0.70), 0.7 * params.pale); c = mix(c, vec3<f32>(0.018, 0.009, 0.009), within);
+    var o = s; o.alpha = 1.0; let p = v.v0.xyz; let within = smoothstep(1.0, 1.4, v.v1.w); let m = sea::fbm(p * 160.0); var c = mix(vec3<f32>(0.36, 0.21, 0.13), vec3<f32>(0.25, 0.105, 0.055), smoothstep(0.40, 0.60, sea::n3(p * 620.0) * 0.6 + m * 0.4) * (1.0 - params.pale) * 0.9); c = mix(c, vec3<f32>(0.03, 0.017, 0.013), 0.75 * smoothstep(0.68, 0.76, sea::n3(p * 1100.0)) * (1.0 - 0.7 * params.pale)); c = mix(c, vec3<f32>(0.74, 0.74, 0.70), 0.7 * params.pale); c = mix(c, vec3<f32>(0.018, 0.009, 0.009), within);
     let g = sea::rise(p * 420.0) * 0.16; let n = normalize(s.normal); let l = v.v2.xyz * g.x + v.v3.xyz * g.y; o.normal = normalize(n - (l - n * dot(l, n))); o.base_color = c; o.roughness = 0.36; o.specular = 0.7; o.subsurface = 0.5; return o;
 }${LIGHT}`;
 // Its eye: gold and silver thread under glass, the pupil a level slot with soft corners, that opens when it is afraid.
@@ -180,16 +199,17 @@ export const MODULES = { sea: SEA };
 const START = { sun: [0.3, 0.9, 0.3], time: 0, stone: 0, pale: 0, cloud: -1, dark: 0, blush: 0, stand: 0, lid: 0, slit: 0.1, front: 0, gape: 0, shade: 1, plain: 0, look: [0, 0, 0, 0] };
 
 export function octopus(scene, { bare = true } = {}) {
-    const made = kept('octopus_made', ['creatures/octopus/body.js', 'bodies/vec.js', 'bodies/hide.js', 'bodies/eyes.js'], () => { const s = skin(), l = papillae(s); return { skin: s, lift: l.lift, stood: l.many, cups: suckers(), pipe: siphon(), eyes: eyes() }; }), nodes = {}, buffers = [], put = (a) => { const b = bro.kernel.createBuffer(a); buffers.push(b); return b; }, still = new Float32Array(16 * AT.length); for (let i = 0; i < AT.length; i++) for (let k = 0; k < 4; k++) still[16 * i + 5 * k] = 1;
-    const bones = put(still), none = new Float32Array(4), add = (name, g, module, more, lift) => {
+    const made = kept('octopus_made_fine', ['creatures/octopus/body.js', 'bodies/vec.js', 'bodies/hide.js', 'bodies/eyes.js'], () => { const s = skin({ fine: 1.35 }), l = papillae(s); return { skin: s, lift: l.lift, stood: l.many, cups: suckers(), pipe: siphon(), eyes: eyes() }; }), nodes = {}, buffers = [], put = (a) => { const b = bro.kernel.createBuffer(a); buffers.push(b); return b; }, still = new Float32Array(16 * AT.length); for (let i = 0; i < AT.length; i++) for (let k = 0; k < 4; k++) still[16 * i + 5 * k] = 1;
+    const bones = put(still), late = put(still), none = new Float32Array(4), add = (name, g, module, more, lift) => {
         // (What is laid by the card is nowhere near where it was made, and the engine leaves out what it thinks is out of sight: two places that no face has, far to either side, make it as wide as all it does.)
         const wide = (a, k, more = new Array(2 * k).fill(0)) => { const o = new Float32Array(a.length + 2 * k); o.set(a); o.set(more, a.length); return o; };
         const node = scene.createMesh({ name: `octopus ${name}`, mesh: new Mesh({ positions: wide(g.P, 3, [-2, -0.6, -1.5, 2, 1.5, 1.5]), normals: wide(g.N, 3, [0, 1, 0, 0, 1, 0]), uvs: wide(g.U, 2), colors: wide(g.C, 4), indices: g.I }), color: [1, 1, 1], metallic: 0, castsShadow: true, ...more }); node.setShader({ module, file: `octopus_${name}.bk`, modules: MODULES, uniforms: { ...START, plain: bare ? 1 : 0 } });
-        for (const [k, b] of [['bones', bones], ['spot_a', put(g.a)], ['spot_b', put(g.b)], ['who_of', put(g.who)], ['lift_of', put(lift ?? none)]]) node.setShaderBuffer(k, b); return (nodes[name] = node); };
+        for (const [k, b] of [['bones', bones], ['bones_late', late], ['spot_a', put(g.a)], ['spot_b', put(g.b)], ['who_of', put(g.who)], ['lift_of', put(lift ?? none)]]) node.setShaderBuffer(k, b); return (nodes[name] = node); };
     add('skin', made.skin, SKIN, { roughness: 0.45, flesh: true, subsurface: 0.35, alphaCutoff: 0.5, twoSided: true }, made.lift); add('suckers', made.cups, CUPS, { roughness: 0.35, flesh: true, subsurface: 0.5 }); add('siphon', made.pipe, PIPE, { roughness: 0.4, flesh: true, subsurface: 0.5, twoSided: true }); add('eyes', made.eyes, BALL, { roughness: 0.05, castsShadow: false });
     const tell = (name, value) => { for (const n of Object.values(nodes)) n.setShaderUniform(name, value); };
     return { nodes, count: made.cups.count + made.stood, bones: AT.length, lids: true, tell,
-        pose(M) { bones.write(M); },
+        /** M: its bones; L: the mean of them over the last fifth of a second, that its web comes after (as they are, if it is not said). */
+        pose(M, L = M) { bones.write(M); late.write(L); },
         /** (For stills: 0 its own colour, 1 a stone, 2 afraid, 3 in plain clay.) */
         show(shown) { tell('stone', shown === 1 ? 1 : 0); tell('stand', shown === 1 ? 1 : shown === 4 ? 1 : 0); tell('pale', shown === 2 ? 1 : 0); tell('look', [0, 0, 0, shown >= 3 ? 1 : 0]); },
         stand({ lid = 0 } = {}) { tell('lid', lid); },

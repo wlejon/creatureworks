@@ -81,5 +81,6 @@ export function faced(it, l, up0, was, share = 0.3) {
     // (As little twist from link to link as all of those wishes let it have: a row of springs, worked out at once.)
     const b = new Float64Array(n), y = new Float64Array(n), S = 1.6, K = 0.25; for (let k = 0; k < n; k++) { const own = hold[k] + K + S + (k + 1 < n ? S : 0) + (k ? 0 : 20); let r = hold[k] * want[k] + K * was[k]; if (k) { const m = S / b[k - 1]; b[k] = own - S * m; y[k] = r + m * y[k - 1]; } else { b[k] = own; y[k] = r; } }
     for (let k = n - 1; k >= 0; k--) want[k] = (y[k] + (k + 1 < n ? S * want[k + 1] : 0)) / b[k];
-    for (let k = 0; k < n; k++) { was[k] += (want[k] - was[k]) * share; const { ahead, up: u } = F[k], c = Math.cos(was[k]), s = Math.sin(was[k]); F[k].up = V.add(V.mul(u, c), V.mul(V.cross(ahead, u), s)); F[k].aside = V.cross(F[k].up, ahead); } return F;
+    // (One that holds is not rolled over where it lies: it turns as slowly as its suckers let it.)
+    for (let k = 0; k < n; k++) { const most = A.held[k] || A.held[k + 1] ? 0.022 : 0.11, turn = (want[k] - was[k]) * share; was[k] += turn > most ? most : turn < -most ? -most : turn; const { ahead, up: u } = F[k], c = Math.cos(was[k]), s = Math.sin(was[k]); F[k].up = V.add(V.mul(u, c), V.mul(V.cross(ahead, u), s)); F[k].aside = V.cross(F[k].up, ahead); } return F;
 }
