@@ -103,7 +103,9 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     // (Its free edge: a cord, dark, a little torn.)
     c = mix(c, vec3<f32>(0.022, 0.010, 0.010), smoothstep(0.975, 0.99, q.y));
     let lies = smoothstep(0.25, 0.85, params.ash * (0.5 + 0.9 * n3(vec3<f32>(p.xz * 6.0, 11.0)))) ; c = mix(c, vec3<f32>(0.19, 0.18, 0.17) * (0.8 + 0.4 * fine), 0.85 * lies);
-    o.base_color = c; o.roughness = 0.46 + 0.16 * fine; o.specular = 0.75; o.leaf = 1.0; o.subsurface = 0.85 * (1.0 - 0.75 * v1) * (1.0 - lies);
+    // (What comes through: less by the ribs and the arm, where it is thick, and through its vessels; most in the middle of a field, toward the edge.)
+    let thin = (0.30 + 0.70 * smoothstep(0.02, 0.34, m)) * (0.55 + 0.45 * smoothstep(0.10, 0.75, q.y)) * (0.70 + 0.60 * mottle);
+    o.base_color = c * vec3<f32>(1.0, 0.74, 0.70); o.roughness = 0.56 + 0.14 * fine; o.specular = 0.10; o.leaf = 1.0; o.subsurface = 0.46 * thin * (1.0 - 0.85 * v1) * (1.0 - 0.45 * v2) * (1.0 - lies);
     let rough = (vec3<f32>(n3(p * 85.0), n3(p * 85.0 + vec3<f32>(31.0)), n3(p * 85.0 + vec3<f32>(67.0))) - vec3<f32>(0.5)) * 0.10 * near;
     o.normal = normalize(s.normal + rough);
     return o;
