@@ -6,7 +6,7 @@ You cannot see motion in a still. Every motion is therefore measured by a judge,
 
 Space: metres, y up, the creature faces +z, +x is its left. Legs: 0 left hind, 1 left fore, 2 right hind, 3 right fore. Turning about x, positive is nose down.
 
-Every command is run from this folder in Git Bash. The `.sh` files pick the GPU and the time allowed; one GPU job at a time, and four without a GPU at most. A tool below that is a `.js` is run by `bash tools/run.sh`, with `.` for its `<home>`:
+Every command is run from this folder in Git Bash. The `.sh` files pick the GPU and the time allowed; four GPU jobs at once, and two without a GPU at most. A tool below that is a `.js` is run by `bash tools/run.sh`, with `.` for its `<home>`:
 
     bash tools/run.sh cpu 100 judge/pushed.js . giant_frights 7.4
     bash tools/run.sh gpu 100 1280 800 viewer/frames.js giant film/frames Laugh 3 6
@@ -180,7 +180,7 @@ What makes motion look alive, as the user has judged it: muscles work hardest wh
     bash viewer/tones.sh [ids,|-]       how it comes out in its picture against what is behind it: a creature lost in its ground, a face in the dark, colour burnt out to white. What is meant to be so is in `MEANT.tones` of judge/worst.js
     bash tools/judgestretch.sh <act>...|all   where its skin is pulled long, squeezed flat or wrung, worst first. It ranks the creatures; twice as long over a joint looks natural, and only looking tells
     bash tools/all.sh [creatures,] [how far through, 0..1]                          every creature in the viewer, named, twelve to a sheet
-    bash tools/near.sh <name> [stops,] [nearer]          any skin of `viewer/worn`, insect, spider or bird gone round from near by as it is made, in seconds: its head from four sides, its eye open, half shut and shut, its mouth open, its hide, each part of it by its bones' names
+    bash tools/near.sh <name> [stops,] [nearer]          any skin of `viewer/worn`, insect, spider or bird, or one drawn its own way (`creatures/<name>/look.js`: the wraith, the fox; the wraith also at a moment of an act, `wraith@wraith_rises:18.5`), gone round from near by as it is made, in seconds: its head from four sides, its eye open, half shut and shut, its mouth open, its hide, each part of it by its bones' names
     bash tools/near.sh <name> <stop> <across> <down>     what is at a spot of one of those pictures (per cent across and down it): what it is drawn by, each piece under it and where that was made, and the picture taken apart: its colour, how it faces, how rough, it with no shadows, and without each thing drawn there. What is not in its colour is light or shadow; what goes with a part is that part
     bash tools/faults.sh [names]                         what is wrong with how a creature is made and that nothing else says: pieces inside out, unlit or buried, a skin with loose bits or holes right through it (and where), thinner than its cells, several balls taken for one eye
     bash viewer/lidded.sh <skins,> [how many eyes wide]                             an eye of each, very near: from before, from its side, half shut, shut

@@ -8,7 +8,7 @@
 //   THIN         skin no thicker than the cells it was cut from, and where
 //   EYES         more black balls on its left than one: they are taken for one eye, as wide as all of them (life.js)
 // Each line: FAULT <name> <what>: ...; and last FAULTS <name>: how many.
-import { standing, hashed } from '../viewer/standing.js';
+import { stood, hashed } from '../viewer/standing.js';
 const [home, list] = scriptArgs, DIRS = Array.from({ length: 26 }, (_, i) => { const y = 1 - 2 * (i + 0.5) / 26, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [r * Math.cos(a), y, r * Math.sin(a)]; });
 /** Where a shut skin has holes right through it: the ways round it that nothing fills. (A tree of its edges from one place, a tree of its faces that crosses none of those; each edge in neither shuts such a way, two to a hole.) */
 function loops(faces, { P, bone, names }) {
@@ -22,12 +22,12 @@ function loops(faces, { P, bone, names }) {
     return out.sort((a, b) => a[0] - b[0]).filter((_, i) => i % 2 === 0).slice(0, 10).map(([, s]) => s);
 }
 for (const name of list.split(',')) {
-    const began = Date.now(), it = standing(null, home, name), { P, N, I, piece, pieces } = it, say = []; const mm = (v) => (1000 * v).toFixed(1), where = (g) => `piece of ${g.places.length} places on ${g.bone}, ${g.size.map(mm).join(' x ')} mm about ${g.at.map((v) => v.toFixed(3)).join(' ')} (${g.kind})`;
+    const began = Date.now(), it = await stood(null, home, name), { P, N, I, piece, pieces } = it, say = []; const mm = (v) => (1000 * v).toFixed(1), where = (g) => `piece of ${g.places.length} places on ${g.bone}, ${g.size.map(mm).join(' x ')} mm about ${g.at.map((v) => v.toFixed(3)).join(' ')} (${g.kind})`;
     const fault = (what, text) => { say.push(what); console.log(`FAULT ${name} ${what}: ${text}`); }, tris = pieces.map(() => []); for (let t = 0; t < I.length; t += 3) tris[piece[I[t]]].push(t);
     // (Places that lie on one another are one here, or every seam is an open edge.)
     const one = new Map(), weld = new Int32Array(it.n); for (let i = 0; i < it.n; i++) { const x = Math.round(P[3 * i] * 2e5), y = Math.round(P[3 * i + 1] * 2e5), z = Math.round(P[3 * i + 2] * 2e5), k = hashed(x, y, z, piece[i]); if (!one.has(k)) one.set(k, i); weld[i] = one.get(k); }
     const alike = new Map(), tell = (what, g, text) => { const k = `${what} ${g.bone.replace(/[-+]?\d*(\.\d+)?$/, '')} ${g.places.length} ${text.replace(/[\d.]+/g, '')}`; if (!alike.has(k)) alike.set(k, { what, g, text, many: 0 }); alike.get(k).many++; };
-    const skins = pieces.filter((g) => g.kind === 'skin'), main = skins[0], small = it.P.length ? Math.max(...pieces[0].size) : 1;
+    const sheet = (g) => g.kind === 'clear' || g.kind === 'scales' || !!it.thin?.has(g.kind), skins = pieces.filter((g) => g.kind === 'skin'), main = skins[0], small = it.P.length ? Math.max(...pieces[0].size) : 1;
     for (const [k, g] of pieces.entries()) {
         if (it.gone?.(it.names.indexOf(g.bone)) || g.kind === 'hair' || g.kind === 'bristle' || g.kind === 'plume' || g.kind === 'vane' || !tris[k].length) continue;
         let wrong = 0, all = 0, volume = 0, bare = 0; const edges = new Map(), V = new Set();
@@ -40,9 +40,9 @@ for (const name of list.split(',')) {
         if (N) for (const i of g.places) if (!(Math.hypot(N[3 * i], N[3 * i + 1], N[3 * i + 2]) > 0.3)) bare++;
         const open = [...edges.values()].filter((n) => n === 1).length, box = g.size[0] * g.size[1] * g.size[2];
         // (Wings, frills and hairs are sheets, drawn from both sides.)
-        if (N && wrong > 0.6 * all && !['clear', 'scales'].includes(g.kind)) tell('INSIDE OUT', g, `${(100 * wrong / all).toFixed(0)}% of it is wound against how it is lit${open ? '' : `, ${volume < 0 ? 'and its volume is negative' : 'but its volume is positive: its light is what is wrong'}`}`);
+        if (N && wrong > 0.6 * all && !sheet(g)) tell('INSIDE OUT', g, `${(100 * wrong / all).toFixed(0)}% of it is wound against how it is lit${open ? '' : `, ${volume < 0 ? 'and its volume is negative' : 'but its volume is positive: its light is what is wrong'}`}`);
         // (A plate or an ear is two leaves, the inner wound to be seen from within: one with a twin of as many places about it is that.)
-        else if (box > 0 && g.kind !== 'clear' && g.kind !== 'scales' && volume < (open ? -0.1 : -0.02) * box && !(open && pieces.some((q) => q !== g && q.places.length === g.places.length && Math.hypot(...q.at.map((v, a) => v - g.at[a])) < 0.1 * Math.max(...g.size)))) tell('INSIDE OUT', g, open ? 'a cup of it, wound to be seen from within' : 'its volume is negative');
+        else if (box > 0 && !sheet(g) && volume < (open ? -0.1 : -0.02) * box && !(open && pieces.some((q) => q !== g && q.places.length === g.places.length && Math.hypot(...q.at.map((v, a) => v - g.at[a])) < 0.1 * Math.max(...g.size)))) tell('INSIDE OUT', g, open ? 'a cup of it, wound to be seen from within' : 'its volume is negative');
         if (bare > 0.02 * g.places.length) tell('UNLIT', g, `${bare} of its places face no way`);
         if (g.kind === 'skin') { const faces = tris[k].length - tris[k].filter((t) => { const z = [weld[I[t]], weld[I[t + 1]], weld[I[t + 2]]]; return z[0] === z[1] || z[1] === z[2] || z[0] === z[2]; }).length, holes = open ? null : Math.floor(1 - (V.size - edges.size + faces) / 2); if (g !== main) tell('RAGGED', g, 'a bit of skin loose from the rest'); else { if (open > 8) tell('RAGGED', g, `${open} open edges in its skin`); if (holes > 0) tell('RAGGED', g, `${holes} holes right through its skin, ${loops(tris[k].map((t) => [weld[I[t]], weld[I[t + 1]], weld[I[t + 2]]]), it).slice(0, holes).join('; ')}`); } }
     }

@@ -7,6 +7,7 @@ import { furred } from '../lib/look/furred.js';
 import { covered } from '../lib/look/covered.js';
 import { eyes } from '../lib/look/life.js';
 import { pieces as drawnPieces } from './pieces.js';
+import { HAIRED, swinging } from './mane.js';
 import { BUG, KIND } from '../bodies/bugs.js';
 import { FLIER } from '../bodies/flies.js';
 import { BIRD } from '../bodies/birds.js';
@@ -32,6 +33,8 @@ export function standing(scene, home, name) {
         } else {
             const n = about.count, bone = new Uint32Array(n), e = eyes(L).at; for (let i = 0; i < n; i++) bone[i] = most(L.bone, L.weight, i);
             const drawn = scene && furred(on, `${home}/viewer/worn`, name), own = L.place, wet = L.eye;
+            // (Its mane and its tail, if it has such, hung as it stands: without them a horse is seen clipped.)
+            const whose = name.split('_')[0]; if (drawn && HAIRED.includes(whose)) swinging(on, (f) => fs.readFileSync(`${home}/${f}`, 'utf8'), JSON.parse(fs.readFileSync(`${home}/maps/${whose}_solid.json`, 'utf8'))).reset(stand(0), [0, 0, 0], 0);
             it = { names, rest, P: pick(own, 4, 3, n), N: pick(L.faces, 4, 3, n), I: L.triangles, C: pick(L.colors, 4, 4, n), n, bone, kind: (i) => (wet[i] ? (L.colors[4 * i] < 0.005 ? 'black ball' : 'wet') : own[4 * i + 3] > 0.5 ? 'skin' : 'piece'), eye: e[3] > 0.0011 ? { at: e.slice(0, 3), r: e[3] } : null, jaw: jaws.length > 0, lids: true, hair: about.hair, pose: ({ lid = 0, jaw = 0 } = {}) => drawn.pose(stand(jaw), null, undefined, 0, { lid, gaze: [0, 0], breath: 0 }), destroy: () => drawn?.destroy() };
         }
     } else {
@@ -43,7 +46,36 @@ export function standing(scene, home, name) {
         it = { names, rest, P: Float32Array.from(body.positions), N: body.normals ?? null, I: Uint32Array.from(body.indices), C: body.colors, n, bone: Uint32Array.from(body.bone), kind: (i) => KIND[body.kind[i]] ?? 'hair', gone, eye: ballOf(body, names), jaw: false, lids: false,
             pose: () => { rest.forEach((p, i) => { const s = gone(i) || lid[i] ? 1e-5 : 1; for (let e = 0; e < 16; e++) at[16 * i + e] = e % 5 === 0 ? (e < 15 ? s : 1) : 0; at.set(p, 16 * i + 12); }); drawn.pose(at); }, destroy: () => drawn?.destroy() };
     }
-    // What it is in pieces: places joined by its triangles. (Places that lie on one another are one: a ball's seam.)
+    return pieced(name, nodes, it);
+}
+
+/** The same of any creature, those too that are drawn their own way (creatures/<name>/look.js: `<name>(scene)` or `draw<Name>(scene)`), by what they give the scene to draw, stood as they were made.
+ * One whose shape is not in its meshes (a cloth, laid as it is drawn) says itself how it stands: its look.js's  stands(scene, moment) -> what <name>(scene) gives, already posed, and
+ * places: { <a node's name>: { P, N } } where these are, bones: where its bones are, eye: { at, r }, pose({ lid, jaw })?   moment: `<act>:<s>`, where that is asked for (near.sh <name>@<act>:<s>). */
+export async function stood(scene, home, whole) {
+    const [name, moment] = whole.split('@'); if (!fs.existsSync(`${home}/creatures/${name}/look.js`)) { if (moment) throw new Error(`NEAR: only one drawn its own way that has a stands() is seen at a moment (${name} is not): viewer/look.sh`); return standing(scene, home, name); }
+    const look = await import(`../creatures/${name}/${'look'}.js`), { NAMES, AT, EYE } = await import(`../creatures/${name}/${'body'}.js`), draw = look.stands ?? look[name] ?? look[`draw${name[0].toUpperCase()}${name.slice(1)}`]; if (!draw) throw new Error(`NEAR: creatures/${name}/look.js has no ${name}(scene), draw${name[0].toUpperCase()}${name.slice(1)}(scene) or stands(scene)`); if (moment && !look.stands) throw new Error(`NEAR: ${name} says of no moment how it stands (no stands() in its look.js)`);
+    const nodes = [], given = new Map(), blank = () => new Proxy({ visible: true }, { get: (t, k) => t[k] ?? (() => blank()), set: (t, k, v) => { t[k] = v; return true; } }), on = new Proxy(scene ?? {}, { get: (t, k) => { const f = t[k]; if (scene && typeof f !== 'function') return f; return (...a) => { const o = scene ? f.apply(t, a) : blank(); if (/^create(Mesh|SkinnedMesh)$/.test(k)) { nodes.push(o); given.set(o, a[0]); } return o; }; } });
+    // (With no GPU there is nowhere to keep what a shader is given: what asks for a place there is given one that keeps nothing.)
+    const { createBuffer } = bro.kernel; if (!scene) bro.kernel.createBuffer = blank; let drawn; try { drawn = draw(on, look.stands ? moment : undefined); } finally { if (!scene) bro.kernel.createBuffer = createBuffer; } const at = drawn.bones?.length ? drawn.bones : AT, still = new Float32Array(16 * AT.length); for (let i = 0; i < AT.length; i++) for (let k = 0; k < 4; k++) still[16 * i + 5 * k] = 1; if (!look.stands) drawn.pose(still);
+    // (What one that stands over water has under it, upside down, is not it.)
+    const calls = new Map(Object.entries(drawn.nodes).map(([k, n]) => [n, k])), own = []; for (const [n, o] of given) { const k = calls.get(n) ?? o.name ?? 'mesh'; if (/ below$/.test(k)) n.visible = false; else if (n.visible !== false) own.push([k, n, o]); }
+    // (Its coat's hairs are drawn, and not gone over place by place.)
+    const P = [], N = [], I = [], C = [], bone = [], sort = [], told = drawn.places ?? {}, skin = own.some(([k]) => k === 'skin') ? 'skin' : 'body', thin = new Set(own.filter(([, , o]) => o.twoSided).map(([k]) => k)); let coloured = false;
+    for (const [k, , o] of own) {
+        if (/^(fur|hair|whisk)/.test(k)) continue;
+        const m = o.data ?? o.mesh ?? o; if (typeof m === 'string') continue; const g = { P: told[k]?.P ?? m.positions, N: told[k]?.N ?? m.normals, I: m.indices, C: m.colors, W: o.skin?.boneWeights, B: o.skin?.boneIndices }, base = P.length / 3, n = g.P.length / 3, held = g.W ? null : near(at, NAMES); if (!g.I || !n) continue; coloured ||= !!g.C;
+        for (let i = 0; i < 3 * n; i++) { P.push(g.P[i]); N.push(g.N ? g.N[i] : 0); } for (let i = 0; i < 4 * n; i++) C.push(g.C ? g.C[i] : 1); for (const i of g.I) I.push(i + base); for (let i = 0; i < n; i++) { bone.push(g.W ? most(g.B, g.W, i) : held(g.P, i)); sort.push(k); }
+    }
+    const eye = drawn.eye ?? (EYE?.at && EYE.r ? { at: EYE.at, r: EYE.r } : null), jaw = NAMES.indexOf('jaw'), free = !look.stands;
+    return pieced(whole, nodes, { names: NAMES, rest: at, P: Float32Array.from(P), N: Float32Array.from(N), I: Uint32Array.from(I), C: coloured ? Float32Array.from(C) : null, n: sort.length, bone: Uint32Array.from(bone), kind: (i) => (sort[i] === skin ? 'skin' : sort[i]), thin, eye, jaw: free && jaw >= 0, lids: !!drawn.lids, destroy: () => drawn.destroy?.(),
+        pose({ lid = 0, jaw: open = 0 } = {}) { if (drawn.stand) { drawn.stand({ lid, jaw: open }); return; } if (!free || jaw < 0) return; const o = 16 * jaw, c = Math.cos(open), s = Math.sin(open), [, y, z] = AT[jaw]; still[o + 5] = still[o + 10] = c; still[o + 6] = s; still[o + 9] = -s; still[o + 13] = y - c * y + s * z; still[o + 14] = z - s * y - c * z; drawn.pose(still); } });
+}
+/** The bone nearest a place: for what is not held by any. */
+const near = (at) => (P, i) => { let b = 0, w = 9e9; at.forEach((p, k) => { const d = (P[3 * i] - p[0]) ** 2 + (P[3 * i + 1] - p[1]) ** 2 + (P[3 * i + 2] - p[2]) ** 2; if (d < w) { w = d; b = k; } }); return b; };
+
+/** What it is in pieces: places joined by its triangles. (Places that lie on one another are one: a ball's seam.) */
+function pieced(name, nodes, it) {
     const root = Int32Array.from({ length: it.n }, (_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; }, same = new Map(), { P, I } = it;
     for (let i = 0; i < it.n; i++) { const k = hashed(Math.round(P[3 * i] * 1e5), Math.round(P[3 * i + 1] * 1e5), Math.round(P[3 * i + 2] * 1e5), 256 * it.bone[i] + it.kind(i).charCodeAt(0)), j = same.get(k); if (j === undefined) same.set(k, i); else root[find(i)] = find(j); }
     for (let t = 0; t < I.length; t += 3) { root[find(I[t])] = find(I[t + 1]); root[find(I[t + 1])] = find(I[t + 2]); }

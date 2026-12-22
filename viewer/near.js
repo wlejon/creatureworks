@@ -1,14 +1,15 @@
 // Any creature gone round from near by, as it stands made; and what any spot of those pictures is.  tools/near.sh
 //   bro-headless viewer/bare viewer/near.js -- <home> <out dir> tour <name> [stops with commas, or -] [nearer]
 //   bro-headless viewer/bare viewer/near.js -- <home> <out dir> spot <name> <stop> <across, 0..100> <down, 0..100> [nearer]
+// <name>: a worn skin, an insect, a bird, or one drawn its own way (creatures/<name>/look.js; standing.js's stood()); one of those that has a stands() also at a moment of an act: wraith@wraith_rises:18.5.
 // A stop: whole, behind, head, face, side, chin, eye, half, shut, mouth, or any part of it by its bones' names (leg0, ear+, tail). A spot: per cent of that stop's picture, across and down.
-import { standing, parts } from './standing.js';
+import { stood, parts } from './standing.js';
 const [home, out, what, name, ...rest] = scriptArgs, scene = document.querySelector('canvas').getContext('scene'), W = innerWidth, H = innerHeight, FOV = 24;
 const sun = scene.createLight({ type: 'directional', direction: [-0.7, -0.6, -0.4], color: [1, 0.96, 0.9], intensity: 100000, castsShadow: true }); scene.setAtmosphere({ groundAlbedo: [0.3, 0.3, 0.3] }); scene.setExposure({ mode: 'fixed', ev: 14.3 }); scene.setMSAA(8);
 // (What each picture is, written on it, and its edges marked in tenths.)
 const label = document.body.appendChild(document.createElement('div')); label.style.cssText = 'position:fixed;left:14px;top:10px;font:600 26px sans-serif;color:#fff;background:#0009;padding:2px 10px;border-radius:5px'; const mark = document.body.appendChild(document.createElement('div')); mark.style.cssText = 'position:fixed;width:26px;height:26px;margin:-15px;border:2px solid #f0f;border-radius:50%;display:none';
 for (let k = 1; k < 10; k++) for (const side of ['left', 'top']) { const d = document.body.appendChild(document.createElement('div')); d.style.cssText = `position:fixed;background:#fffa;${side === 'left' ? `left:${10 * k}%;bottom:0;width:1px;height:${k === 5 ? 16 : 8}px` : `top:${10 * k}%;right:0;height:1px;width:${k === 5 ? 16 : 8}px`}`; }
-const began = Date.now(), it = standing(scene, home, name), { box, of } = parts(it), all = box(() => true), unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); }, HEAD = /^(head|jaw|crown\d*|snout|nose\d*|gumj?|brow[+-]|smile[+-])$/, has = (test) => { const on = it.names.map((b) => test.test(b)); return box((i) => on[it.bone[i]]); };
+const began = Date.now(), it = await stood(scene, home, name), { box, of } = parts(it), all = box(() => true), unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); }, HEAD = /^(head|jaw|crown\d*|snout|nose\d*|gumj?|brow[+-]|smile[+-])$/, has = (test) => { const on = it.names.map((b) => test.test(b)); return box((i) => on[it.bone[i]]); };
 const trunk = has(/^(pelvis|loin|chest|belly|thorax|abdomen|body|trunk)$/) ?? all, head = has(HEAD) ?? all, big = Math.max(...all.size);
 /** Each stop: [its name, what it looks at, from which way, how near, how it stands]. */
 const stops = [['whole', all, [0.8, 0.3, 0.75], 1], ['behind', all, [0.7, 0.55, -0.85], 1], ['head', head, [0.75, 0.25, 0.8], 1], ['face', head, [0.02, 0.1, 1], 1], ['side', head, [1, 0.05, 0.05], 1], ['chin', head, [0.55, -0.6, 0.75], 1]];
@@ -18,7 +19,7 @@ if (it.jaw) stops.push(['mouth', head, [0.6, -0.08, 0.9], 0.8, { jaw: 0.42 }]);
     // (Its flank, a hand's breadth of it: what its coat or hide is like.)
     const s = 0.16 * Math.max(trunk.size[1], trunk.size[2]); stops.push(['hide', { at: [trunk.at[0] + 0.5 * trunk.size[0], trunk.at[1] + 0.12 * trunk.size[1], trunk.at[2]], size: [0, s, s], n: 9 }, [1, 0.25, 0.3], 1]);
     for (const [stem, bones] of of) {
-        if (/-/.test(stem) || HEAD.test(stem) || /^(pelvis|loin|chest|belly|lid|under)/.test(stem)) continue; const leg = /^leg(\d+)$/.exec(stem), b = box((i) => bones.includes(it.bone[i])); if (!b) continue;
+        if (/-/.test(stem) || (/R\w{0,3}$/.test(stem) && of.has(stem.replace(/R(?=\w{0,3}$)/, 'L'))) || HEAD.test(stem) || /^(pelvis|loin|chest|belly|lid|under)/.test(stem)) continue; const leg = /^leg(\d+)$/.exec(stem), b = box((i) => bones.includes(it.bone[i])); if (!b) continue;
         if (leg) {   // (Legs 0 and 1 are a four-legged one's left. Its foot apart from the rest of it.)
             if (leg[1] > 1) continue; const low = bones.at(-1), foot = box((i) => it.bone[i] === low || (bones.at(-2) === it.bone[i] && it.P[3 * i + 1] < it.rest(low)[1])); stops.push([stem, b, [1, 0.12, leg[1] === '1' ? 0.7 : 0.35], 1]); if (foot) stops.push([`foot${leg[1]}`, foot, [0.8, 0.35, 0.8], 0.9]); continue;
         }
@@ -32,7 +33,9 @@ const look = ([, b, way, near, how], nearer = 1) => {
     it.pose(how); const d = unit(way), X = unit([d[2], 0, -d[0]]), Y = [d[1] * X[2] - 0, d[2] * X[0] - d[0] * X[2], -d[1] * X[0]], T = Math.tan(FOV * Math.PI / 360), half = (A) => 0.5 * (Math.abs(A[0]) * b.size[0] + Math.abs(A[1]) * b.size[1] + Math.abs(A[2]) * b.size[2]);
     // (How far it really reaches across the picture and up it, by its own places; a thing with none, an eye, by its box.)
     const reach = (A) => { if (!b.of) return [-half(A), half(A)]; let lo = 9e9, hi = -9e9; for (const i of b.of) { const v = A[0] * (it.P[3 * i] - b.at[0]) + A[1] * (it.P[3 * i + 1] - b.at[1]) + A[2] * (it.P[3 * i + 2] - b.at[2]); if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi]; }, [x0, x1] = reach(X), [y0, y1] = reach(Y);
-    const far = (1.1 * Math.max(y1 - y0, (x1 - x0) * H / W) / 2 / T + half(d) * 0.4) / near / nearer, to = b.at.map((v, a) => v + X[a] * (x0 + x1) / 2 + Y[a] * (y0 + y1) / 2); eye = to.map((v, a) => v + far * d[a]);
+    // (The whole of one that is long: far enough that the end toward the eye, which looks larger, is in it too.)
+    let whole = 0; if (b === all && b.of) for (const i of b.of) { const at = (A) => A[0] * (it.P[3 * i] - b.at[0]) + A[1] * (it.P[3 * i + 1] - b.at[1]) + A[2] * (it.P[3 * i + 2] - b.at[2]); whole = Math.max(whole, 1.05 * Math.max(Math.abs(at(Y) - (y0 + y1) / 2), Math.abs(at(X) - (x0 + x1) / 2) * H / W) / T + at(d)); }
+    const far = Math.max(1.1 * Math.max(y1 - y0, (x1 - x0) * H / W) / 2 / T + half(d) * 0.4, whole) / near / nearer, to = b.at.map((v, a) => v + X[a] * (x0 + x1) / 2 + Y[a] * (y0 + y1) / 2); eye = to.map((v, a) => v + far * d[a]);
     scene.setCamera({ eye, target: to, fov: FOV, near: 0.03 * far, far: 400 + 4 * far }); for (let i = 0; i < 3; i++) advanceTime(17); perf.settle(); return far;
 };
 let shot = 0; const keep = (text) => { label.textContent = text; screenshot(`${out}/n_${String(shot++).padStart(2, '0')}.png`); };
