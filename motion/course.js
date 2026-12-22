@@ -53,13 +53,13 @@ function coned({ r, z, u, up: n, cling }, g) {
 /** Footfalls for a body that goes as `place(t)` -> [x, z, yaw] says, any way and at any pace: a foot is lifted when its body has left it behind,
  * never both of a pair at once, and put where it will be wanted. ways: { from, to, limit: [hind, fore] (m), swing (s), lift, ahead: [hind, fore], aside: [..], restless (s: none stands longer) } */
 export function stepping(body, place, { from, to, limit = [0.16, 0.16], swing = 0.24, lift = 0.1, ahead = [0, 0], aside = [0.02, 0], restless = 1.6 }) {
-    const trunk = [...new Set([0, ...body.legs.map((l) => body.bones[l.bone].parent)])], mz = trunk.reduce((s, b) => s + body.bones[b].at[2], 0) / trunk.length, pick = (v, t) => (typeof v === 'function' ? v(t) : v), out = [], dt = 0.01;
+    const trunk = [...new Set([0, ...body.legs.map((l) => body.bones[l.bone].parent)])], mz = trunk.reduce((s, b) => s + body.bones[b].at[2], 0) / trunk.length, pick = (v, t) => (typeof v === 'function' ? v(t) : v), out = [], brisk = Math.min(1, swing / 0.15) /* (one so small that its steps are quicker than 0.15 s is as much quicker in all of it: else its feet would be left behind) */, dt = 0.01 * brisk;
     const under = (i, t) => { const l = body.legs[i], k = l.fore ? 1 : 0, [x, z, a] = place(t), u = l.tip[0] + pick(aside, t)[k] * l.side, w = l.tip[2] - mz + pick(ahead, t)[k], c = Math.cos(a), q = Math.sin(a); return [x + c * u + q * w, z - q * u + c * w]; };
     const legs = body.legs.map((l, i) => ({ on: from - 0.1 * (i + 1), at: under(i, from + 0.1), up: -Infinity, pair: body.legs.findIndex((m, j) => j !== i && m.fore === l.fore) }));
     for (let t = from; t < to; t += dt) {
-        const want = legs.map((l, i) => { if (t < l.up || t < l.on + 0.1) return 0; const p = under(i, t + 0.08), q = legs[l.pair]; if (t < q.up + 0.05) return 0; return Math.max(Math.hypot(p[0] - l.at[0], p[1] - l.at[1]) / pick(limit, t)[body.legs[i].fore ? 1 : 0], (t - l.on) / pick(restless, t)); });
+        const want = legs.map((l, i) => { if (t < l.up || t < l.on + 0.1 * brisk) return 0; const p = under(i, t + 0.08 * brisk), q = legs[l.pair]; if (t < q.up + 0.05 * brisk) return 0; return Math.max(Math.hypot(p[0] - l.at[0], p[1] - l.at[1]) / pick(limit, t)[body.legs[i].fore ? 1 : 0], (t - l.on) / pick(restless, t)); });
         const i = want.indexOf(Math.max(...want)), busy = legs.filter((l) => t < l.up).length; if (want[i] < 1 || busy > 1 || (busy === 1 && want[i] < 1.25)) continue;
-        const l = legs[i], S = Math.max(0.15, swing / Math.max(1, want[i] ** 0.5)), next = under(i, t + S + 0.13), far = Math.hypot(next[0] - l.at[0], next[1] - l.at[1]);
+        const l = legs[i], S = Math.max(0.15 * brisk, swing / Math.max(1, want[i] ** 0.5)), next = under(i, t + S + 0.13 * brisk), far = Math.hypot(next[0] - l.at[0], next[1] - l.at[1]);
         out.push({ leg: i, on: l.on, off: t, at: l.at, after: { lift: lift * (0.5 + Math.min(1.4, 2 * far)), round: 1.5 } }); l.on = l.up = t + S; l.at = next;
     }
     for (const [i, l] of legs.entries()) out.push({ leg: i, on: l.on, off: to + 0.4, at: l.at });
