@@ -1,9 +1,9 @@
 // A creature that stages itself (creatures/<name>/show.js), filmed or looked at:
-//   film.js -- <creature> film <out.webm> [first] [frames]          straight from the card to its video encoder, 60 a second (tools/staged.sh)
+//   film.js -- <creature> film <out.webm> [first] [frames] [codec]   straight from the card to its video encoder, 60 a second (tools/staged.sh)
 //   film.js -- <creature> stills <out> <t[:camera][:part]>,...      out_0.png ...; a camera is its show's (film, slow ...), or side|top|back|front|three; t may be a stretch, <from>..<to>/<every>, or all/<n>: so many moments of all of it (tools/staged.sh)
 // (One with several acts is asked for by the act: <creature>_<act>, which its stage() is given.)
 import { whoActs } from '../acts/load.js';
-const [act, how, out, a1, a2] = scriptArgs, creature = whoActs(act), scene = document.querySelector('canvas').getContext('scene'), lights = [];
+const [act, how, out, a1, a2, coded] = scriptArgs, creature = whoActs(act), scene = document.querySelector('canvas').getContext('scene'), lights = [];
 // (What it is lit by is kept, so that a picture can be made without one of them; and a mesh with places that are not numbers is told of: it is not drawn, and nobody says why.)
 {
     const lit = scene.createLight.bind(scene); scene.createLight = (o) => { const n = lit(o); lights.push({ n, casts: !!o.castsShadow, name: o.name ?? o.type }); return n; };
@@ -32,6 +32,6 @@ if (how === 'stills') {
     }
 }
 else {
-    const F = s.film, a = Number(a1 ?? 0), b = Math.min(F.length, a + Number(a2 ?? 1e9)), film = new VideoEncoder({ path: out, width: innerWidth, height: innerHeight, fps: 60, codec: s.codec ?? 'av1' /* (a stage may ask for 'vp9', slower, where the card's encoder puts colours into its fur) */, bitrateKbps: innerHeight > 1100 ? 150000 : 16000, keyframeIntervalSec: 1 }), T = Date.now();
+    const F = s.film, a = Number(a1 ?? 0), b = Math.min(F.length, a + Number(a2 ?? 1e9)), film = new VideoEncoder({ path: out, width: innerWidth, height: innerHeight, fps: 60, codec: coded?.split(':')[0] || (innerHeight > 1100 ? 'vp9' : 'av1') /* (a great film by the processor, half as fast: the card's own encoder, whatever it is given, lets colours wander from one whole picture to the next, into squares of green and red on fur; drafts by the card) */, bitrateKbps: Number(coded?.split(':')[1] ?? 0) || (innerHeight > 1100 ? 150000 : 16000), keyframeIntervalSec: 1 }), T = Date.now();
     for (let f = a; f < b; f++) { s.draw(F[f][0]); aim(...F[f]); advanceTime(1000 / 60); film.addViewportFrame(); } film.finish(); console.log(`FILM ${b - a} frames, ${Date.now() - T} ms, by ${film.backend}`);
 }
