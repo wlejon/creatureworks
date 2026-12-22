@@ -2,7 +2,7 @@
 //   bro-headless viewer/bare viewer/near.js -- <home> <out dir> tour <name> [stops with commas, or -] [nearer]
 //   bro-headless viewer/bare viewer/near.js -- <home> <out dir> spot <name> <stop> <across, 0..100> <down, 0..100> [nearer]
 // <name>: a worn skin, an insect, a bird, or one drawn its own way (creatures/<name>/look.js; standing.js's stood()); one of those that has a stands() also at a moment of an act: wraith@wraith_rises:18.5.
-// A stop: whole, behind, head, face, side, chin, eye, half, shut, mouth, or any part of it by its bones' names (leg0, ear+, tail). A spot: per cent of that stop's picture, across and down.
+// A stop: whole, behind, head, face, side, chin, eye, half, shut, nose, nose_side, mouth, or any part of it by its bones' names (leg0, ear+, tail). A spot: per cent of that stop's picture, across and down.
 import { stood, parts } from './standing.js';
 const [home, out, what, name, ...rest] = scriptArgs, scene = document.querySelector('canvas').getContext('scene'), W = innerWidth, H = innerHeight, FOV = 24;
 const sun = scene.createLight({ type: 'directional', direction: [-0.7, -0.6, -0.4], color: [1, 0.96, 0.9], intensity: 100000, castsShadow: true }); scene.setAtmosphere({ groundAlbedo: [0.3, 0.3, 0.3] }); scene.setExposure({ mode: 'fixed', ev: 14.3 }); scene.setMSAA(8);
@@ -14,6 +14,10 @@ const trunk = has(/^(pelvis|loin|chest|belly|thorax|abdomen|body|trunk)$/) ?? al
 /** Each stop: [its name, what it looks at, from which way, how near, how it stands]. */
 const stops = [['whole', all, [0.8, 0.3, 0.75], 1], ['behind', all, [0.7, 0.55, -0.85], 1], ['head', head, [0.75, 0.25, 0.8], 1], ['face', head, [0.02, 0.1, 1], 1], ['side', head, [1, 0.05, 0.05], 1], ['chin', head, [0.55, -0.6, 0.75], 1]];
 if (it.eye) { const e = { at: it.eye.at, size: [2, 2, 2].map((v) => v * it.eye.r), n: 9 }, way = it.eye.way ?? [1, 0.12, 0.35]; stops.push(['eye', e, way, 0.24]); if (it.lids) stops.push(['half', e, way, 0.24, { lid: 0.5 }], ['shut', e, way, 0.24, { lid: 1 }]); }
+{
+    // (The foremost of its head: its nose, or its beak's root, from before it and from beside.)
+    const on = it.names.map((b) => HEAD.test(b)), front = head.at[2] + 0.5 * head.size[2], tip = head === all ? null : box((i) => on[it.bone[i]] && it.P[3 * i + 2] > front - 0.17 * head.size[2]); if (tip && tip.n > 8) stops.push(['nose', tip, [0.25, 0.12, 1], 0.9], ['nose_side', tip, [1, 0.1, 0.5], 0.9]);
+}
 if (it.jaw) stops.push(['mouth', head, [0.6, -0.08, 0.9], 0.8, { jaw: 0.42 }]);
 {
     // (Its flank, a hand's breadth of it: what its coat or hide is like.)

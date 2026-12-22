@@ -1,6 +1,6 @@
 // What is heard of Scoria: seven metres of her breathing in her sleep; her plates sliding over each other as she moves; ash; her feet on cinder; the skin of her wings filling; her call, and the fire that comes with it; and
 // the air she pushes under her as she goes, less each time, till there is only the wind.
-import { BEATS, FALLS, LEAP } from './motion.js';
+import { BEATS, FALLS, LEAP, SLOW } from './motion.js';
 import { some, tread } from '../../sound/kit.js';
 
 const wakes = (time, { air, struck, throat }) => {
@@ -29,8 +29,9 @@ const wakes = (time, { air, struck, throat }) => {
     // Down; and off. Each beat of her wings a wall of air; the first of them blows the ledge clean.
     put(LEAP - 0.10, tread(0.80, 'earth', { hard: 1.4, long: 0.3 }), 0.60, 33); BEATS.forEach(([a, b], i) => { const long = b - a + 0.25, g = [1, 0.72, 0.62, 0.5][i], far = Math.min(0.5, 0.12 * i); put(a, air({ long, f: [[0, 95], [0.55 * (b - a), 250], [long, 120]], a: [[0, 0], [0.55 * (b - a), 1], [long, 0]], q: 0.5, color: 'brown' }), 1.05 * g, 34 + i, { far }); put(b - 0.16, air({ long: 0.30, f: [[0, 800], [0.30, 240]], a: [[0, 0], [0.05, 1], [0.30, 0]], q: 0.6 }), 0.20 * g, 40 + i, { far }); });
     put(LEAP + 0.15, air({ long: 1.8, f: [[0, 3000], [1.8, 1300]], a: [[0, 0], [0.12, 1], [1.8, 0]], q: 0.4 }), 0.10, 45); for (let i = 0; i < 40; i++) put(LEAP + 0.2 + 1.6 * some(i, 0.618) ** 1.5, struck({ freq: 700 + 1900 * some(i, 0.37), hard: 0.002, modes: [[1, 0.014, 1], [2.7, 0.008, 0.5]] }), 0.09 * some(i, 0.73) ** 2, 2 + i % 31, { pan: 1.2 * (some(i, 0.41) - 0.5) });
-    // Then the wind over what she lies on.
-    put(39.9, air({ long: 4.0, f: [[0, 260], [1.6, 540], [4.0, 380]], a: [[0, 0], [1.2, 1], [3.0, 0.8], [4.0, 0]], q: 0.5 }), 0.22, 47);
+    // Two more, unhurried and far off; then the wind over what she lies on, and it goes with her.
+    SLOW.forEach(([a, b], i) => put(a, air({ long: b - a + 0.45, f: [[0, 80], [0.6 * (b - a), 190], [b - a + 0.45, 90]], a: [[0, 0], [0.6 * (b - a), 1], [b - a + 0.45, 0]], q: 0.5, color: 'brown' }), [0.42, 0.26][i], 50 + i, { far: 0.5 + 0.2 * i }));
+    put(39.9, air({ long: 7.4, f: [[0, 260], [1.6, 540], [4.6, 400], [7.4, 300]], a: [[0, 0], [1.2, 1], [3.4, 0.7], [7.4, 0]], q: 0.5 }), 0.22, 47);
     return out.filter((e) => e.at >= 0 && e.at < time);
 };
 export const SOUNDS = { scoria: wakes };
