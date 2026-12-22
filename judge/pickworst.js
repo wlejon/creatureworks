@@ -11,4 +11,4 @@ for (const f of fs.readdirSync(`${home}/film/through`)) {
 }
 all.sort((a, b) => b.bad - a.bad); const often = new Map(), list = [];
 for (const h of all) { const n = often.get(h.kind) ?? 0; if (n >= (who === 'all' ? 1 : 2) || list.length >= Number(many)) continue; often.set(h.kind, n + 1); list.push(h); console.log(`WORST ${list.length}. ${h.text} (${(1000 * h.bad).toFixed(2)})`); }
-console.log(`WORST ${who}: ${list.length} of ${all.length} found (left out: ${none.root} ears in their necks by their roots only, ${none.touch} folded legs that only touch)`); fs.writeFileSync(file, JSON.stringify(list));
+console.log(`WORST ${who}: ${list.length} of ${all.length} found (left out: ${none.root} ears in their necks by their roots only, or gums in their throats, ${none.touch} folded legs that only touch)`); fs.writeFileSync(file, JSON.stringify(list));

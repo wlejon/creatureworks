@@ -66,8 +66,8 @@ export function skin(home, who, parents = {}) {
     const own = pairs.map(() => null), stand = new Float32Array(16 * names.length); rest.forEach((r, i) => { for (const e of [0, 5, 10, 15]) stand[16 * i + e] = 1; stand.set(r, 16 * i + 12); });
     put(stand, names); pairs.forEach(([a, b], k) => { const s = new Map(); for (let j = first[a]; j < first[a + 1]; j++) { const d = under(p[3 * j], p[3 * j + 1], p[3 * j + 2], b); if (d > 0) s.set(j, d); } own[k] = s; });
     const LEAST = 0.004 * tall;
-    // (Which places of an ear are inside its head as it is made: nobody sees those, whatever else they are in as its head goes. An ear in its neck by nothing else is in it by its root only.)
-    const inside = new Map(), skull = parts.indexOf('head'); parts.forEach((q, k) => { if (!/^ear[+-]?$/.test(q) || skull < 0) return; const s = new Set(); for (let j = first[k]; j < first[k + 1]; j++) if (under(p[3 * j], p[3 * j + 1], p[3 * j + 2], skull) > 0) s.add(j); inside.set(k, s); });
+    // (Which places of an ear are inside its head as it is made: nobody sees those, whatever else they are in as its head goes. An ear in its neck by nothing else is in it by its root only. What lines its mouth is seen through that alone: where it goes into the neck it is in the throat, and out of sight, all of it.)
+    const inside = new Map(), skull = parts.indexOf('head'), LINING = /^(gums?|teeth|tongue|palate)$/; parts.forEach((q, k) => { const lines = LINING.test(q); if (!(lines || /^ear[+-]?$/.test(q)) || skull < 0) return; const s = new Set(); for (let j = first[k]; j < first[k + 1]; j++) if (lines || under(p[3 * j], p[3 * j + 1], p[3 * j + 2], skull) > 0) s.add(j); inside.set(k, s); });
     function moment(bones, order) {
         put(bones, order); const out = [];
         for (const [k, [a, b]] of pairs.entries()) {
