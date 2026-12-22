@@ -3,6 +3,7 @@
 import { frameOf } from "/lib/nature/beast.js";
 import { pinna } from "../../bodies/pinna.js";
 import { skinned, GREY } from "../../bodies/body.js";
+import { freed } from "../../bodies/parted.js";
 const tail = Array.from({ length: 7 }, (_, i) => [0, 0.2 - 0.13 * (1 - Math.exp(-i / 2)), -0.66 - 0.165 * i]), END = [0, 0.06, -1.86];
 export const MOUSE = frameOf({
     spine: [
@@ -35,4 +36,5 @@ export function mouseParts() {
     return p;
 }
 export const mouseOpts = { melt: 0.014, share: 0.05, more: ({ ball, ear }) => { for (const s of [-1, 1]) { ball([0.094 * s, 0.53, 0.6], [0.022, 0.027, 0.029], [0, 0, 0]); ear({ side: s, way: [0.5 * s, 0.83, -0.22], wide: [0.35 * s, 0, 0.94], long: 0.175, half: 0.085, cup: 0.035, inner: (u) => [0.3 - 0.1 * u * u, 0.17 - 0.07 * u * u, 0.14 - 0.06 * u * u], outer: [0.12, 0.07, 0.052] }); } } };
-export const make = (cell = 0.0125, real = false) => ({ frame: MOUSE, ...skinned(MOUSE, mouseParts(), { ...mouseOpts, more: (t) => mouseOpts.more({ ...t, ear: pinna(t, MOUSE) }), cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: -0.52, tips: {}, look: [0.5, -0.52] });
+// (freed: it stands folded, its knees right over its toes, which would take the skin there with them.)
+export const make = (cell = 0.0125, real = false) => ({ ...freed({ frame: MOUSE, ...skinned(MOUSE, mouseParts(), { ...mouseOpts, more: (t) => mouseOpts.more({ ...t, ear: pinna(t, MOUSE) }), cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mid: -0.52, tips: {}, look: [0.5, -0.52] });

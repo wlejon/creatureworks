@@ -12,6 +12,7 @@
 //     air?(t) -> { share, feet: [hind, fore] each [out, up, ahead] from its hip, toe: [hind, fore], palm?: { f, n, share } }: how it carries its legs off the ground,
 //       (kneel?: { up, ahead }: how high its wrists are then, and how far before its shoulders as it was made: on the ground, lying or on its knees)
 //       (palm: its fore paws used as hands: the way the toes point and the way the palm faces, each [out, up, ahead], and how much so)
+//     legs: [{ heel?, ... }]: how far a hind leg's long foot may be turned up on its toes while that leg is folded (rad; more as it straightens): a mouse crouches with its heels near the ground,
 //     splay?(t): how far the knees of its hind legs are turned out (rad), its feet staying where they are,
 //     tipping?(t): what its wings turn it by (rad/s2, as pitch goes), wings?(t) -> [fold, up, sweep, twist, load] (kept for the viewer),
 //     roll?(t): how far it is turned about its long axis besides (rad; its left side going up): over on its back; what bears it then is `push`,
@@ -319,8 +320,8 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
             };
             // (Its knee out from its belly, its foot where it was: the whole leg turned about the line between its hip and its fetlock.)
             const splay = l.fore ? 0 : plan.splay?.(t) ?? 0, Q = splay > 1e-3 ? mul(turnAbout(T.map((v) => v / Math.hypot(...T)), -splay * l.side), R) : R;
-            solved.push([a, q]); P[l.bone] = hip; M[l.bone] = mul(Q, rx(bends(a, 0)));
-            for (let k = 1; k <= c.n; k++) { P[l.bone + k] = add(P[l.bone + k - 1], app(M[l.bone + k - 1], c.d[k - 1])); a += (bent.w[k - 1] ?? 0) * q; M[l.bone + k] = k === c.n ? footed(R) : mul(Q, rx(bends(a, k))); }
+            solved.push([a, q]); P[l.bone] = hip; const sole = l.heel !== undefined && c.n === 3 && !kneels ? heeled(c.d, v, a + (bent.w[0] + bent.w[1]) * q, l.heel + 1.6 * smooth(clamp((far / bent.full - 0.7) / 0.28, 0, 1))) : null; M[l.bone] = mul(Q, rx(sole ? sole[0] : bends(a, 0)));
+            for (let k = 1; k <= c.n; k++) { P[l.bone + k] = add(P[l.bone + k - 1], app(M[l.bone + k - 1], c.d[k - 1])); a += (bent.w[k - 1] ?? 0) * q; M[l.bone + k] = k === c.n ? footed(R) : mul(Q, rx(sole ? sole[k] : bends(a, k))); }
             // (And its forearm turns over with it, as much the more the nearer its paw.)
             if (paw) for (const [k, much] of [[c.n - 1, 0.65], [c.n - 2, 0.35]]) { const b = l.bone + k, u = c.d[k].map((v) => v / Math.hypot(...c.d[k])); M[b] = mul(M[b], turnAbout(u, much * twistOf(mul(flip(M[b]), M[l.bone + c.n]), u))); }
             tips.push(add(P[l.bone + c.n], app(M[l.bone + c.n], off)));
@@ -350,14 +351,14 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
     if (head !== undefined && neck.length) { const raw = Array.from({ length: S }, (_, s) => pose(s).raw), w = (plan.steady ?? 0.16) * RATE; headAt = { y: evened(raw.map((r) => r.p[1]), w), z: evened(raw.map((r) => r.p[2]), w), x: evened(raw.map((r) => r.x), w) }; }
     // (A paw that is used as a hand goes along its head, not through it: put out of what it is in, a little before it is and a little after, and all looked at again until it is out. body.solid: maps/<creature>_solid.json.)
     if (body.solid && L.some((l, i) => l.fore && foot[i].rows.some((r) => r.palm?.share > 0.01))) {
-        const it = solid(body.solid), face = it.of((b) => /^(head|jaw|snout|nose)/.test(b)), tall = middle[1], hands = L.map((l, i) => (l.fore ? it.parts.filter((p) => p.bone > l.bone && p.bone <= l.bone + chain[i].n).map((p) => [p, p.bone === l.bone + chain[i].n ? 1 : 0.7]) : null));
+        const it = solid(body.solid), face = it.of((b) => /^(head|jaw|snout|nose)/.test(b)), breast = plan.arms ? it.of((b) => /^(chest|neck)/.test(b)) : [] /* (nor in its breast, where they are let hang: its wrists, that is, and what is beyond them) */, tall = middle[1], hands = L.map((l, i) => (l.fore ? it.parts.filter((p) => p.bone > l.bone && p.bone <= l.bone + chain[i].n).map((p) => [p, p.bone === l.bone + chain[i].n ? 1 : 0.7]) : null));
         aside = L.map(() => Array.from({ length: S }, () => [0, 0, 0]));
         for (let round = 0; round < 6; round++) {
             const need = L.map(() => Array.from({ length: S }, () => [0, 0, 0]));
             for (let s = 0; s < S; s++) {
-                if (!L.some((_, i) => hands[i] && foot[i].rows[s].palm?.share > 0.01)) continue; const { M, P } = pose(s), head = face.map((p) => it.put(p, M, P));
+                if (!L.some((_, i) => hands[i] && foot[i].rows[s].palm?.share > 0.01)) continue; const { M, P } = pose(s), head = face.map((p) => it.put(p, M, P)), front = breast.map((p) => it.put(p, M, P));
                 for (const [i, mine] of hands.entries()) { if (!mine || !(foot[i].rows[s].palm?.share > 0.01)) continue; const out = need[i][s], hits = [];
-                    for (const [p, f] of mine) for (const b of it.balls(p, M, P)) for (const o of head) { const h = deep(o, b[0], b[1], b[2], b[3]); if (h) hits.push([h[0] / f, h[1], h[2], h[3]]); }
+                    for (const [p, f] of mine) for (const b of it.balls(p, M, P)) for (const o of p.bone > L[i].bone + 1 ? [...head, ...front] : head) { const h = deep(o, b[0], b[1], b[2], b[3] + (front.includes(o) ? 0.04 * tall : 0) /* (its coat is thick there) */); if (h) hits.push([h[0] / f, h[1], h[2], h[3]]); }
                     hits.sort((a, b) => b[0] - a[0]); for (let k = 0; k < 3; k++) for (const [d, x, y, z] of hits) { const more = d - (out[0] * x + out[1] * y + out[2] * z); if (more > 0) { out[0] += 0.7 * more * x; out[1] += 0.7 * more * y; out[2] += 0.7 * more * z; } } }
             }
             const R = Math.round(0.03 * RATE), w = 0.025 * RATE;
@@ -390,6 +391,13 @@ function knelt(d, { up, ahead, share }, hip, z, v) {
     const long = d.map((q) => Math.hypot(q[1], q[2])), turned = (q, y, z) => Math.atan2(z, y) - Math.atan2(q[2], q[1]); let y = up - hip[1], w = z + ahead - hip[2]; const D = Math.hypot(y, w), far = clamp(D, 1.03 * Math.abs(long[1] - long[0]), 0.985 * (long[0] + long[1])); y *= far / D; w *= far / D;
     const c = (long[0] ** 2 + far * far - long[1] ** 2) / (2 * far), h = Math.sqrt(Math.max(0, long[0] ** 2 - c * c)), e = [c * y / far + h * w / far, c * w / far - h * y / far], f = [c * y / far - h * w / far, c * w / far + h * y / far], elbow = e[1] < f[1] ? e : f;
     return [turned(d[0], ...elbow), turned(d[1], y - elbow[0], w - elbow[1]), turned(d[2], v[1] - y, v[2] - w)];
+}
+/** How a hind leg with a long foot folds, the ball of it at v from its hip, if its joints folding together would lift its heel by `up` (rad) and that is more than `most`: how far its thigh, its shank and its foot are each turned. The heel is let down to `most`, or as near that as the two others reach, and they fold for it, its knee ahead. Null: its heel is low enough as it is. */
+function heeled(d, v, up, most) {
+    if (up <= most) return null; const long = d.map((q) => Math.hypot(q[1], q[2])), way = (q) => Math.atan2(q[2], q[1]), hock = (a) => { const c = Math.cos(a), s = Math.sin(a); return [0, v[1] - c * d[2][1] + s * d[2][2], v[2] - s * d[2][1] - c * d[2][2]]; }, reach = 0.985 * (long[0] + long[1]), size = (h) => Math.hypot(h[1], h[2]);
+    let a = most; if (size(hock(a)) > reach) { let hi = up; if (size(hock(hi)) > reach) return null; for (let k = 0; k < 24; k++) { const m = (a + hi) / 2; if (size(hock(m)) > reach) a = m; else hi = m; } a = hi; }
+    const h = hock(a), D = Math.max(size(h), 1.03 * Math.abs(long[0] - long[1])), at = way(h), open = Math.acos(clamp((long[0] ** 2 + D * D - long[1] ** 2) / (2 * long[0] * D), -1, 1)), near = (x) => x - 2 * Math.PI * Math.round(x / (2 * Math.PI)), thigh = (at < 0 ? at + 2 * Math.PI : at) - open, knee = [0, long[0] * Math.cos(thigh), long[0] * Math.sin(thigh)];
+    return [near(thigh - way(d[0])), near(way([0, h[1] - knee[1], h[2] - knee[2]]) - way(d[1])), a];
 }
 /** The least turn that takes the way of a to the way of b. */
 function swung(a, b) { const la = Math.hypot(...a) || 1, lb = Math.hypot(...b) || 1, [x, y, z] = a.map((v) => v / la), [p, q, r] = b.map((v) => v / lb), u = y * r - z * q, v = z * p - x * r, w = x * q - y * p, c = x * p + y * q + z * r, k = 1 / Math.max(1e-6, 1 + c); return [c + k * u * u, k * u * v - w, k * u * w + v, k * u * v + w, c + k * v * v, k * v * w - u, k * u * w - v, k * v * w + u, c + k * w * w]; }

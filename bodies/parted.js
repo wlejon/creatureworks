@@ -20,9 +20,11 @@ export function parted(body, both) {
     const next = bones.map((_, b) => bones.map((_, c) => c).filter((c) => c !== b && (bones[c][2] === b || bones[b][2] === c))), apart = bones.map((_, a) => { const d = new Uint8Array(bones.length).fill(99), go = [a]; d[a] = 0; for (let h = 0; h < go.length; h++) for (const b of next[go[h]]) if (d[b] === 99) { d[b] = d[go[h]] + 1; go.push(b); } return d; });
     // (Many short bones on one line, as a neck's or a tail's, hold a place together further along it than two steps: as far as its skin is from them.)
     const line = (a, b) => { for (let c = a, k = 0; c > 0 && k < 6; c = bones[c][2], k++) if (c === b) return true; return false; };
+    // (Within one leg, only its neighbour: of one that stands folded, a mouse, the knee lies right over its toes, two steps off, and was drawn out to them as the leg opened.)
+    const limb = bones.map(([b]) => /^leg\d+(?=\.)/.exec(b)?.[0]), near = (a, b) => apart[a][b] <= (limb[a] && limb[a] === limb[b] ? 1 : NEAR);
     return {
         own(p) { let least = 9e9, first = 0; for (let k = 0; k < parts.length; k++) { off[k] = parts[k].off(p); if (off[k] < least) { least = off[k]; first = parts[k].bone; } } const all = [first]; for (let k = 0; k < parts.length; k++) if (off[k] < least + both && !all.includes(parts[k].bone)) all.push(parts[k].bone); return all; },
-        may: (p, own, b) => own.some((a) => apart[a][b] <= NEAR || ((line(a, b) || line(b, a)) && far(at[a], at[b]) < 2.5 * far(p, at[a]))),
+        may: (p, own, b) => own.some((a) => near(a, b) || (!(limb[a] && limb[a] === limb[b]) && (line(a, b) || line(b, a)) && far(at[a], at[b]) < 2.5 * far(p, at[a]))),
     };
 }
 /** `both`: as parted()'s, of how long the creature is. (Stricter than the judge by half: what is freed is evened over the skin again, by bodies/skin.js, a little of the way back.) */
