@@ -32,6 +32,6 @@ if (how === 'stills') {
     }
 }
 else {
-    const F = s.film, a = Number(a1 ?? 0), b = Math.min(F.length, a + Number(a2 ?? 1e9)), film = new VideoEncoder({ path: out, width: innerWidth, height: innerHeight, fps: 60, codec: 'av1', bitrateKbps: innerHeight > 1100 ? 150000 : 16000, keyframeIntervalSec: 1 }), T = Date.now();
+    const F = s.film, a = Number(a1 ?? 0), b = Math.min(F.length, a + Number(a2 ?? 1e9)), film = new VideoEncoder({ path: out, width: innerWidth, height: innerHeight, fps: 60, codec: s.codec ?? 'av1' /* (a stage may ask for 'vp9', slower, where the card's encoder puts colours into its fur) */, bitrateKbps: innerHeight > 1100 ? 150000 : 16000, keyframeIntervalSec: 1 }), T = Date.now();
     for (let f = a; f < b; f++) { s.draw(F[f][0]); aim(...F[f]); advanceTime(1000 / 60); film.addViewportFrame(); } film.finish(); console.log(`FILM ${b - a} frames, ${Date.now() - T} ms, by ${film.backend}`);
 }

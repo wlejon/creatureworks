@@ -31,7 +31,8 @@ export function stage(scene, opts = {}) {
         [99, (t) => { const n = spot(act.nose, 30.2, 0.8), u = ease(28.6, 33.6, t); return [[mix(0.88, 0.76, u), 0.235, mix(0.86, 0.80, u)], [mix(0.02, 0.0, u), mix(0.150, 0.168, ease(28.6, 29.5, t)), n[2] - 0.10], mix(19.5, 17.5, u), spot(act.nose, t, 0.3)]; }],
     ];
     const film = Array.from({ length: LONG * 60 }, (_, f) => [f / 60, 'film']);
-    return { time: LONG, film, act, it, nodes: it.nodes, count: it.count, wide: 0.75, middle: (t) => V.add(spot(act.chest, t, 0.2), [0, -0.03, -0.06]),
+    // (The card's own encoder laid green and red into its coat between one whole picture and the next: so 'vp9'.)
+    return { time: LONG, film, codec: 'vp9', act, it, nodes: it.nodes, count: it.count, wide: 0.75, middle: (t) => V.add(spot(act.chest, t, 0.2), [0, -0.03, -0.06]),
         eye(t) { const [from, to, fov, on] = SHOTS.find(([until]) => t < until)[1](t), d = V.len(V.sub(on, from)); return [from, to, fov, d, 0.60 / (0.9 * d) * Math.min(1.6, d), 5]; },
         destroy() { it.destroy(); here.destroy(); },
         draw(t) {
