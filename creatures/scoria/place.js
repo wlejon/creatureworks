@@ -217,6 +217,8 @@ export function place(scene, { white, act, rate }) {
     for (let k = 0; k < 90; k++) { const g = 6.283 * rnd(), r = 0.8 + 2.6 * rnd(), t = LEAP + 0.02 + 0.32 * rnd() + 0.06 * r, x = r * Math.cos(g), z = -0.6 + r * Math.sin(g); if (z > brink(x) - 0.05) continue; puff({ t, p: [x, high(x, z) + 0.06, z], v: [3.4 * Math.cos(g), 0.6 + 0.5 * rnd(), 3.4 * Math.sin(g)], drag: 2.4, life: 2.0 + 2 * rnd(), from: 0.25, to: 1.5 + rnd(), much: 0.20 }); }
     const quad = new Mesh({ positions: new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) }), MOST = 1300, clouds = new Float32Array(16 * MOST), mist = add(scene.createInstancedMesh({ name: 'steam and dust', mesh: quad, capacity: MOST, instances: clouds, castsShadow: false, twoSided: true, color: [1, 1, 1, 0.99] }), PUFF, 'scoria_puff.bk'), HOT = 260, tongues = new Float32Array(16 * HOT), fire = add(scene.createInstancedMesh({ name: 'her fire', mesh: quad, capacity: HOT, instances: tongues, castsShadow: false, twoSided: true, color: [1, 1, 1, 0.99] }), FLAME, 'scoria_flame.bk');
     // (What it lights: her jaw and breast and wings, the rock before her.)
+    // (She walks before the sun: what the sky over the land sends back onto the side of her that is seen. It comes and goes with the cuts.)
+    const side = scene.createLight({ type: 'directional', direction: V.unit([0.80, -0.30, 0.52]), color: [0.86, 0.70, 0.74], intensity: 0, castsShadow: false, name: 'the sky behind us' }); made.push(side);
     const lamps = [[0.75, 22, 14, true], [2.4, 48, 20, false]].map(([far, much, range, shade]) => { const l = scene.createLight({ type: 'point', position: [0, 1, 0], color: [1, 0.46, 0.14], intensity: 0, range, castsShadow: shade, name: 'her fire' }); made.push(l); return { l, far, much }; });
     // Bits: flakes of ash sinking everywhere; crumbs off her as she shakes; sparks out of her mouth.
     const flake = rock(21, 4), FLAKES = Array.from({ length: 420 }, () => ({ p: [rnd(), rnd(), rnd()], v: 0.22 + 0.22 * rnd(), a: 6.3 * rnd(), size: 0.0022 + 0.0040 * rnd() ** 2 })), thrown = [];
@@ -237,5 +239,5 @@ export function place(scene, { white, act, rate }) {
         crumbs.setInstances(bits);
     };
     return { nodes: made, tell(name, value) { for (const n of told) n.setShaderUniform(name, value); },
-        eye(e) { const cut = V.len(V.sub(e, from)) > 0.3; from = e; dome.setPosition(...e); this.tell('cam', [...e, 0]); if (cut) lay(last); }, at(t) { last = t; this.tell('time', t); lay(t); }, destroy() { for (const n of made) n.destroy(); } };
+        eye(e) { const cut = V.len(V.sub(e, from)) > 0.3; from = e; dome.setPosition(...e); this.tell('cam', [...e, 0]); if (cut) lay(last); }, at(t) { last = t; this.tell('time', t); lay(t); side.intensity = t >= 23.7 && t < 31.75 ? 1.5 * white : 0; }, destroy() { for (const n of made) n.destroy(); } };
 }
