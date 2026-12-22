@@ -16,6 +16,7 @@
 //     splay?(t): how far the knees of its hind legs are turned out (rad), its feet staying where they are,
 //     tipping?(t): what its wings turn it by (rad/s2, as pitch goes), wings?(t) -> [fold, up, sweep, twist, load] (kept for the viewer),
 //     roll?(t): how far it is turned about its long axis besides (rad; its left side going up): over on its back; what bears it then is `push`,
+//     bob?: [walking, running]: how far its hips and its shoulders go up and down over their own feet, of its height (none: it is carried level, and looks drawn along),
 //     crouch?, gyration?, spine?, back: { bone: [x turn as it gathers] }, neck: [bones], level, hold, nose?(t), look?(t), over?: [{ at: [x, y, z], along: [x, z], r }], also?(t, state) -> { bone: [x, y, z turns] } }
 import { rx, ry, rz, mul, app, part } from "./gait.js";
 import { Moments, Squares, along, gives, runs } from "./squares.js";
@@ -100,6 +101,24 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
         return { ...f, go: (t) => { const u = clamp((t - f.on) / (f.off - f.on), 0, 1), g = 1 - (1 - u) ** 2.4; return [mix(ends[0][0], ends[1][0], g), ground, mix(ends[0][1], ends[1][1], g)]; } };
     });
     const byLeg = L.map((_, i) => F.filter((f) => f.leg === i));
+    // --- its hips and its shoulders, each over their own feet: walking they go up over the foot that stands, and down as the next takes over; running they sink onto it, and are thrown up between. (plan.bob: how far, of its height, [walking, running]) ---
+    const rocks = new Float64Array(S);
+    if (plan.bob && !plan.tilt) {
+        const tall = middle[1] - Math.min(...L.map((l) => l.tip[1])), ends = [false, true].map((fore) => {
+            const feet = L.map((l, i) => i).filter((i) => !!L[i].fore === fore), b = new Float64Array(S); if (!feet.length) return null;
+            const steps = feet.flatMap((i) => byLeg[i].map((f, k) => { const next = byLeg[i][k + 1], long = f.off - f.on, share = next ? long / (next.on - f.on) : 1, far = Math.hypot(at(want[0], f.off) - at(want[0], f.on), at(want[2], f.off) - at(want[2], f.on)) / tall, runs = 1 - smooth((share - 0.4) / 0.12); /* (Up from where it is carried, hardly down from it: what hangs low, a tail, would go into the ground.) */ return { level: mix(0.5, 0.85, runs), on: f.on, off: f.off, long, much: tall * smooth((far - 0.12) / 0.25) * mix(plan.bob[0], -plan.bob[1], runs), hop: runs > 0.5 }; })).sort((p, q) => p.on - q.on);
+            for (let s = 0; s < S; s++) {
+                const t = time(s); let on = null, most = 0; for (const f of steps) if (f.on <= t && t <= f.off) { const v = Math.sin(Math.PI * (t - f.on) / f.long); if (!on || v > most) { most = v; on = f; } }
+                // (Off the ground for no longer than it stood: it is between two steps of a run, as high as it goes. Longer, it leapt, and goes as it is told.)
+                if (!on) { const was = steps.findLast((f) => f.off < t), next = steps.find((f) => f.on > t); if (was?.hop && next && next.on - was.off < 1.5 * was.long) on = was; }
+                if (on) b[s] = on.much * (most - on.level);
+            }
+            return evened(b, 0.02 * QUICK * RATE);
+        }), long = Math.abs(L.find((l) => l.fore)?.tip[2] - L.find((l) => !l.fore)?.tip[2]) || Infinity, [h, f] = ends;
+        for (let s = 0; s < S; s++) { want[1][s] += ((h?.[s] ?? f[s]) + (f?.[s] ?? h[s])) / 2; if (h && f) tip[s] += rocks[s] = (h[s] - f[s]) / long; }
+    }
+    // (Its tail and its neck do not rock with it: the one hangs, the other holds its head still.)
+    const calm = [bones.findIndex((b) => /^tail/.test(b.name)), of[plan.neck?.[0]] ?? of.neck0 ?? of.head ?? -1];
     for (const [i, list] of byLeg.entries()) for (let k = 1; k < list.length; k++) if (list[k].on < list[k - 1].off + 0.04) said.push(`leg ${i} is put down again ${(list[k].on - list[k - 1].off).toFixed(2)} s after it leaves, at ${list[k].on.toFixed(2)}`);
 
     // --- what each foot pushes, so that it goes there: least squares over the shapes its push may have ---
@@ -259,7 +278,7 @@ export function course(body, plan, RATE = plan.rate ?? 120) {
         const aim = plan.headTo?.(t), to = aim && local(aim.at, s); if (aim) { const z0 = bones[neck[0]].at[2] - middle[2], side = aim.share * Math.atan2(to[0], Math.max(0.3, to[2] - z0)) / neck.length; for (const b of neck) turnOf[bones[b].name] = turnOf[bones[b].name] * (1 - aim.share) + side; }
         for (let i = 0; i < nb; i++) {
             if (own.has(i)) continue;
-            const n = bones[i].name, b = back[n] ?? [0, 0], v = also[n] ?? [0, 0, 0], q = bones[i].parent, m = mul(ry((turnOf[n] ?? 0) + v[1]), mul(rx(b[0] + b[1] * e + v[0]), rz(v[2])));
+            const n = bones[i].name, b = back[n] ?? [0, 0], v = also[n] ?? [0, 0, 0], q = bones[i].parent, m = mul(ry((turnOf[n] ?? 0) + v[1]), mul(rx(b[0] + b[1] * e + v[0] - (i === calm[0] || i === calm[1] ? rocks[s] : 0)), rz(v[2])));
             if (i === 0) { M[i] = mul(rz(lean[s]), mul(rx(pitch[s] - tilt[s]), m)); P[i] = [0, 0, 0]; } else { M[i] = mul(M[q], m); P[i] = add(P[q], app(M[q], sub(bones[i].at, bones[q].at))); }
         }
         const mid = [0, 1, 2].map((k) => trunk.reduce((v, b) => v + P[b][k], 0) / trunk.length), go = [-mid[0], C[1][s] - mid[1], -mid[2]];
