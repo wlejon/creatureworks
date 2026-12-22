@@ -3,7 +3,7 @@
 #   body <s> <script.js> [args...]     no GPU, with the workshop's library mounted: bodies and skins
 #   gpu  <s> <wide> <high> <script.js> [args...]       the viewer's own app, on GPU 1: pictures of acts
 #   bare <s> <wide> <high> <script.js> [args...]       an empty picture (viewer/bare), on GPU 1: a creature that has a look.js of its own
-# They wait their turn, whoever else is at work here: GPUS runs with the GPU (4: the card has room for more, but each keeps some four cores busy, and six fill the processor), and CPUS of the others (4, which give way to whatever else the machine is used for). One that measures what a frame costs (viewer/*cost*.js), or whose picture is over 2000 across (some 5 GB each: six at once have made the driver reset), has the GPU to itself. Anything else that takes the GPU is begun with
+# They wait their turn, whoever else is at work here: GPUS runs with the GPU (4: the card has room for more, but each keeps some four cores busy, and six fill the processor), and CPUS of the others (4, which give way to whatever else the machine is used for). One that measures what a frame costs (viewer/*cost*.js), or whose picture is over 2000 across (some 5 GB each: six at once have made the driver reset), has the GPU to itself; a great film (viewer/film.js) takes one place, and there is never more than one. Anything else that takes the GPU is begun with
 #   turn gpu $GPUS <command...>
 # (The first run of a script after it, or anything it imports, is changed is many times slower than the next: it is being compiled. One that was stopped says nothing: run it again.)
 # (While nobody else needs the machine: a number in film/turns/cpus is how many without a GPU go at once instead of 4.)
@@ -36,4 +36,6 @@ body() { local s=$1 f=$2; shift 2; turn cpu "$CPUS" nice -n 10 timeout "$s" "$RU
 gpu() { local s=$1 w=$2 h=$3 f=$4; shift 4; BRO_VK_DEVICE=${DEV:-1} turn gpu "$(places "$f" "$w")" timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H" "$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }
 # (One that is alive in its act, its motion.js says so, is played once on the card and written down before any judge asks for it:  keptalive <act>)
 keptalive() { grep -q "export const ALIVE" "creatures/${1%%_*}/motion.js" 2>/dev/null || return 0; bare 110 320 180 judge/keepact.js "$1"; }
-bare() { local s=$1 w=$2 h=$3 f=$4; shift 4; BRO_VK_DEVICE=${DEV:-1} turn gpu "$(places "$f" "$w")" timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H/viewer/bare" "$H/$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }
+# (A great film takes one place, not all: the most of its time its encoder works, which is no work of the card's, and one of them beside three small pictures is half of what the card holds. Never two of them; and with others beside it it may take twice as long.)
+bare() { local s=$1 w=$2 h=$3 f=$4; shift 4; if [ "$f" = viewer/film.js ] && [ "$2" = film ] && [ "$w" -gt 2000 ]; then s=$((2 * s)); BRO_VK_DEVICE=${DEV:-1} turn film 1 bash -c 'turn gpu "$@"' _ "$GPUS" timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H/viewer/bare" "$H/$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; return; fi
+    BRO_VK_DEVICE=${DEV:-1} turn gpu "$(places "$f" "$w")" timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H/viewer/bare" "$H/$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }
