@@ -29,6 +29,14 @@ What is made goes to `film/` (pictures to look at), `maps/` (bodies, flesh, gait
 
 A tool's find is where to look, not a verdict; and what no tool finds is not good for that. Whoever made a creature stops seeing it: have it looked at by one who has not been told what was meant.
 
+**Which way, and what to read for it.** Sections 1, 2 and 6 are for all.
+
+| It | How it is made | How it acts | Read |
+| --- | --- | --- | --- |
+| is met by itself, in one story of its own, in its own place | its own `body.js`, `look.js`, `motion.js`, `place.js`, `show.js`: scales, feathers, bare skin, whatever you can write | it stages itself | 3 Covered (all of it, whatever its cover is); 4 from "one that stages itself"; Its sound; What goes wrong |
+| goes about, does many things, meets others | `body.js` and `coat.js`: muscles, bones, hair | gaits (4), and scores (5), judged for you | 3 Sculpted; 4; 5 |
+| is a kind there is already: a deer, a stilt, a bird of `bodies/plume.js` | other numbers for a body that is made | as its kind does | the head of that body's file; 5 |
+
 ## 1. Decide what it is
 
 Write down how heavy it is, where it lives, how it gets about and what it does there. The shape follows from that: write its proportions down as numbers (joints, lengths, how thick it is at each) before any of it is built. Judge it by its outline: can you tell at a glance what it is?
