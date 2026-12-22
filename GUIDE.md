@@ -92,6 +92,7 @@ What the tools ask of each by name. The act is worked out once for the film and 
     bash tools/bald.sh <name> [from s] [to s] [every s]       where a feathered one shows bare skin as it moves: how much, when, where that is at rest, how far it is drawn out
     . tools/env.sh; cpu 90 judge/veils.js <name> [from s] [to s]       whether long thin things sweep or shake, and how fast the bones they hang from turn
     . tools/env.sh; cpu 110 judge/writhes.js <act> [from s] [to s]       which of what trails (chains, cloth, a tail of several bones) writhes by itself, when, how far and how often, what its root does taken off; `worst.sh` and `round.sh` ask it too
+    . tools/env.sh; cpu 110 judge/stretched.js <act>       where its skin is drawn out thin (a groin as the leg trails, an armpit), how far, how much of it and when: what it wears comes apart there. `worst.sh` pictures the worst. Let the skin's hold give over a wider way there (`evened()`, more rounds near the joint), and make the bare skin itself worth seeing (`creatures/scoria/look.js`, `pebble`)
 
 In `creature.jsonc`, `"shows": { "<act>": ["staged", "<name>", {}] }` puts it in the viewer, and `{ "filmed": true }` shows it there by its film's cameras.
 
@@ -110,6 +111,11 @@ What such bodies and acts share is made already:
 | `motion/chains.js` | veils, feelers and anything thin that trails: rows of chains held at their roots. What has a spring of its own, a plume, is given `whole` too, or its end comes seconds late |
 | `lib/look/sheets.js` | those chains drawn as webs and ribbons, laid by the card |
 | `motion/grip.js` | a leg of two bones to where its foot has hold, and a foot that closes round a bough |
+| `motion/legs.js` | a leg of three bones from hip to foot, its knee held out to a side you say (`folding()`), and its foot from heel down to toes off through a step (`footing()`) |
+| `motion/neck.js` | a long neck from its root to where the head is to be, as one curve, no link bent more than the next (`necked()`) |
+| `bodies/webs.js` | skin between fingers, arm and flank: laid anew each frame between its ribs, taut when they part, in pleats when they shut, full of air when it is pressed; its free edge draws in. The mesh needs `cullMargin` (m), for the card moves it: `frustumCulled` is nothing to the engine |
+
+**A quadruped that lies, gets up, walks, opens its wings and goes** is `creatures/scoria/motion.js`: every step is said as a footfall, the trunk comes from `weigh()`, and the rest are keys. Where a leg lies folded under a body is found by looking from above with the wings hidden, not by moving the body.
 
 **An act on two feet, from its footfalls.** `creatures/beck/motion.js` is the one to read. Do not pose the trunk. Say when each foot is lifted, when it is down again and where (`footfalls()`), and how high the body is to be; `weigh()` works out all at once how it must sway over one foot before it lifts the other, lean into a start and out of a stop, and rise and fall in a leap. `heft()` weighs the whole body by its rods, neck and legs too (Beck's own `weighed()` does it by its skin, which is nearer where the rods lie in one another), and `balanced()` puts the middle of all that where the trunk alone was: without it Beck toppled five times in its dance, with it never. The trunk then leans the way it is pushed (`push(t)`), and head, arms and tail are said as keys and come through `follow()`: how quick, how loose. What the feet do in the air, and which gesture falls on which step, is what there is to make up.
 
@@ -194,7 +200,7 @@ Do not pose a body through a motion by hand. If the judge says a foot cannot pus
 
 - **Walls and slopes:** give `tilt(t)`, and stances with `up`, `lies` and `cling` (`acts/cliffcourse.js`). The feet and the drawn ground must ask the same function where the surface is (`bodies/cliff.js`).
 - **Gliding:** `motion/glide.js` finds the whole path at once, held at both ends. Shooting it forward from the start does not arrive.
-- **Wings of skin:** `lib/look/wing.js`. **Feathers:** `bodies/feathers.js`, each a shape of its own, for one seen from near; `bodies/plume.js`, painted; with `motion/perch.js` (on the ground), `motion/soar.js` (flying) and `motion/trip.js` (from place to place).
+- **Wings of skin:** `lib/look/wing.js`; `bodies/webs.js` for one that stages itself and folds them. **Feathers:** `bodies/feathers.js`, each a shape of its own, for one seen from near; `bodies/plume.js`, painted; with `motion/perch.js` (on the ground), `motion/soar.js` (flying) and `motion/trip.js` (from place to place).
 - **Hand over hand:** `motion/hung.js`, its scores in `acts/swings.js` (`pendle_swings`). Say only which boughs (`ways`); when it lets go and where it flies come out of its weight on its arm. What it costs to reach each is printed: over 5, move the bough. What hangs straight down by itself is `slack` in its chain, or it stands out sideways.
 - **Many legs:** `motion/crawl.js`. **Insects that fly:** `motion/flight.js`. Their bodies are pieces, each on a bone (`bodies/bugs.js`, `bodies/flies.js`). Of its `look`, `hair` grows hairs wherever its colours say it is hairy (`bodies/fuzz.js`), `facets` is how wide the small eyes in its eyes are, and `grain` how pitted its shell is.
 - **Two creatures:** judge each alone, then together: `tools/judge_pair.sh`, `judge/judgeduo.js`, `judge/judgehunt.js`.

@@ -37,12 +37,22 @@ export function taubin(P, near, much, rounds) {
 }
 /** Each vertex's hold by its bones evened along the skin, times(v) rounds: { W, B }, four a vertex. */
 export function evened(w, b, K, near, times) {
-    const n = w.length / 4, { start, to } = near, T = Int32Array.from({ length: n }, (_, v) => times(v)), most = T.reduce((a, v) => Math.max(a, v), 0); let A = new Float32Array(n * K), Z = new Float32Array(n * K);
-    for (let i = 0; i < 4 * n; i++) A[(i >> 2) * K + b[i]] += w[i];
-    const step = (r) => { for (let v = 0; v < n; v++) { const a = start[v], e = start[v + 1], s = v * K; if (r >= T[v] || e === a) { for (let k = 0; k < K; k++) Z[s + k] = A[s + k]; continue; } const g = 0.6 / (e - a); for (let k = 0; k < K; k++) Z[s + k] = 0.4 * A[s + k]; for (let j = a; j < e; j++) { const u = to[j] * K; for (let k = 0; k < K; k++) Z[s + k] += g * A[u + k]; } } };
-    for (let r = 0; r < most; r++) { step(r); [A, Z] = [Z, A]; }
-    const W = new Float32Array(4 * n), B = new Uint32Array(4 * n);
-    for (let v = 0; v < n; v++) { let sum = 0; for (let q = 0; q < 4; q++) { let best = 0, at = 0; for (let k = 0; k < K; k++) if (A[v * K + k] > best) { best = A[v * K + k]; at = k; } W[4 * v + q] = best; B[4 * v + q] = at; A[v * K + at] = 0; sum += best; } for (let q = 0; q < 4; q++) W[4 * v + q] /= sum || 1; }
+    const n = w.length / 4, { start, to } = near, T = Int32Array.from({ length: n }, (_, v) => times(v)), most = T.reduce((a, v) => Math.max(a, v), 0);
+    // (A bone at a time, over no more of the skin than it has come to hold: its rim goes on by one place a round. So many rounds in one place cost little.)
+    const first = Array.from({ length: K }, () => []); for (let i = 0; i < 4 * n; i++) if (w[i]) first[b[i]].push(i);
+    const A = new Float32Array(n), Z = new Float32Array(n), W = new Float32Array(4 * n), B = new Uint32Array(4 * n), had = new Int32Array(n).fill(-1), list = new Uint32Array(n), act = new Uint32Array(n);
+    for (let k = 0; k < K; k++) {
+        let held = 0, acts = 0, seen = 0; for (const i of first[k]) { const v = i >> 2; A[v] += w[i]; if (had[v] !== k) { had[v] = k; list[held++] = v; if (T[v] > 0 && start[v + 1] > start[v]) act[acts++] = v; } }
+        for (let r = 0; r < most; r++) {
+            const rim = held; for (; seen < rim; seen++) { const v = list[seen]; for (let j = start[v]; j < start[v + 1]; j++) { const u = to[j]; if (had[u] === k || T[u] <= r) continue; had[u] = k; list[held++] = u; act[acts++] = u; } }
+            let left = 0; for (let q = 0; q < acts; q++) if (T[act[q]] > r) act[left++] = act[q]; acts = left; if (!acts) break;
+            for (let q = 0; q < acts; q++) { const v = act[q], a = start[v], e = start[v + 1]; let sum = 0; for (let j = a; j < e; j++) sum += A[to[j]]; Z[v] = 0.4 * A[v] + 0.6 / (e - a) * sum; }
+            for (let q = 0; q < acts; q++) A[act[q]] = Z[act[q]];
+        }
+        // (The four that hold a place most, the most first.)
+        for (let q = 0; q < held; q++) { const v = list[q], s = A[v]; A[v] = 0; if (!(s > W[4 * v + 3])) continue; let e = 4 * v + 3; while (e > 4 * v && W[e - 1] < s) { W[e] = W[e - 1]; B[e] = B[e - 1]; e--; } W[e] = s; B[e] = k; }
+    }
+    for (let v = 0; v < n; v++) { const o = 4 * v, sum = W[o] + W[o + 1] + W[o + 2] + W[o + 3] || 1; for (let q = 0; q < 4; q++) W[o + q] /= sum; }
     return { W, B };
 }
 /** Places kept by where they are, within `box` (lo, hi): put(i, x, y, z), near(x, y, z, reach) -> how many, their numbers in `found`. */

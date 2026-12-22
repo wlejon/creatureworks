@@ -3,12 +3,12 @@
 #     film/worst_<creature>.jpg          what goes through what, of itself and of who is with it (tools/through.sh over all its acts)
 #     film/worst_<creature>_moves.jpg    what is strange in how it moves, a row each: a tenth of a second before, then, a tenth after, from one place (judge/strange.js, against all others' acts)
 #   SEEN=1 tools/worst.sh all 24          of all creatures together, as last found: what goes through what
-# One that stages itself (creatures/<name>/show.js) is pictured on its own stage, a sheet of each kind for each of its acts, film/worst_<act>.jpg; in how it moves also where it topples or hangs (judge/borne.js) and where what trails from it writhes (judge/writhes.js), and a feathered one's bare skin is told (tools/bald.sh).
+# One that stages itself (creatures/<name>/show.js) is pictured on its own stage, a sheet of each kind for each of its acts, film/worst_<act>.jpg; in how it moves also where it topples or hangs (judge/borne.js) and where what trails from it writhes (judge/writhes.js); with the first sheet, where its skin is drawn out thin (judge/stretched.js); and a feathered one's bare skin is told (tools/bald.sh).
 # SEEN=1: what goes through what as it was found last time, only pictured again. A find is where to look, not a verdict: a mother's muzzle in her young one's coat is as it should be.
 . "$(dirname "$0")/env.sh"; a=$1; n=${2:-12}; D=film/worst_$a
 if [ -f "creatures/${a%%_*}/show.js" ] && [ -f "creatures/${a%%_*}/motion.js" ]; then
   for s in $(grep -oE '\["staged", *"[a-z_0-9]+"' creatures/${a%%_*}/creature.jsonc | grep -oE '[a-z_0-9]+"$' | tr -d '"' | sort -u | grep -E "^$a(_.*)?$"); do
-    [ -n "$SEEN" ] || { bash tools/through.sh $s | grep -E "FAIL|not judged|rror" & bash tools/staged.sh $s judge | grep -E "FAIL|NOT JUDGED|rror" & cpu 110 judge/writhes.js $s | grep -E "FAIL +from|FAIL judge|rror|    at" | sed 's/^.*WRITHES/WRITHES/' & wait; }
+    [ -n "$SEEN" ] || { bash tools/through.sh $s | grep -E "FAIL|not judged|rror" & bash tools/staged.sh $s judge | grep -E "FAIL|NOT JUDGED|rror" & cpu 110 judge/writhes.js $s | grep -E "FAIL +from|FAIL judge|rror|    at" | sed 's/^.*WRITHES/WRITHES/' & rm -f film/stretched/$s.json; cpu 110 judge/stretched.js $s | grep -E "FAIL judge|rror|    at" & wait; }
     cpu 60 judge/pickstaged.js "$H" $s "$n" "$H/film/worst_$s.txt" | grep -E "WORST|rror|    at" | sed 's/^.*WORST /WORST /' | cut -c1-200
     { read -r one; read -r two; } < film/worst_$s.txt; rm -f film/worst_$s.jpg film/worst_${s}_moves.jpg
     [ -z "$one" ] || W=960 S=640 bash tools/staged.sh $s look worst_$s "$one" & [ -z "$two" ] || W=960 S=640 bash tools/staged.sh $s look worst_${s}_moves "$two" & wait

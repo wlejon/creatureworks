@@ -1,0 +1,16 @@
+{
+    "title": "Scoria",
+    "group": "Of the sky",
+    "order": 3,
+    "family": "dragon",
+    "says": "She sleeps at the edge of a crater under the night's ash, till the sun comes up out of the cloud and finds her eye.",
+    // (Both are show.js: seen from wherever one likes, and as it was filmed.)
+    "shows": {
+        "Wake at the edge": ["staged", "scoria", { "from": [0.7, -0.10], "where": "ash" }],
+        "The same, as it was filmed": ["staged", "scoria", { "filmed": true, "where": "ash" }]
+    },
+    "who": [
+        "a dragon seven metres long, lean and deep in the breast, that goes on four legs and has two wings of skin besides",
+        "a long wedge of a head with horns swept back from its brows, slit golden eyes, a long neck, plates like new cinder, black and dark red, each its own, broad pale ones down its throat and belly, a crest down its back, and wings of thin red skin the sun comes through"
+    ]
+}

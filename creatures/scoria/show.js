@@ -1,0 +1,41 @@
+// Scoria's morning, whole: she sleeps under ash at the edge of a crater, wakes as the sun comes out of the cloud, gets up, stretches, shakes, walks to the edge, opens her wings, calls, and goes.
+//   stage(scene, opts) -> { time, film: [[act's time, camera]...], draw(t), eye(t, camera) -> [from, to, fov, how near it is sharp, how deep, how soft the rest], count }
+import { V, clamp, smooth } from '../../bodies/vec.js';
+import { kept } from '../../bodies/kept.js';
+import { hd, EYE, NAMES, OF } from './body.js';
+import { scoria } from './look.js';
+import { FROM, LEAP, LONG, RATE, ash, bake, blink, glow, jaw, load, wave } from './motion.js';
+import { place } from './place.js';
+export const TITLE = 'Wake at the edge';
+
+export function stage(scene, opts = {}) {
+    const ev = opts.ev ?? 13, white = 1.25 * 2 ** ev, act = kept('scoria_act', FROM, bake), it = scoria(scene, opts), here = place(scene, { white, act, rate: RATE }), N = 16 * NAMES.length, m = new Float32Array(N); it.tell('white', white);
+    scene.setExposure({ mode: 'fixed', ev }); scene.setMSAA(8);
+    const at3 = (A, t) => { const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k; return [0, 1, 2].map((e) => A[3 * k + e] * (1 - u) + A[3 * k + 3 + e] * u); }, soft = (A, t, w) => { let s = [0, 0, 0], sum = 0; for (let k = -6; k <= 6; k++) { const g = Math.exp(-k * k / 12); s = V.add(s, V.mul(at3(A, clamp(t + k * w / 6, 0, LONG)), g)); sum += g; } return V.mul(s, 1 / sum); };
+    const spot = (t, b, p) => { const o = 16 * (act.bones * Math.round(clamp(t * RATE, 0, act.count - 1)) + OF[b]), A = act.all; return [0, 1, 2].map((e) => A[o + e] * p[0] + A[o + 4 + e] * p[1] + A[o + 8 + e] * p[2] + A[o + 12 + e]); }, right = ([x, y, z]) => [-x, y, z], eyeAt = spot(8, 'head', right(EYE.at)), eyeOut = V.unit(V.sub(spot(8, 'head', right(V.add(EYE.at, EYE.way))), eyeAt));
+    const SHOTS = [
+        // A heap of cinder with the sun behind it, breathing.
+        [6.6, (t) => { const c = at3(act.chest, 0), u = smooth(0, 7, t); return [V.add(c, [-0.7 + 0.5 * u, 1.75, -5.4 + 0.3 * u]), V.add(c, [0.15, 0.30, 0]), 38 - 2 * u]; }],
+        [10.4, (t) => [V.add(eyeAt, V.add(V.mul(eyeOut, 0.62 - 0.02 * (t - 6.6)), [0.10, 0.05, 0.22])), V.add(eyeAt, [0.02, -0.02, 0.05]), 24], 'eye'],
+        [17.3, (t) => { const c = soft(act.chest, t, 1.2), h = soft(act.head, t, 1.2), u = smooth(10.4, 17.3, t); return [V.add(at3(act.chest, 12), [5.2 - 0.6 * u, 0.55, 0.3 + 0.7 * u]), V.mix(c, h, 0.45), 40]; }],
+        [21.1, (t) => { const c = soft(act.chest, t, 1), h = soft(act.hips, t, 1); return [V.add(at3(act.chest, 19), [3.6, -0.55, -4.5]), V.add(V.mix(c, h, 0.35), [-0.5, 0.36, -0.4]), 50]; }],
+        [23.7, (t) => { const c = soft(act.chest, 22, 1), h = soft(act.head, t, 0.8); return [V.add(c, [-3.0, 0.45, -3.4]), V.add(V.mix(c, h, 0.45), [0, 0.1, 0]), 44]; }],
+        // Along with her, low, the sun beyond.
+        [29.0, (t) => { const c = soft(act.chest, t, 1.5), u = smooth(23.7, 29, t); return [V.add(c, [-4.6 + 0.6 * u, -0.55, -0.4 - 1.7 * u]), V.add(c, [0.3, 0.18, 0.35]), 44]; }],
+        [31.75, (t) => { const c = soft(act.chest, t, 1), u = smooth(29, 31.75, t); return [[-4.3 - 0.7 * u, 0.80 - 0.1 * u, -7.0 - 0.4 * u], V.add(c, [0.2 * u, 0.55, 0]), 46 + 6 * u]; }],
+        [34.35, (t) => { const h = soft(act.head, t, 0.7), u = smooth(31.75, 34.3, t); return [[3.3 - 0.4 * u, 1.75, 3.9], V.add(h, [-0.25, -0.22, -0.35]), 40]; }],
+        // She goes; and is seen going, out over the cloud.
+        [37.55, (t) => { const c = soft(act.chest, t, 0.4), u = smooth(LEAP - 0.2, 37.5, t); return [[-3.6, 1.5 + 0.2 * u, -4.2], V.mix(V.add(c, [0, 0.35, 0.4]), c, u), 50 - 14 * u]; }],
+        [99, (t) => { const c = soft(act.chest, t, 0.5), u = smooth(37.55, 43.5, t); return [V.add(c, [7.6 - 4.6 * u, 1.6 + 1.9 * Math.sin(Math.PI * u) + 0.9 * u, 7.5 - 15.5 * u]), V.add(c, [0, -0.1, -0.5 + 1.2 * u]), 44]; }],
+    ];
+    const film = []; for (let f = 0; f < LONG * 60; f++) film.push([f / 60, 'film']);
+    return { time: LONG, film, act, it, nodes: it.nodes, count: it.count, middle: (t) => V.mix(at3(act.chest, t), at3(act.hips, t), 0.45), wide: 6.2,
+        eye(t) { const [, shot, near] = SHOTS.find(([until]) => t < until), [from, to, fov] = shot(t), on = near ? eyeAt : V.mix(at3(act.head, t), at3(act.chest, t), 0.5), d = V.len(V.sub(on, from)); return [from, to, fov, d, near ? 0.25 : 2, near ? 4 : t < 6.6 ? 0.6 : 0.9]; },
+        seen(eye) { here.eye(eye); },
+        destroy() { it.destroy(); here.destroy(); },
+        draw(t) {
+            const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k, A = act.all; for (let i = 0; i < N; i++) m[i] = A[N * k + i] * (1 - u) + A[N * (k + 1) + i] * u;
+            it.pose(m, { blink: blink(t), loads: [load(t, 0), load(t, 1)], high: t > LEAP + 0.3 }); for (const [n, v] of [['time', t], ['glow', glow(t)], ['wave', wave(t)], ['ash', ash(t)]]) it.tell(n, v);
+            const mouth = spot(t, 'head', hd([0, 2.60, 1.98])); here.tell('mouth', [...mouth, glow(t) * smooth(0.6, 1.05, wave(t)) * (0.25 + 0.75 * smooth(2, 25, jaw(t)))]); here.at(t);
+        } };
+}
