@@ -14,7 +14,7 @@ export const LONG = 32, RATE = 60, FROM = ['creatures/octopus/motion.js', 'creat
 /** Its eye opens; its colour comes; it rises; it goes; it is there; the shadow; it is white; it is gone; it touches down; it is a stone again. */
 export const WHEN = { eye: 3.3, colour: 4.9, rise: 6.3, goes: 8.0, there: 15.6, shadow: 22.45, white: 22.80, gone: 23.30, down: 25.55, stone: 27.6 };
 /** When it swims: nothing bears it then but the water. */
-export const OFF = [[WHEN.gone, WHEN.down]];
+export const UNBORNE =[[WHEN.gone, WHEN.down]];
 const G = WHEN.gone;
 /** Each push of its mantle as it flees: when, how hard. */
 export const PUSHES = [[G, 1], [G + 0.72, 0.72], [G + 1.38, 0.42]];

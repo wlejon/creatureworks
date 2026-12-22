@@ -1,7 +1,7 @@
 // Legs that stand on their toes (a bird's, a cat's, a dog's hind ones, all of a dragon's), and where a foot is as it steps.
 //   folding([hip, knee, hock, foot] at rest)({ from, to, held, pole }) -> { thigh, shin, shank: turns, knee, hock, foot: places, short }
 //     Three bones to one foot leave it open how they share the bend. In all of these the thigh and the shank go nearly side by side, tied by tendons that run from one to the other; here they
-//     do so altogether, so that there is one answer at any crouch, from lying to a leap. from, to: where its hip is and its foot is to be; pole: the way its knee points.
+//     do so altogether, so that there is one answer at any crouch, from lying to a leap. from, to: where its hip is and its foot is to be; pole: the way its knee points; soft: from what share of its length it gives before it is straight, so that no joint snaps open or shut (motion/grip.js; 1: not at all, 0.95 is good).
 //   footing(stands, { high, rolls, back, toe }) -> at(t): { p, yaw, heel, fold, down }        stands: one foot's, of motion/weight.js's footfalls()
 //     high   how high the foot's joint is over the ground as it stands;  rolls: how much higher it is with its heel up before it leaves;  back: how far back it is drawn as it is picked up;  toe: how far it goes forward over its toes as it rolls
 //     p: where the joint is; heel: 0 flat .. 1 on its toes' ends; fold: 0..1, its toes shut, in the air; down: whether it stands
@@ -10,7 +10,7 @@ import { limb } from './grip.js';
 
 export const folding = ([hip, knee, hock, foot]) => {
     const thigh = V.sub(knee, hip), shin = V.sub(hock, knee), shank = V.sub(foot, hock), joint = V.add(hip, V.add(thigh, shank));
-    return ({ from, to, held, pole, slack = 0.04 }) => { const L = limb([hip, joint, foot], { from, to, held, pole, slack }), k = V.add(from, turn(L.upper, thigh)), h = V.add(k, turn(L.lower, shin)); return { thigh: L.upper, shin: L.lower, shank: L.upper, knee: k, hock: h, foot: V.add(h, turn(L.upper, shank)), short: L.short }; };
+    return ({ from, to, held, pole, slack = 0.04, soft = 1 }) => { const L = limb([hip, joint, foot], { from, to, held, pole, slack, soft }), k = V.add(from, turn(L.upper, thigh)), h = V.add(k, turn(L.lower, shin)); return { thigh: L.upper, shin: L.lower, shank: L.upper, knee: k, hock: h, foot: V.add(h, turn(L.upper, shank)), short: L.short }; };
 };
 
 const mix = (a, b, t) => a + (b - a) * t;

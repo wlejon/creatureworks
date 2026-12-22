@@ -82,13 +82,15 @@ What the tools ask of each by name. The act is worked out once for the film and 
 | `show.js` | `stage(scene, { act })` → `{ time, film: [[t, camera]...], act, it, nodes, count, middle(t), wide, eye(t, camera), draw(t), destroy() }`; `eye` gives `[from, to, fov, how far off it is sharp, how deep, how soft the rest]` |
 | `sounds.js` | `SOUNDS`: `{ <act>: (time, kit) => [{ at, graph, gain, pan, far, seed }...] }` |
 
-- What is meant, and so no fault, is told to the judges by the creature itself: `MEANT` in `body.js`, `{ web: (place, bone) => is it a web, there to be drawn out, thin: /a pattern of bones/ }`; `OFF` in `motion.js`, `[[from, to]...]`, when it swims or flies and nothing bears it.
+- What is meant, and so no fault, is told to the judges by the creature itself: `MEANT` in `body.js`, `{ web: (place, bone) => is it a web, there to be drawn out, thin: /a pattern of bones/ }`; `UNBORNE` in `motion.js`, `[[from, to]...]`, when it swims or flies and nothing bears it.
 - What goes through what is told part by part, and a part is what its bones' names have before their number: `leg0.1` and `leg1.1` are two, and so are `arm0.1` and `arm1.1`, but `tail0` and `tail1` are one. Name eight limbs `limba0`, `limbb0`...
 - A mesh with an `alphaCutoff` is cut by the fourth number of its vertex colour: keep nothing else in it.
 - In the engine's shaders `select(when, a, b)` gives `a` when it is so: the condition comes first. `sun_visibility`, given back from `light`, is a share: over 1 it is 1, so light drawn together by waves needs a brighter sun and less of it everywhere else.
 
     bash tools/still.sh <name> <view[:shown[:part]]>...       it at rest, from the sides its views.js names
     bash tools/staged.sh <name> look <sheet> <t[:camera[:part]],...>       moments of its act on one sheet
+    bash tools/staged.sh <name> clay <sheet> <t[:side],...> [bones]     its act in clay on its bare ground, in seconds: for while its motion is worked on, before its coat and its place are there; those bones drawn over it
+    bash tools/staged.sh <name> limb <bones> <from> <to> [moments]    what those bones do then, in numbers: how fast, how bent, how long, how turned. A judge says when and which; look here for why, before guessing
     bash tools/staged.sh <name> film       its film, 4K and 1080 lines
     bash tools/staged.sh <name> judge [from s] [to s]       whether what it touches bears it: hangs, topples, glides, sinks, jumps
     bash tools/bald.sh <name> [from s] [to s] [every s]       where a feathered one shows bare skin as it moves: how much, when, where that is at rest, how far it is drawn out
