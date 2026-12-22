@@ -1,0 +1,18 @@
+{
+    "title": "Keen",
+    "group": "Of the ice",
+    "order": 0,
+    "says": "It lives on frozen lakes too wide to walk and is blown over them: a fan of thirteen spars for a sail, two runners and a rudder of its own horn.",
+    // (Its acts are motion.js's; show.js stages them, seen from wherever one likes or as it was filmed.)
+    "shows": {
+        "Take the wind": ["staged", "keen_sails", { "from": [1.2, -0.10], "where": "snow", "light": "low" }],
+        "The same, as it was filmed": ["staged", "keen_sails", { "filmed": true, "where": "snow", "light": "low" }],
+        "Draw a ring and sing in it": ["staged", "keen_rings", { "from": [1.2, -0.10], "where": "snow", "light": "low" }],
+        "That, as it was filmed": ["staged", "keen_rings", { "filmed": true, "where": "snow", "light": "low" }]
+    },
+    "sound": { "weight": 0.3, "feet": { "claw": 0.2 }, "throat": { "f": 520, "up": 0.7, "tract": 1.0, "vowel": "u", "rough": 0, "breath": 0.4, "loud": 0.4, "air": 0.08, "echo": 0.9 } },
+    "who": [
+        "an invented animal of great frozen lakes, as heavy as a big dog, that sails",
+        "a furred spindle of a trunk slung low between two high-elbowed fore limbs that end in long runners of horn curled up at the toe, a tail that ends in a horn keel, a tall fan of a sail on thirteen spars on its back, a low head with a wide flat planing lip, and slitted shades of pale horn over large dark eyes"
+    ]
+}
