@@ -25,7 +25,7 @@ struct Params {
 @binding(4, 15) var now: read_buffer<vec4<f32>>;
 // Each vertex: how far out it lies on a shut wing (-1: not of a wing), how far out it goes over one, how much it fluffs.
 @binding(4, 16) var own: read_buffer<vec4<f32>>;
-// How far out its side is, by height and length; then the same with its coat fluffed all the way up.
+// How far out its side is, by height and length; then the same with its coat fluffed all the way up; then how much higher or lower what is there lies (bodies/drape.js).
 @binding(4, 17) var sides: read_buffer<f32>;
 
 // (A shut wing rides on the coat under it, as far out as that stands just there.)
@@ -34,7 +34,8 @@ fn row(k: i32, u: f32, all: i32) -> f32 {
     return mix(mix(sides[k], sides[all + k], fluff), mix(sides[k + 1], sides[all + k + 1], fluff), u);
 }
 
-fn side(y: f32, z: f32) -> f32 {
+// (Where what is held upright at its side comes to lie: how far out, and how much higher or lower, since over its back it lies round it.)
+fn side(y: f32, z: f32) -> vec2<f32> {
     let g = now[6];
     let n = g.w as i32;
     let i = clamp((z - g.y) / g.z * (g.w - 1.0), 0.0, g.w - 1.001);
@@ -43,7 +44,9 @@ fn side(y: f32, z: f32) -> f32 {
     let b = floor(j) as i32;
     let u = fract(i);
     let v = fract(j);
-    return mix(row(b * n + a, u, n * n), row((b + 1) * n + a, u, n * n), v);
+    let k = b * n + a;
+    let d = 2 * n * n + k;
+    return vec2<f32>(mix(row(k, u, n * n), row(k + n, u, n * n), v), mix(mix(sides[d], sides[d + 1], u), mix(sides[d + n], sides[d + n + 1], u), v));
 }
 
 // Lumps, -1..1: cheap, and the same on it wherever it goes.
@@ -79,13 +82,18 @@ fn laid(v_in: mesh::Vertex, lies: f32) -> mesh::Vertex {
         let y = at.y + rest.y;
         let z = at.z + rest.z;
         let out = side(y, z);
-        let x = s * (out + mine.x + rest.w * state.z) - rest.x;
+        // (How it turns there, up its side and along it; which way is out of it in its slice.)
+        let e = 0.02;
+        let dy = (side(y + e, z) - side(y - e, z)) / (2.0 * e);
+        let dz = (side(y, z + e) - side(y, z - e)) / (2.0 * e);
+        let off = select(abs(out.y) < 1e-6, vec2<f32>(1.0, 0.0), normalize(vec2<f32>(max(1.0 + dy.y, 1e-3), -dy.x))) * (mine.x + rest.w * state.z);
+        let x = s * (out.x + off.x) - rest.x;
         // (Not quite shut, it stays by its body in front, at its wrist, and it is its tip that stands off.)
         let held = select(now[7].y > 0.0, mix(shut, smoothstep(0.1, 0.55, shut), smoothstep(now[7].x - now[7].y, now[7].x, z)), shut);
-        v.pos += c0 * ((x - at.x) * held);
+        v.pos += c0 * ((x - at.x) * held) + c1 * ((out.y + off.y) * held);
         if (mine.x >= 0.0) {
-            let e = 0.02;
-            let lain = normalize(c0 * s - c1 * ((side(y + e, z) - side(y - e, z)) / (2.0 * e)) - c2 * ((side(y, z + e) - side(y, z - e)) / (2.0 * e)));
+            let up = max(1.0 + dy.y, 1e-3);
+            let lain = normalize(c0 * (s * up) - c1 * dy.x + c2 * (dy.x * dz.y - up * dz.x));
             let way = select(dot(lain, v_in.normal) >= 0.0, 1.0, -1.0);
             v.normal = normalize(mix(normalize(v_in.normal), lain * way, held));
         }

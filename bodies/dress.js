@@ -69,7 +69,7 @@ function grown(m, trunk, { body, pieces = [], arm, apart = 0.165, r = R, fluff =
     if (arm) for (const [piece, s] of m.pads ?? []) { const skin = skinOf(m, piece); grow(skin, (p, n, v) => { const g = arm(p, n); return g && { color: skin.on(v).c, way: [0.3 * s, 0.9 * n[1], -1], kind: 0, free: true, ...g }; }, (k) => { bag.lies[k] = -0.02; }); }
     const it = bag.done(), each = (L, none) => Float32Array.from({ length: it.P.length / 3 }, (_, k) => L[k] ?? none); return { ...it, lies: each(bag.lies, -1), stand: each(bag.stand, 0), up: each(bag.up, 0), asked: Uint32Array.from(asked) };
 }
-const FROM = ['bodies/flock.js', 'bodies/birds.js', 'bodies/dress.js', 'bodies/feathers.js', 'bodies/plume.js', 'bodies/bugs.js', 'bodies/skin.js', 'bodies/noise.js', 'motion/perch.js'];
+const FROM = ['bodies/flock.js', 'bodies/birds.js', 'bodies/dress.js', 'bodies/feathers.js', 'bodies/plume.js', 'bodies/feet.js', 'bodies/drape.js','bodies/bugs.js', 'bodies/skin.js', 'bodies/noise.js', 'motion/perch.js'];
 /** Its feathers, put among its pieces. (Growing them takes seconds: they are kept in maps/ under `name`.) Gives what finish() tells of them. */
 export function dressed(m, trunk, wears, how) {
     const it = kept(`bird_${wears.name}`, FROM, () => grown(m, trunk, wears, how)), first = m.positions.length / 3, count = it.P.length / 3;

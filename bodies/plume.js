@@ -4,6 +4,7 @@ import { maker, mix, smooth, over, add, sub, unit, gauss } from "./bugs.js";
 import { noise } from "./noise.js";
 import { TIP, winged } from "../motion/perch.js";
 import { dressed, quill } from "./dress.js";
+import { lapped } from "./drape.js";
 
 export const fine = (p, k) => noise(k * p[0], k * p[1], k * p[2]);
 /** What makes one: bugs.js's maker, its rows filled out (down as up, where it is not said). */
@@ -56,7 +57,16 @@ function seated(m, skin, { y, z, r, open, rise = 0.002, wide = 0.005, ring, pupi
             const w = A * q / 28, a = 2 * Math.PI * j / N, far = r * Math.sin(w) / open, c = ring ? over(over([0.004, 0.003, 0.003], ring, smooth(pupil - 0.05, pupil + 0.05, far)), [0.01, 0.007, 0.005], smooth(0.86, 0.97, far)) : [0.006, 0.0035, 0.0025];
             return { p: over1(place(r * Math.sin(w) * Math.cos(a), r * Math.sin(w) * Math.sin(a), r * Math.cos(w))), c: [...c, 1], b, b2: b, w: 0 };
         }, s > 0, 1);
-        for (const [name, way] of [['lid', 1], ['under', -1]]) { const i = m.hang(`${name}${k}`, e, 'head'), L = 18; m.sheet(12, L, (q, j) => { const b = -0.05 + (A + 0.04) * q / 12, a = (2 * j / L - 1) * Math.acos(Math.min(1, Math.cos(A) / Math.cos(b))); return { p: over1(place(way * R2 * Math.cos(a) * Math.sin(b), R2 * Math.sin(a), R2 * Math.cos(a) * Math.cos(b))), c: [...over(lid, lid.map((v) => 0.35 * v), smooth(1.5, 0, q)), 1], b: i, b2: i, w: 0 }; }, s * way > 0, 0); }
+        // (Its lids: the rim's own skin, a soft roll along the edge of each, and folds that run as that edge does, closer and deeper near it, where it is drawn up over the ball.)
+        for (const [name, way] of [['lid', 1], ['under', -1]]) {
+            // (It turns about a place a little past the ball's middle: so it sinks as it opens, and goes in under the rim, not out over it.)
+            const i = m.hang(`${name}${k}`, over1(add(C, U.map((v) => -0.1 * r * way * v))), 'head'), L = 40, D = 36, FOLDS = way > 0 ? [0.26, 0.5, 0.78] : [0.2, 0.36, 0.56, 0.8];
+            m.sheet(D, L, (q, j) => {
+                const u = q / D, b = -0.05 + (A + 0.04) * u, x = 2 * j / L - 1, a = x * Math.acos(Math.min(1, Math.cos(A) / Math.cos(b))), grain = noise(70 * a + 9 * way, 95 * b, 3), wander = 0.022 * Math.sin(5 * x + 40 * way) + 0.012 * noise(4 * x, 9 * u, way);
+                const fold = FOLDS.reduce((v, f, n) => Math.max(v, (1 - 0.14 * n) * gauss(u - f - wander * (1 + 0.4 * n), 0.024 + 0.01 * n)), 0) * smooth(1, 0.75, Math.abs(x)), roll = gauss(u - 0.05, 0.05), R = R2 * (0.994 + 0.008 * roll - 0.012 * fold + 0.002 * grain) /* (no farther out than the rim, or it shows over it, open) */;
+                return { p: over1(place(way * R * Math.cos(a) * Math.sin(b), R * Math.sin(a), R * Math.cos(a) * Math.cos(b))), c: [...over([0.012, 0.009, 0.008], lid, smooth(0, 0.035, u) * (0.82 + 0.14 * grain) * (1 - 0.4 * fold)), 1], b: i, b2: i, w: 0 };
+            }, s * way > 0, 0);
+        }
         // (The rim: up off the ball, round, and down into the skin.)
         m.sheet(Q, N, (q, j) => {
             const a = 2 * Math.PI * j / N, u = q / Q, wave = 1 + 0.05 * Math.sin(3 * a + 1), far = open + (wide * u - 0.0006) * wave, ball = Math.sqrt(Math.max(0, r * r - Math.min(far, open) ** 2)), from = place(far * Math.cos(a), far * Math.sin(a), 0.3 * low), skinAt = q > 1 ? dot(sub(m.face(skin, from, n), C), n) : 0, lip = 0.05 * open, h = q < 2 ? ball + (q ? lip : -0.7 * lip) : mix(ball + lip * Math.sin(Math.PI * Math.min(1, 0.5 + u)), skinAt - 0.0012, smooth(0.15, 1, u));
@@ -94,23 +104,7 @@ export function tail(m, { n, at, slope, long, paint, wear, ...f }) {
     for (let i = 0; i < n; i++) { const q = i - (n - 1) / 2; feathers.push({ side: q, up: 0.016 - 0.0028 * Math.abs(q), long: typeof long === 'function' ? long(Math.abs(q)) : long }); const b = m.hang(`t${i}`, at, 'tail'); feather(m, b, { cup: 0.3, droop: 0.02, tip: 0.18, ...f, roll: 0, long: typeof long === 'function' ? long(Math.abs(q)) : long, ...(wear ? wear(i, q) : { paint: paint(i, q) }) }); }
     return { slope, feathers };
 }
-/** Its legs, hung straight down from `hip`: shin (feathered), shank (scaled), and toes of two joints and a claw. thick: its shank's half width; thigh: rows of [how far, half width]. */
-export function legs(m, { hip, foot, leg, toes, thick, thigh, down, color, dark, claw = [0.035, 0.022, 0.016], nail = 1 }) {
-    const scale = (t, a) => { const g = gauss((t * 13) % 1 - 0.5, 0.1); return { d: -0.09 * thick * g * (Math.sin(a) > -0.3 ? 1 : 0), c: over(color, dark, 0.35 + 0.4 * g) }; }, w0 = thick, thighs = []; thighs.shanks = [];
-    for (const [k, s] of [['+', 1], ['-', -1]]) {
-        const K = [hip[0] * s, hip[1], hip[2]], P = [foot[0] * s, foot[1], foot[2]];
-        m.hang(`shin${k}`, K, 'body'); thighs.push(m.turned(`shin${k}`, m.rod(K, add(K, [0, -leg[0], 0]), thigh), down, { n: 40, m: 30, up: [0, 0, 1] }));
-        m.hang(`shank${k}`, K, `shin${k}`); thighs.shanks.push(m.turned(`shank${k}`, m.rod(K, add(K, [0, -leg[1], 0]), [[0, 1.5 * w0, 1.7 * w0], [0.08, 1.15 * w0, 1.4 * w0], [0.5, 0.9 * w0, 1.15 * w0], [0.92, 1.07 * w0, 1.2 * w0], [1, 1.15 * w0]]), scale, { n: 90, m: 18, up: [0, 0, 1] }));
-        m.hang(`foot${k}`, P, `shank${k}`); m.ball(`foot${k}`, P, [1.45 * w0, 1.2 * w0, 1.5 * w0], color, 0);
-        toes.forEach((g, i) => {
-            const w = g.back ? -1 : 1, half = g.long * 0.5, q = (z, y) => [P[0], P[1] + y, P[2] + w * z], N = nail * w0 / 0.0118; m.hang(`toe${k}${i}`, P, `foot${k}`); m.hang(`nail${k}${i}`, q(half, 0), `toe${k}${i}`);
-            m.turned(`toe${k}${i}`, m.rod(q(0, -0.003), q(half, -0.009), [[0, 1.02 * w0], [0.3, 0.89 * w0], [0.5, w0], [1, 0.8 * w0]]), scale, { n: 24, m: 14 });
-            m.turned(`nail${k}${i}`, m.rod(q(half, -0.009), q(g.long * 0.82, -0.013), [[0, 0.83 * w0], [0.5, 0.78 * w0], [0.8, 0.83 * w0], [1, 0.5 * w0]]), scale, { n: 20, m: 14 });
-            m.turned(`nail${k}${i}`, [[...q(g.long * 0.8, -0.01), 0.0055 * N, 0.006 * N], [...q(g.long * (0.8 + 0.12 * nail), -0.006), 0.004 * N, 0.0045 * N], [...q(g.long * (0.8 + 0.24 * nail), -0.02 * nail), 0.0006, 0.0006]], () => ({ c: claw }), { n: 14, m: 10 });
-        });
-    }
-    return thighs;
-}
+export { legs } from "./feet.js";
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 /** The coat of feathers over a piece of `turned`: small ones, ragged at their tips, each rooted in the skin and lying back along it (way -1: toward its first row), over the ones behind it. It moves as the skin under it does.
  * size(t, up, p) -> [how long, how far its tip stands out (m)], or nothing: none here.  wing(y, z): how much a shut wing lies there (0 to 1): none grow under it, and what grows ahead of it and above lies over its edge.
@@ -154,11 +148,15 @@ export function plumage(m, { first, n, m: round }, { size, way = -1, wide = 0.42
 /** What a bird gives: its body; what of it fluffs out (`share(t)`: how much, along its trunk), what lies on it, and its rig. Its coat is short where a shut wing covers it. */
 export function finish(m, skin, look, rig, { much = 0.085, share, shuts = true, plumes, over: above = 0.04, pieces = [], wears /* (real ones, all over it: dress.js) */ }) {
     const lay = rig.lay ?? {}, side = sides(m, skin, lay), count = (skin.n + 1) * skin.m, V = skin.first, S = (k) => 0.5 - 0.5 * Math.cos(Math.PI * Math.floor((k - V) / skin.m) / skin.n);
+    // (What a shut wing lies on: its trunk and its tail's root.)
+    const under0 = new Set(m.bones.map((b, i) => (/^(body|tail|neck\d+)$/.test(b.name) ? i : -1))), lap = shuts && lapped(m, (k) => m.kind[k] === 0 && m.drape[k] === undefined && under0.has(m.bone[k]), side, lay);
     let wing = () => 0; const bare = () => { for (let k = V; k < V + count; k++) m.colors[4 * k + 3] *= mix(1, 0.12, wing(m.positions[3 * k + 1], m.positions[3 * k + 2], m.positions[3 * k])); };
     if (shuts) {
         const under = winged(rig.wing, 0).filter((w) => w.name[0] === 'f').flatMap((w) => { const f = rig.wing.feathers[w.name[1]]; if (wears && f.inside) return []; /* (shut, it is in under the others) */ return [0.1, 0.3, 0.45, 0.6, 0.75, 0.88].map((u) => [1, 2].map((e) => rig.wing.shutAt[e] + w.at[e] - w.M[3 * e + 2] * f.long * u)); });
         const W = 120, H = new Float32Array(W * W), Z0 = lay.z ?? -1, Y0 = lay.y ?? 0, D = (lay.long ?? 1.6) / W, near_ = (lay.long ?? 1.6) / 1.6; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { let near = 9; for (const [y, z] of under) near = Math.min(near, Math.hypot(y - Y0 - j * D, z - Z0 - i * D)); H[j * W + i] = smooth(0.05 * near_, 0.02 * near_, near); }
-        wing = (y, z, x) => { const i = Math.max(0, Math.min(W - 1, Math.round((z - Z0) / D))), j = Math.max(0, Math.min(W - 1, Math.round((y - Y0) / D))); return Math.abs(x) < 0.45 * side(y, z) ? 0 : H[j * W + i]; };
+        // (And over its back, as seen from above.)
+        const over_ = under.filter(([y, z]) => lap.dy(y, z) < 0).map(([y, z]) => [lap.x(side)(y, z), z]), T = new Float32Array(W * W); for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { let near = 9; for (const [x, z] of over_) near = Math.min(near, Math.hypot(x - j * D, z - Z0 - i * D)); T[j * W + i] = smooth(0.05 * near_, 0.02 * near_, near); }
+        wing = (y, z, x) => { const cell = (v) => Math.max(0, Math.min(W - 1, Math.round(v / D))), i = cell(z - Z0), on = Math.abs(x) < 0.45 * side(y, z) ? 0 : H[cell(y - Y0) * W + i]; return y > lap.widest(z) ? Math.max(on, T[cell(Math.abs(x)) * W + i]) : on; };
         if (!rig.flies && !wears) bare();
     }
     const own = m.positions.length / 3, worn = wears && dressed(m, skin, wears, { share, wing, above }); if (plumes) { plumage(m, skin, { ...plumes, wing, keep: rig.flies }); if (rig.flies) bare(); for (const [piece, o] of pieces) plumage(m, piece, { way: 1, ...o }); for (const q of [skin, ...pieces.map((e) => e[0])]) for (let k = q.first; k < q.first + (q.n + 1) * q.m; k++) m.colors[4 * k + 3] *= 0.2; } // (its down, under them)
@@ -167,11 +165,13 @@ export function finish(m, skin, look, rig, { much = 0.085, share, shuts = true, 
     if (worn) worn.stand.forEach((v, k) => { fluffs[own + k] = v; }); else for (let k = own; k < all; k++) { let t = 0.5; if (m.soft[k]) { const z = m.positions[3 * k + 2], y = m.positions[3 * k + 1]; let best = 9; for (let j = 0; j <= skin.n; j += 5) { const q = V + j * skin.m, r = q + (skin.m >> 1), d = Math.hypot((m.positions[3 * q + 1] + m.positions[3 * r + 1]) / 2 - y, (m.positions[3 * q + 2] + m.positions[3 * r + 2]) / 2 - z); if (d < best) { best = d; t = S(q); } } fluffs[k] = share(t) * m.stand[k]; } }
     const soft = new Float32Array(3 * all); m.soft?.forEach((v, k) => soft.set(v, 3 * k)); if (worn) soft.set(worn.N, 3 * own);
     return m.done(look, {
-        ...(shuts ? { drape: { lies: Float32Array.from({ length: all }, (_, i) => m.drape[i] ?? -1), bone: m.of('body'), side } } : {}),
+        ...(shuts ? { drape: { lies: Float32Array.from({ length: all }, (_, i) => m.drape[i] ?? -1), bone: m.of('body'), side: lap.x(side), over: lap.x, dy: lap.dy } } : {}),
         puff: { from: 0, count: all, much, share: fluffs }, rig, trunk: { first: V, n: skin.n, m: skin.m },
         ...(plumes ? { plumed: { from: own, soft, over: Float32Array.from({ length: all }, (_, k) => above * (m.over[k] ?? 0) - (m.sunk?.[k] ?? 0)) } } : {}),
         ...(worn ? { plumed: { from: own, soft, over: Float32Array.from({ length: all }, (_, k) => worn.up[k - own] ?? 0) }, worn: { from: own, r: worn.r, T: worn.T, tags: worn.tags, count: worn.count, asked: worn.asked } } : {}),
     });
 }
+/** How a feather slopes on a shut wing (degrees), its root `low` down across it, for its tip to come `to` down: so that a wing's long ones, each longer than the last, end in one point. */
+export const points = (low, long, to) => -90 - Math.asin((low - to) / long) * 180 / Math.PI;
 /** Where feather `i` of a row of `n` lies across a shut wing: from `low` to `high`, the row drawn in by `round` (0 to 1) as its shoulder is. */
 export const across = (i, n, shift, low, high, round = 0) => { const a = (i + shift) / (n - 0.5), mid = 0.45 * low + 0.55 * high; return mix(mix(low, mid, round), mix(high, mid, round), a); };

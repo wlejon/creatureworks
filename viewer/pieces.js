@@ -33,7 +33,7 @@ export function pieces(scene, made, module) {
     const top = scene.createMesh({ mesh: 'box', halfW: 1e-4, halfH: 1e-4, halfD: 1e-4, castsShadow: false }), state = new Float32Array(32), now = bro.kernel.createBuffer(state);
     let sides = null;
     if (drape) {
-        const { y = 0.15, z = -0.95, long = 1.792 } = rig.lay ?? {}, G = new Float32Array(2 * SIDES * SIDES), up = P.map((v, k) => v + (puff ? puff.much * (puff.share[Math.floor(k / 3) - puff.from] ?? 0) : 0) * N[k]), ways = [drape.side, trunk ? outOf({ positions: up }, trunk, rig.lay) : drape.side];
+        const { y = 0.15, z = -0.95, long = 1.792 } = rig.lay ?? {}, G = new Float32Array(3 * SIDES * SIDES), up = P.map((v, k) => v + (puff ? puff.much * (puff.share[Math.floor(k / 3) - puff.from] ?? 0) : 0) * N[k]), full = trunk && outOf({ positions: up }, trunk, rig.lay), ways = [drape.side, full ? drape.over?.(full) ?? full : drape.side, drape.dy ?? (() => 0)];
         for (const [k, side] of ways.entries()) for (let j = 0; j < SIDES; j++) for (let i = 0; i < SIDES; i++) G[(k * SIDES + j) * SIDES + i] = side(y + long * j / (SIDES - 1), z + long * i / (SIDES - 1));
         sides = bro.kernel.createBuffer(G); state.set([y, z, long, SIDES], 24); state.set([...R[drape.bone], 0.4 * (puff?.much ?? 0)], 16);
         const w = rig.wing; if (w?.shutAt && w.arm) state.set([w.shutAt[2] + 0.5 * w.arm[1], 2.4 * w.arm[1]], 28); // (A shut wing's front, and how far back from it it hinges.)

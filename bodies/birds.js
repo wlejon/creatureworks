@@ -4,7 +4,7 @@
 import { mix, smooth, over, gauss } from "./bugs.js";
 import { FLOCK } from "./flock.js";
 import { FANCY } from "./fancy.js";
-import { across, bird, eyes, fine, finish, legs, neck, tail, trunk, wings } from "./plume.js";
+import { across, bird, eyes, fine, finish, legs, neck, points, tail, trunk, wings } from "./plume.js";
 import { PLAIN } from "./dress.js";
 
 const shade = (c, g) => c.map((v) => v * (0.82 + 0.3 * g));
@@ -33,7 +33,7 @@ export const BIRD = {
         eyes(m, skin, { y: E[0], z: E[1], r: 0.032, open: 0.0148, rise: 0.0006, wide: 0.0045, ring: [0.03, 0.012, 0.006], pupil: 0.62, lid: [0.03, 0.028, 0.028] });
         // Its wings, as long as its back: nine great feathers on its hand, nine on its forearm, and rows over their roots, smaller and smaller to its shoulder.
         const F = [], ink = (dark, tone, kind = 3) => ({ kind, color: over(DARK, SLATE, dark), tone });
-        for (let i = 8; i >= 0; i--) F.push({ on: 'hand', u: (i + 0.5) / 9, shut: -103 + 1.1 * i, spread: mix(-80, -12, (i / 8) ** 1.1), up: 0, low: 0.036 + 0.005 * i, rise: 0.02, long: mix(0.56, 0.78, smooth(0, 6.5, i)) - (i > 7 ? 0.03 : 0), wide: 0.08, lead: mix(0.4, 0.22, i / 8), bends: 1, ...ink(0.15, 0.7) });
+        for (let i = 8; i >= 0; i--) { const low = 0.036 + 0.005 * i, long = [0.55, 0.585, 0.62, 0.655, 0.69, 0.725, 0.755, 0.78, 0.765][i]; F.push({ on: 'hand', u: (i + 0.5) / 9, shut: points(low, long, mix(-0.1, -0.07, i / 8)), spread: mix(-80, -12, (i / 8) ** 1.1), up: 0, low, rise: 0.02, long, wide: 0.08, lead: mix(0.4, 0.22, i / 8), tip: 0.5, bends: 1, ...ink(0.15, 0.7) }); }
         for (let i = 0; i < 9; i++) F.push({ on: 'fore', u: i / 9, shut: -100 - 0.9 * i, spread: -84 - 4 * i, up: 0.006, low: mix(0.07, -0.026, i / 8), rise: 0.027, long: i < 6 ? 0.5 - 0.006 * i : mix(0.46, 0.36, (i - 6) / 2), wide: i < 6 ? 0.08 : 0.1, lead: 0.42, tip: i < 6 ? 0.3 : 0.45, ...ink(i < 6 ? 0.3 : 0.6, 0.6, i < 6 ? 3 : 2) });
         for (const [n, long, rise, back, dark, from, round] of [[9, 0.24, 0.032, 0.0, 0.45, 40, 0], [10, 0.165, 0.034, 0.015, 0.75, 60, 0.04], [10, 0.12, 0.034, 0.04, 0.85, 80, 0.12], [9, 0.1, 0.032, 0.068, 0.95, 100, 0.25], [8, 0.09, 0.029, 0.094, 1, 120, 0.42], [6, 0.08, 0.025, 0.117, 1, 140, 0.62]]) for (let i = 0; i < n; i++) F.push({ on: 'cover', u: 0.1 + 0.5 * i / n, shut: -99 - 1.2 * i, spread: -75 - 4 * i, up: 0.012, back, low: across(i, n, 0.5 * (from / 20 % 2), 0.072, -0.045, round), rise, long: long * (1 - 0.02 * i), wide: 0.07, lead: 0.5, tip: 0.55, ...ink(dark, 0.5, 2) });
         wings(m, { feathers: F });

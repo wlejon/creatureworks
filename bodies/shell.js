@@ -2,6 +2,7 @@
 //   drawer(scene, body) -> { pose(at, sweep?) }   at: 16 numbers a bone; fluff: how far its coat stands out (`puff`); sweep: the same at moments its wings are seen at all together, as a wing too fast to see is
 import { facing } from "./skin.js";
 import { KIND } from "./bugs.js";
+import { laps } from "./drape.js";
 import { HOME } from "../tools/home.js";
 const FEATHER = require('fs').readFileSync(`${HOME}/bodies/feather.bk`, 'utf8');
 
@@ -31,8 +32,8 @@ export function drawer(scene, { positions: P, indices: I, colors, uvs, bone, bon
             const m = 16 * drape.bone, r = R[drape.bone];
             for (let j = 0; j < from.length; j++) {
                 const lies = drape.lies[from[j]]; if (lies < -0.5) continue; // (-1: not of a wing; a little under 0: within its body, shut)
-                const e = 3 * j, dx = p[e] - at[m + 12], dy = p[e + 1] - at[m + 13], dz = p[e + 2] - at[m + 14], vx = dx * at[m] + dy * at[m + 1] + dz * at[m + 2], vy = dx * at[m + 4] + dy * at[m + 5] + dz * at[m + 6], vz = dx * at[m + 8] + dy * at[m + 9] + dz * at[m + 10], s = P[3 * from[j]] > 0 ? 1 : -1, k = shut[s > 0 ? 0 : 1], x = s * (drape.side(vy + r[1], vz + r[2]) + lies + 1.5 * (puff?.much ?? 0.07) * fluff) - r[0], by = (x - vx) * k;
-                for (let a = 0; a < 3; a++) p[e + a] += by * at[m + a];
+                const e = 3 * j, dx = p[e] - at[m + 12], dy = p[e + 1] - at[m + 13], dz = p[e + 2] - at[m + 14], vx = dx * at[m] + dy * at[m + 1] + dz * at[m + 2], vy = dx * at[m + 4] + dy * at[m + 5] + dz * at[m + 6], vz = dx * at[m + 8] + dy * at[m + 9] + dz * at[m + 10], s = P[3 * from[j]] > 0 ? 1 : -1, k = shut[s > 0 ? 0 : 1], [X, Y] = laps(drape, vy + r[1], vz + r[2], lies + 1.5 * (puff?.much ?? 0.07) * fluff), by = (s * X - r[0] - vx) * k, up = (Y - r[1] - vy) * k;
+                for (let a = 0; a < 3; a++) p[e + a] += by * at[m + a] + up * at[m + 4 + a];
             }
             // (Those lying there face as they lie now; the rest as their bones have them.)
             if (from.length && drape.lies[from[0]] >= 0) { if (!plumed) return { positions: p, normals: null }; return { positions: p, normals: q, lain: (f) => { for (let j = 0; j < from.length; j++) if (from[j] < plumed.from) for (let a = 0; a < 3; a++) q[3 * j + a] = f[3 * j + a]; } }; }
