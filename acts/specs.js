@@ -15,15 +15,16 @@ export const SPECS = {
     // Never off the ground: a hind foot, then the fore of its side, each rolling flat onto its pad. 4.5 km/h.
     elephant_walk: {
         prepare: (body) => body.legs.forEach((l) => { l.bend ??= l.fore ? [-0.65, 1.25] : [1, -0.75]; l.hold ??= l.fore ? [-1, 0.5] : [1, -0.7]; }),
-        time: 1.75, speed: 1.15 * ELEPHANT, gravity: 9.81 * ELEPHANT, weight: 0, vault: 0.009, rock: 0, crouch: 0.003, give: 0.016, gaze: { neck: ['neck0'], level: 0.4, hold: [0, 0] },
+        time: 1.98, speed: 1.03 * ELEPHANT, gravity: 9.81 * ELEPHANT, weight: 0, vault: 0.009, rock: 0, crouch: 0.003, give: 0.016, gaze: { neck: ['neck0'], level: 0.4, hold: [0, 0] },
         legs: four({ duty: 0.69, ahead: 0.27, lift: 0.085, out: -0.035, follow: 0.9, early: 0.6, peak: 0.45, toe: [-0.06, 0, 0.42, 0.7], share: 0.22 }, { duty: 0.67, ahead: 0.29, lift: 0.1, out: -0.03, slide: 0.05, follow: 0.9, early: 0.6, peak: 0.42, toe: [-0.08, 0, 0.4, 0.95], share: 0.28 }, [0, 0.21, 0.5, 0.71]),
         plan: { pairs: [{ legs: [0, 2], lag: [0.45, 0.5] }, { legs: [1, 3], lag: [0.45, 0.5] }] },
         turn: {
-            pelvis: [[0, [0.008, 0.3, 2]], [0, [0.035, 0]], [0, [0.03, 0.34]]], loin: [[0], [0, [-0.035, 0]], [0, [-0.02, 0.34]]], chest: [[0], [0, [-0.03, 0.2]], [0, [-0.025, 0.55]]],
-            neck0: [[0, [0.025, 0.1, 2]], [0, [0.025, 0.22]], [0, [0.015, 0.55]]], head: [[0.02, [0.03, 0.14, 2]], [0, [0.02, 0.25]], [0, [0.01, 0.6]]],
-            ...chain('trunk', 7, { hang: [0.06, 0.02, 0, -0.03, -0.08, -0.14, -0.2], nod: 0.022, at: 0.2, sway: 0.045, side: 0.3, late: 0.045, grow: 1.12 }),
+            pelvis: [[0, [0.012, 0.3, 2]], [0, [0.055, 0]], [0, [0.045, 0.34]]], loin: [[0], [0, [-0.055, 0]], [0, [-0.03, 0.34]]], chest: [[0], [0, [-0.045, 0.2]], [0, [-0.035, 0.55]]],
+            neck0: [[0, [0.032, 0.1, 2]], [0, [0.03, 0.22]], [0, [0.015, 0.55]]], head: [[0.02, [0.05, 0.14, 2]], [0, [0.025, 0.25]], [0, [0.012, 0.6]]],
+            ...chain('trunk', 7, { hang: [0.05, 0, -0.03, -0.04, -0.06, -0.16, -0.3], nod: 0.024, at: 0.2, sway: 0.06, side: 0.3, late: 0.05, grow: 1.12 }),
             ...tail(3, { hang: 0.04, sway: 0.1, side: 0.4, late: 0.08, grow: 1.3 }),
-            'ear+': [[0], [-0.3, [0.08, 0.3]]], 'ear-': [[0], [0.3, [0.08, 0.36]]],
+            // (Its ears stand off its neck and go to and fro, their blades after their roots, their lobes last.)
+            'ear+': [[0], [-0.24, [0.1, 0.3]]], 'ear-': [[0], [0.24, [0.1, 0.42]]], 'flap+': [[0], [0.05, [0.09, 0.42]]], 'flap-': [[0], [-0.05, [0.09, 0.54]]], 'lobe+': [[0], [0, [0.08, 0.5]]], 'lobe-': [[0], [0, [0.08, 0.62]]],
         },
     },
     // The glider: a bear's walk, low and swaggering, each fore foot turned in as it swings; its shoulders roll, its head hangs and swings, its tail drags after.

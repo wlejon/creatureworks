@@ -14,9 +14,10 @@ fn eyeball(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     let y = dot(d, up);
     let r = length(vec2<f32>(x, y));
     let streak = grain::noise(vec3<f32>(atan2(y, x) * 9.0, r * 5.0, 1.0)).w;
-    var c = mix(vec3<f32>(0.022, 0.009, 0.004), vec3<f32>(0.07, 0.03, 0.011), streak);
+    var c = mix(vec3<f32>(0.018, 0.0085, 0.0045), vec3<f32>(0.045, 0.022, 0.011), streak);
     c = mix(c, vec3<f32>(0.012, 0.007, 0.005), smoothstep(0.55, 0.72, r));
-    c = mix(c, vec3<f32>(0.09, 0.05, 0.04), smoothstep(0.78, 0.9, r));
+    // (Hardly any white is seen of it, and that is brown.)
+    c = mix(c, vec3<f32>(0.022, 0.012, 0.009), smoothstep(0.76, 0.9, r));
     c = mix(vec3<f32>(0.002, 0.002, 0.002), c, smoothstep(0.3, 0.38, r / at.pupil));
     o.base_color = c * mix(1.0, 0.3, smoothstep(0.1, 0.55, d.y));
     o.roughness = 0.06;
@@ -37,11 +38,20 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
         // Ivory: split fine along it, stained in the splits.
         let along = grain::noise(vec3<f32>(p.x * 420.0, p.y * 420.0, p.z * 14.0));
         let split = smoothstep(0.62, 0.8, along.w);
-        o.base_color = s.base_color * (0.86 + 0.28 * c.w) * mix(1.0, 0.62, split * near);
+        o.base_color = s.base_color * (0.86 + 0.28 * c.w) * mix(1.0, 0.86, split * near);
         o.roughness = 0.3 + 0.2 * c.w;
         o.specular = 1.0;
         rise += (along.xyz * vec3<f32>(0.3, 0.3, 0.0)) * split * fine;
         return grain::Painted { s: o, rise: rise };
+    }
+    if (p.y < 0.075 && s.base_color.g > 0.106 && s.base_color.b > 0.7 * s.base_color.r) {
+        // Its nails: horn, smooth, worn pale at their edge, faintly lined down.
+        let lined = grain::noise(vec3<f32>(p.x * 300.0, p.y * 30.0, p.z * 300.0));
+        // (Dull, and grown over with the dust it walks in, more toward its root.)
+        o.base_color = s.base_color * (0.34 + 0.2 * lined.w + 0.16 * c.w) * (1.0 - 0.35 * smoothstep(0.03, 0.06, p.y));
+        o.roughness = 0.7 + 0.15 * c.w;
+        o.specular = 0.4;
+        return grain::Painted { s: o, rise: lined.xyz * vec3<f32>(0.12, 0.0, 0.12) * near };
     }
     let wet = grain::wet(s.base_color);
     let ax = abs(p.x);
@@ -55,19 +65,22 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     var big = vec4<f32>(0.0);
     var small = vec4<f32>(0.0);
     if (round < 1.0) {
-        big += (1.0 - round) * grain::plates(p * vec3<f32>(46.0, 34.0, 50.0) + 0.22 * c.xyz);
-        small += (1.0 - round) * grain::plates(p * vec3<f32>(120.0, 96.0, 130.0) + 0.2 * c.xyz);
+        big += (1.0 - round) * grain::plates(p * vec3<f32>(105.0, 72.0, 118.0) + 0.5 * c.xyz);
+        small += (1.0 - round) * grain::plates(p * vec3<f32>(250.0, 190.0, 270.0) + 0.35 * c.xyz);
     }
     if (round > 0.0) {
-        big += round * grain::plates(p * vec3<f32>(34.0, 62.0, 34.0) + 0.22 * c.xyz);
-        small += round * grain::plates(p * vec3<f32>(92.0, 160.0, 92.0) + 0.2 * c.xyz);
+        big += round * grain::plates(p * vec3<f32>(72.0, 128.0, 72.0) + 0.5 * c.xyz);
+        small += round * grain::plates(p * vec3<f32>(190.0, 320.0, 190.0) + 0.35 * c.xyz);
     }
-    let hard = (0.4 + 0.5 * smoothstep(0.2, 0.8, grain::noise(p * 4.2 + vec3<f32>(3.0, 8.0, 1.0)).w)) * (1.0 - 0.85 * ear) * (1.0 - wet);
+    // (Its cracks are not the same everywhere: here they stand deep, there it is all but smooth.)
+    let hard = (0.12 + 0.62 * smoothstep(0.3, 0.8, grain::noise(p * 4.2 + vec3<f32>(3.0, 8.0, 1.0)).w)) * (1.0 - 0.85 * ear) * (1.0 - wet);
     let deep = smoothstep(0.14, 0.015, big.w) * hard;
     let thin = smoothstep(0.2, 0.02, small.w) * (0.4 + 0.6 * hard) * (1.0 - 0.6 * ear);
     rise += (big.xyz * smoothstep(0.0, 0.16, big.w) * 0.55 * hard + small.xyz * smoothstep(0.0, 0.16, small.w) * 0.34 * (0.4 + 0.6 * hard)) * near * (1.0 - wet);
     // Rings round its trunk, close and uneven, deepest before; short folds across its legs, where they bend most.
-    let wave = p.y * 330.0 + 5.0 * c.w + 3.0 * grain::noise(p * 11.0).w;
+    // (Laid askew: noise whose boxes meet down the middle of its trunk has its rings meet there too, in a line.)
+    let bent = vec3<f32>(0.8 * p.x + 0.6 * p.z, p.y, 0.8 * p.z - 0.6 * p.x);
+    let wave = p.y * 330.0 + 5.0 * grain::noise(bent * 42.0).w + 3.0 * grain::noise(bent * 11.0).w;
     let ring = nose * (0.55 + 0.45 * smoothstep(-0.2, 0.7, at.n.z));
     let some = smoothstep(0.45, 0.7, grain::noise(p * 5.0 + vec3<f32>(5.0, 0.0, 2.0)).w);
     let across = p.y * 150.0 + 6.0 * grain::noise(p * 9.0).w + 1.5 * c.w;

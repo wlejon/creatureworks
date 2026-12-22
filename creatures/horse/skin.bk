@@ -27,7 +27,7 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
         var e = s;
         let streak = grain::noise(vec3<f32>(atan2(y, x) * 9.0, length(vec2<f32>(x, y)) * 5.0, 2.0)).w;
         let bar = length(vec2<f32>(x / 0.5, y / (0.24 * at.pupil)));
-        e.base_color = mix(vec3<f32>(0.0012, 0.0013, 0.0018), mix(vec3<f32>(0.004, 0.002, 0.0012), vec3<f32>(0.02, 0.0075, 0.003), clamp(streak - 0.6 * y, 0.0, 1.0)), smoothstep(0.85, 1.15, bar));
+        e.base_color = mix(vec3<f32>(0.0012, 0.0013, 0.0018), mix(vec3<f32>(0.007, 0.0032, 0.0017), vec3<f32>(0.036, 0.0135, 0.005), clamp(streak - 0.6 * y, 0.0, 1.0)) * smoothstep(0.98, 0.72, length(vec2<f32>(x, y))), smoothstep(0.85, 1.15, bar));
         e.roughness = 0.04;
         return grain::Painted { s: e, rise: vec3<f32>(0.0) };
     }
@@ -35,10 +35,13 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     let near = smoothstep(10.0, 2.5, at.far);
     if (grain::wet(s.base_color) > 0.5) { return grain::Painted { s: grain::mouthed(p, s, 0.5), rise: vec3<f32>(0.0) }; }
     if (p.y < 0.1 && at.hair < 0.1) {
-        let k = grain::noise(p * vec3<f32>(26.0, 300.0, 26.0));
-        o.base_color = s.base_color * (0.7 + 0.7 * k.w);
-        o.roughness = 0.42 + 0.2 * k.w;
-        return grain::Painted { s: o, rise: k.xyz * vec3<f32>(0.1, 0.22, 0.1) * near };
+        // (Rings that go round it, few and faint, and the fine lines of its horn down it.)
+        let k = grain::noise(p * vec3<f32>(9.0, 190.0, 9.0));
+        let down = grain::noise(p * vec3<f32>(420.0, 26.0, 420.0));
+        o.base_color = s.base_color * (0.78 + 0.26 * k.w + 0.2 * down.w);
+        o.roughness = 0.5 + 0.14 * down.w + 0.08 * k.w;
+        o.specular = 0.4;
+        return grain::Painted { s: o, rise: (k.xyz * vec3<f32>(0.0, 0.055, 0.0) + down.xyz * vec3<f32>(0.05, 0.0, 0.05)) * near };
     }
     let head = smoothstep(0.98, 1.1, p.z) * smoothstep(1.55, 1.7, p.y);
     let leg = smoothstep(1.0, 0.8, p.y);
@@ -59,7 +62,9 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     let tone = mix(0.5, 0.5 * fine.w + 0.5 * lock.w, 0.25 + 0.75 * seen);
     o.base_color = s.base_color * (0.72 + 0.5 * tone) * dapple * (0.86 + 0.28 * broad);
     // (It shines, but as a coat does: broadly, and broken along its hairs.)
-    o.roughness = 0.5 + 0.2 * tone + 0.06 * broad;
-    o.specular = 0.32;
+    // (Its muzzle is skin more than hair: soft, dull, with a pebbled grain.)
+    let bare = smoothstep(0.3, 0.12, at.hair) * head;
+    o.roughness = mix(0.4 + 0.2 * tone + 0.06 * broad, 0.62, bare);
+    o.specular = mix(0.45, 0.3, bare);
     return grain::Painted { s: o, rise: (fine.xyz * 0.1 * seen + lock.xyz * 0.1 * seen) * way + vein * 0.35 * near };
 }

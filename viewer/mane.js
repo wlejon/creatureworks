@@ -4,7 +4,8 @@
 //       worked out once for all of an act, so that it can be gone through both ways
 //   swinging(scene, read, kept) -> { count, step(dt, at, by, facing, wind), reset(at, by, facing), move(by, facing), destroy() }
 //       worked out as it goes, for one that is ridden or driven: nobody knows where it will be next
-// kept: maps/<creature>_solid.json's: bones, parts and `hair`: { sets: [{ name, hairs, locks, spread, guides: [{ bones: [a, b, how much b], at, way, long, out, off }] }], meets: { set: bones' names }, colour, tip }
+// kept: maps/<creature>_solid.json's: bones, parts and `hair`: { sets: [{ name, hairs, locks, spread, guides: [{ bones: [a, b, how much b], at, way, long, out, off }] }], meets: { set: bones' names }, colour, tip,
+//     fine?: how wide a hair is (1), dull?: how much less it shines, loose?: how much less its locks draw together toward their ends (0..1) }
 import { deep, solid } from "../motion/solid.js";
 /** Who has such hair. */
 export const HAIRED = ['horse', 'giant'];
@@ -77,7 +78,7 @@ function ribbons(scene, read, kept) {
     }
     const thread = bro.kernel.createBuffer(16 * N * G), faces = bro.kernel.createBuffer(new Float32Array(guides.flatMap((g) => [...g.out, 0]))), normals = new Float32Array(3 * V); for (let i = 0; i < V; i++) normals[3 * i + 1] = 1;
     const node = scene.createMesh({ name: 'mane', data: new Mesh({ positions: P, normals, uvs: U, colors: C, indices: I }), roughness: 0.42, metallic: 0, twoSided: true, cullMargin: 8 });
-    node.setShader({ module: read('viewer/mane.bk'), file: 'mane.bk', uniforms: { size: [N, G, 0, 0], root: [...kept.hair.colour, 0], tip: [...kept.hair.tip, 0], at: [0, 0, 0, 0] } }); node.setShaderBuffer('thread', thread); node.setShaderBuffer('faces', faces);
+    node.setShader({ module: read('viewer/mane.bk'), file: 'mane.bk', uniforms: { size: [N, G, 0, kept.hair.fine ?? 1], root: [...kept.hair.colour, kept.hair.dull ?? 0], tip: [...kept.hair.tip, kept.hair.loose ?? 0], at: [0, 0, 0, 0] } }); node.setShaderBuffer('thread', thread); node.setShaderBuffer('faces', faces);
     return { count: V, node, put(places, by, yaw = 0, outs = null) { thread.write(places); if (outs) faces.write(outs); node.setPosition(...by); node.setShaderUniform('at', [...by, yaw]); }, destroy() { node.destroy(); thread.destroy?.(); faces.destroy?.(); } };
 }
 export function mane(scene, read, kept, { pose, time, loops = false, wind = STILL }) {

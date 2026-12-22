@@ -13,6 +13,20 @@ const cell = Number(all[0].toFixed(5)), body = (await bodyOf(creature))(cell), n
 if (all.length !== 1 + 11 * n) throw new Error(`${path} is of another mesh`);
 const P = all.slice(1, 1 + 3 * n), { frame, skin, mesh } = body, I = mesh.indices, low = all.subarray(1 + 3 * n, 1 + 4 * n), high = all.subarray(1 + 4 * n, 1 + 5 * n), Fl = all.subarray(1 + 5 * n, 1 + 8 * n), Fh = all.subarray(1 + 8 * n);
 body.cell = cell;
+// (`eased(p, on)`, a body's own: moves a place [x, y, z] of its skin; on(/bones/): how much of it goes with those. What was fitted is bettered so in code, and its flesh in maps/ is left as it was fitted.)
+if (body.eased) {
+    const faced = () => { const N = new Float32Array(3 * n); for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [3 * I[t], 3 * I[t + 1], 3 * I[t + 2]], u = [0, 1, 2].map((k) => P[b + k] - P[a + k]), v = [0, 1, 2].map((k) => P[c + k] - P[a + k]), w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; for (const o of [a, b, c]) for (let k = 0; k < 3; k++) N[o + k] += w[k]; } for (let i = 0; i < 3 * n; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; for (let k = 0; k < 3; k++) N[i + k] /= l; } return N; };
+    const was = faced(), names = frame.bones.map(([b]) => b), W = skin.boneWeights, B = skin.boneIndices; let most = 0;
+    for (let i = 0; i < n; i++) { const p = [P[3 * i], P[3 * i + 1], P[3 * i + 2]], q = [...p]; body.eased(q, (t) => { let s = 0; for (let k = 0; k < 4; k++) if (W[4 * i + k] && t.test(names[B[4 * i + k]])) s += W[4 * i + k]; return s; }); P.set(q, 3 * i); most = Math.max(most, Math.hypot(...q.map((v, a) => v - p[a]))); }
+    // (`evens(p, on)`, a body's own too: 0..1, how much a place is drawn to the middle of those about it, where its skin was left ragged: a cut's edge, that steps with the cells it was cut from.)
+    if (body.evens) {
+        const sum = new Float32Array(3 * n), many = new Uint16Array(n), much = new Float32Array(n); for (let i = 0; i < n; i++) much[i] = body.evens([all[1 + 3 * i], all[2 + 3 * i], all[3 + 3 * i]], (t) => { let s = 0; for (let k = 0; k < 4; k++) if (W[4 * i + k] && t.test(names[B[4 * i + k]])) s += W[4 * i + k]; return s; });
+        for (let r = 0; r < 12; r++) { sum.fill(0); many.fill(0); for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) { const i = I[t + e], j = I[t + (e + 1) % 3]; if (!much[i] && !much[j]) continue; for (let k = 0; k < 3; k++) { sum[3 * i + k] += P[3 * j + k]; sum[3 * j + k] += P[3 * i + k]; } many[i]++; many[j]++; }
+            for (let i = 0; i < n; i++) if (much[i] && many[i]) for (let k = 0; k < 3; k++) P[3 * i + k] += 0.6 * much[i] * (sum[3 * i + k] / many[i] - P[3 * i + k]); }
+    }
+    const now = faced(); for (const F of [Fl, Fh]) for (let i = 0; i < 3 * n; i += 3) { const v = [0, 1, 2].map((k) => F[i + k] + now[i + k] - was[i + k]), l = Math.hypot(...v) || 1; for (let k = 0; k < 3; k++) F[i + k] = v[k] / l; }
+    say(`eased, ${(1000 * most).toFixed(0)} mm at most`);
+}
 const W4 = skin.boneWeights, B4 = skin.boneIndices, sk = skinner(body, P);
 // (What colour a place is goes by the way it faces: evened, because where a belly is nearly flat the skin steps with the cells it was cut from, and its coat would be painted in boxes.)
 const faces = evened(sk.N, 3, 14); for (let i = 0; i < n; i++) { const l = Math.hypot(faces[3 * i], faces[3 * i + 1], faces[3 * i + 2]) || 1; for (let a = 0; a < 3; a++) faces[3 * i + a] /= l; }
@@ -25,7 +39,7 @@ function evened(A, m, times) {
 }
 for (const F of [Fl, Fh]) F.set(evened(F, 3, 4));
 for (const h of [low, high]) h.set(evened(h, 1, 6));
-if (dressed.hair) dressed.colors.set(evened(dressed.colors, 4, 4));
+if (dressed.hair) dressed.colors.set(evened(dressed.colors, 4, dressed.blurs ?? 4));   // (coat.js's `blurs`: fewer, for marks finer than two or three cells, which this would wash out)
 const root = Int32Array.from({ length: n }, (_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; };
 for (let t = 0; t < I.length; t += 3) { root[find(I[t])] = find(I[t + 1]); root[find(I[t + 1])] = find(I[t + 2]); }
 // (What is not its skin, an ear, an eye, a tusk, moved whole with it.)

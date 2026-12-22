@@ -4,8 +4,8 @@ import mesh;
 import scene;
 
 struct Params {
-    size: vec4<f32>,   // places to a guide, guides
-    root: vec4<f32>,   // its colour at its root, and at its tip
+    size: vec4<f32>,   // places to a guide, guides; w: how wide a hair is
+    root: vec4<f32>,   // its colour at its root (w: how much less it shines), and at its tip (w: how much less its locks draw together)
     tip: vec4<f32>,
     at: vec4<f32>,     // where in the world it is drawn about, and its yaw
 }
@@ -52,7 +52,7 @@ pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     let left = vec3<f32>(ahead.z, 0.0, -ahead.x);
     let off = (left * v_in.pos.x + ahead * v_in.pos.z) * (0.5 + 0.4 * t) + out * wave + ahead * wave * (r1 - 0.5) * 2.0;
     // (In to the middle of its lock, toward its end.)
-    let to = g + v_in.pos.y * 20.0 * 0.85 * smoothstep(0.1, 1.0, v_in.uv.x);
+    let to = g + v_in.pos.y * 20.0 * 0.85 * (1.0 - params.tip.w) * smoothstep(0.1, 1.0, v_in.uv.x);
     let then = v_in.before && thread_then.len() > 0;
     let p = hair(to, t, then) + off;
     let q = hair(to, min(t + 0.02, 1.0), then) - hair(to, max(t - 0.02, 0.0), then);
@@ -64,7 +64,7 @@ pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     let across0 = cross(see, way);
     let across = across0 / max(length(across0), 1e-6);
     // (As wide as a hair's lock, and never finer than a pixel can show.)
-    let w = max(0.0011 * (1.0 - 0.75 * v_in.uv.x * v_in.uv.x), 0.00032 * far);
+    let w = max(0.0011 * params.size.w * (1.0 - 0.75 * v_in.uv.x * v_in.uv.x), 0.00032 * far);
     v.pos = p + across * (v_in.uv.y - 0.5) * 2.0 * w;
     // (It is lit as the sheet it lies in, its own roundness over that, and never across itself: so light runs over it in a band, as it does over hair.)
     let face = out - (see / far) * 0.7 + across * ((v_in.uv.y - 0.5) * 1.3 + (r2 - 0.5) * 0.9);
@@ -84,7 +84,7 @@ pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
     c *= 0.65 + 0.8 * v.v0.w;
     // (Deep in, near its roots, little light gets to it.)
     s.base_color = c * mix(0.55, 1.0, smoothstep(0.0, 0.3, t));
-    s.roughness = 0.42 + 0.2 * v.v0.z;
-    s.specular = 0.3;
+    s.roughness = 0.42 + 0.2 * v.v0.z + 0.16 * params.root.w;
+    s.specular = 0.3 * (1.0 - params.root.w);
     return s;
 }

@@ -3,7 +3,7 @@
 //   parts.push(...M.cuts): the cut; M.hang(body): whose each vertex is; M.teeth(tools, horn, {...}): a row above and one below. The body hang() gives back stands with its mouth shut; `jaw` turned about x (+) opens it.
 //   M.inside(p): 0..1, how far in its mouth a place is (for its colour); M.near(p): 0..1, how near the cut (for what must not be moved).
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-// (`trunk`: what is further ahead than its line is no lip of its, but a trunk's root.)
+// (`trunk`: what is further ahead than its line is no lip of its, but a trunk's root; nor is what is beside its cut, where its tusks come out.)
 // (`deep`: [x, half as wide]: behind its lips' corner the cut goes on in, that wide, to x: its throat. What lies under that is its jaw's too; without it the little there is of a mouth's back wall is drawn out to a curtain as it opens.)
 // (`groove`: how far from the line, in gaps, a lip's edge is looked for: more for fat round lips, whose edges lie far apart.)
 export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets = false, groove = 3.5, trunk = false, deep, lips }) {
@@ -37,7 +37,7 @@ export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets =
                 if (mine < 0.02 || Q[3 * i + 2] < H[2] - 0.12 || (trunk && Q[3 * i + 2] > front)) continue;
                 const y = Q[3 * i + 1], z = Q[3 * i + 2], d = y - lip(z), throat = deep ? smooth(1.25 * inner, inner, Math.abs(Q[3 * i])) * smooth(back - g, back + 4 * g, z) * smooth(5 * g, 3.5 * g, Math.abs(d)) : 0, cheek = smooth(z0 + 0.012, z0 - 0.004, z) * (1 - throat);
                 // (Cut through, it is one or the other; behind the corner it goes over from one to the other with its height.)
-                const below = cheek < 1 ? (1 - cheek) * (d < 0 ? 1 : 0) + cheek * smooth(0.02, -0.035, d) : smooth(0.02, -0.035, d), share = below * smooth(H[2] - 0.05, H[2] + 0.03, z);
+                const below = cheek < 1 ? (1 - cheek) * (d < 0 ? 1 : 0) + cheek * smooth(0.02, -0.035, d) : smooth(0.02, -0.035, d), beside = trunk ? smooth(1.05 * wide * K, 1.3 * wide * K, Math.abs(Q[3 * i])) * smooth(z0 - 0.02, z0 + 0.02, z) : 0, share = below * (1 - beside) * smooth(H[2] - 0.05, H[2] + 0.03, z);
                 const rest = []; for (let k = 0; k < 4; k++) if (W[4 * i + k] && B[4 * i + k] !== head && B[4 * i + k] !== J) rest.push([B[4 * i + k], W[4 * i + k]]);
                 const all = [[head, mine * (1 - share)], [J, mine * share], ...rest].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = all.reduce((s, [, w]) => s + w, 0);
                 for (let k = 0; k < 4; k++) { W[4 * i + k] = (all[k]?.[1] ?? 0) / sum; B[4 * i + k] = all[k]?.[0] ?? 0; }

@@ -42,16 +42,37 @@ export const horseParts = () => [...FLESH, ...HORSE_MOUTH.cuts];
 export const HORSE_EYE = { at: at([147, 133], 29.6), r: 0.0255 };
 /** Its left nostril's hole: from its top to its foot. */
 export const HORSE_NOSTRIL = [at([67, 221], 32), at([62, 231], 29)];
-/** A hoof: a slanted cup of horn, round before and open behind, flat under. In pixels down from its crown: [y, its toe, its heel, half as wide]. */
+/**
+ * What its fitted skin wanted yet, over it (viewer/wear.js): a place [x, y, z] of it, moved.
+ * Its withers stand up, narrow, between a hollow before them and its back, that sags less; its croup lies lower. Its nostrils are drawn out, their holes deep.
+ */
+const bump = (d, w) => Math.exp(-((d / w) ** 2)), step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export function eased(p, on = () => 1) {
+    const [x, y, z] = p, side = Math.sign(x) || 1;
+    if (z > -0.95 && z < 0.8 && y > 1.2) {
+        const high = step(1.22, 1.5, y) * step(0.8, 0.62, z), narrow = step(1.44, 1.58, y) * bump(z - 0.25, 0.13);
+        p[1] += high * (0.03 * bump(z - 0.24, 0.085) - 0.026 * bump(z - 0.44, 0.065) + 0.014 * bump(z + 0.03, 0.13) - 0.013 * bump(z + 0.46, 0.17)); p[0] *= 1 - 0.2 * narrow;
+    }
+    // (Its jaw was left a little open: up about its hinge, till its lips meet.)
+    const jaw = z > 1.1 && y < 1.75 ? on(/^jaw$/) : 0;
+    if (jaw > 0) { const [, hy, hz] = HORSE_MOUTH.hinge, a = 0.026 * jaw; p[1] = y + a * (z - hz); p[2] = z - a * (y - hy); }
+    if (z > 1.36 && y < 1.72 && on(/^head$/) > 0.5) {
+        const a = Math.abs(x), wing = Math.exp(-(((y - 1.676) / 0.02) ** 2 + ((z - 1.412) / 0.02) ** 2)) * step(0.045, 0.07, a), hole = Math.exp(-(((y - 1.659) / 0.017) ** 2 + ((z - 1.43 + 0.45 * (y - 1.657)) / 0.01) ** 2)) * step(0.04, 0.06, a);
+        p[0] += side * (0.008 * wing - 0.014 * hole); p[2] -= 0.007 * hole;
+    }
+}
+/** How much its skin is evened there (viewer/wear.js): its lips' edges, that were cut in steps. */
+export const evens = ([, y, z], on) => (z > 1.26 && on(/^(head|jaw)$/) > 0.5 ? step(0.034, 0.018, Math.abs(y - HORSE_MOUTH.lip(z))) * step(1.26, 1.3, z) : 0);
+/** A hoof: a slanted cup of horn, round before and open behind, flat under. In pixels down from its crown: [y, its toe, its heel, half as wide]. (Its crown is under the hair of its pastern.) */
 function hoof({ vertex, sheet }, leg, n) {
     const fore = leg.fore, dx = fore ? 0 : 511, out = (fore ? 55.5 : 59) * leg.side, w = fore ? 1 : 0.93, bone = HORSE.of[`leg${n}.3`], U = 32;
-    const rows = [[834, 390, 419, 13.5], [836.5, 386, 422, 17], [840, 384, 423.5, 18.5], [850, 377.5, 424.5, 20.5], [862, 369.5, 426, 22.5], [867, 366.8, 426.5, 23], [868, 368.5, 425.5, 22], [867, 384, 415, 12], [866.5, 398, 402, 2]];
+    const rows = [[827, 394, 415, 10.5], [833, 390.4, 419.6, 13.6], [837, 387.4, 421.6, 15.8], [842, 384, 423, 17.4], [850, 378.8, 424.2, 19.4], [862, 371, 425.6, 21.8], [867, 367.8, 426, 22.6], [868, 369.4, 425, 21.6], [867, 384, 415, 12], [866.5, 398, 402, 2]];
     const ring = ([y, toe, heel, wide]) => Array.from({ length: U + 1 }, (_, i) => { const a = i / U * 2 * Math.PI, c = Math.cos(a), mid = (toe + heel) / 2, half = (heel - toe) / 2; return at([mid + dx - half * Math.sign(c) * Math.abs(c) ** (c < 0 ? 0.8 : 1), y], out + wide * w * Math.sin(a) * (1 - 0.12 * Math.max(0, -c) ** 2)); });
     const P = rows.map(ring), sub = (a, b) => a.map((v, k) => v - b[k]);
     sheet(P.map((row, j) => row.map((p, i) => {
         const r = sub(row[i === U ? 1 : i + 1], row[i === 0 ? U - 1 : i - 1]), d = sub(P[Math.min(P.length - 1, j + 1)][i], P[Math.max(0, j - 1)][i]), v = [r[1] * d[2] - r[2] * d[1], r[2] * d[0] - r[0] * d[2], r[0] * d[1] - r[1] * d[0]], c = at([398 + dx, 850], out); let l = Math.hypot(...v) || 1; if (v[0] * (p[0] - c[0]) + v[1] * (p[1] - c[1]) + v[2] * (p[2] - c[2]) < 0) l = -l;
-        // (Rings down it, and paler toward the ground.)
-        const t = Math.max(0, (rows[j][0] - 836) / 32), k = 0.8 + 0.2 * Math.sin(rows[j][0] * 2.1); return vertex(p, v.map((x) => x / l), [0.05 + 0.05 * t, 0.041 + 0.04 * t, 0.033 + 0.03 * t].map((x) => x * k), 0, bone);
+        // (Dark horn, a little paler toward the ground; under its white sock, pale. Its rings are skin.bk's.)
+        const t = Math.max(0, (rows[j][0] - 836) / 32); return vertex(p, v.map((x) => x / l), n === 0 ? [0.2 - 0.05 * t, 0.155 - 0.04 * t, 0.108 - 0.03 * t] : [0.03 + 0.026 * t, 0.025 + 0.021 * t, 0.021 + 0.016 * t], 0, bone);
     })), true);
 }
 /** Its long hair (viewer/mane.js): its mane along its crest, fallen to its left; a forelock between its ears; its tail, from all round its dock. */
@@ -61,14 +82,15 @@ export const HORSE_HAIR = (() => {
     const J = chain.map((b) => far(HORSE.at[b])), middles = [J[0] + 0.01, (J[0] + J[1]) / 2, (J[1] + J[2]) / 2, (J[2] + J[3]) / 2, -0.1];
     const between = (p) => { const u = far(p); for (let i = 0; i < 4; i++) if (u > middles[i + 1] || i === 3) return [chain[i], chain[i + 1], Math.max(0, Math.min(1, (middles[i] - u) / (middles[i] - middles[i + 1])))]; };
     const back = (a, b) => { const d = b.map((v, i) => v - a[i]), l = Math.hypot(...d); return [0, -d[2] / l, d[1] / l].map((v) => v); };
-    const neck = CREST.map((p, i) => { const at0 = at(p, 3), up = back(at(CREST[Math.max(0, i - 1)]), at(CREST[Math.min(40, i + 1)])), u = i / 40; return { bones: between(at0), at: at0, way: [0.8, 0.6 * up[1], 0.6 * up[2]], long: 0.4 * (0.62 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.15 + 0.85 * u))) * (u > 0.9 ? 0.8 : 1), off: 0.012 + 0.024 * u, out: [0.94, 0.3, 0] }; });
-    const lock = [-2, -1, 0, 1, 2].map((k) => ({ bones: [of.head, of.head, 0], at: at([184, 64], 5 * k), way: [0.14 * k, 0.5, 0.86], long: 0.33 - 0.03 * Math.abs(k), off: 0.05, out: [0.12 * k, 0.5, 0.85] }));
+    const neck = CREST.map((p, i) => { const at0 = at(p, 3); eased(at0); const up = back(at(CREST[Math.max(0, i - 1)]), at(CREST[Math.min(40, i + 1)])), u = i / 40, own = 0.97 + 0.04 * Math.sin(0.9 * i + 1) + 0.04 * Math.sin(0.37 * i); /* (no more than that from one to the next: the longer stands higher over its crest, and the crest goes in steps) */ return { bones: between(at0), at: at0, way: [0.8, 0.6 * up[1], 0.6 * up[2]], long: 0.44 * own * (0.62 + 0.5 * Math.sin(Math.PI * Math.min(1, 0.15 + 0.85 * u))) * (u > 0.9 ? 0.8 : 1), off: 0.012 + 0.024 * u, out: [0.94, 0.3, 0] }; });
+    // (A few long locks down the middle of its brow, the rest shorter: not a fringe.)
+    const lock = [-2, -1, 0, 1, 2].map((k) => ({ bones: [of.head, of.head, 0], at: at([184, 64], 4 * k), way: [0.07 * k + 0.05, 0.5, 0.86], long: [0.22, 0.31, 0.36, 0.28, 0.2][k + 2], off: 0.04, out: [0.12 * k, 0.5, 0.85] }));
     const DOCK = drawn([[905, 305], [926, 319], [944, 345], [954, 378], [959, 410], [960, 426]], 12), bones = [['tail', 905], ['tail1', 930], ['tail2', 949], ['tail3', 957]], on = ([x, y]) => (y > 398 ? 'tail3' : y > 352 ? 'tail2' : x > 925 ? 'tail1' : 'tail');
     const tail = Array.from({ length: 25 }, (_, i) => { const s = i / 12 - 1, k = [1, 5, 3, 8, 11, 6, 10][i % 7], p = DOCK[k], r = [20, 17, 15, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4][k], b = of[on(p)], c = Math.cos(s * 1.45), n = Math.sin(s * 1.45); return { bones: [b, b, 0], at: at([p[0] + r * 0.8 * c, p[1]], r * n), way: [0.5 * n, 0.1, -0.85 * c - 0.1], long: 0.95 - (p[1] - 305) * K * 0.95, out: [n, 0.15, -c] }; });
     return {
         // (locks: how many it goes in; spread: how far about its guides they stand, out of it and along it, m.)
-        sets: [{ name: 'mane', hairs: 5200, locks: 110, spread: [0.02, 0.016], guides: neck }, { name: 'forelock', hairs: 600, locks: 16, spread: [0.014, 0.01], guides: lock }, { name: 'tail', hairs: 4600, locks: 60, spread: [0.035, 0.035], guides: tail }],
-        meets: { mane: '^(neck\\d|head|chest)$', forelock: '^head$', tail: '^(pelvis|tail\\d?|leg[02]\\.[012])$' }, colour: [0.008, 0.0062, 0.0056], tip: [0.02, 0.0125, 0.008],
+        sets: [{ name: 'mane', hairs: 11000, locks: 420, spread: [0.026, 0.02], guides: neck }, { name: 'forelock', hairs: 1100, locks: 34, spread: [0.02, 0.014], guides: lock }, { name: 'tail', hairs: 10000, locks: 320, spread: [0.05, 0.05], guides: tail }],
+        meets: { mane: '^(neck\\d|head|chest)$', forelock: '^head$', tail: '^(pelvis|tail\\d?|leg[02]\\.[012])$' }, colour: [0.0075, 0.0058, 0.0052], tip: [0.0145, 0.0088, 0.006], fine: 0.7, dull: 0.55, loose: 0.72,
     };
 })();
 export const horseOpts = {
@@ -83,4 +105,4 @@ export const horseOpts = {
         const row = [[79, 3.2, 3.2], [80.5, 8.8, 3.2], [84, 12.5, 2.9]]; HORSE_MOUTH.teeth(t, horn, { of: HORSE.of, r: 3.2, root: 4, sharp: 0.35, color: () => [0.42, 0.36, 0.25], row, below: row });
     },
 };
-export const make = (cell = 0.0125, real = false) => ({ ...HORSE_MOUTH.hang({ frame: HORSE, ...skinned(HORSE, horseParts(), { ...horseOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: HORSE_MOUTH, mid: 0.1, tips: {}, look: [1.05, 0.2, 3.9] });
+export const make = (cell = 0.0125, real = false) => ({ ...HORSE_MOUTH.hang({ frame: HORSE, ...skinned(HORSE, horseParts(), { ...horseOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: HORSE_MOUTH, eased, evens, mid: 0.1, tips: {}, look: [1.05, 0.2, 3.9] });
