@@ -7,10 +7,16 @@ import { place } from './place.js';
 export { LONG };
 
 /** How warm its colours are. The hawk: when it is over what, and which way it goes. */
-const WARM = keys([0, 1], [11.6, 1], [14.2, 0.12], [16.5, 0.2], [20.5, 0.9]), HAWKS = [[11.85, [0.1, -0.45], 0.9, 6.2], [14.35, [-0.25, -0.75], -2.1, 5.0]];
+const WARM = keys([0, 1], [11.6, 1], [14.2, 0.12], [16.5, 0.2], [20.5, 0.9]), HAWKS = [[11.85, [0.1, -0.45], 0.9, 3.7], [14.35, [-0.25, -0.75], -2.1, 3.5]];
+/** Its tongue, from its mouth (z = 0) to its tip (z = 1): thick at its root, a small club at its end, sagging between. */
+const TONGUE = (() => {
+    const p = [], n = [], ix = [], L = 14, A = 10, thick = keys([0, 0.0056], [0.35, 0.0036], [0.75, 0.0030], [0.90, 0.0044], [0.97, 0.0034], [1, 0.0004]);
+    for (let i = 0; i <= L; i++) for (let k = 0; k < A; k++) { const u = i / L, g = 2 * Math.PI * k / A, r = thick(u); p.push(r * Math.cos(g), 0.62 * r * Math.sin(g) - 0.0075 * Math.sin(Math.PI * u) * (1 - 0.4 * u), u); n.push(...V.unit([0.62 * Math.cos(g), Math.sin(g), 0])); if (i < L) { const a = i * A + k, b = i * A + (k + 1) % A; ix.push(a, b, a + A, b, b + A, a + A); } }
+    return { positions: new Float32Array(p), normals: new Float32Array(n), indices: new Uint32Array(ix) };
+})();
 
 export function stage(scene, { steered = false } = {}) {
-    const here = place(scene), it = alive(scene, { audio: steered ? undefined : false, ground: here.ground }),tongue = scene.createMesh({ name: 'tongue', mesh: 'sphere', radius: 1, color: [0.62, 0.20, 0.17], roughness: 0.25 }); tongue.visible = false;
+    const here = place(scene), it = alive(scene, { audio: steered ? undefined : false, ground: here.ground }), tongue = scene.createMesh({ name: 'tongue', ...TONGUE, twoSided: true, color: [0.46, 0.115, 0.10], roughness: 0.20 }); tongue.visible = false;
     scene.setExposure({ mode: 'fixed', ev: 14.0 }); scene.setMSAA(8);
     it.on('footfall', (e) => here.printed(e, it.yaw));
     let taking = null, next = 0, idle = 0, seen = [0, 1, 3], middle = [0, 0.15, 0];
@@ -22,8 +28,8 @@ export function stage(scene, { steered = false } = {}) {
         if (taking && t > taking.t + 0.07 && !taking.had) { here.eat(taking.i, t); taking.had = true; }
         if (!taking && t > next && it.rig.poseWeight('graze') > 0.85) { const m = mouth(), a = here.nearest(m, t); if (a.far < 0.115) { taking = { ...a, t }; next = t + 0.42 + 0.3 * Math.abs(Math.sin(7 * t)); } }
         tongue.visible = !!taking; if (!taking) return;
-        const m = mouth(), out = Math.sin(Math.PI * clamp((t - taking.t) / 0.16)), to = V.mix(m, taking.at, out), d = V.sub(to, m), l = Math.max(1e-4, V.len(d)), mid = V.mix(m, to, 0.5), yaw = Math.atan2(d[0], d[2]), nod = -Math.asin(clamp(d[1] / l, -1, 1)), [a, b, c, e] = [Math.sin(nod / 2), Math.cos(nod / 2), Math.sin(yaw / 2), Math.cos(yaw / 2)];
-        tongue.setPosition(...mid); tongue.setRotation(a * e, b * c, -a * c, b * e); tongue.setScale(0.0052, 0.0034, l / 2 + 0.004);
+        const m = mouth(), out = Math.sin(Math.PI * clamp((t - taking.t) / 0.16)), to = V.mix(m, taking.at, out), d = V.sub(to, m), l = Math.max(1e-4, V.len(d)), yaw = Math.atan2(d[0], d[2]), nod = -Math.asin(clamp(d[1] / l, -1, 1)), [a, b, c, e] = [Math.sin(nod / 2), Math.cos(nod / 2), Math.sin(yaw / 2), Math.cos(yaw / 2)];
+        tongue.setPosition(...m); tongue.setRotation(a * e, b * c, -a * c, b * e); tongue.setScale(1, 1, l + 0.002);
     };
     const play = playing(it, (now, dt) => { feeding(now); const m = [it.x, it.y + 0.15, it.z], k = 1 - Math.exp(-5 * dt); middle = V.mix(middle, m, k); }), step = (dt) => play.step(dt, !steered);
     const begin = () => { here.clean(); taking = null; next = 0; middle = [START[0], 0.15, START[1]]; play.begin(); };
