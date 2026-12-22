@@ -1,5 +1,5 @@
 // A creature that stages itself (creatures/<name>/show.js), filmed or looked at:
-//   film.js -- <creature> film <out.webm> [first] [frames] [codec]   straight from the card to its video encoder, 60 a second (tools/staged.sh)
+//   film.js -- <creature> film <out.webm> [first] [frames] [codec]   straight from the card to its video encoder, 60 a second (tools/staged.sh); codec: vp9:<kb/s>:realtime is 2.4 times as fast at 4K, with a breath of green in fine fur
 //   film.js -- <creature> stills <out> <t[:camera][:part]>,...      out_0.png ...; a camera is its show's (film, slow ...), or side|top|back|front|three; t may be a stretch, <from>..<to>/<every>, or all/<n>: so many moments of all of it (tools/staged.sh)
 // (One with several acts is asked for by the act: <creature>_<act>, which its stage() is given.)
 import { whoActs } from '../acts/load.js';
@@ -32,6 +32,6 @@ if (how === 'stills') {
     }
 }
 else {
-    const F = s.film, a = Number(a1 ?? 0), b = Math.min(F.length, a + Number(a2 ?? 1e9)), film = new VideoEncoder({ path: out, width: innerWidth, height: innerHeight, fps: 60, codec: coded?.split(':')[0] || (innerHeight > 1100 ? 'vp9' : 'av1') /* (a great film by the processor, half as fast: the card's own encoder, whatever it is given, lets colours wander from one whole picture to the next, into squares of green and red on fur; drafts by the card) */, bitrateKbps: Number(coded?.split(':')[1] ?? 0) || (innerHeight > 1100 ? 150000 : 16000), keyframeIntervalSec: 1 }), T = Date.now();
+    const F = s.film, a = Number(a1 ?? 0), b = Math.min(F.length, a + Number(a2 ?? 1e9)), film = new VideoEncoder({ path: out, width: innerWidth, height: innerHeight, fps: 60, codec: coded?.split(':')[0] || (innerHeight > 1100 ? 'vp9' : 'av1') /* (a great film by the processor, half as fast: the card's own encoder, whatever it is given, lets colours wander from one whole picture to the next, into squares of green and red on fur; drafts by the card) */, bitrateKbps: Number(coded?.split(':')[1] ?? 0) || (innerHeight > 1100 ? 150000 : 16000), quality: coded?.split(':')[2] ?? 'good', keyframeIntervalSec: 1 }), T = Date.now();
     for (let f = a; f < b; f++) { s.draw(F[f][0]); aim(...F[f]); advanceTime(1000 / 60); film.addViewportFrame(); } film.finish(); console.log(`FILM ${b - a} frames, ${Date.now() - T} ms, by ${film.backend}`);
 }
