@@ -67,11 +67,11 @@ export function scales(skin,{ close = 0.8, round = 9, rings } = {}) {
         if (/^upper/.test(k)) return { ...g, r: 0.0150, way: [Math.sign(p[0]), 0, -0.3], kind: 'wing' };
         if (/^toe/.test(k)) return { ...g, r: 0.0125, high: 0.5, flat: 0.3, point: 0, lean: 0.2, way: [0, -0.4, 1], long: 1, kind: 'foot' };
         if (/^[FH][LR]/.test(k)) { const h = p[1]; return { ...g, r: 0.0105 + 0.0125 * smooth(0.30, 1.05, h) * (0.75 + 0.5 * big), way: [0, -1, k[0] === 'H' && h < 0.9 && h > 0.44 ? -0.8 : 0.1], kind: 'leg' }; }
-        if (/^(head|jaw)/.test(k)) { const e = eye(p); if (e < 1.02 * EYE.r || nose(p) < 0.025) return null; if (under(p)) return null; const r = Math.min(0.0085 + 0.35 * Math.max(0, e - EYE.r), 0.0060 + 0.22 * Math.max(0, nose(p) - 0.025), 0.0105 + 0.0085 * smooth(LIPS[4][0], LIPS[0][0], p[2]) * (0.6 + 0.8 * big)); return { ...g, r, high: 0.36, flat: 0.35, point: 0, lean: 0.12, long: 1.1, way: [0, 0.15, -1], kind: 'head' }; }
+        if (/^(head|jaw)/.test(k)) { const e = eye(p); if (e < 1.02 * EYE.r || nose(p) < 0.025) return null; if (under(p)) return null; const r = Math.min(0.0085 + 0.35 * Math.max(0, e - EYE.r), 0.0060 + 0.22 * Math.max(0, nose(p) - 0.025), 0.0105 + 0.0085 * smooth(LIPS[4][0], LIPS[0][0], p[2]) * (0.6 + 0.8 * big)); return { ...g, r, high: 0.38, flat: 0.16, point: 0, lean: 0.16, long: 1.15, way: [0, 0.15, -1], kind: 'head' }; }
         if (under(p)) return null; const a = along(p), low =smooth(-0.1, 0.75, a.under), neck = smooth(S.root + 0.2, S.root - 0.3, a.s), tail = smooth(S.hip, LONG, a.s);
         return { ...g, r: (0.0215 - 0.0060 * neck - 0.0130 * tail) * (0.80 + 0.45 * big) * (1 - 0.22 * low), way: V.add(a.t, V.mul(a.out, 0.18)), high: 0.44 + 0.22 * (1 - low), long: 1.25 + 0.25 * (1 - low), lean: 0.35 + 0.65 * (1 - low), point: 0.40 * (1 - low), kind: 'body' };
     };
-    return together(covered(skin, { say, seeds, close, round, rings, rounds: 5, apart: (g, h) => (g.group ?? 0) !== (h.group ?? 0) && atLip(g.p) && atLip(h.p) }), plates);
+    return together(covered(skin, { say, seeds, close, round, rings, rounds: 6, sharp: 11, tight: 1.03 /* (they meet; only a seam is left between them) */, apart: (g, h) => (g.group ?? 0) !== (h.group ?? 0) && atLip(g.p) && atLip(h.p) }), plates);
 }
 
 // ── Its colours ──────────────────────────────────────────────────────────────

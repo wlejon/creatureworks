@@ -7,7 +7,8 @@ import { NOISE } from './look.js';
 import { FALLS, HERE, LEAP } from './motion.js';
 import { AT, LIPS, NECK, OF, hd } from './body.js';
 
-export const SUN = V.unit([0.62, 0.150, 0.78]);
+const FIRE = [32.02, 33.70]; // (from when to when it comes out of her: motion.js's jaw and glow go with it)
+export const SUN =V.unit([0.62, 0.150, 0.78]);
 const hash = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }, n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b; };
 const brink = (x) => 1.32 + 0.35 * (n2(0.9 * x + 40, 3) - 0.5) - 0.020 * x * x / (1 + 0.03 * Math.abs(x) ** 1.3);
 export function high(x, z) {
@@ -67,6 +68,11 @@ fn lumps(p: vec2<f32>) -> vec2<f32> {
     for (var a: i32 = -1; a < 2; a += 1) { for (var b: i32 = -1; b < 2; b += 1) { let c = i + vec2<f32>(a as f32, b as f32); let h = h31(vec3<f32>(c, 1.0)); let k = h31(vec3<f32>(c, 9.0)); let g = vec2<f32>(h, h31(vec3<f32>(c, 5.0))); let q = p - c - g; let w = 6.283 * k; let e = vec2<f32>(q.x * cos(w) - q.y * sin(w), q.x * sin(w) + q.y * cos(w)); let r = 0.12 + 0.50 * k * k; let l = max(max(abs(e.x), abs(e.y) * 1.3), abs(e.x + e.y) * 0.75) / r; let y = r * smoothstep(1.0, 0.55, l) * (0.8 + 0.5 * e.x / r); if (y > best) { best = y; id = h; } } }
     return vec2<f32>(best * 1.6, id);
 }
+/** What lies on the slope behind: blocks a stride wide and stones a foot wide, in drifts: how high, which. */
+fn strewn(p: vec2<f32>) -> vec2<f32> {
+    let much = smoothstep(0.35, 0.65, n3(vec3<f32>(p * 0.16, 12.0))); let a = lumps(p * 0.62 + vec2<f32>(7.0)); let b = lumps(p * 1.9); let c = lumps(p * 5.0 + vec2<f32>(2.0)); let ha = a.x * 0.75 * much; let hb = b.x * 0.30 * (0.35 + 0.65 * much); let hc = c.x * 0.10;
+    if (ha > max(hb, hc)) { return vec2<f32>(ha, a.y); } if (hb > hc) { return vec2<f32>(hb, b.y); } return vec2<f32>(hc, c.y);
+}
 fn rough(p: vec2<f32>, fine: f32, mid: f32) -> f32 { return 0.045 * n3(vec3<f32>(p * 3.1, 3.0)) + 0.016 * n3(vec3<f32>(p * 11.0, 5.0)) * mid + 0.022 * lumps(p * 6.0).x * mid + 0.009 * lumps(p * 19.0 + vec2<f32>(3.0)).x * fine + 0.0036 * lumps(p * 53.0).x * fine; }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s; let q = v.world_pos + params.cam.xyz; let up = normalize(s.normal); let p = select(up.y > 0.55, q.xz, select(abs(up.z) > abs(up.x), q.xy, q.zy)); let far = v.cam_dist; let fine = 1.0 - smoothstep(5.0, 16.0, far); let mid = 1.0 - smoothstep(18.0, 60.0, far);
@@ -80,10 +86,22 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     o.base_color = c; o.roughness = mix(0.62 + 0.25 * g, 0.96, lies); o.specular = mix(0.55, 0.1, lies); o.metallic = 0.0;
     // (Lit from her throat.)
     let to = params.mouth.xyz - q; let l = length(to); o.emissive = c * vec3<f32>(1.0, 0.30, 0.06) * params.white * params.mouth.w * max(dot(o.normal, to / l), 0.0) * 6.0 / (0.6 + l * l);
+    // Away from where she lies: blocks and scree, sharp however far, each with its own colour and its own shade, dust run down between them.
+    let out_ = smoothstep(6.0, 13.0, length(q.xz - vec2<f32>(-1.2, -1.5))) * (1.0 - smoothstep(0.30, 0.50, steep)); if (out_ > 0.0) {
+        let e2 = 0.03 + 0.0012 * far; let st = strewn(p); let sx = (strewn(p + vec2<f32>(e2, 0.0)).x - st.x) / e2; let sz = (strewn(p + vec2<f32>(0.0, e2)).x - st.x) / e2; let sunward = normalize(params.sun.xz);
+        let shade = 1.0 - 0.75 * smoothstep(0.02, 0.22, strewn(p + sunward * 0.35).x - st.x); let rock_ = smoothstep(0.02, 0.07, st.x);
+        let runs = n3(vec3<f32>(q.x * 0.55 + 0.8 * n3(q * 0.3), q.z * 0.10, 5.0)); let grit = n3(vec3<f32>(p * 7.0, 4.0));
+        var ground = mix(vec3<f32>(0.036, 0.029, 0.029), vec3<f32>(0.088, 0.036, 0.026), smoothstep(0.45, 0.70, runs)) * (0.6 + 0.8 * grit); ground = mix(ground, vec3<f32>(0.115, 0.102, 0.098), 0.55 * smoothstep(0.55, 0.78, n3(vec3<f32>(p * 0.8, 8.0)) + 0.3 * (grit - 0.5)));
+        let block = mix(vec3<f32>(0.024, 0.021, 0.023), vec3<f32>(0.120, 0.040, 0.026), smoothstep(0.62, 0.80, st.y)) * (0.7 + 0.7 * grit) * (0.75 + 0.5 * st.x);
+        o.base_color = mix(o.base_color, mix(ground, block, rock_) * shade, out_); o.normal = normalize(mix(o.normal, normalize(n - vec3<f32>(sx, 0.0, sz) * 0.8 + vec3<f32>(grit - 0.5, 0.0, n3(vec3<f32>(p * 7.0, 14.0)) - 0.5) * 0.5), out_)); o.roughness = mix(o.roughness, 0.85, out_); o.specular = mix(o.specular, 0.35, out_);
+    }
     // The mountain's side, as one gets away from it: beds of cinder, dark and rust, one over the other; the air between; and at its foot the sea of cloud, that comes and goes about it.
     let off = smoothstep(9.0, 34.0, far); let bed = n3(vec3<f32>(q.x * 0.05, q.y * 0.32 + 2.0 * n3(q * 0.09), q.z * 0.05)); let gully = n3(vec3<f32>(q.x * 0.38, q.y * 0.035, q.z * 0.05 + 3.0)); let fine2 = n3(q * vec3<f32>(1.7, 0.7, 1.7));
-    let side = mix(vec3<f32>(0.026, 0.022, 0.024), vec3<f32>(0.098, 0.038, 0.026), smoothstep(0.42, 0.68, bed + 0.30 * (fine2 - 0.5))) * (0.55 + 0.75 * gully) * (0.75 + 0.5 * fine2); let wall = off * smoothstep(0.10, 0.35, steep);
-    o.base_color = mix(o.base_color, side, wall); o.normal = normalize(mix(o.normal, normalize(n + vec3<f32>(gully - 0.5, 0.0, fine2 - 0.5) * 0.7), wall));
+    // (The beds stand out as ledges, hard above and hollow under, broken across by cracks.)
+    let lift = q.y * 0.42 + 1.6 * n3(q * 0.11) + 0.35 * n3(q * 0.6); let step_ = fract(lift); let ledge = smoothstep(0.0, 0.10, step_) * smoothstep(1.0, 0.72, step_); let hollow = (smoothstep(0.80, 0.99, step_) + smoothstep(0.10, 0.0, step_)) * smoothstep(0.30, 0.75, n3(q * vec3<f32>(0.35, 0.9, 0.35) + vec3<f32>(21.0)) + 0.25 * (fine2 - 0.5)); let own = h31(vec3<f32>(floor(lift), 3.0, 7.0));
+    let crack = smoothstep(0.06, 0.015, abs(n3(vec3<f32>(q.x * 0.55, q.y * 0.10 + 9.0 * own, q.z * 0.55)) - 0.5)) * smoothstep(0.3, 0.7, n3(q * 0.35 + vec3<f32>(5.0)));
+    let side = mix(vec3<f32>(0.026, 0.022, 0.024), vec3<f32>(0.098, 0.038, 0.026), smoothstep(0.42, 0.68, 0.6 * bed + 0.45 * own + 0.30 * (fine2 - 0.5))) * (0.55 + 0.75 * gully) * (0.6 + 0.8 * fine2) * (1.0 - 0.75 * hollow) * (1.0 - 0.65 * crack) * (0.8 + 0.5 * ledge); let wall = off * smoothstep(0.10, 0.35, steep);
+    o.base_color = mix(o.base_color, side, wall); o.normal = normalize(mix(o.normal, normalize(n + vec3<f32>(gully - 0.5, 0.0, fine2 - 0.5) * 0.9 + vec3<f32>(0.0, 0.8 * (smoothstep(0.25, 0.0, step_) - smoothstep(0.7, 0.95, step_)), 0.0)), wall));
     let air = 1.0 - exp(-0.0050 * max(far - 12.0, 0.0)); let foot = smoothstep(-16.0, -31.0, q.y + 9.0 * (n3(vec3<f32>(q.xz * 0.07, 0.02 * params.time)) - 0.5) + 4.0 * (n3(q * 0.23) - 0.5)); let veil = clamp(max(air, 0.8 * foot), 0.0, 1.0); o.alpha = 1.0 - foot;
     o.base_color = o.base_color * (1.0 - veil); o.specular = o.specular * (1.0 - veil); o.emissive = o.emissive + mix(vec3<f32>(0.42, 0.34, 0.44), vec3<f32>(0.78, 0.60, 0.62), foot) * veil * params.white * 0.62;
     return o;
@@ -113,9 +131,24 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     // (Its edge toward the sun is the bright one.)
     let bump = clamp(0.5 + 0.9 * (n - 0.5) + 0.25 * q.y, 0.0, 1.0);
     let steam = vec3<f32>(0.200, 0.190, 0.260) + vec3<f32>(1.0, 0.60, 0.34) * (0.16 + 0.34 * bump + 1.25 * to); let dust = vec3<f32>(0.060, 0.056, 0.066) + vec3<f32>(1.0, 0.62, 0.38) * (0.050 + 0.13 * bump + 0.50 * to);
-    // (2: her breath: fire where it is young and thick, smoke after.)
-    let fire = step(1.5, v.v1.z); let hot = fire * exp(-3.4 * age) * smoothstep(0.30, 0.75, n + 0.45 * (1.0 - l)); let smoke = mix(dust, vec3<f32>(0.030, 0.026, 0.030) + dust * 0.35, fire);
-    o.alpha = clamp(v.v1.x * body * near, 0.0, 1.0); o.base_color = vec3<f32>(0.0); o.specular = 0.0; o.roughness = 1.0; o.emissive = (mix(steam, smoke, min(v.v1.z, 1.0)) * 0.62 + (vec3<f32>(1.0, 0.15, 0.012) * 1.5 + vec3<f32>(1.0, 0.48, 0.09) * hot * hot * 2.2) * hot) * params.white; return o;
+    o.alpha = clamp(v.v1.x * body * near, 0.0, 1.0); o.base_color = vec3<f32>(0.0); o.specular = 0.0; o.roughness = 1.0; o.emissive = mix(steam, dust, min(v.v1.z, 1.0)) * 0.62 * params.white; return o;
+}`;
+// Her fire: a tongue of it, turned to the eye about the way it flies, y along that. Its instance colour: how thick, its own number, how long it has burnt (s), how far through its life it is.
+const FLAME = `
+module hook;
+import mesh;
+${PARAMS}
+${NOISE}
+pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; o.v0 = vec4<f32>(v.uv, 0.0, 0.0); o.v1 = v.instance_color; return o; }
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s; let q = (v.v0.xy - vec2<f32>(0.5)) * 2.0; let k = v.v1.y * 53.0; let u = v.v1.w;
+    // (Torn: the finer the later; what tears it runs back along it.)
+    let p = vec3<f32>(q.x * 1.5 + k, q.y * 1.1 - 3.0 * v.v1.z, k * 1.7 + 1.5 * v.v1.z); let n = n3(p) * 0.50 + n3(p * 2.2) * 0.30 + n3(p * 4.7) * 0.20;
+    let l = length(vec2<f32>(q.x * (1.0 + 0.35 * q.y), q.y)); let body = smoothstep(1.0, 0.25, l + (0.7 + 1.3 * u) * (0.55 - n));
+    // Heat: white where it is thick and young, yellow, orange, red, and soot at last.
+    let t = clamp(body * 1.05 + 1.5 * (n - 0.5) - 1.15 * sqrt(u), 0.0, 1.0); let t2 = t * t;
+    let c = vec3<f32>(1.0, 0.085, 0.004) * 1.5 * t + vec3<f32>(1.0, 0.27, 0.018) * 2.4 * t2 + vec3<f32>(1.0, 0.64, 0.20) * 15.0 * t2 * t2 * t + vec3<f32>(0.016, 0.013, 0.014);
+    o.alpha = clamp(v.v1.x * body * mix(1.0, 0.45, u), 0.0, 1.0); o.base_color = vec3<f32>(0.0); o.specular = 0.0; o.roughness = 1.0; o.emissive = c * params.white; return o;
 }`;
 const BIT = `
 module hook;
@@ -151,11 +184,16 @@ export function place(scene, { white, act, rate }) {
     for (const [vx, vz, much, s] of [[-6.8, -4.6, 0.20, 1.0], [4.6, -6.8, 0.17, 1.2], [-9.5, 0.2, 0.15, 1.1]]) for (let t = -9; t < 45; t += 0.36) puff({ t: t + 0.2 * rnd(), p: [vx + 0.3 * R(), high(vx, vz), vz + 0.3 * R()], v: [0.1 * R(), 1.5 + 0.6 * rnd(), 0.1 * R()], drag: 0.5, life: 8.5, from: 0.35 * s, to: 3.6 * s, much, what: 0, rise: 0.42 });
     for (const [x, z, t, hard] of FALLS) for (let k = 0; k < 7; k++) { const g = 6.283 * rnd(); puff({ t: t + 0.03 * rnd(), p: [x + 0.12 * Math.cos(g), high(x, z) + 0.05, z + 0.12 * Math.sin(g)], v: [0.9 * Math.cos(g), 0.18 + 0.2 * rnd(), 0.9 * Math.sin(g)], drag: 3.5, life: 1.3 + 0.8 * rnd(), from: 0.10, to: 0.55 + 0.4 * rnd(), much: 0.20 * hard }); }
     const parts = [['head', [0, 2.75, 1.70], 0.10, 0], ...[6, 4, 2, 0].map((i) => [`neck${i}`, NECK[i], 0.13, 0.12 + 0.02 * (7 - i)]), ['chest', [0, 1.55, 0.30], 0.28, 0.30], ['chest', [0, 1.55, 0.0], 0.28, 0.36], ['loin', [0, 1.55, -0.3], 0.24, 0.45], ['pelvis', [0, 1.5, -0.8], 0.22, 0.6], ...[2, 5, 8, 11].map((i) => [`tail${i}`, AT[OF[`tail${i}`]], 0.10, 0.6 + 0.03 * i])];
-    for (const [b, p, wide, at] of parts) for (let k = 0; k < 13; k++) { const t = 21.80 + 0.30 * at + 0.80 * rnd() ** 1.3, g = Math.PI * (rnd() - 0.5) * 1.5, q = spot(t, on(b), V.add(p, [wide * Math.sin(g), 0.6 * wide * Math.cos(g), 0.25 * R()])), out = V.unit([Math.sin(g) * 1.2, 0.5 + 0.4 * rnd(), 0.5 * R()]); puff({ t, p: q, v: V.mul(out, 1.3 + 1.3 * rnd()), drag: 2.6, life: 2.2 + 1.8 * rnd(), from: 0.10, to: 0.8 + 0.7 * rnd(), much: 0.42, rise: -0.03 }); }
-    for (let k = 0; k < 120; k++) { const t = 32.02 + 1.6 * k / 120, q = spot(t, on('jaw'), hd([0.015 * R(), 2.600, 1.86])), a = spot(t, on('jaw'), hd([0.16 * R(), 2.70 + 0.12 * R(), 2.40])), hard = smooth(32.0, 32.3, t) * smooth(33.75, 33.2, t); puff({ t, p: q, v: V.mul(V.unit(V.sub(a, q)), (5.2 + 1.6 * rnd()) * (0.35 + 0.65 * hard)), drag: 1.9, life: 1.5 + 1.0 * rnd(), from: 0.09, to: 1.05 + 0.6 * rnd(), much: 0.42 * hard, what: 2, rise: 0.75 }); }
+    for (const [b, p, wide, at] of parts) for (let k = 0; k < 40; k++) { const t = 21.80 + 0.30 * at + 0.80 * rnd() ** 1.3, g = Math.PI * (rnd() - 0.5) * 1.5, q = spot(t, on(b), V.add(p, [wide * Math.sin(g), 0.6 * wide * Math.cos(g), 0.25 * R()])), out = V.unit([Math.sin(g) * 1.2, 0.5 + 0.4 * rnd(), 0.5 * R()]); puff({ t, p: q, v: V.mul(out, 1.2 + 3.4 * rnd() ** 1.6), drag: 3.0, life: 1.4 + 2.4 * rnd(), from: 0.07, to: 0.40 + 0.85 * rnd() ** 1.5, much: 0.11 + 0.15 * rnd(), rise: -0.05 }); }
+    // Her fire: out of her throat, over her tongue; it pulses as her breath does, is thrown the farther the harder she blows, and is all burnt before she turns to go.
+    const blown = (t) => smooth(FIRE[0], FIRE[0] + 0.22, t) * smooth(FIRE[1], FIRE[1] - 0.45, t), flames = [];
+    for (let k = 0, n = Math.round(260 * (FIRE[1] - FIRE[0])); k < n; k++) { const t = FIRE[0] + (FIRE[1] - FIRE[0]) * (k + rnd()) / n, hard = blown(t) * (0.82 + 0.18 * Math.sin(38 * t) * Math.sin(13 * t)); if (hard < 0.04) continue; const q = spot(t, on('jaw'), hd([0.012 * R(), 2.612, 1.66])), a = spot(t, on('jaw'), hd([0.15 * R(), 2.715 + 0.13 * R(), 2.40])); flames.push({ t, p: q, v: V.mul(V.unit(V.sub(a, q)), (6.5 + 3.5 * rnd()) * (0.35 + 0.65 * hard)), drag: 2.3, life: (0.42 + 0.42 * rnd() ** 1.5) * (0.5 + 0.5 * hard), from: 0.055, to: 0.55 + 0.55 * rnd(), much: 0.62 * hard, own: rnd() }); }
+    flames.sort((a, b) => a.t - b.t);
     for (const t0 of [8.42]) for (let k = 0; k < 14; k++) for (const s of [1, -1]) { const t = t0 + 0.03 * k, q = spot(t, on('head'), hd([0.036 * s, 2.652, 2.000])), a = spot(t, on('head'), hd([0.09 * s, 2.60, 2.14])); puff({ t, p: q, v: V.mul(V.unit(V.sub(a, q)), 1.7 - 0.05 * k), drag: 3.2, life: 1.8, from: 0.03, to: 0.42, much: 0.24, what: 0.35 }); }
     for (let k = 0; k < 90; k++) { const g = 6.283 * rnd(), r = 0.8 + 2.6 * rnd(), t = LEAP + 0.02 + 0.32 * rnd() + 0.06 * r, x = r * Math.cos(g), z = -0.6 + r * Math.sin(g); if (z > brink(x) - 0.05) continue; puff({ t, p: [x, high(x, z) + 0.06, z], v: [3.4 * Math.cos(g), 0.6 + 0.5 * rnd(), 3.4 * Math.sin(g)], drag: 2.4, life: 2.0 + 2 * rnd(), from: 0.25, to: 1.5 + rnd(), much: 0.20 }); }
-    const quad = new Mesh({ positions: new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) }), MOST = 420, clouds = new Float32Array(16 * MOST), mist = add(scene.createInstancedMesh({ name: 'steam and dust', mesh: quad, capacity: MOST, instances: clouds, castsShadow: false, twoSided: true, color: [1, 1, 1, 0.99] }), PUFF, 'scoria_puff.bk');
+    const quad = new Mesh({ positions: new Float32Array([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0]), normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), uvs: new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), indices: new Uint32Array([0, 1, 2, 0, 2, 3]) }), MOST = 760, clouds = new Float32Array(16 * MOST), mist = add(scene.createInstancedMesh({ name: 'steam and dust', mesh: quad, capacity: MOST, instances: clouds, castsShadow: false, twoSided: true, color: [1, 1, 1, 0.99] }), PUFF, 'scoria_puff.bk'), HOT = 260, tongues = new Float32Array(16 * HOT), fire = add(scene.createInstancedMesh({ name: 'her fire', mesh: quad, capacity: HOT, instances: tongues, castsShadow: false, twoSided: true, color: [1, 1, 1, 0.99] }), FLAME, 'scoria_flame.bk');
+    // (What it lights: her jaw and breast and wings, the rock before her.)
+    const lamps = [[0.75, 22, 14, true], [2.4, 48, 20, false]].map(([far, much, range, shade]) => { const l = scene.createLight({ type: 'point', position: [0, 1, 0], color: [1, 0.46, 0.14], intensity: 0, range, castsShadow: shade, name: 'her fire' }); made.push(l); return { l, far, much }; });
     // Bits: flakes of ash sinking everywhere; crumbs off her as she shakes; sparks out of her mouth.
     const flake = rock(21, 4), FLAKES = Array.from({ length: 520 }, () => ({ p: [rnd(), rnd(), rnd()], v: 0.22 + 0.22 * rnd(), a: 6.3 * rnd(), size: 0.003 + 0.006 * rnd() ** 2 })), thrown = [];
     for (const [b, p, wide, at] of parts) for (let k = 0; k < 26; k++) { const t = 21.80 + 0.30 * at + 0.75 * rnd(), g = Math.PI * (rnd() - 0.5) * 1.5; thrown.push({ t, p: spot(t, on(b), V.add(p, [wide * Math.sin(g), 0.6 * wide * Math.cos(g), 0.25 * R()])), v: [2.6 * Math.sin(g) * rnd() + 0.6 * R(), 1.0 + 1.6 * rnd(), 1.2 * R()], drag: 0.9, size: 0.004 + 0.011 * rnd() ** 3, life: 2.4, hot: 0, c: 0.05 + 0.13 * rnd() }); }
@@ -166,6 +204,9 @@ export function place(scene, { white, act, rate }) {
         // (The farthest first: they are drawn one over the other.)
         const list = []; for (const p of puffs) { const s = t - p.t; if (s < 0 || s > p.life) continue; const e = (1 - Math.exp(-p.drag * s)) / p.drag, w = s - e, at = [p.p[0] + p.v[0] * e + WIND[0] * w, p.p[1] + p.v[1] * e + p.rise * w, p.p[2] + p.v[2] * e + WIND[2] * w]; list.push([p, s, at, V.len(V.sub(at, from))]); } list.sort((a, b) => b[3] - a[3]); clouds.fill(0);
         list.slice(-MOST).forEach(([p, s, at], k) => { const u = s / p.life, z = V.unit(V.sub(from, at)), x = V.unit(V.cross([0, 1, 0], z)), y = V.cross(z, x), size = p.from + (p.to - p.from) * (1 - Math.exp(-2.6 * u)) / 0.926, o = 16 * k; for (let r = 0; r < 3; r++) { clouds[o + 4 * r] = x[r] * size; clouds[o + 4 * r + 1] = y[r] * size; clouds[o + 4 * r + 2] = z[r] * size; clouds[o + 4 * r + 3] = at[r]; } clouds[o + 12] = p.much * smooth(0, 0.06, u) * (1 - u) ** 1.3; clouds[o + 13] = p.own; clouds[o + 14] = p.what; clouds[o + 15] = s; }); mist.setInstances(clouds);
+        tongues.fill(0); let burn = 0; for (const p of flames) { const s = t - p.t; if (s < 0) break; if (s > p.life || burn >= HOT) continue; const u = s / p.life, e = (1 - Math.exp(-p.drag * s)) / p.drag, slow = Math.exp(-p.drag * s), at = [p.p[0] + p.v[0] * e, p.p[1] + p.v[1] * e + 0.9 * s * s, p.p[2] + p.v[2] * e], go = [p.v[0] * slow, p.v[1] * slow + 1.8 * s, p.v[2] * slow], z = V.unit(V.sub(from, at)), x = V.unit(V.cross(go, z)), y = V.cross(z, x), size = p.from + (p.to - p.from) * (1 - Math.exp(-2.2 * u)) / 0.89, long = size * (1 + 1.3 * Math.exp(-3 * u) * Math.min(1, V.len(V.sub(go, V.mul(z, V.dot(go, z)))) / 3)), o = 16 * burn++;
+            for (let r = 0; r < 3; r++) { tongues[o + 4 * r] = x[r] * size; tongues[o + 4 * r + 1] = y[r] * long; tongues[o + 4 * r + 2] = z[r] * size; tongues[o + 4 * r + 3] = at[r]; } tongues[o + 12] = p.much * smooth(0, 0.08, u) * smooth(1, 0.7, u); tongues[o + 13] = p.own; tongues[o + 14] = s; tongues[o + 15] = u; } fire.setInstances(tongues);
+        { const lit = blown(t - 0.06), root = spot(t, on('jaw'), hd([0, 2.612, 1.80])), way = V.unit(V.sub(spot(t, on('jaw'), hd([0, 2.715, 2.40])), root)); for (const { l, far, much } of lamps) { l.position = V.add(root, V.mul(way, far)); l.intensity = lit * much * white * (0.84 + 0.16 * Math.sin(47 * t + far) * Math.sin(19 * t)); } }
         bits.fill(0); let n = 0; const one = (at, size, spin, c, hot) => { const a = Math.cos(spin) * size, b = Math.sin(spin) * size, o = 16 * n++; bits[o] = a; bits[o + 2] = b; bits[o + 3] = at[0]; bits[o + 5] = 0.45 * size; bits[o + 6] = 0.4 * b; bits[o + 7] = at[1]; bits[o + 8] = -b; bits[o + 10] = a; bits[o + 11] = at[2]; bits[o + 12] = c; bits[o + 13] = 0.95 * c; bits[o + 14] = 0.92 * c; bits[o + 15] = hot; };
         const W = 7; for (const f of FLAKES) { const at = [0, 1, 2].map((e) => { const w = e === 1 ? 5 : W, go = [WIND[0] * t + 0.12 * Math.sin(0.9 * t + f.a), -f.v * t, WIND[2] * t + 0.12 * Math.cos(1.1 * t + f.a)][e]; return from[e] - w + ((((f.p[e] * 2 * w + go - from[e]) % (2 * w)) + 2 * w) % (2 * w)); }), d = V.len(V.sub(at, from)); if (d < 0.7 || at[1] < high(at[0], at[2])) continue; one(at, f.size * smooth(0.7, 1.5, d), f.a + 2 * t, 0.17, 0); }
         for (const b of thrown) { const s = t - b.t; if (s < 0) break; if (s > b.life) continue; const e = (1 - Math.exp(-b.drag * s)) / b.drag, fall = b.hot ? -0.55 : 9.81 * 0.55, at = [b.p[0] + b.v[0] * e + WIND[0] * (s - e) + (b.hot ? 0.10 * Math.sin(7 * s + b.v[0] * 9) * s : 0), b.p[1] + b.v[1] * e - fall / b.drag * (s - e), b.p[2] + b.v[2] * e + WIND[2] * (s - e)]; const g = high(at[0], at[2]); if (at[1] < g + 0.004) { if (b.hot) continue; at[1] = g + 0.004; } one(at, b.size * (b.hot ? 1 - 0.7 * s / b.life : 1), 5 * s + b.t * 9, b.c, b.hot * (1 - s / b.life) ** 1.4); }

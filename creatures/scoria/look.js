@@ -48,7 +48,8 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let e = -normalize(v.world_pos); let ne = max(dot(normalize(s.normal), e), 0.0);
     // The skin of colours that lies on new glassy cinder: blue to violet to copper as it is seen aslant.
     let film = 6.283 * (0.55 + 1.15 * ne + 0.35 * r + 0.25 * grain); let hue = vec3<f32>(0.5) + 0.5 * cos(vec3<f32>(film, film + 2.2, film + 4.0));
-    o.metallic = 0.0; let glass = (1.0 - scute) * smoothstep(0.35, 0.75, r + 0.4 * (grain - 0.5)) * smoothstep(0.95, 0.6, f);
+    // (By where on her it is, a patch here and a patch there, and only a little scale by scale.)
+    o.metallic = 0.0; let glass = (1.0 - scute) * smoothstep(0.42, 0.72, 0.85 * n3(p * 5.0 + vec3<f32>(3.0)) + 0.25 * r + 0.3 * (grain - 0.5)) * smoothstep(0.95, 0.6, f);
     c = c + hue * vec3<f32>(0.020, 0.016, 0.034) * glass * (0.35 + 0.65 * (1.0 - ne));
     o.roughness = mix(0.62, 0.30, glass) + 0.20 * smoothstep(0.7, 1.0, f) - 0.10 * scute + 0.10 * g * near;
     o.specular = 0.95 * (1.0 - 0.85 * smoothstep(0.72, 1.0, f));
@@ -131,15 +132,21 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     }
     if (uv.x > 1.5) { // A lid: skin, small-scaled, dark at its rim.
         let q = vec2<f32>((uv.x - 2.0) * 2.5, uv.y); let cell = n3(p * 330.0); o.base_color = mix(vec3<f32>(0.046, 0.034, 0.034), vec3<f32>(0.010, 0.008, 0.009), smoothstep(0.80, 0.97, length(q))) * (0.6 + 0.8 * cell); o.roughness = 0.5; o.subsurface = 0.1;
-        o.normal = normalize(s.normal + (vec3<f32>(cell, n3(p * 330.0 + vec3<f32>(9.0)), k) - vec3<f32>(0.5)) * 0.8); return o;
+        o.normal = normalize(s.normal + (vec3<f32>(cell, n3(p * 330.0 + vec3<f32>(9.0)), k) - vec3<f32>(0.5)) * 0.8);
+        // (Where it meets the ball it is wet, and bare of scales.)
+        let wet = smoothstep(0.80, 0.97, q.x) * step(abs(uv.y), 0.001); o.base_color = mix(o.base_color, vec3<f32>(0.10, 0.035, 0.030), 0.8 * wet); o.roughness = mix(o.roughness, 0.10, wet); o.specular = mix(o.specular, 1.0, wet); o.normal = normalize(mix(o.normal, s.normal, wet)); return o;
     }
     // An eye: molten gold, streaked; a slit; and it gives back the sky.
     let r = length(uv); let a = atan2(uv.y, uv.x); let streak = 0.55 * n3(vec3<f32>(a * 9.0, r * 5.0, 1.0)) + 0.45 * n3(vec3<f32>(a * 30.0, r * 12.0, 4.0));
     var iris = mix(vec3<f32>(0.340, 0.070, 0.006), vec3<f32>(0.980, 0.520, 0.060), streak); iris = mix(vec3<f32>(1.0, 0.78, 0.22), iris, smoothstep(0.08, 0.42, r)); iris = mix(iris, vec3<f32>(0.060, 0.012, 0.004), smoothstep(0.50, 0.72, r));
-    let slit = length(vec2<f32>(uv.x / 0.085, uv.y / 0.52)); let c = mix(vec3<f32>(0.002), iris, smoothstep(0.80, 1.10, slit)) * mix(1.0, 0.45, smoothstep(0.15, 0.60, uv.y));
-    o.base_color = c * 0.8; o.roughness = 0.035; o.specular = 1.0; o.subsurface = 0.3; o.emissive = c * params.white * (0.050 + 0.22 * params.glow);
-    let e = -normalize(v.world_pos); let n = normalize(v.normal); let back = n * (2.0 * dot(n, e)) - e; let up = normalize(vec3<f32>(e.x, 0.0, e.z) + vec3<f32>(0.10, 0.80, 0.0));
-    o.emissive = o.emissive + vec3<f32>(0.95, 0.80, 0.70) * params.white * 0.55 * smoothstep(0.975, 0.992, dot(back, up));
+    // (It lies in a bowl behind a clear front: dark under the lid, light gathered in its lower half, a dark ring where the front ends, folds standing round the slit.)
+    let slit = length(vec2<f32>(uv.x / 0.085, uv.y / 0.52)); let folds = 0.55 + 0.9 * n3(vec3<f32>(a * 15.0, r * 3.0, 8.0)); let bowl = mix(1.35, 0.16, smoothstep(-0.42, 0.42, uv.y)) * (1.0 - 0.8 * smoothstep(0.42, 0.66, r));
+    let c = mix(vec3<f32>(0.002), iris * folds, smoothstep(0.80, 1.10, slit)) * bowl;
+    o.base_color = c * 0.75; o.roughness = 0.035; o.specular = 1.0; o.subsurface = 0.3; o.emissive = c * params.white * (0.010 + 0.24 * params.glow);
+    // What it gives back: the light sky over a dark edge of land, bent small in it, and the sun.
+    let e = -normalize(v.world_pos); let n = normalize(v.normal); let ne = max(dot(n, e), 0.0); let back = n * (2.0 * dot(n, e)) - e; let mirror = 0.10 + 0.6 * pow(1.0 - ne, 4.0); let across = normalize(vec3<f32>(e.z, 0.0, -e.x)); let gleam = vec2<f32>(dot(back, across) - 0.34, back.y - e.y + 0.14);
+    let sky = mix(vec3<f32>(0.030, 0.022, 0.024), mix(vec3<f32>(1.10, 0.66, 0.42), vec3<f32>(0.20, 0.30, 0.55), smoothstep(0.05, 0.60, back.y)), smoothstep(-0.03, 0.05, back.y + 0.05 * (n3(back * 9.0) - 0.5)));
+    o.emissive = o.emissive + (sky * mirror + vec3<f32>(1.0, 0.84, 0.66) * 3.5 * smoothstep(0.13, 0.06, length(gleam * vec2<f32>(1.0, 0.7)))) * params.white;
     return o;
 }`;
 
@@ -163,7 +170,7 @@ const typed = (E) => ({ P: new Float32Array(E.P), N: new Float32Array(E.N), U: n
 export const FROM = ['creatures/scoria/body.js', 'creatures/scoria/hide.js', 'bodies/hide.js', 'bodies/vec.js'];
 
 /** Her skin and her scales, kept: made anew they take a minute and more. */
-export const covering = ({ cell = 0.0120, close = 0.8, round = 9 } = {}) => kept('scoria_hide', FROM, () => { const t = Date.now(), plain = skinOf(cell), s = Date.now(), h = scales(plain, { close, round }); console.log(`SCORIA her skin was made in ${s - t} ms, her scales in ${Date.now() - s} ms`); return { plain, hide: { count: h.count, P: h.P, N: h.N, U: h.U, I: h.I, W: h.W, B: h.B, pieces: h.pieces.map(({ p, n, r, kind }) => ({ p, n, r, kind })) } }; }, JSON.stringify([cell, close, round]));
+export const covering = ({ cell = 0.0120, close = 0.8, round = 13 } = {}) => kept('scoria_hide', FROM, () => { const t = Date.now(), plain = skinOf(cell), s = Date.now(), h = scales(plain, { close, round }); console.log(`SCORIA her skin was made in ${s - t} ms, her scales in ${Date.now() - s} ms`); return { plain, hide: { count: h.count, P: h.P, N: h.N, U: h.U, I: h.I, W: h.W, B: h.B, pieces: h.pieces.map(({ p, n, r, kind }) => ({ p, n, r, kind })) } }; }, JSON.stringify([cell, close, round]));
 
 export function scoria(scene, how) {
     const { plain, hide } = covering(how);

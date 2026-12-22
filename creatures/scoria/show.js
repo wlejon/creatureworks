@@ -17,7 +17,8 @@ export function stage(scene, opts = {}) {
         // Where she is; and a heap of cinder with the sun behind it, breathing.
         [3.3, (t) => { const c = at3(act.chest, 0), u = t / 3.3; return [V.add(c, [3.0 - 0.4 * u, 1.9 - 0.1 * u, -8.6 + 0.5 * u]), V.add(c, [-0.7, 1.0, 0]), 46]; }],
         [6.6, (t) => { const c = at3(act.chest, 0), u = (t - 3.3) / 3.3; return [V.add(c, [1.5 - 0.25 * u, 1.05, -4.3 + 0.25 * u]), V.add(c, [0.55, 0.15, 0]), 36]; }],
-        [10.4, (t) => [V.add(eyeAt, V.add(V.mul(eyeOut, 0.62 - 0.02 * (t - 6.6)), [0.10, 0.05, 0.22])), V.add(eyeAt, [0.02, -0.02, 0.05]), 24], 'eye'],
+        // (It goes along as she lifts her head, a little behind, and is gone while the eye is still the whole of the picture.)
+        [10.2, (t) => { const on = V.mix(eyeAt, spot(t - 0.05, 'head', right(EYE.at)), 0.86); return [V.add(on, V.add(V.mul(eyeOut, 0.62 - 0.02 * (t - 6.6)), [0.10, 0.05, 0.22])), V.add(on, [0.02, -0.02, 0.05]), 24]; }, 'eye'],
         [17.3, (t) => { const c = soft(act.chest, t, 1.2), h = soft(act.head, t, 1.2), u = smooth(10.4, 17.3, t); return [V.add(at3(act.chest, 12), [5.2 - 0.6 * u, 0.55, 0.3 + 0.7 * u]), V.mix(c, h, 0.45), 40]; }],
         [21.1, (t) => { const c = soft(act.chest, t, 1), h = soft(act.hips, t, 1); return [V.add(at3(act.chest, 19), [3.6, -0.55, -4.5]), V.add(V.mix(c, h, 0.35), [-0.5, 0.36, -0.4]), 50]; }],
         [23.7, (t) => { const c = soft(act.chest, 22, 1), h = soft(act.head, t, 0.8); return [V.add(c, [-3.0, 0.45, -3.4]), V.add(V.mix(c, h, 0.45), [0, 0.1, 0]), 44]; }],
@@ -31,7 +32,7 @@ export function stage(scene, opts = {}) {
     ];
     const film = []; for (let f = 0; f < LONG * 60; f++) film.push([f / 60, 'film']);
     return { time: LONG, film, act, it, nodes: it.nodes, count: it.count, middle: (t) => V.mix(at3(act.chest, t), at3(act.hips, t), 0.45), wide: 6.2,
-        eye(t) { const [, shot, near] = SHOTS.find(([until]) => t < until), [from, to, fov] = shot(t), on = near ? eyeAt : V.mix(at3(act.head, t), at3(act.chest, t), 0.5), d = V.len(V.sub(on, from)); return [from, to, fov, d, near ? 0.25 : 2, near ? 4 : t < 6.6 ? 0.6 : 0.9]; },
+        eye(t) { const [, shot, near] = SHOTS.find(([until]) => t < until), [from, to, fov] = shot(t), on = near ? to : V.mix(at3(act.head, t), at3(act.chest, t), 0.5), d = V.len(V.sub(on, from)); return [from, to, fov, d, near ? 0.25 : 2, near ? 4 : t < 6.6 ? 0.6 : 0.9]; },
         seen(eye) { here.eye(eye); },
         destroy() { it.destroy(); here.destroy(); },
         draw(t) {
