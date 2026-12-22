@@ -18,7 +18,7 @@ export const BEASTS = {
     fawn: { pace: 1.6, loose: 0.48, lag: 0.03, gravity: 9.81, crouch: 0.012, jaw: 0, supple: 2.3, shifts: 1.6, lies: { down: [0.4, 0.375], slow: 1.5, out: [0.19, 0.17], apart: 0 }, steps: { limit: [0.11, 0.11], swing: 0.24, lift: 0.09, ahead: [0.01, 0.01], aside: [0.014, 0.052] }, hang: [0], bend: [[-0.8, 1.15], [1, -1.05]], hold: [[-1, 0.35], [1, -0.9]], legs: [{ lift: 0.1 }, { lift: 0.11, slide: 0.03 }] },
 };
 // Where a mouse's paws are as it sits up, of its body's middle, level: [out, up, ahead].
-const HUNG = [0.01, 0.16, 0.36], MOUTH = [-0.065, 0.25, 0.5], BEHIND = [0.015, 0.62, 0.36], NOSE = [-0.06, 0.25, 0.56], SHOULDER = [-0.055, 0.44];
+const HUNG = [0.03, 0.17, 0.46], MOUTH = [-0.055, 0.25, 0.53], BEHIND = [0.025, 0.62, 0.4], NOSE = [-0.06, 0.25, 0.56], SHOULDER = [-0.055, 0.44];
 /** paws: keys of what they do: 0 hung before its chest, 1 at its mouth, 2 washing. */
 export const washing = (paws, up) => { const w = keyed(paws), share = keyed(up); return { air(t) { const k = w(t), q = stroke(t), lick = 0.018 * Math.sin(TAU * 6.5 * t), M = MOUTH.map((v, e) => v + (e === 1 ? lick : 0)), S = BEHIND.map((v, e) => mix(v, NOSE[e], q) + (e === 2 ? 0.07 * Math.sin(Math.PI * q) : e === 0 ? 0.045 * Math.sin(Math.PI * q) : 0)), p = k <= 1 ? HUNG.map((v, e) => mix(v, M[e], k)) : M.map((v, e) => mix(v, S[e], k - 1)); return { share: share(t), feet: [[0, -0.42, 0], [p[0], p[1] - SHOULDER[0], p[2] - SHOULDER[1]]], toe: [0.1, 0.5 + 0.5 * Math.min(1, k)], palm: palmed(k, q) }; } }; };
 /** How a mouse's paws are turned as it does that, [out, up, ahead]: let hang, they droop; at its mouth their palms are to each other and to it, the fingers up; it washes with its palms, flat along its face. */
@@ -103,7 +103,7 @@ export const BUSY = {
         creature: 'mouse', time: 41, squat: -0.07, marks: {},
         place: [[-0.8, -0.1, -3.4, 0.03], [0.0, -0.1, -3.4, 0.03], [1.3, -0.06, -2.2, 0], [1.9, -0.06, -2.2, 0], [2.8, -0.03, -1.4, 0.06], [3.3, -0.03, -1.4, 0.06], [4.7, 0, 0, 0], [35.2, 0, 0, 0], [35.7, 0.05, 0.05, 0.35], [36.8, 0.05, 0.05, 0.35], [38.2, 0.6, 1.3, 0.42], [41.8, 3.0, 6.7, 0.42]],
         rears: [{ from: 6.6, to: 26.6, up: 1.02, rise: 0.5, falls: 0.42, gathers: 0.3 }],
-        over: washing([[0, 0], [8.8, 1, 0.4], [11.0, 2, 0.3], [13.4, 1, 0.2], [14.5, 2, 0.3], [19.0, 1.6, 0.05], [21.8, 2, 0.15], [24.8, 1, 0.2], [25.3, 0, 0.6]], [[0, 0], [6.6, 1, 0.35], [26.2, 0, 0.4]]),
+        over: washing([[0, 0], [8.8, 1, 0.4], [11.0, 2, 0.3], [13.4, 1, 0.2], [14.5, 2, 0.3], [19.0, 1.15, 0.12], [21.8, 2, 0.2], [24.8, 1, 0.2], [25.3, 0, 0.6]], [[0, 0], [6.6, 1, 0.35], [26.2, 0, 0.4]]),
         parts: {
             wash: [[10.9, 0.6, 0.4], [13.3, 0, 0.2], [14.5, 1, 0.3], [19.0, 0, 0.05], [21.8, 1.1, 0.15], [24.8, 0, 0.2]],
             look: [[1.0, 0.5, -0.1, 0.12], [1.5, -0.3, 0, 0.12], [1.85, 0, 0, 0.1], [2.6, -0.5, -0.1, 0.12], [3.1, 0.2, 0, 0.12], [4.6, 0.6, -0.1, 0.12], [5.3, -0.6, -0.1, 0.14], [6.1, 0, 0, 0.15], [7.1, 0.5, 0, 0.14], [7.8, -0.5, 0, 0.16], [8.6, 0, 0.3, 0.2], [15.6, 0.22, 0.3, 0.25], [16.8, -0.22, 0.3, 0.25], [18, 0.05, 0.3, 0.2], [19.0, 0.45, -0.1, 0.06], [20.6, -0.35, -0.1, 0.1], [21.7, 0, 0.3, 0.15], [24.9, 0, 0.1, 0.2], [27.4, 1.25, 0.25, 0.25], [31.3, 0, 0, 0.2], [32.8, 0.7, -0.1, 0.12], [33.8, 0.8, -0.05, 0.1], [35.1, 0.3, 0, 0.14], [36.9, 0, 0, 0.15]],
