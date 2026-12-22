@@ -3,6 +3,7 @@
 // Places are pixels, K metres each: x back from before its breast, y down to the ground. About as big as a small ox, its heads as high as a man's.
 import { drawn, horn, measured } from "../../bodies/measured.js";
 import { skinned, GREY } from "../../bodies/body.js";
+import { freed } from "../../bodies/parted.js";
 import { SEATS } from "./seats.js";
 const TRUNK = drawn([[306, 610, 50], [322, 614, 92], [350, 618, 128], [388, 622, 152], [436, 624, 160], [510, 628, 150], [590, 626, 142], [660, 616, 136], [715, 610, 122], [756, 602, 94], [784, 594, 50]], 44);
 const m = measured({
@@ -54,4 +55,5 @@ export const twainOpts = {
     } },
 };
 export { SEATS };
-export const make = (cell = 0.0125, real = false) => ({ frame: TWAIN, ...skinned(TWAIN, twainParts(), { ...twainOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }), mid: 0, tips: {}, look: [0.6, 0] });
+// (freed: its tail lies against its rump, and would draw the skin there with it.)
+export const make = (cell = 0.0125, real = false) => ({ ...freed({ frame: TWAIN, ...skinned(TWAIN, twainParts(), { ...twainOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mid: 0, tips: {}, look: [0.6, 0] });
