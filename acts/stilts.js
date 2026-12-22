@@ -19,8 +19,10 @@ const AMBLE = { beat: 2.45, on: [0, 0.14, 0.5, 0.64], down: [0.63, 0.58], lift: 
 export const SMALL = 0.42;
 const TROT = { beat: 1.02, on: [0, 0.5, 0.5, 0], down: [0.5, 0.48], lift: 0.6, ahead: [-0.04, 0], follow: 0.5 }, by = (...K) => K.map(([t, x, z, yaw]) => [t, x / SMALL, z / SMALL, yaw]);
 const COME = [note(10.6, 1.9, 1.15, 5, 0.8)], HERE = [note(12.9, 0.35, 1.0, 8), note(13.5, 0.6, 1.35, 9)], WARM = [note(27.6, 1.5, 0.85, 4, 0.5)], MINE = [note(26.2, 0.5, 1.1, 8, 0.6)];
-/** The same, the other way round: what it did to its left it does to its right. */
-const turned = (S) => ({ ...S, place: S.place.map(([t, x, z, yaw]) => [t, -x, z, -yaw]), stamps: S.stamps?.map((s) => ({ ...s, leg: (s.leg + 2) % 4 })), parts: Object.fromEntries(Object.entries(S.parts).map(([k, keys]) => [k, ['look', 'tilt', 'roll'].includes(k) ? keys.map(([t, v, ...r]) => [t, -v, ...r]) : keys])) });
+/** Where on the flats those two are, so far to the left (m): there is water there under both of them. */
+const POOL = 6.3;
+/** The same, the other way round: what it did to its left it does to its right. (`size`: how large it is set down.) */
+const turned = (S, size = 1) => ({ ...S, place: S.place.map(([t, x, z, yaw]) => [t, POOL / size - x, z, -yaw]), stamps: S.stamps?.map((s) => ({ ...s, leg: (s.leg + 2) % 4 })), parts: Object.fromEntries(Object.entries(S.parts).map(([k, keys]) => [k, ['look', 'tilt', 'roll'].includes(k) ? keys.map(([t, v, ...r]) => [t, -v, ...r]) : keys])) });
 const CALL =[note(16.2, 1.5, 1.0, 5), note(18.0, 2.4, 1.5, 4.5, 0.9)];
 // The file: how fast it goes (m/s), when one of them walks into the next; one of it goes until `stops`, then from `goes` on (it stands at 0 between). And how it goes, half asleep: `k`, so that no two nod together.
 const PACE = 1.32, BUMP = 16.0, HAIL = [note(17.6 + 1.6, 1.4, 1.0, 5, 0.9), note(17.6 + 3.2, 1.9, 1.4, 4.5, 0.8)], PIPE = [note(21.8, 0.5, 1.3, 9, 0.5)];
@@ -68,11 +70,12 @@ export const STILTS = {
     // It has found that the water goes out in rings when it puts a foot in it. It does it again. It does it with the other foot. Somebody calls, a long way off: it is all alone out here. It runs, its ears flying, and does not stop until it is in under her; and from there looks out, and has not been anywhere.
     stiltling_follows: turned({
         creature: 'stiltling', time: 41.5, marks: {}, notes: [...HERE, ...MINE],
-        place: by([-0.8, 2.3, -7.1, 0.35], [5.1, 2.3, -7.1, 0.35], [7.2, 2.3, -6.85, 0.2], [13.9, 2.3, -6.85, 0.2], [15.0, 2.36, -6.1, 0.0], [19.0, 2.1, -1.5, -0.1], [20.6, 1.35, -0.2, -0.95], [22.4, 0.05, -0.04, -1.5], [31.6, 0.05, -0.04, -1.5], [33.6, -1.1, 0.35, -1.0], [35.6, -1.75, 1.9, -0.1], [44, -1.8, 11.1, 0]),
-        runs: [{ from: 14.1, to: 21.8, ...TROT }, { from: 32.2, to: 43.4, ...TROT, beat: 1.06, lift: 0.4 }],
-        stamps: [{ leg: 1, t: 1.6, lift: 1.1, takes: 0.9 }, { leg: 1, t: 4.0, lift: 1.35, takes: 0.9 }, { leg: 3, t: 8.0, lift: 1.35, takes: 0.85 }, { leg: 1, t: 9.6, lift: 1.1, takes: 0.8 }],
+        place: by([-0.8, 2.3, -7.1, 0.35], [5.1, 2.3, -7.1, 0.35], [7.2, 2.3, -6.85, 0.2], [13.9, 2.3, -6.85, 0.2], [15.0, 2.36, -6.1, 0.0], [19.0, 2.1, -1.5, -0.1], [20.6, 1.35, -0.2, -0.95], [22.4, 0.05, -0.04, -1.5], [31.1, 0.05, -0.04, -1.5], [33.0, -1.15, 0.3, -1.0], [35.3, -1.75, 1.9, -0.1], [44, -1.8, 11.1, 0]),
+        runs: [{ from: 14.1, to: 21.8, ...TROT }, { from: 31.7, to: 43.4, ...TROT, beat: 1.06, lift: 0.4 }],
+        // (Its head goes up as each foot does, out of the way of its knee, and down after it to see.)
+        stamps: [{ leg: 1, t: 1.6, lift: 0.7, takes: 0.9 }, { leg: 1, t: 4.0, lift: 0.85, takes: 0.9 }, { leg: 3, t: 8.0, lift: 0.85, takes: 0.85 }, { leg: 1, t: 9.6, lift: 0.7, takes: 0.8 }],
         parts: all({
-            bow: [[-0.8, 0.75, 0.2], [1.5, 0.55, 0.5], [2.7, 0.85, 0.5], [3.9, 0.55, 0.5], [5.1, 0.85, 0.5], [7.8, 0.5, 0.6], [9.0, 0.8, 0.4], [11.3, -0.45, 0.5], [14.0, 0.1, 0.5], [21.8, 0.1, 0.8], [23.6, -0.5, 1.2], [29.6, 0.15, 1.2], [32, 0, 0.8]],
+            bow: [[-0.8, 0.6, 0.2], [0.3, 0.0, 0.5], [1.5, 0.75, 0.6], [2.6, -0.05, 0.6], [3.9, 0.75, 0.6], [5.0, -0.1, 0.8], [7.9, 0.6, 0.5], [8.45, 0.0, 0.4], [9.5, 0.7, 0.5], [11.3, -0.45, 0.5], [14.0, 0.1, 0.5], [21.8, 0.1, 0.8], [23.6, -0.5, 1.2], [29.6, 0.15, 1.2], [32, 0, 0.8]],
             crook: [[-0.8, 0.25, 0.2], [11.3, -0.2, 0.5], [14, 0, 0.5], [23.6, -0.25, 1.2], [29.6, 0.1, 1.2]],
             nod: [[-0.8, 0.5, 0.2], [2.6, 0.7, 0.35], [3.8, 0.4, 0.4], [5.0, 0.7, 0.35], [11.2, 0.0, 0.4], [14.2, -0.1, 0.5], [22.2, 0.1, 0.7], [23.8, -0.4, 1.0], [29.6, 0.25, 1.1], [32, 0.1, 0.8]],
             look: [[-0.8, 0.15, 0.04, 0.2], [2.8, 0.3, 0.04, 0.4], [5.6, -0.2, 0.05, 0.6], [8.9, -0.35, 0.04, 0.4], [11.2, -0.35, 0, 0.35], [12.2, 0.4, 0, 0.6], [12.75, -0.2, 0, 0.4], [14.2, 0, 0.03, 0.5], [23.0, 0.55, 0.05, 0.8], [25.6, 0.85, 0.04, 0.9], [29.4, 0.1, 0.06, 1.1], [34.5, 0.45, 0.05, 0.9], [38, 0.1, 0.08, 1]],
@@ -82,7 +85,7 @@ export const STILTS = {
             arch: [[1.4, 0.08, 0.5], [2.6, 0, 0.5], [11.2, -0.08, 0.4], [14, 0, 0.6]], sink: [[11.2, -0.05, 0.4], [13.8, 0.08, 0.4], [14.6, 0, 0.5], [22.4, 0.03, 0.9], [31.6, 0, 0.8]], roll: [[7.2, 0.05, 0.5], [9.2, -0.04, 0.5], [10.6, 0, 0.5]],
             lift: [[-0.8, 0.5, 0.2], [11.1, 1.0, 0.3], [14, 1.3, 0.4], [22, 0.5, 0.8], [29, 0.2, 1]], lash: [[-0.8, 0.5, 0.2], [11.2, 0, 0.3], [23, 0.7, 0.6], [29.5, 0.25, 1]], lashes: [[0, 1.1, 0.1]], shake: [[30.6, 0.5, 0.2], [31.3, 0, 0.3]],
         }, calls([...HERE, ...MINE])),
-    }),
+    }, SMALL),
     // A file of them, one behind another, in the mist. The first has heard something. It stops, and puts its head up, and the next stops behind it, as they have always done.
     stilt_leads: {
         creature: 'stilt', time: 41.5, marks: {}, notes: HAIL, afar: [note(24.4, 1.3, 1.25, 5), note(25.9, 2.4, 1.0, 4.5)],
@@ -103,7 +106,8 @@ export const STILTS = {
             look: [[12.4, -0.15, 0.04, 1.2], [BUMP + 0.16, 0.3, 0, 0.35], [BUMP + 1.0, 1.15, 0.02, 1.1], [23.0, 1.0, 0, 0.8], [25.0, 1.2, 0, 0.7], [27.2, 0, 0.05, 1.6], [36.5, 0.75, 0.02, 1.2], [39.0, 0, 0.05, 1.2]], tilt: [[BUMP + 1.8, 0.2, 1], [24.6, -0.1, 1], [27.4, 0, 1]],
             ears: [[12.4, -0.2, 0.6], [BUMP + 0.08, 0.95, 0.22], [BUMP + 1.4, 0.4, 0.8], [27.6, 0.1, 1]], ears2: [[21, 0.5, 0.3], [22, 0, 0.4]], lid: [[12.2, 0.4, 0.6], [BUMP + 0.06, -0.1, 0.12], [19.6, 0.45, 0.6], [28, 0.4, 1]], pupil: [[0, 1, 0.1], [BUMP + 0.1, 1.5, 0.2], [20, 1, 1]],
             sink: [[BUMP + 0.12, -0.07, 0.4], [BUMP + 1.4, 0.02, 1], [26, 0, 1]], arch: [[BUMP + 0.12, -0.12, 0.35], [BUMP + 1.4, 0.04, 1.1], [27, 0, 1.2]], tip: [[BUMP + 0.1, 0.05, 0.35], [BUMP + 1.3, 0, 1]],
-            lift: [[BUMP + 0.1, 1.5, 0.25], [BUMP + 1.6, 0.2, 1]], lash: [[BUMP + 0.4, 1, 0.4], [26, 0.4, 1], [31, 0.12, 1]], breath: [[BUMP + 0.1, 1.2, 0.35], [BUMP + 1.0, -0.6, 1.8], [BUMP + 3, 0, 1]],
+            // (Its tail hangs well to one side of it as it dozes, and is kept there: there is a head where it would hang.)
+            lift: [[BUMP + 0.1, 0.9, 0.25], [BUMP + 1.6, 0.2, 1]], swing: [[12.6, -1.7, 1.8], [BUMP + 0.3, -2.4, 0.5], [21.5, -0.7, 1.6], [31.4, 0, 1.6]], lash: [[12.4, 0, 1], [BUMP + 0.4, 0.25, 0.4], [21.8, 0.9, 1], [26, 0.4, 1], [31, 0.12, 1]], breath: [[BUMP + 0.1, 1.2, 0.35], [BUMP + 1.0, -0.6, 1.8], [BUMP + 3, 0, 1]],
         }),
     },
     // The third has been asleep since some time before it was light. It is the last to hear of it. It comes back to itself with its nose in somebody; and looks at the water, at the sky: at anything else.
@@ -122,10 +126,10 @@ export const STILTS = {
     stiltling_along: {
         creature: 'stiltling', time: 41.5, marks: {}, notes: PIPE,
         place: by([-0.8, 0, -PACE * 11.2 - 1.1, 0], [0, 0, -PACE * 11.2, 0], [11.2, 0, 0, 0], [31.4, 0, 0, 0], [33.2, 0, 1.2, 0], [44, 0, 1.2 + PACE * 10.6, 0]),
-        runs: [{ from: -0.8, to: 10.6, ...TROT, beat: 0.83, lift: 0.4 }, { from: 31.6, to: 43.6, ...TROT, beat: 0.88, lift: 0.4 }], stamps: [{ leg: 1, t: 28.2, lift: 0.8, takes: 0.8 }],
+        runs: [{ from: -0.8, to: 10.6, ...TROT, beat: 0.83, lift: 0.4 }, { from: 31.6, to: 43.6, ...TROT, beat: 0.88, lift: 0.4 }], stamps: [{ leg: 1, t: 28.2, lift: 0.5, takes: 0.8 }],
         parts: all({
-            bow: [[-0.8, 0, 0.2], [12.2, -0.5, 1], [15.2, -0.1, 0.8], [20, -0.35, 0.8], [27, 0.5, 1], [30.6, 0, 1]], crook: [[12.2, -0.2, 1], [15.2, 0, 0.8]], nod: [[-0.8, 0.15, 0.2], [12.2, -0.2, 0.9], [15.4, 0.05, 0.6], [27, 0.4, 0.8], [30.6, 0.1, 1]],
-            look: [[-0.8, 0.1, 0.06, 0.2], [5, -0.4, 0.06, 0.8], [8, 0.2, 0.06, 0.8], [12.2, -0.5, 0.03, 0.9], [BUMP + 0.3, 1.0, 0, 0.35], [19.8, -0.6, 0, 0.6], [21.2, 1.0, 0.02, 0.6], [24.6, 0.3, 0, 0.6], [27, 0.2, 0.06, 0.9], [31, 0, 0.06, 0.8], [36, 0.6, 0.04, 0.8], [38.4, 0, 0.06, 0.9]],
+            bow: [[-0.8, 0, 0.2], [12.2, -0.5, 1], [15.2, -0.35, 0.8], [27, 0.3, 1], [30.6, 0, 1]], crook: [[12.2, -0.2, 1], [15.2, -0.1, 0.8], [27, 0, 1]], nod: [[-0.8, 0.15, 0.2], [12.2, -0.2, 0.9], [15.4, 0.05, 0.6], [27, 0.4, 0.8], [30.6, 0.1, 1]],
+            look: [[-0.8, 0.1, 0.06, 0.2], [5, -0.4, 0.06, 0.8], [8, 0.2, 0.06, 0.8], [12.2, -0.5, 0.03, 0.9], [BUMP + 0.3, 0.85, 0, 0.35], [19.8, -0.6, 0, 0.6], [21.2, 1.0, 0.02, 0.6], [24.6, 0.3, 0, 0.6], [27, 0.2, 0.06, 0.9], [31, 0, 0.06, 0.8], [36, 0.6, 0.04, 0.8], [38.4, 0, 0.06, 0.9]],
             tilt: [[12.6, 0.2, 0.6], [BUMP + 0.4, -0.1, 0.4], [BUMP + 1.6, 0.3, 0.6], [20, 0, 0.6], [21.6, -0.25, 0.6], [25, 0, 0.6]], ears: [[-0.8, 0.1, 0.2], [11.6, -0.6, 0.35], [26, 0, 0.8]], ears2: [[BUMP + 0.5, 0.6, 0.2], [BUMP + 1.6, -0.5, 0.25], [BUMP + 2.6, 0, 0.4]],
             lid: [[0, 0.05, 0.1]], pupil: [[0, 1.2, 0.1], [BUMP + 0.2, 1.6, 0.2], [24, 1.2, 1]], lift: [[-0.8, 0.5, 0.2], [BUMP + 0.3, 1.2, 0.3], [23, 0.5, 1]], lash: [[-0.8, 0.5, 0.2], [BUMP + 1.4, 1.1, 0.4], [24, 0.4, 1]], lashes: [[0, 1.1, 0.1]],
             sink: [[12.2, -0.05, 0.8], [15, 0, 0.8], [27, 0.04, 0.8], [30.4, 0, 0.8]], arch: [[12.2, -0.06, 0.8], [15, 0, 0.8]], roll: [[27.4, -0.04, 0.6], [29.6, 0, 0.6]],

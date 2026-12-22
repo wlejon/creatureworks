@@ -74,8 +74,8 @@ export function mouth({ at, K, line, hinge, wide, gap = 2.1, shut = 1.3, meets =
                 horn(t, [q(-root, 0), q(long * 0.5, 0.15 * long), q(long, 0.45 * long)], r * K * (long / 6) ** 0.5, { bone, color, U: 6, V: 7, sharp });
             }
         },
-        /** Its tongue, lying on its jaw: from x to x (pixels), `r` thick. */
-        tongue(t, horn, { from, to, r, of, color = () => [0.2, 0.035, 0.03] }) { const q = (x, up) => { const [, , z] = at([x, 0]); return [0, lip(z) - (meets ? 0 : g * 0.9) + up * K, z]; }; horn(t, [q(from, -0.4 * r), q((from + to) / 2, 0.25 * r), q(to, 0.1 * r)], r * K, { bone: of.jaw, color, flat: 2.4, sharp: 0.45, U: 10, V: 10 }); },
+        /** Its tongue, lying on its jaw: from x to x (pixels), `r` thick. (`sinks`: how far its root is down in its jaw, of that.) */
+        tongue(t, horn, { from, to, r, of, sinks = 0.4, color = () => [0.2, 0.035, 0.03] }) { const q = (x, up) => { const [, , z] = at([x, 0]); return [0, lip(z) - (meets ? 0 : g * 0.9) + up * K, z]; }; horn(t, [q(from, -sinks * r), q((from + to) / 2, 0.25 * r), q(to, 0.1 * r)], r * K, { bone: of.jaw, color, flat: 2.4, sharp: 0.45, U: 10, V: 10 }); },
         /** (`ny`: how far it faces up. The roof of it faces down over its lips, its floor up under them, the back of it forward.) */
         inside(p, ny) { const d = p[1] - lip(p[2]), far = smooth(4.2 * g, 3 * g, Math.abs(d)), back = smooth(z0 + 4 * g, z0 + 0.5 * g, p[2]); return within(p[0], p[2]) * smooth(z0 - 1.2 * g, z0 - 0.2 * g, p[2]) * far * Math.max(d > -0.6 * g ? smooth(-0.25, -0.6, ny) : 0, d < 0.8 * g ? smooth(0.25, 0.6, ny) : 0, back * smooth(2.4 * g, 1.6 * g, Math.abs(d)) * smooth(wide * 0.62 * K, wide * 0.5 * K, Math.abs(p[0]))) * smooth(front + 0.01, front - 0.015, p[2]); },
         near: (p) => smooth(z0 - 0.06, z0 - 0.02, p[2]) * smooth(0.034, 0.014, Math.abs(p[1] - lip(p[2]))),

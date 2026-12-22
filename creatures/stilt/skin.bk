@@ -73,6 +73,11 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     o.base_color = c;
     o.roughness = mix(mix(0.62 + 0.14 * tone, 0.42 + 0.16 * a.w, bare), 0.2 + 0.12 * a.w, damp);
     o.specular = mix(0.3, 0.5, damp);
-    o.subsurface = 0.15 * bare;
+    // (Its ears are thin: out from beside its head and down, a hand wide. The sun comes through them, less where they are thick at their roots.)
+    let ear = p - vec3<f32>(at.eye.x * sign(p.x), at.eye.yz) - vec3<f32>(0.022 * sign(p.x), 0.34, -0.42);
+    let hang = vec3<f32>(0.572 * sign(p.x), -0.818, -0.051);
+    let down = dot(ear, hang);
+    let thin = smoothstep(0.24, 0.14, length(ear - hang * down)) * smoothstep(0.2, 0.45, down) * smoothstep(1.2, 1.1, down);
+    o.subsurface = max(0.15 * bare, 0.9 * thin);
     return grain::Painted { s: o, rise: rise };
 }

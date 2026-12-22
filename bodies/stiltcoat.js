@@ -30,10 +30,10 @@ export const stiltCoat = (D) => ({
             let long = (D.calf ? 0.6 : 0.26) + 0.12 * n2, bare = 0; if (head > 0.02) {
                 const [px, py] = D.back(X, Y), front = px - (250 - 0.36 * (py - 250)), nose = smooth(425, 474, py + 8 * n2 - 0.1 * front), under = smooth(-2, 44, front + 8 * n2 + 5 * n3); let f = over(over(NIGHT, SLATE, 0.75 + 0.3 * n2), over(MIST, PALE, 0.35), 0.85 * under);
                 f = over(f, HIDE, smooth(340, 440, py + 10 * n2) * (1 - 0.55 * under)); f = over(f, over(HIDE, [0.105, 0.09, 0.108], 0.1 + 0.6 * smooth(488, 516, py + 6 * n3)), nose);
-                const E = D.eye.at, e = Math.hypot(Math.abs(x) - E[0], y - E[1], z - E[2]) / D.eye.r; f = over(f, MIST, 0.6 * smooth(0.5, 0.1, Math.abs(e - 2.0 - 0.2 * n3)) * smooth(0.9, 1.5, (y - E[1]) / D.eye.r + 0.3 * n3) * smooth(12, 20, O)); f = over(f, HIDE, 0.9 * smooth(1.9, 1.35, e + 0.2 * n3));
+                const E = D.eye.at, e = Math.hypot(Math.abs(x) - E[0], y - E[1], z - E[2]) / D.eye.r; f = over(f, MIST, 0.6 * smooth(0.5, 0.1, Math.abs(e - 2.0 - 0.2 * n3)) * smooth(0.9, 1.5, (y - E[1]) / D.eye.r + 0.3 * n3) * smooth(12, 20, O)); f = over(f, HIDE, 0.8 * smooth(2.5, 1.2, e + 0.25 * n3));   // (its hair shorter and shorter toward its lids, which have none: lib/look/lids.js's go 1.8 of its eye out)
                 f = over(f, SNOW, 0.92 * smooth(9, 4, O + 5 * n3 + 9 * smooth(300, 390, py)) * smooth(396, 350, py + 24 * n2) * smooth(4, -8, front));
                 f = over(f, [0.004, 0.003, 0.004], D.nostril([x, y, z]));
-                bare = Math.max(nose, smooth(1.75, 1.35, e)); const inside = D.mouth.inside([x, y, z], ny); f = over(f, WET, inside); bare = Math.max(bare, inside); c = over(c, f, smooth(0.2, 0.75, head)); bare *= smooth(0.2, 0.75, head);
+                bare = Math.max(nose, smooth(3.1, 1.75, e + 0.2 * n3)); const inside = D.mouth.inside([x, y, z], ny); f = over(f, WET, inside); bare = Math.max(bare, inside); c = over(c, f, smooth(0.2, 0.75, head)); bare *= smooth(0.2, 0.75, head);
             }
             // (What is in the hollow of its ear, at its root: as dark as that.)
             const ear = on(/^ear/) > 0 ? 0 : D.hollow([x, y, z]); c = over(c, [0.05, 0.042, 0.055], 0.8 * ear * smooth(0.15, 0.5, head)); bare = Math.max(bare, 0.7 * ear);

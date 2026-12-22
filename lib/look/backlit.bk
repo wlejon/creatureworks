@@ -1,0 +1,16 @@
+
+// (Put on the end of furred.bk for a creature that asks for it, creature.jsonc's `glow`: the sun behind it comes through the hair at its edge, much paler than that hair is by day. hang.z: how strongly.)
+pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let see = normalize(v.world_pos);
+    let n = normalize(v.normal);
+    let beyond = pow(max(dot(see, s.to_sun), 0.0), 2.0);
+    let edge = pow(1.0 - min(abs(dot(n, see)), 1.0), 2.5);
+    // (Not what is turned well away from it, under its belly: that is in the shade of the rest. Nor bare skin.)
+    let k = clamp(params.hang.z * beyond * edge * smoothstep(0.05, 0.2, v.v0.w) * smoothstep(-0.55, -0.1, dot(n, s.to_sun)), 0.0, 1.0);
+    if (k <= 0.0) { return o; }
+    let through = mix(sqrt(max(s.base_color, vec3<f32>(0.0))), vec3<f32>(0.95, 0.86, 0.74), 0.55);
+    o.base_color = mix(s.base_color, through, k);
+    o.normal = normalize(mix(s.normal, s.to_sun, 0.85 * k));
+    return o;
+}

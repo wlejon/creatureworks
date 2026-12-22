@@ -124,7 +124,8 @@ function farFrom(of, wide = 3) {
 export function place(scene, read, kind, way, glow = 3000, night = null, open = undefined) {
     // (A fen: pools and sedge, its far side gone in the mist that lies on it.)
     if (kind === 'fen') { const f = fen(scene, read, way); return { ...f, air: { groundAlbedo: [0.035, 0.035, 0.02], mieScattering: [0.011, 0.0105, 0.0095], mieAbsorption: [0.0003, 0.0004, 0.0006], mieScaleHeight: 12, mieG: 0.72 }, haze: { mode: 'none' } }; }
-    if (kind === 'flats') { const f = flats(scene, read, way); return { ...f, air: { groundAlbedo: [0.11, 0.12, 0.13], mieScattering: [0.0052, 0.0056, 0.0062], mieAbsorption: [0.00015, 0.0002, 0.0003], mieScaleHeight: 28, mieG: 0.72 }, haze: { mode: 'none' } }; }
+    // (Tidal flats: haze over them, but none to speak of between one and what stands twenty steps off, or against the sun that would be gone in the glow.)
+    if (kind === 'flats') { const f = flats(scene, read, way); return { ...f, air: { groundAlbedo: [0.11, 0.12, 0.13], mieScattering: [0.0022, 0.0024, 0.0027], mieAbsorption: [0.00006, 0.00008, 0.00012], mieScaleHeight: 45, mieG: 0.55 }, haze: { mode: 'none' } }; }
     if (kind === 'spires') return spires(scene, read, way);
     const K = KIND[kind], modules = { grain: read('lib/look/skins/common.bk') }, random = seeded(11), xs = way.map((p) => p[0]), zs = way.map((p) => p[1]), box = [Math.min(...xs) - 9, Math.max(...xs) + 9, Math.min(...zs) - 9, Math.max(...zs) + 9], nodes = [], winds = [];
     const thin = []; for (const p of way) if (!thin.some((q) => (q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 < 0.02)) thin.push(p);   // (one of those that lie together)

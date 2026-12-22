@@ -32,8 +32,8 @@ function made(calf) {
     /** How far a place on its head is in under the hollow of its ear (0..1), and how far in its nostril: both dark. */
     const hollow = ([x, y, z]) => { const d = [Math.abs(x) - EAR.foot[0], y - EAR.foot[1], z - EAR.foot[2]], l = d[0] * EAR.way[0] + d[1] * EAR.way[1] + d[2] * EAR.way[2]; return smooth(-0.02, 0.05, l) * smooth(0.36 * EAR.long, 0.24 * EAR.long, l) * smooth(0.95 * EAR.half, 0.6 * EAR.half, Math.abs(d[2] - l * EAR.way[2])); };
     const NOSTRIL = [[151, 470, 26], [148, 481, 24.5], [154, 488, 28]].map(([x, y, o]) => at(hd([x, y]), o * S)), nostril = ([x, y, z]) => { let near = 9; for (let i = 0; i < 2; i++) { const [a, b] = [NOSTRIL[i], NOSTRIL[i + 1]], u = b.map((v, k) => v - a[k]), d = [Math.abs(x) - a[0], y - a[1], z - a[2]], t = Math.max(0, Math.min(1, (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (u[0] ** 2 + u[1] ** 2 + u[2] ** 2))); near = Math.min(near, Math.hypot(...d.map((v, k) => v - t * u[k]))); } return smooth(6.2 * K * S, 3.4 * K * S, near); };
-    /** Its toes: three, long and thin for soft ground, the middle one the longest, skin between them at their roots; and a stump behind. */
-    const FEET = [{ at: [792, 1112] }, { at: [424, 1110] }], toe = (leg, d, u, y) => { const f = FEET[leg.fore ? 1 : 0].at, a = 0.5 * d, l = u * (1 - 0.14 * Math.abs(d)); return at([f[0] - l * Math.cos(a), y], leg.side * 60 + l * Math.sin(a)); };
+    /** Its toes: three, long and thin for soft ground, spread, the middle one the longest, skin between them at their roots; and a stump behind. All of it stands on the ground: its soles are at 1131. */
+    const FEET = [{ at: [792, 1112] }, { at: [424, 1110] }], toe = (leg, d, u, y) => { const f = FEET[leg.fore ? 1 : 0].at, a = 0.62 * d, l = u * (1 - 0.14 * Math.abs(d)); return at([f[0] - l * Math.cos(a), y], leg.side * 60 + l * Math.sin(a)); };
     const run = (bone, rows, n, also) => { const L = drawn(rows.map(hd), n); for (let i = 0; i + 1 < L.length; i++) { const [a, b] = [L[i], L[i + 1]]; piece(bone, a, b, a[2], b[2], undefined, { flat: a[3] / a[2], flatb: b[3] / b[2], ...also }); } };
     const both = (a, b, ra, rb, out, also) => pair('head', hd(a), hd(b), ra * S, rb * S, out.map((v) => v * S), also);
     // Its skull and long nose, arched a little; drawn in before its eyes; its muzzle deep, soft and round, no wider than its brow. Its cheek.
@@ -58,10 +58,26 @@ function made(calf) {
         // (Down behind each shank the cord that lifts its foot, a groove between the two; over each knob the cap of its knee before, the point of its joint behind.)
         const cord = drawn([[X(y0) + 15, y0, 9], [X(y0 + 60) + 15.5, y0 + 60, 6], [X(y0 + 220) + 14.5, y0 + 220, 5.2], [X(1010) + 14, 1010, 5.4], [X(1076) + 13, 1076, 8]], 10); for (let i = 0; i + 1 < cord.length; i++) piece(`leg${n}.2`, cord[i], cord[i + 1], cord[i][2] * G, cord[i + 1][2] * G, side(61), { melt: 0.008, run: 80 + n });
         const T = leg.fore ? [[470, 464], [457, 650]] : [[783, 478], [787, 678]]; for (const [k, [x, y]] of T.entries()) { piece(`leg${n}.${k}`, [x - 9 * G, y - 9], [x - 8 * G, y + 8], 14 * G, 13 * G, side(64), { flat: 0.9, melt: 0.025 }); piece(`leg${n}.${k}`, [x + 12 * G, y - 14], [x + 12 * G, y + 2], 8 * G, 11 * G, side(63), { melt: 0.025 }); }
-        for (const [i, d] of [0, 1, -1].entries()) { const also = { melt: 0.016, run: 50 + 4 * n + i }; for (const [u, v, y, w, a, b] of [[-10, 26, 1108, 1117, 13, 9.5], [26, 50, 1117, 1121.5, 9.5, 9.2], [50, 70, 1121.5, 1124, 9.2, 7], [70, 92, 1124, 1126, 7, 5]]) m.add(`leg${n}.3`, toe(leg, d, u, y), toe(leg, d, v, w), a * G, b * G, also); }
+        for (const [i, d] of [0, 1, -1].entries()) { const also = { melt: 0.016, run: 50 + 4 * n + i }; for (const [u, v, y, w, a, b] of [[-10, 26, 1117.5, 1121, 13.5, 10.5], [26, 50, 1121, 1122, 10.5, 9.4], [50, 70, 1122, 1123.8, 9.4, 7.4], [70, 92, 1123.8, 1125.4, 7.4, 5.8]]) m.add(`leg${n}.3`, toe(leg, d, u, y), toe(leg, d, v, w), a * G, b * G, also); }
         for (const d of [-0.62, -0.34, 0.34, 0.62]) m.add(`leg${n}.3`, toe(leg, d, 4, 1115), toe(leg, d, 38, 1124), 8, 4, { melt: 0.02 });
-        piece(`leg${n}.3`, [f[0] + 4, 1102], [f[0] + 24, 1121], 12, 7, side(60), { melt: 0.02 });
+        // (Its heel: a pad under its shank, flat to the ground, and the stump behind.)
+        piece(`leg${n}.3`, [f[0] + 2, 1106], [f[0] + 3, 1117], 15, 14, side(60), { flat: 1.15, melt: 0.02 }); piece(`leg${n}.3`, [f[0] + 4, 1108], [f[0] + 25, 1123.5], 12, 7.5, side(60), { melt: 0.02 });
     }
+    // (How wide its ear's roll is, so far along it (0..1, of its length), as pinna.js has it: that much of its head is cut away there, or it would stand up in the hollow of the ear.)
+    const rolled = (t) => EAR.half * Math.sin(Math.PI * (0.07 + 0.93 * t) ** 0.865) ** 0.775;
+    for (const q of SIDES) for (const [a, b] of [[0, 0.1], [0.1, 0.22], [0.22, 0.4]]) { const on = (t) => EAR.foot.map((v, k) => (k ? 1 : q) * (v + EAR.way[k] * EAR.long * t)); m.add('head', on(a), on(b), (rolled(a) + 0.006) / K, (rolled(b) + 0.006) / K, { cut: true, melt: 0.014 }); }
+    /** Its neck and back bend all along, not at a line across them: which of their bones each place goes with, shared over nearly half of each bone's length to either side of a joint. */
+    const ALONG = ['pelvis', 'loin', 'chest', 'neck0', 'neck1', 'neck2'], bends = (body) => {
+        const { skin, mesh } = body, Q = mesh.positions, W = Float32Array.from(skin.boneWeights), B = Uint32Array.from(skin.boneIndices), own = ALONG.map((b) => frame.of[b]), J = own.map((b) => frame.at[b][2]);
+        const half = J.map((z, i) => (i ? 0.44 * Math.min(z - J[i - 1], (J[i + 1] ?? frame.at[frame.of.head][2]) - z) : 0));
+        for (let i = 0; i < Q.length / 3; i++) {
+            const z = Q[3 * i + 2], rest = []; let mine = 0; for (let k = 0; k < 4; k++) if (W[4 * i + k]) { if (own.includes(B[4 * i + k])) mine += W[4 * i + k]; else rest.push([B[4 * i + k], W[4 * i + k]]); } if (mine < 0.02) continue;
+            const past = J.map((z0, j) => (j ? smooth(z0 - half[j], z0 + half[j], z) : 1)), all = [...rest, ...own.map((b, j) => [b, mine * (past[j] - (past[j + 1] ?? 0))])].filter(([, w]) => w > 1e-4).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = all.reduce((s, [, w]) => s + w, 0);
+            for (let k = 0; k < 4; k++) { W[4 * i + k] = (all[k]?.[1] ?? 0) / sum; B[4 * i + k] = all[k]?.[0] ?? 0; }
+        }
+        const inverse = new Float32Array(16 * frame.at.length); for (const [i, p] of frame.at.entries()) { for (const d of [0, 5, 10, 15]) inverse[16 * i + d] = 1; for (const j of [0, 1, 2]) inverse[16 * i + 12 + j] = -p[j]; }
+        return { ...body, skin: new bro.rigging.SkinData({ boneWeights: W, boneIndices: B, inverseBindMatrices: inverse, boneCount: frame.at.length }) };
+    };
     const parts = m.parts, opts = {
         melt: 0.035, share: 0.12,
         more: (t) => {
@@ -71,13 +87,13 @@ function made(calf) {
             const open = calf ? [0.5, 0.6] : [0.36, 0.52];
             for (const q of SIDES) lids(t, q, { at: E.at, r: E.r, way, bone: of.head, rim: [0.007, 0.006, 0.007], skin: HIDE, tilt: 0.42, open, long: 1.28, reach: 1.45, thick: 0.08 });
             const ear = pinna(t, frame); for (const side of SIDES) ear({ side, way: [side * EAR.way[0], EAR.way[1], EAR.way[2]], wide: [side * 0.12, 0.1, 0.95], long: EAR.long, half: EAR.half, cup: 0.11, point: 0.45, root: 0.04, stem: 0.07, curl: -0.14, ridge: 0.07, hairy: 0.9, inner: (u, v) => [0.075, 0.055, 0.07].map((w) => w * (0.4 + 0.6 * Math.abs(u)) * (1 - 0.45 * smooth(0.5, 1, v))), outer: 'coat' });
-            M.tongue(t, horn, { of, from: hd([206, 440])[0], to: hd([186, 498])[0], r: 11, color: () => [0.2, 0.085, 0.1] });
+            M.tongue(t, horn, { of, from: hd([195, 458])[0], to: hd([176, 503])[0], r: 7.5, sinks: 1.3, color: () => [0.2, 0.085, 0.1] });
             // Its nails: narrow, dark, worn.
-            for (const [n, leg] of frame.legs.entries()) for (const d of [0, 1, -1]) horn(t, [toe(leg, d, 78, 1124), toe(leg, d, 91, 1123.5), toe(leg, d, 101, 1125.5), toe(leg, d, 108, 1130)], 4.9 * K * G, { bone: of[`leg${n}.3`], color: (u) => [0.05, 0.045, 0.045].map((v) => v * (1 + 1.2 * u)), sharp: 0.55, flat: 1.15, across: [Math.cos(0.5 * d), 0, Math.sin(0.5 * d) * leg.side], U: 10, V: 12 });
+            for (const [n, leg] of frame.legs.entries()) for (const d of [0, 1, -1]) horn(t, [toe(leg, d, 78, 1123), toe(leg, d, 91, 1122.5), toe(leg, d, 101, 1124.5), toe(leg, d, 108, 1128.5)], 4.9 * K * G, { bone: of[`leg${n}.3`], color: (u) => [0.05, 0.045, 0.045].map((v) => v * (1 + 1.2 * u)), sharp: 0.55, flat: 1.15, across: [Math.cos(0.62 * d), 0, Math.sin(0.62 * d) * leg.side], U: 10, V: 12 });
         },
     };
     /** Where its lips' edges and its nostrils are: evened as it is worn (viewer/wear.js), for they step with the cells they were cut from. */
     const nose = [at(hd([148, 480]), 25 * S), 20 * K * S], evens = ([x, y, z], on) => (on(/^(head|jaw)$/) < 0.5 ? 0 : Math.max(smooth(0.06, 0.03, Math.abs(y - M.lip(z))) * smooth(at(hd([210, 420]))[2], at(hd([200, 440]))[2], z), 0.8 * smooth(1.2 * nose[1], 0.8 * nose[1], Math.hypot(Math.abs(x) - nose[0][0], y - nose[0][1], z - nose[0][2]))));
-    return { frame, eye: EYE, mouth: M, back, hd, calf, evens, hollow, nostril, head: HEAD, parts: () => [...parts, ...M.cuts], opts };
+    return { frame, eye: EYE, mouth: M, back, hd, calf, evens, bends, hollow, nostril, head: HEAD, parts: () => [...parts, ...M.cuts], opts };
 }
 export const STILT = made(false), STILTLING = made(true);
