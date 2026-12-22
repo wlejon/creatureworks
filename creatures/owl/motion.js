@@ -5,7 +5,7 @@ import { V, clamp, keys, mul, ry } from '../../bodies/vec.js';
 import { trip } from '../../motion/trip.js';
 import { BODY, FLY, NAMES, OF, UPRIGHT, gone } from './body.js';
 
-export const LONG = 22, RATE = 120, SNAG = [2.55, 0], ROUND = 0.036, CATCH = 13.2, SHAKE = [5.55, 6.75], GO = 12.35;
+export const LONG = 22, RATE = 120, SNAG = [2.55, 0], ROUND = 0.036, CATCH = 13.2, SHAKE = [5.55, 6.95], OFTEN = 6.4, RUNS = 0.374 /* (its back after its head, its tail after its back, s; not a whole number of swings, or all of it stands still at once) */, GO = 12.35;
 /** Its wings shut, it draws its shoulders up and lets them down, and shuffles first one wing and then the other into place: when each is. */
 export const SETTLE = [18.42, 19.02, 19.30];
 /** What its act is worked out from: when one of them changes it is worked out again. */
@@ -14,19 +14,19 @@ const RAD = Math.PI / 180;
 
 export const SPEC = {
     time: LONG, gravity: 9.81, breath: 0.42, heave: 1.0, tailHz: 2.8, tailGive: 0.4, fans: 5, clear: 0.12, trim: 3.6,
-    perches: [{ at: [SNAG[0] - ROUND, SNAG[1]], round: ROUND, lean: -UPRIGHT, sag: 0.028, hz: 1.9 }, { at: [0, CATCH], lean: -56, stand: 0.090, soft: true }],
-    flights: [{ go: GO, sink: 0.46, push: 0.20, air: 2.75, catch: 0.38, give: 0.45, dip: -20, leap: [1.55, 64], land: [-2.1, 1.5], reach: 58, lift: [-0.75, 0.35], brake: [0.55, -0.70], after: 0.62, fold: [1.12, 1.60], wrist: 0.44, down: 0.75, glides: [[0.45, 2.35]], early: 1.5, late: 0.6, deep: 0.45, most: 58, raise: 10 }],
+    perches: [{ at: [SNAG[0] - ROUND, SNAG[1]], round: ROUND, lean: -UPRIGHT, sag: 0.028, hz: 1.9 }, { at: [0, CATCH], lean: -56, stand: 0.145, sunk: 0.055 /* (its feet at the bottom of the hole they make, its breast on the snow over them) */, soft: true }],
+    flights: [{ go: GO, sink: 0.38, push: 0.28, air: 2.75, catch: 0.24, give: 0, dip: -20, leap: [1.25, 64], land: [-1.6, 1.6], reach: 42, lift: [-0.75, 0.35], brake: [0.55, -0.70], after: 0.62, fold: [1.12, 1.60], wrist: 0.44, down: 0.75, glides: [[0.45, 2.35]], early: 1.5, late: 0.6, deep: 0.45, most: 58, raise: 10 }],
     fly: FLY,
     moves: {
         // (Down at what it hears, thirteen metres off and two and a half under it, and its eyes with its head: they cannot turn. Level as it comes; down at its feet, then up at us.)
         pitch: [[1.0, -4, 0.5], [3.95, 0, 0.4], [7.6, 8, 0.4], [9.4, 12, 0.35], [11.2, 15, 0.3], [12.6, 14, 0.4], [14.2, 14, 0.8], [15.5, 4, 0.3], [16.25, 32, 0.4], [17.9, 2, 0.32], [20.4, -3, 0.5]],
-        lean: [[7.4, 6, 0.6], [9.2, 16, 0.7], [11.0, 26, 0.6], [15.72, 44, 0.16], [16.65, 30, 0.35], [17.3, 0, 0.75]], crouch: [[9.2, 0.012, 0.6], [11.0, 0.022, 0.5], /* (It lies where it went in, its weight on what it has; then gathers itself and gets up, in two goes.) */ [15.80, 0.060, 0.14], [16.75, 0.030, 0.35], [17.35, 0, 0.55]],
-        fluff: [[4.95, 1.0, 0.5], [6.75, 0.35, 0.8], [9.0, 0, 0.7], [18.9, 0.5, 1.0]], fan: [[15.7, 5, 0.3], [18.4, 1, 0.8]], cock: [[-1, 0, 0.1], [12.45, 26, 0.4], [13.35, 0, 0.35], [15.6, 24, 0.35]],
+        lean: [[7.4, 6, 0.6], [9.2, 16, 0.7], [11.0, 26, 0.6], [15.72, 44, 0.16], [16.65, 30, 0.35], [17.3, 0, 0.75]], crouch: [[9.2, 0.012, 0.6], [11.0, 0.022, 0.5], /* (It lies where it went in, its weight on what it has; then gathers itself and gets up, in two goes.) */ [15.80, 0.065, 0.14], [16.75, 0.025, 0.35], [17.35, 0, 0.55]],
+        fluff: [[4.95, 1.0, 0.5], [6.95, 0.35, 0.8], [9.0, 0, 0.7], [18.9, 0.5, 1.0]], fan: [[15.7, 5, 0.3], [18.4, 1, 0.8]], cock: [[-1, 0, 0.1], [12.45, 26, 0.4], [13.35, 0, 0.35], [15.6, 24, 0.35]],
         // (Its shoulders go a little way with its head. Over its catch its wings are never still: let down, caught up again, their hands after them.)
         twist: [[1.22, 11, 0.80], [4.10, 0, 0.80], [7.92, -4, 0.45], [8.80, 0, 0.45], [17.72, 6, 0.55]], flap: [[16.42, -6, 0.42], [16.90, 1, 0.45], [17.4, 0, 0.6]],
     },
-    flicks: [[5.0, 'fold', -0.07, 0.7], [6.9, 'fold', -0.10, 0.8], [6.95, 'cock', 8, 0.6], [7.2, 'cock', 5, 0.5], /* (its wings thrash as it takes hold, and it rocks with them) */ [15.98, 'crouch', -0.016, 0.30], [16.08, 'lean', -9, 0.38], [16.30, 'crouch', -0.012, 0.34], [16.36, 'lean', 6, 0.45], [16.55, 'tips', -13, 0.42], [16.94, 'tips', 9, 0.44], [SETTLE[0], 'shrug', 0.017, 0.62], [SETTLE[0] + 0.05, 'crouch', -0.006, 0.6], [SETTLE[1], 'fold-', -0.20, 0.50], [SETTLE[1], 'shrug-', 0.010, 0.42], [SETTLE[1], 'side', 0.006, 0.6], [SETTLE[2], 'fold+', -0.17, 0.46], [SETTLE[2], 'shrug+', 0.008, 0.40], [19.05, 'cock', 7, 0.6]],
-    shakes: [[SHAKE[0], SHAKE[1], 24, 6.4]],
+    flicks: [[5.0, 'fold', -0.07, 0.7], [7.0, 'fold', -0.10, 0.8], [7.1, 'cock', 8, 0.6], [7.35, 'cock', 5, 0.5], /* (its wings thrash as it takes hold, and it rocks with them) */ [15.98, 'crouch', -0.016, 0.30], [16.08, 'lean', -9, 0.38], [16.30, 'crouch', -0.012, 0.34], [16.36, 'lean', 6, 0.45], [16.55, 'tips', -13, 0.42], [16.94, 'tips', 9, 0.44], [SETTLE[0], 'shrug', 0.017, 0.62], [SETTLE[0] + 0.05, 'crouch', -0.006, 0.6], [SETTLE[1], 'fold-', -0.20, 0.50], [SETTLE[1], 'shrug-', 0.010, 0.42], [SETTLE[1], 'side', 0.006, 0.6], [SETTLE[2], 'fold+', -0.17, 0.46], [SETTLE[2], 'shrug+', 0.008, 0.40], [19.05, 'cock', 7, 0.6]],
+    shakes: [[SHAKE[0], SHAKE[1], 24, OFTEN, RUNS]],
 };
 // Its head's own turn, right round over its back; quick, then held as only a bird holds it. Its tilt; and its weaving: aside, up and round, to see how what it hears moves against what is behind it.
 // (It shuts its eyes as it sets off; it goes a hair too far and comes back to its mark.)

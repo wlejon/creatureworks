@@ -178,6 +178,6 @@ export function few(it) {
 export const carry = (node, it, M) => { it.of.forEach((b, i) => it.now.set(M.subarray(16 * b, 16 * b + 16), 16 * i)); node.setSkinningMatrices(it.now); };
 /** Its node, `tags` bound, alpha drawn as fine as it can be; carry(node, M) tells it its bones. (more: { castsShadow: false } for a soft coat: light goes through it, and what throws its shade is the body under it, not each feather on the next.) */
 export function worn(scene, name, it, module, more = {}) {
-    const node = scene.createSkinnedMesh({ name, mesh: new Mesh({ positions: it.P, normals: it.N, uvs: it.U, tangents: it.T, indices: it.I }), skin: few(it), metallic: 0, roughness: 0.8, color: [1, 1, 1], twoSided: true, alphaCutoff: 0.35, alphaToCoverage: true, flesh: true, subsurface: 0.45, ...more });
-    node.setShader({ module, file: `${name.replace(/ /g, '_')}.bk`, uniforms: { fluff: 0, shut: 1, snow: 0, turn0: [1, 0, 0, 0], turn1: [0, 1, 0, 0], turn2: [0, 0, 1, 0] } }); node.setShaderBuffer('tags', bro.kernel.createBuffer(it.tags)); node.frustumCulled = false; return node;
+    const node = scene.createSkinnedMesh({ name, mesh: new Mesh({ positions: it.P, normals: it.N, uvs: it.U, tangents: it.T, indices: it.I }), skin: few(it), metallic: 0, roughness: 0.8, color: [1, 1, 1], twoSided: true, alphaCutoff: 0.35, alphaToCoverage: true, flesh: true, subsurface: 0.45, cullMargin: 0.1 /* (its shader ruffles it) */, ...more });
+    node.setShader({ module, file: `${name.replace(/ /g, '_')}.bk`, uniforms: { fluff: 0, shut: 1, snow: 0, turn0: [1, 0, 0, 0], turn1: [0, 1, 0, 0], turn2: [0, 0, 1, 0] } }); node.setShaderBuffer('tags', bro.kernel.createBuffer(it.tags)); return node;
 }

@@ -115,6 +115,8 @@ function grows(p, n) {
     const [x, y, z] = p, X = Math.abs(x), ex = X - EYE.at[0], ey = y - EYE.at[1], d = Math.hypot(ex, ey), s = Math.sign(x) || 1, jowl = smooth(-0.012, -0.034, ey) /* (below, its face's rim lies further round) */, face = z > 0.030 - 0.034 * jowl && n[2] > 0.12 - 0.40 * jowl && y > 0.40, under = jowl * smooth(0.040, 0.050, X), disc = X < 0.046 && ey < -0.03 ? (X < 0.016 ? 0.058 : 0.076) : 0.071 + 0.002 * under, rim = 0.080 + 0.003 * under;
     if (y < 0.034) return { long: 0.017, wide: 0.5, rise: 0.0035, way: V.add([0, -0.4, 0], [n[0] * 0.2, 0, n[2] >= 0 ? 1 : -1]), kind: 4, color: PALE, tone: 0.5 };
     if (y < 0.115 && z > -0.045) return { long: 0.040, wide: 0.5, rise: 0.0085, way: [0, -1, 0.05], kind: 1, color: PALE, tone: 0.25 };
+    // (The bottom of the crease under its chin is drawn out many times over as its head goes right round: as many more there.)
+    if (z > 0.040 && X < 0.092 && y > 0.390 && y < 0.420 && d > 0.066) return { long: 0.044, close: 0.2, wide: 0.5, rise: 0.0060, way: [x * 2, -1, 0.1], kind: 1, color: X < 0.044 && y > 0.395 ? WHITE : PALE, tone: 0.15 };
     if (face && d < disc) {
         if (d < 0.0105) return null;
         const mid = X < 0.0125, bill = Math.hypot(X, (y - 0.452) * 0.75);

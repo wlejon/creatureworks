@@ -1,7 +1,7 @@
 // Where it hunts: a glade among old pines on a still winter morning, the sun low through the falling snow, a dead pine at its edge with one bough left.
 // The bough and the ground keep what is done to them; what is shaken, kicked and thrown up flies and falls.
 import { V, clamp, random, smooth } from '../../bodies/vec.js';
-import { CATCH, LONG, RATE, ROUND, SHAKE, SNAG } from './motion.js';
+import { CATCH, LONG, OFTEN, RATE, ROUND, RUNS, SHAKE, SNAG } from './motion.js';
 
 const hash = (x, z) => { let n = Math.imul(x, 374761393) + Math.imul(z, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
 const noise = (x, z) => { const X = Math.floor(x), Z = Math.floor(z), f = (t) => t * t * (3 - 2 * t), a = f(x - X), b = f(z - Z); return (hash(X, Z) * (1 - a) + hash(X + 1, Z) * a) * (1 - b) + (hash(X, Z + 1) * (1 - a) + hash(X + 1, Z + 1) * a) * b; };
@@ -88,7 +88,7 @@ export function glade(scene, act) {
     const white = { color: [0.8, 0.84, 0.9], roughness: 0.75 }, a = scene.createMesh({ name: 'far snow', ...far, ...white }), near = sheet(span(-X, X, 0.0125), span(Z0, Z1, 0.0125), land), b = scene.createMesh({ name: 'snow', ...near, ...white }); for (const n of [a, b]) n.setShader({ module: SNOW, file: 'owl_snow.bk' });
     // What its going in does to the snow: a pit with torn sides where its feet and its breast go, a shallow fan where each wing comes down.
     const P0 = near.positions.slice(), P = near.positions, touch = act.touch, marks = []; for (let i = 0; i < P0.length / 3; i++) { const x = P0[3 * i], z = P0[3 * i + 2] - CATCH, e = Math.hypot(x * 0.95, (z + 0.03) * 0.80) + 0.04 * (noise(x * 14 + 50, z * 14 + 50) - 0.5) + 0.014 * (noise(x * 55 + 50, z * 55 + 50) - 0.5); if (e < 0.48) marks.push([i, -0.10 * (1 - smooth(0.075, 0.19, e)), (0.022 + 0.030 * noise(x * 32 + 9, z * 32 + 9)) * Math.exp(-(((e - 0.225) / 0.05) ** 2))]); }
-    let shown = -1; const mark = (t) => { const dug = clamp((t - touch + 0.02) / 0.13); if (dug === shown) return; shown = dug; P.set(P0); if (dug > 0) for (const [i, pit, rim] of marks) P[3 * i + 1] += (pit + rim) * dug; b.updateMesh({ positions: P, indices: near.indices }, { recomputeNormals: true }); };
+    let shown = -1; const mark = (t) => { const dug = clamp((t - touch + 0.04) / 0.13); if (dug === shown) return; shown = dug; P.set(P0); if (dug > 0) for (const [i, pit, rim] of marks) P[3 * i + 1] += (pit + rim) * dug; b.updateMesh({ positions: P, indices: near.indices }, { recomputeNormals: true }); };
 
     // The dead pine: its trunk behind the bough's root, broken off; the bough it stands on; stubs of others.
     const wood = (name, mesh, old = 1) => { const n = scene.createMesh({ name, ...mesh, color: [1, 1, 1], roughness: 0.9, castsShadow: true, twoSided: true }); n.setShader({ module: WOOD, file: 'owl_wood.bk', uniforms: { old } }); return n; }, y = SNAG[0] - ROUND, R = ROUND - 0.002;
@@ -109,7 +109,7 @@ export function glade(scene, act) {
     // ── What flies ───────────────────────────────────────────────────────────
     const bits = [], fling = (t, p, v, size, k) => bits.push({ t, p, v, size, k }), at = (A, t) => { const f = 3 * Math.round(clamp(t, 0, LONG) * RATE); return [A[f], A[f + 1], A[f + 2]]; };
     // (Shaken off it: from its crown, its back and its shoulders, out to whichever side it is swung.)
-    for (let k = 0; k < 6500; k++) { const t = SHAKE[0] + 0.05 + (SHAKE[1] - SHAKE[0]) * 0.8 * rnd() ** 1.25, h = at(act.head, t), c = at(act.chest, t), u = rnd(), g = 6.283 * rnd(), out = 0.07 + 0.05 * rnd(), p = u < 0.4 ? [h[0] + 0.08 * Math.cos(g), h[1] + 0.03 + 0.07 * rnd(), h[2] + 0.07 * Math.sin(g)] : [c[0] + out * 1.3 * Math.cos(g), c[1] + 0.13 - 0.25 * rnd(), c[2] - 0.02 + out * Math.sin(g)], s = Math.sign(Math.sin(2 * Math.PI * 7.2 * (t - SHAKE[0]))) || 1, v = 0.9 + 1.6 * rnd(); fling(t, p, [s * v * (0.4 + 0.7 * rnd()) + 0.6 * Math.cos(g), 0.3 + 1.1 * rnd(), 0.9 * Math.sin(g)], k % 3 ? 0.0011 + 0.0014 * rnd() : 0.0020 + 0.0065 * rnd() ** 2.5, k % 3 ? 4 + 5 * rnd() : 1.5 + 3 * rnd()); }
+    for (let k = 0; k < 6500; k++) { const u = rnd(), from = SHAKE[0] + (u < 0.4 ? 0 : RUNS) /* (its head's first) */, t = from + 0.05 + (SHAKE[1] - SHAKE[0] - 2 * RUNS) * 0.9 * rnd() ** 1.25, h = at(act.head, t), c = at(act.chest, t), g = 6.283 * rnd(), out = 0.07 + 0.05 * rnd(), p = u < 0.4 ? [h[0] + 0.08 * Math.cos(g), h[1] + 0.03 + 0.07 * rnd(), h[2] + 0.07 * Math.sin(g)] : [c[0] + out * 1.3 * Math.cos(g), c[1] + 0.13 - 0.25 * rnd(), c[2] - 0.02 + out * Math.sin(g)], s = Math.sign(Math.sin(2 * Math.PI * OFTEN * (t - from))) || 1, v = 0.9 + 1.6 * rnd(); fling(t, p, [s * v * (0.4 + 0.7 * rnd()) + 0.6 * Math.cos(g), 0.3 + 1.1 * rnd(), 0.9 * Math.sin(g)], k % 3 ? 0.0011 + 0.0014 * rnd() : 0.0020 + 0.0065 * rnd() ** 2.5, k % 3 ? 4 + 5 * rnd() : 1.5 + 3 * rnd()); }
     // (Knocked off the bough as it goes.)
     for (let k = 0; k < 420; k++) fling(act.leave - 0.16 + 0.35 * rnd(), [-0.38 + 0.85 * rnd(), SNAG[0] + 0.012, 0.04 * R1()], [0.5 * R1(), 0.2 * rnd(), -0.3 + 0.5 * R1()], 0.0012 + 0.005 * rnd() ** 2.5, 1.5 + 3 * rnd());
     // (Thrown up as it goes in; and swept out from under its wings.)
@@ -120,8 +120,7 @@ export function glade(scene, act) {
     // (A clot: twenty-sided, no two of its corners as far out.)
     const g = 1.618, corners = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]].map((p, i) => V.mul(V.unit(p), 0.68 + 0.42 * hash(i, 3)));
     const bit = new Mesh({ positions: new Float32Array(corners.flat()), normals: new Float32Array(corners.flatMap((p) => V.unit(p))), indices: new Uint32Array([0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]) });
-    const grains = scene.createInstancedMesh({ name: 'snow in the air', mesh: bit, capacity: most, instances: L, castsShadow: false, twoSided: true, alphaCutoff: 0.12, alphaToCoverage: true, color: [0.86, 0.9, 0.95] }); grains.setShader({ module: GRAIN, file: 'owl_grain.bk' }); grains.frustumCulled = false;
-    return {
+    const grains = scene.createInstancedMesh({ name: 'snow in the air', mesh: bit, capacity: most, instances: L, castsShadow: false, twoSided: true, alphaCutoff: 0.12, alphaToCoverage: true, color: [0.86, 0.9, 0.95] }); grains.setShader({ module: GRAIN, file: 'owl_grain.bk' });    return {
         sun, land,
         at(t) {
             mark(t); L.fill(0); let n = 0; const one = (x, y, z, s, a) => { const c = Math.cos(a) * s, k = Math.sin(a) * s, o = 16 * n++; L[o] = c; L[o + 2] = k; L[o + 3] = x; L[o + 5] = s; L[o + 7] = y; L[o + 8] = -k; L[o + 10] = c; L[o + 11] = z; L[o + 12] = L[o + 13] = L[o + 14] = L[o + 15] = 1; };
