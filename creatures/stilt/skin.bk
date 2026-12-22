@@ -72,7 +72,10 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     c = mix(c, c * (0.8 + 0.4 * round_.w), 0.6 * bare * near);
     o.base_color = c;
     o.roughness = mix(mix(0.62 + 0.14 * tone, 0.42 + 0.16 * a.w, bare), 0.2 + 0.12 * a.w, damp);
-    o.specular = mix(0.3, 0.5, damp);
+    // (In its nostrils, darker than any of its skin: no light off their folds.)
+    let nostril = smoothstep(0.02, 0.009, s.base_color.z) * bare;
+    o.specular = mix(0.3, 0.5, damp) * (1.0 - nostril);
+    o.roughness = mix(o.roughness, 0.9, nostril);
     // (Its ears are thin: out from beside its head and down, a hand wide. The sun comes through them, less where they are thick at their roots.)
     let ear = p - vec3<f32>(at.eye.x * sign(p.x), at.eye.yz) - vec3<f32>(0.022 * sign(p.x), 0.34, -0.42);
     let hang = vec3<f32>(0.572 * sign(p.x), -0.818, -0.051);
