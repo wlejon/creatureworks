@@ -4,7 +4,7 @@
 //       worked out once for all of an act, so that it can be gone through both ways
 //   swinging(scene, read, kept) -> { count, step(dt, at, by, facing, wind), reset(at, by, facing), move(by, facing), destroy() }
 //       worked out as it goes, for one that is ridden or driven: nobody knows where it will be next
-// kept: maps/<creature>_solid.json's: bones, parts and `hair`: { sets: [{ name, hairs, locks, spread, uneven?: how much shorter its shortest lock is (0.34), tapers?: how much closer it is at its end (0..1), falls?: { many, ragged, point, drawn } the greater locks its locks fall in: how many, how much shorter the shortest is, how much shorter one's outer hairs are than its middle ones, how far they are drawn to that (0..1), guides: [{ bones: [a, b, how much b], at, way, long, out, off }] }], meets: { set: bones' names }, colour, tip,
+// kept: maps/<creature>_solid.json's: bones, parts and `hair`: { sets: [{ name, hairs, locks, spread, uneven?: how much shorter its shortest lock is (0.34), tapers?: how much closer it is at its end (0..1), falls?: { many, ragged, point, drawn } the greater locks its locks fall in: how many, how much shorter the shortest is, how much shorter one's outer hairs are than its middle ones, how far they are drawn to that (0..1), heavy?: how many times its own weight more it is pulled down by where it is thrown up over its root (0), guides: [{ bones: [a, b, how much b], at, way, long, out, off }] }], meets: { set: bones' names }, colour, tip,
 //     fine?: how wide a hair is (1), dull?: how much less it shines, loose?: how much less its locks draw together toward their ends (0..1) }
 import { deep, solid } from "../motion/solid.js";
 /** Who has such hair. (What else is long-haired wears it in its coat: lib/look/strands.js.) */
@@ -12,7 +12,7 @@ export const HAIRED = ['horse'];
 const N = 10, RATE = 60, SUB = 2, TAU = 2 * Math.PI, STILL = [0, 0, 0];
 /** Its guides, let hang: where they are (x: three numbers a place, N places a guide, in the world), and what moves them on. */
 function hanging(kept) {
-    const guides = kept.hair.sets.flatMap((s, k) => s.guides.map((g) => ({ ...g, set: k, seg: g.long / (N - 1) }))), G = guides.length, rest = kept.bones.map(([, p]) => p), nb = rest.length, S = solid(kept);
+    const guides = kept.hair.sets.flatMap((s, k) => s.guides.map((g) => ({ ...g, set: k, seg: g.long / (N - 1) }))), G = guides.length, rest = kept.bones.map(([, p]) => p), nb = rest.length, S = solid(kept), heavy = guides.map((q) => kept.hair.sets[q.set].heavy ?? 0);
     // (A long trunk is many parts, one hardly further than the last: every third will do.)
     const meets = kept.hair.sets.map((s) => { const all = S.of((n) => new RegExp(kept.hair.meets[s.name]).test(n)); return all.filter((p, i) => p.l2 > 0.004 || i % 3 === 0); });
     const x = new Float64Array(3 * N * G), was = new Float64Array(3 * N * G), M = Array.from({ length: nb }, () => new Float64Array(9)), J = Array.from({ length: nb }, () => new Float64Array(3)), root = [0, 0, 0];
@@ -40,7 +40,7 @@ function hanging(kept) {
             const stir = 0.5 + 0.5 * Math.sin(7.3 * k), open = 0.5 + 0.22 * stir;
             for (let i = 1; i < N; i++) {
                 const p = o + 3 * i, slow = Math.exp(-dt * (2.2 + 1.2 * i / N));
-                for (let e = 0; e < 3; e++) { const a = (air[e] * open + own[e] * (1 - open) + blows * (e === 1 ? 0.2 : 0.13) * Math.sin(TAU * gusts[e] * clock + 2.1 * k + 1.9 * e - 0.5 * i)) * dt, v = ((x[p + e] - was[p + e]) * of - a) * slow + a; was[p + e] = x[p + e]; x[p + e] += v + (e === 1 ? g : 0) * (0.92 + 0.08 * stir); }
+                for (let e = 0; e < 3; e++) { const a = (air[e] * open + own[e] * (1 - open) + blows * (e === 1 ? 0.2 : 0.13) * Math.sin(TAU * gusts[e] * clock + 2.1 * k + 1.9 * e - 0.5 * i)) * dt, v = ((x[p + e] - was[p + e]) * of - a) * slow + a; was[p + e] = x[p + e]; x[p + e] += v + (e === 1 ? g : 0) * (0.92 + 0.08 * stir + (/* (thrown up over its root, it is a mass that drags on itself, not hairs that fly) */ heavy[k] && x[p + 1] > root[1] ? heavy[k] : 0)); }
             }
             for (let e = 0; e < 3; e++) { x[o + e] = root[e]; was[o + e] = root[e]; }
             // (It comes out of its skin the way its root is set, and bends from there.)

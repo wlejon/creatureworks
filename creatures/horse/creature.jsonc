@@ -24,7 +24,7 @@
     "heavy": 0.7,
     // (How it carries itself in act.js: its pace, how loose it is, its steps; how far down it lies and which end first; how much of a turn its hips and shoulders take, bone by bone.)
     "how": { "pace": 0.95, "loose": 0.6, "lag": 0.05, "gravity": 9.81, "crouch": 0.03, "jaw": 0, "steps": { "limit": [0.24, 0.24], "swing": 0.42, "lift": 0.12, "ahead": [0.02, 0.02], "aside": [0, 0] }, "hang": [0], "bend": [[-0.8, 1.15], [1, -1.05]], "hold": [[-1, 0.35], [1, -0.9]], "legs": [{ "lift": 0.14 }, { "lift": 0.17, "slide": 0.06 }],
-        "lies": { "down": [0.895, 0.84], "slow": 1.35, "first": "fore", "out": [0.23, 0.088] }, "turns": { "legs": 0.7, "neck": [0.35, 0.85], "hips": [0.461, 0.495, 0.515, 0.5, 0.455, 0.392, 0.318, 0.268, 0.253, 0.235, 0.213, 0.189, 0.177], "shoulders": [0.513, 0.535, 0.54, 0.51, 0.452, 0.387, 0.32, 0.264, 0.254, 0.293, 0.328, 0.348, 0.355] } },
+        "lies": { "down": [0.895, 0.84], "slow": 1.35, "first": "fore", "out": [0.23, 0.088] }, "turns": { "legs": 0.7, "spread": 0.38, "neck": [0.35, 0.85], "hips": [0.461, 0.495, 0.515, 0.5, 0.455, 0.392, 0.318, 0.268, 0.253, 0.235, 0.213, 0.189, 0.177], "shoulders": [0.513, 0.535, 0.54, 0.51, 0.452, 0.387, 0.32, 0.264, 0.254, 0.293, 0.328, 0.348, 0.355] } },
     "poses": { "stand": {} },
     "who": [
         "a fit Andalusian stallion with its mane shaved off and its tail clipped to its bare dock",
