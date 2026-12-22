@@ -1,7 +1,7 @@
 // Looks at each creature in the viewer: that it is made, how long a frame's work takes, and a picture of it at a few moments. Stops at the first that fails.
 //   bro-headless . viewer/check.js -- <first creature> <out dir> [creatures, comma between] [shots each]
 const [, out, only, shotArg] = bro.app.argv, SHOTS = Number(shotArg ?? 2), say = (s) => console.log(`CHECK ${s}`);
-if (!out) throw new Error('CHECK FAIL: say where its pictures go (the second argument)');
+if (!out || !/[a-z]/i.test(out)) throw new Error(`CHECK FAIL: say where its pictures go (the second argument)${out ? `: "${out}" is a number, not a folder` : ''}`);
 const until = (test, ms, what) => { if (!waitUntil(() => globalThis.viewer?.failed || test(), ms) || globalThis.viewer?.failed) throw new Error(`CHECK FAIL: ${what}`); };
 until(() => globalThis.viewer?.shown, 12000, 'nothing is shown');
 const { viewer } = globalThis;
