@@ -83,7 +83,9 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     // (And cracks, fine and few, that come in from its edge.)
     let crack = smoothstep(0.034, 0.004, abs(n3(p * 74.0 + 0.9 * vec3<f32>(grain, g, grain)) - 0.5)) * smoothstep(0.50, 0.66, n3(p * 37.0 + vec3<f32>(13.0))) * smoothstep(0.30, 0.80, f) * close * (1.0 - scute); c = c * (1.0 - 0.34 * crack);
     o.base_color = c; o.subsurface = 0.05; let high = -0.0005 * crack +0.00042 * grit(p * 330.0) + 0.00016 * grit(p * 1100.0) * close - 0.00012 * pits + 0.00004 * ring + 0.0009 * grit(p * 90.0);
-    o.normal = mix(s.normal, raised(s.normal, v.world_pos, high * (0.8 + 0.7 * lies)), near);
+    // (Less of it where the sun only grazes her: as on her wings, grain that turns its side to the sun and away again from place to place broke the shadow into black crumbs.)
+    let grazed = smoothstep(0.02, 0.34, abs(dot(normalize(s.normal), ${WGSL(SUN)})));
+    o.normal = normalize(mix(s.normal, raised(s.normal, v.world_pos, high * (0.8 + 0.7 * lies)), near * mix(0.12, 1.0, grazed)));
     // (A scale's rim that turns from us before the sun is thinner than a dot of the picture, and would be a white spark in one and nothing in the next: the more of a scale one dot holds, the duller it is, and its rim before all.)
     let dot_ = max(length(dpdx(v.world_pos)), length(dpdy(v.world_pos))); let small = smoothstep(0.0012, 0.0090, dot_); let brink = smoothstep(0.45, 0.10, ne);
     o.roughness = mix(o.roughness, 0.92, max(0.85 * small, 0.6 * brink)); o.specular = o.specular * (1.0 - 0.8 * small) * (1.0 - 0.75 * brink);
@@ -175,6 +177,8 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
         // (Of the colour of her face's scales, and the ash on it as on them.)
         o.base_color = mix(vec3<f32>(0.062, 0.044, 0.040), vec3<f32>(0.115, 0.066, 0.046), grit(p * 48.0)) * (0.55 + 0.75 * grit(p * 260.0)) * (0.50 + 0.52 * dome) * mix(1.0, 0.25 + 0.75 * fold, folds_); o.roughness = 0.55; o.specular = 0.7; o.subsurface = 0.1; o.normal = stands;
         let lies = params.ash * smoothstep(0.15, 0.60, grit(p * 60.0)) * 0.80 * (1.0 - edge); o.base_color = mix(o.base_color, vec3<f32>(0.138, 0.127, 0.121) * (0.55 + 0.47 * dome) * (0.75 + 0.5 * grit(p * 500.0)) * mix(1.0, 0.45 + 0.55 * fold, folds_), lies); o.roughness = mix(o.roughness, 0.92, lies); o.specular = o.specular * (1.0 - 0.8 * lies);
+        // (Dark where it goes under them.)
+        o.base_color = o.base_color * (1.0 - 0.72 * rim * smoothstep(0.62, 0.97, out_));
         // (Where it meets the ball it is wet, and bare of scales.)
         o.base_color = mix(o.base_color, vec3<f32>(0.020, 0.0085, 0.0075), edge); o.roughness = mix(o.roughness, 0.10, edge); o.specular = mix(o.specular, 1.0, edge); return o;
     }
