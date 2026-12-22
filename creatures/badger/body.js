@@ -1,4 +1,4 @@
-// A European badger, twelve kilos: a low wedge, narrow at the nose and broadest over its haunches, on short legs that are
+// A European badger, some twenty kilos before the winter: a low wedge, narrow at the nose and broadest over its haunches, on short legs that are
 // all muscle, its fore feet spades. Its bones, its flesh, and the skin over them. +Z its way, +X its left, +Y up, metres,
 // its feet on y = 0. It is made with its mouth a hand's turn open (OPEN), so that its lips are two; shut, its jaw is
 // turned back by that (motion.js, and stand() in look.js).
@@ -10,7 +10,7 @@ import { kept } from '../../bodies/kept.js';
 export const OPEN = 0.30, HINGE = [0, 0.187, 0.296];
 /** A place on its shut jaw, where it is as made. */
 export const agape = (p) => V.add(HINGE, turn(rx(OPEN), V.sub(p, HINGE)));
-export const EYE = { at: [0.0258, 0.2130, 0.3440], r: 0.0071, way: V.unit([0.66, 0.16, 0.735]) };
+export const EYE = { at: [0.0258, 0.2130, 0.3440], r: 0.0080, way: V.unit([0.66, 0.16, 0.735]) };
 export const TAIL_END = [0, 0.150, -0.372];
 const BONES = [
     ['mid', [0, 0.190, -0.030], null], ['loin', [0, 0.196, -0.105], 'mid'], ['pelvis', [0, 0.200, -0.165], 'loin'], ['chest', [0, 0.190, 0.045], 'mid'],
@@ -59,11 +59,11 @@ export function flesh() {
     both('head', [0.0225, 0.2170, 0.278], [0.0185, 0.2150, 0.3200], 0.0185, 0.0135, { melt: 0.011 });
     both('head', [0.0330, 0.1960, 0.282], [0.0290, 0.1930, 0.3210], 0.0205, 0.0135, { flat: 0.85, melt: 0.012 });
     both('head', [0.0345, 0.2070, 0.306], [0.0245, 0.2010, 0.3520], 0.0100, 0.0070, { melt: 0.009 });                                  // the cheek's bone
-    put('head', [0, 0.2070, 0.318], [0, 0.1960, 0.3700], 0.0252, 0.0184, { flat: 0.95, flatb: 0.98, square: 0.25, melt: 0.010 });
-    put('head', [0, 0.1960, 0.3680], [0, 0.1915, 0.4060], 0.0184, 0.0140, { flat: 0.98, flatb: 1.12, square: 0.25, melt: 0.007 });
-    both('head', [0.0125, 0.1860, 0.3560], [0.0088, 0.1850, 0.3980], 0.0088, 0.0082, { melt: 0.007 });                                 // its lips' pads
+    put('head', [0, 0.2070, 0.318], [0, 0.1960, 0.3700], 0.0228, 0.0162, { flat: 0.95, flatb: 0.98, square: 0.25, melt: 0.010 });
+    put('head', [0, 0.1960, 0.3680], [0, 0.1915, 0.4060], 0.0162, 0.0128, { flat: 0.98, flatb: 1.12, square: 0.25, melt: 0.007 });
+    both('head', [0.0112, 0.1860, 0.3560], [0.0080, 0.1850, 0.3980], 0.0086, 0.0076, { melt: 0.007 });                                 // its lips' pads
     both('head', [0.0165, 0.2255, 0.3260], [0.0230, 0.2222, 0.3480], 0.0078, 0.0058, { melt: 0.006 });                                 // its brows
-    both('head', [EYE.at[0] + 0.001, EYE.at[1], EYE.at[2] + 0.002], [EYE.at[0] + 0.010, EYE.at[1] + 0.002, EYE.at[2] + 0.012], 0.0068, 0.0085, { cut: true, melt: 0.003 });
+    both('head', [EYE.at[0] + 0.001, EYE.at[1], EYE.at[2] + 0.002], [EYE.at[0] + 0.010, EYE.at[1] + 0.002, EYE.at[2] + 0.012], 0.0076, 0.0092, { cut: true, melt: 0.003 });
     // Its lower jaw, hung open.
     const J = (a, b, ra, rb, more) => { put('jaw', agape(a), agape(b), ra, rb, more); };
     J([0, 0.1700, 0.308], [0, 0.1690, 0.3860], 0.0135, 0.0070, { flat: 1.55, flatb: 1.45, melt: 0.006 }); for (const s of [1, -1]) J([0.0230 * s, 0.1750, 0.300], [0.0100 * s, 0.1700, 0.3780], 0.0100, 0.0062, { melt: 0.005 });
@@ -97,11 +97,14 @@ function eased(P, start, to, how, rounds) {
     const n = P.length / 3, on = [], D = new Float32Array(3 * n); for (let v = 0; v < n; v++) { const k = start[v + 1] > start[v] ? how(v) : 0; if (k > 0) on.push([v, k]); }
     for (let r = 0; r < rounds; r++) { const by = r % 2 ? -0.53 : 0.50; for (const [v] of on) { let x = 0, y = 0, z = 0; const a = start[v], e = start[v + 1]; for (let q = a; q < e; q++) { const u = 3 * to[q]; x += P[u]; y += P[u + 1]; z += P[u + 2]; } D[3 * v] = x / (e - a) - P[3 * v]; D[3 * v + 1] = y / (e - a) - P[3 * v + 1]; D[3 * v + 2] = z / (e - a) - P[3 * v + 2]; } for (const [v, k] of on) for (let e = 0; e < 3; e++) P[3 * v + e] += by * k * D[3 * v + e]; }
 }
+/** How far a place of its face belongs to its jaw (0..1): all that lies under a line from its hinge out through its open mouth. */
+const onJaw = (as) => { const p = inward(as); return smooth(-0.0015, 0.0015, 0.1765 - 0.16 * (p[2] - HINGE[2]) - p[1]) * smooth(HINGE[2] + 0.002, 0.334, p[2]); };
 /** How its bones hold its skin: what the flesh says, evened along the skin, wide over its trunk, narrow in legs and lips; and then what is loose takes its share. */
 function held(P, w, b, start, to) {
     // (Only the bones that hold anything are walked: `of` says which each is.)
     const n = P.length / 3, used = [...new Set(b)].sort((x, y) => x - y), K = used.length, of = Object.fromEntries(used.map((x, i) => [x, i])); let A = new Float32Array(n * K), Z = new Float32Array(n * K); const times = new Int32Array(n);
     for (let v = 0; v < n; v++) { for (let k = 0; k < 4; k++) A[v * K + of[b[4 * v + k]]] += w[4 * v + k]; const name = NAMES[b[4 * v]], y = P[3 * v + 1], z = P[3 * v + 2];
+        if ((name === 'head' || name === 'jaw') && z > 0.300) { const h = v * K + of[OF.head], j = v * K + of[OF.jaw], all = A[h] + A[j], u = onJaw([P[3 * v], y, z]); A[h] = all * (1 - u); A[j] = all * u; }
         times[v] = name === 'jaw' || (name === 'head' && z > 0.300 && y < 0.196) ? 2 : name === 'head' ? 6 + Math.round(90 * smooth(0.300, 0.262, z)) : name.startsWith('leg') ? 4 + Math.round(70 * smooth(0.085, 0.150, y)) : name.startsWith('tail') ? 20 + Math.round(60 * smooth(-0.31, -0.25, z)) : 96; }
     for (let r = 0; r < 96; r++) { for (let v = 0; v < n; v++) { const a = start[v], e = start[v + 1], s = v * K; if (r >= times[v] || e === a) { for (let k = 0; k < K; k++) Z[s + k] = A[s + k]; continue; } const g = 0.6 / (e - a); for (let k = 0; k < K; k++) Z[s + k] = 0.4 * A[s + k]; for (let j = a; j < e; j++) { const u = to[j] * K; for (let k = 0; k < K; k++) Z[s + k] += g * A[u + k]; } } [A, Z] = [Z, A]; }
     const W = new Float32Array(4 * n), B = new Uint32Array(4 * n);

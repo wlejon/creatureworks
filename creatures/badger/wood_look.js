@@ -55,9 +55,9 @@ export const ROCK = `${HEAD}
 pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; o.v0 = vec4<f32>(v.rest, 0.0); o.v1 = v.color; return o; }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s; let p = v.v0.xyz; let a = n3(p * 16.0); let b = n3(p * 75.0); let g = n3(p * 260.0); let f = n3(p * 620.0);
-    var c = mix(vec3<f32>(0.155, 0.142, 0.120), vec3<f32>(0.300, 0.280, 0.240), a * 0.5 + b * 0.3 + g * 0.2);
-    let lichen = smoothstep(0.60, 0.68, n3(p * 30.0 + vec3<f32>(9.0)) + 0.12 * (g - 0.5)) * (1.0 - v.v1.y); c = mix(c, vec3<f32>(0.36, 0.38, 0.30), lichen * 0.8);
-    let moss = smoothstep(0.42, 0.60, v.v1.x + 0.5 * (b - 0.5) + 0.3 * (a - 0.5)); c = mix(c, mix(vec3<f32>(0.038, 0.072, 0.010), vec3<f32>(0.165, 0.205, 0.034), g * 0.6 + f * 0.4), moss);
+    var c = mix(vec3<f32>(0.075, 0.070, 0.062), vec3<f32>(0.190, 0.178, 0.156), a * 0.45 + b * 0.35 + g * 0.2) * (0.75 + 0.5 * smoothstep(0.3, 0.6, n3(p * vec3<f32>(9.0, 60.0, 9.0))));
+    let lichen = smoothstep(0.60, 0.68, n3(p * 30.0 + vec3<f32>(9.0)) + 0.12 * (g - 0.5)) * (1.0 - v.v1.y); c = mix(c, vec3<f32>(0.25, 0.27, 0.21), lichen * 0.7);
+    let moss = smoothstep(0.42, 0.60, v.v1.x + 0.5 * (b - 0.5) + 0.3 * (a - 0.5)); c = mix(c, mix(vec3<f32>(0.022, 0.040, 0.010), vec3<f32>(0.088, 0.112, 0.026), g * 0.6 + f * 0.4) * (0.6 + 0.7 * b), moss);
     let soil = smoothstep(0.25, 0.60, v.v1.y + 0.45 * (b - 0.5) + 0.3 * (a - 0.5)); c = mix(c, mix(vec3<f32>(0.026, 0.017, 0.012), vec3<f32>(0.070, 0.045, 0.029), g), soil * 0.92);
     o.base_color = c * (0.8 + 0.35 * f);
     o.normal = normalize(s.normal + tip3(p * 60.0) * 0.35 + tip3(p * 210.0) * mix(0.35, 1.1, max(moss, soil * 0.6)) + tip3(p * 520.0) * moss * 0.8);

@@ -5,7 +5,7 @@ import { AT, NAMES, UP } from './body.js';
 import { shut } from './head.js';
 import { made } from './made.js';
 
-const HASH = 'fn h31(p: vec3<f32>) -> f32 { let q = fract(p * vec3<f32>(0.1031, 0.1030, 0.0973)); let d = dot(q, q.yzx + vec3<f32>(33.33)); return fract((q.x + q.y + d) * (q.z + d)); }';
+const HASH = 'fn h31(p: vec3<f32>) -> f32 { let q = fract(p * vec3<f32>(0.1031, 0.1030, 0.0973)); let d = dot(q, q.yzx + vec3<f32>(33.33)); return fract((q.x + q.y + d) * (q.z + d)); } fn n3(p: vec3<f32>) -> f32 { let i = floor(p); let f = fract(p); let w = f * f * (3.0 - 2.0 * f); let a = mix(mix(h31(i), h31(i + vec3<f32>(1.0, 0.0, 0.0)), w.x), mix(h31(i + vec3<f32>(0.0, 1.0, 0.0)), h31(i + vec3<f32>(1.0, 1.0, 0.0)), w.x), w.y); let b = mix(mix(h31(i + vec3<f32>(0.0, 0.0, 1.0)), h31(i + vec3<f32>(1.0, 0.0, 1.0)), w.x), mix(h31(i + vec3<f32>(0.0, 1.0, 1.0)), h31(i + vec3<f32>(1.0, 1.0, 1.0)), w.x), w.y); return mix(a, b, w.z); }';
 const FUR = `
 module hook;
 import mesh;
@@ -60,12 +60,13 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     }
     c = c * mix(1.0, 0.80 + 0.42 * r2, 0.25 + 0.75 * apart);
     let short = 1.0 - smoothstep(0.004, 0.022, v.v1.w);
-    c = c * mix(mix(0.42, 0.90, short), 1.0, smoothstep(0.0, 0.62, u));
+    c = c * mix(mix(mix(0.62, 0.42, near), 0.90, short), 1.0, smoothstep(0.0, 0.62, u));
     // Earth on it, once it has dug: on its muzzle and its fore feet.
     if (params.soil > 0.0) {
-        let r = v.v1.xyz; let m = h31(floor(r * 520.0)) * 0.45 + h31(floor(r * 170.0) + vec3<f32>(7.0)) * 0.55;
-        let where_on = max(smoothstep(0.345, 0.405, r.z) * smoothstep(0.150, 0.170, r.y), smoothstep(0.075, 0.02, r.y) * smoothstep(0.02, 0.06, r.z));
-        c = mix(c, vec3<f32>(0.085, 0.052, 0.032), smoothstep(1.10 - 0.62 * params.soil * where_on, 1.22 - 0.62 * params.soil * where_on, m + 0.12 * r1) * 0.85);
+        let r = v.v1.xyz; let m = n3(r * 420.0) * 0.35 + n3(r * 130.0 + vec3<f32>(7.0)) * 0.65;
+        let where_on = max(0.8 * smoothstep(0.360, 0.415, r.z) * smoothstep(0.150, 0.170, r.y), 1.2 * smoothstep(0.060, 0.015, r.y) * smoothstep(0.02, 0.06, r.z));
+        let level = 1.0 - 0.62 * params.soil * where_on;
+        c = mix(c, vec3<f32>(0.070, 0.044, 0.028), smoothstep(level - 0.10, level + 0.14, m + 0.16 * (r1 - 0.5)) * mix(0.75, 0.45, smoothstep(0.10, 0.08, r.y)));
     }
     o.base_color = c;
     o.roughness = 0.46;
@@ -85,7 +86,7 @@ pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
 const REST = `
 module hook;
 import mesh;
-struct Params { soil: f32 }
+struct Params { soil: f32, white: f32 }
 @binding(4, 0) var params: uniform<Params>;
 ${HASH}
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
@@ -95,25 +96,30 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
         // Its eye: so dark a brown that it is seen only where the light goes in, the pupil hardly told from it.
         let r = length(v.uv); let a = atan2(v.uv.y, v.uv.x);
         let rays = 0.5 + 0.25 * sin(a * 41.0 + 2.0 * sin(a * 9.0)) + 0.25 * sin(a * 23.0 + 1.0);
-        var iris = mix(vec3<f32>(0.105, 0.048, 0.020), vec3<f32>(0.036, 0.016, 0.008), smoothstep(0.30, 0.78, r)) * (0.55 + 0.7 * rays);
-        iris = iris * smoothstep(0.36, 0.46, r) * (1.0 - 0.65 * smoothstep(0.05, 0.50, v.uv.y));
+        var iris = mix(vec3<f32>(0.036, 0.017, 0.008), vec3<f32>(0.014, 0.007, 0.004), smoothstep(0.40, 0.80, r)) * (0.55 + 0.7 * rays);
+        iris = iris * smoothstep(0.46, 0.56, r) * (1.0 - 0.65 * smoothstep(0.05, 0.50, v.uv.y));
         o.base_color = mix(iris + vec3<f32>(0.003), vec3<f32>(0.022, 0.014, 0.011), smoothstep(0.76, 0.86, r));
         o.roughness = 0.045;
         o.specular = 1.0;
+        // (What it stands under is not in the engine's reflections: a gap among the trees, bright, twigs across it. \`white\` is what the camera takes for white.)
+        let back = reflect(-e, n); let gap = normalize(vec3<f32>(0.42, 0.62, 0.66)); let side = normalize(cross(gap, vec3<f32>(0.0, 1.0, 0.0))); let q = vec2<f32>(dot(back, side), dot(back, cross(side, gap)));
+        let open = smoothstep(0.30, 0.20, abs(q.x + 0.15 * q.y)) * smoothstep(0.36, 0.26, abs(q.y)) * step(0.0, dot(back, gap)) * (1.0 - 0.75 * smoothstep(0.05, 0.02, abs(q.x - 0.06 + 0.3 * q.y)));
+        o.emissive = vec3<f32>(0.42, 0.45, 0.47) * (open * params.white);
     } else if (v.uv.x > 15.0 && v.uv.x < 25.0) {
         // Its nose: damp pebbled leather, and earth on it.
         let q = v.rest * 1300.0;
         let b = vec3<f32>(sin(q.x + 2.0 * sin(q.y * 0.7)), sin(q.y * 1.1 + 2.0 * sin(q.z * 0.8)), sin(q.z + 1.7 * sin(q.x * 0.9)));
         o.normal = normalize(s.normal + b * 0.13);
         o.roughness = 0.40;
-        let m = h31(floor(v.rest * 900.0)) * 0.5 + h31(floor(v.rest * 330.0) + vec3<f32>(3.0)) * 0.5;
+        let m = 0.1 + n3(v.rest * 800.0) * 0.4 + n3(v.rest * 280.0 + vec3<f32>(3.0)) * 0.5;
         let on = smoothstep(0.98 - 0.45 * params.soil, 1.06 - 0.45 * params.soil, m + 0.10 * n.y);
-        o.base_color = mix(o.base_color, vec3<f32>(0.090, 0.056, 0.035), on * 0.8);
+        o.base_color = mix(o.base_color, vec3<f32>(0.048, 0.031, 0.021), on * 0.8);
         o.roughness = mix(o.roughness, 0.9, on);
     } else if (v.uv.x > 25.0 && v.uv.x < 35.0) {
-        let m = h31(floor(v.rest * 700.0));
+        let m = n3(v.rest * 600.0);
         o.base_color = mix(o.base_color, vec3<f32>(0.075, 0.047, 0.030), clamp(params.soil * (0.45 + 0.5 * m) * (1.1 - 0.5 * v.uv.y), 0.0, 1.0));
         o.roughness = 0.42;
+    } else if (v.uv.x > 5.0 && v.uv.x < 15.0) { o.roughness = 0.55; o.specular = 0.4;
     } else { o.roughness = 0.22; o.subsurface = 0.6; }
     return o;
 }`;

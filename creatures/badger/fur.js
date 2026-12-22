@@ -56,7 +56,7 @@ export function strands({ P, N, I, W, B, start, to }, { hairs = 1, seed = 7 } = 
 /** What colour its skin is, seen only between the hairs, in its mouth and on its soles. */
 export function skinColours({ P, N, B }) {
     const n = P.length / 3, C = new Float32Array(4 * n), PAD = [0.040, 0.030, 0.027], GUM = [0.20, 0.070, 0.062];
-    for (let v = 0; v < n; v++) { const p = [P[3 * v], P[3 * v + 1], P[3 * v + 2]], q = [N[3 * v], N[3 * v + 1], N[3 * v + 2]], name = NAMES[B[4 * v]], g = groom(p, q, name); let c = V.mix(V.mul(g.tip, 0.62), V.mul(g.root, 0.42), clamp(g.band + smooth(0.010, 0.025, g.long))); c = V.mix(c, GUM, inMouth(p, q, name)); c = V.mix(c, PAD, smooth(-0.4, -0.7, q[1]) * smooth(0.014, 0.008, p[1])); for (let e = 0; e < 3; e++) C[4 * v + e] = c[e]; C[4 * v + 3] = 1; }
+    for (let v = 0; v < n; v++) { const p = [P[3 * v], P[3 * v + 1], P[3 * v + 2]], q = [N[3 * v], N[3 * v + 1], N[3 * v + 2]], name = NAMES[B[4 * v]], g = groom(p, q, name); let c = V.mix(V.mul(g.tip, 0.62), V.mul(g.root, 0.42), clamp(g.band + smooth(0.010, 0.025, g.long))); const inside = inMouth(p, q, name); c = V.mix(c, PAD, smooth(0.0, 0.08, inside)); c = V.mix(c, GUM, smooth(0.35, 0.95, inside)); c = V.mix(c, [0.010, 0.008, 0.008], smooth(0.0165, 0.0130, V.len(V.sub(p, NOSE)))); c = V.mix(c, [0.014, 0.011, 0.010], smooth(0.0215, 0.0150, Math.hypot(Math.abs(p[0]) - EYE.at[0], p[1] - EYE.at[1], p[2] - EYE.at[2]))); c = V.mix(c, PAD, smooth(-0.4, -0.7, q[1]) * smooth(0.014, 0.008, p[1])); for (let e = 0; e < 3; e++) C[4 * v + e] = c[e]; C[4 * v + 3] = 1; }
     return C;
 }
 void AT;

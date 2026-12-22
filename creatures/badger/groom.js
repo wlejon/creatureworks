@@ -5,10 +5,10 @@
 import { V, clamp, smooth } from '../../bodies/vec.js';
 import { mottle } from '../../bodies/noise.js';
 import { EYE, HINGE, inward } from './body.js';
-export const WHITE = [0.70, 0.665, 0.585], CREAM = [0.56, 0.485, 0.370], BLACK = [0.017, 0.0135, 0.0115], BROWN = [0.050, 0.034, 0.024], GREY = [0.30, 0.275, 0.240];
+export const WHITE = [0.51, 0.480, 0.420], CREAM = [0.56, 0.485, 0.370], BLACK = [0.017, 0.0135, 0.0115], BROWN = [0.050, 0.034, 0.024], GREY = [0.30, 0.275, 0.240];
 const along = (L, z) => { if (z >= L[0][0]) return L[0][1]; for (let i = 0; i + 1 < L.length; i++) if (z >= L[i + 1][0]) { const t = smooth(L[i + 1][0], L[i][0], z); return L[i + 1][1] + (L[i][1] - L[i + 1][1]) * t; } return L.at(-1)[1]; };
 /** The middle of its stripe round its head (rad from its crown), its half width (m), and the axis its head's sections are taken round, all by z. */
-const STRIPE = [[0.398, 1.22], [0.380, 1.02], [0.362, 0.86], [0.344, 0.82], [0.300, 0.80], [0.250, 0.86], [0.180, 0.95]], HALF = [[0.398, 0.0030], [0.380, 0.0056], [0.362, 0.0082], [0.344, 0.0112], [0.300, 0.0150], [0.250, 0.0200], [0.180, 0.0260]], AXIS = [[0.400, 0.1885], [0.350, 0.1900], [0.290, 0.1930], [0.180, 0.1900]];
+const STRIPE = [[0.398, 1.22], [0.380, 1.02], [0.362, 0.90], [0.344, 0.89], [0.300, 0.83], [0.250, 0.86], [0.180, 0.95]], HALF = [[0.398, 0.0030], [0.380, 0.0056], [0.362, 0.0112], [0.344, 0.0152], [0.300, 0.0168], [0.250, 0.0200], [0.180, 0.0260]], AXIS = [[0.400, 0.1885], [0.350, 0.1900], [0.290, 0.1930], [0.180, 0.1900]];
 /** 1 in its mouth, where nothing grows. */
 export const inMouth = (as, n, name) => { const p = inward(as), X = Math.abs(p[0]); if (p[2] < HINGE[2] + 0.010) return 0; if (name === 'jaw') return smooth(0.05, 0.45, n[1]) * smooth(0.0145, 0.0115, X - 0.12 * Math.max(0, 0.36 - p[2])); return smooth(-0.35, -0.75, n[1]) * smooth(0.1810, 0.1790, p[1]) * smooth(0.0110, 0.0080, X - 0.10 * Math.max(0, 0.39 - p[2])) * smooth(0.4035, 0.4000, p[2]); };
 
@@ -33,7 +33,7 @@ export function groom(as, n, name) {
 }
 function face(p, n, name, w, W) {
     const [x, y, z] = p, X = Math.abs(x), S = Math.sign(x) || 1, yc = along(AXIS, z), R = Math.hypot(X, y - yc), round = Math.atan2(X, y - yc), jaw = name === 'jaw', fine = mottle(330 * x + 5, 200 * y, 75 * z);
-    const off = Math.abs(round - along(STRIPE, z)) * R - along(HALF, z) + 0.0022 * w + 0.0011 * fine, stripe = jaw ? 0 : smooth(0.0013, -0.0013, off) * smooth(0.4030, 0.3950, z), chin = Math.max(jaw ? smooth(0.03, 0.010, V.len(V.sub(p, HINGE)) - 0.030) * 0 + 1 : 0, smooth(0.172, 0.160, y + 0.004 * w) * smooth(0.330, 0.300, z), smooth(2.25, 2.6, round + 0.2 * W) * smooth(0.335, 0.30, z));
+    const off = Math.abs(round - along(STRIPE, z)) * R - along(HALF, z) + 0.0022 * w + 0.0011 * fine, stripe = jaw ? 0 : smooth(0.0013, -0.0013, off) * smooth(0.4030, 0.3950, z), chin = jaw ? 0 : Math.max(smooth(0.172, 0.160, y + 0.004 * w) * smooth(0.330, 0.300, z), smooth(2.25, 2.6, round + 0.2 * W) * smooth(0.335, 0.30, z));
     const back = smooth(0.375, 0.290, z), cheek = smooth(0.330, 0.285, z) * smooth(0.90, 1.35, round) * (1 - 0.4 * chin);
     let tip = V.mix(WHITE, CREAM, 0.10 + 0.16 * W + 0.20 * smooth(0.375, 0.40, z)), root = V.mix(CREAM, WHITE, 0.5); const lay = Math.max(stripe, 0.96 * chin); tip = V.mix(tip, V.mix(BLACK, BROWN, 0.12), lay); root = V.mix(root, BLACK, lay);
     if (jaw) { const fore = smooth(0.030, 0.085, z - HINGE[2]); tip = V.mix(tip, CREAM, 0.35 * fore * smooth(-0.2, 0.3, n[1])); }

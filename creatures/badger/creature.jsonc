@@ -6,8 +6,8 @@
     "says": "A European badger, heavy before the winter: a low wedge on short digging legs, in a coat of long grey hairs each pale, black and white by turns.",
     // (Both are show.js: seen from wherever one likes, and as it was filmed.)
     "shows": {
-        "Turn a stone over": ["staged", "badger", { "from": [1.1, -0.14] }],
-        "The same, as it was filmed": ["staged", "badger", { "filmed": true }]
+        "Turn a stone over": ["staged", "badger", { "time": 34, "from": [1.1, -0.14], "where": "wood", "light": "low" }],
+        "The same, as it was filmed": ["staged", "badger", { "filmed": true, "where": "wood", "light": "low" }]
     },
     "sound": { "weight": 0.16, "feet": { "foot": "pad", "weight": 0.16 }, "throat": { "f": 92, "up": 0.4, "tract": 0.55, "vowel": "u", "rough": 0.5, "breath": 0.9, "loud": 0.4, "air": 0.2 } },
     "who": [
