@@ -132,7 +132,7 @@ export function finish(m, skin, look, rig, { much = 0.085, share, shuts = true, 
     const lay = rig.lay ?? {}, side = sides(m, skin, lay), count = (skin.n + 1) * skin.m, V = skin.first, S = (k) => 0.5 - 0.5 * Math.cos(Math.PI * Math.floor((k - V) / skin.m) / skin.n);
     let wing = () => 0; const bare = () => { for (let k = V; k < V + count; k++) m.colors[4 * k + 3] *= mix(1, 0.12, wing(m.positions[3 * k + 1], m.positions[3 * k + 2], m.positions[3 * k])); };
     if (shuts) {
-        const under = winged(rig.wing, 0).filter((w) => w.name[0] === 'f').flatMap((w) => { const f = rig.wing.feathers[w.name[1]]; return [0.1, 0.3, 0.45, 0.6, 0.75, 0.88].map((u) => [1, 2].map((e) => rig.wing.shutAt[e] + w.at[e] - w.M[3 * e + 2] * f.long * u)); });
+        const under = winged(rig.wing, 0).filter((w) => w.name[0] === 'f').flatMap((w) => { const f = rig.wing.feathers[w.name[1]]; if (wears && f.inside) return []; /* (shut, it is in under the others) */ return [0.1, 0.3, 0.45, 0.6, 0.75, 0.88].map((u) => [1, 2].map((e) => rig.wing.shutAt[e] + w.at[e] - w.M[3 * e + 2] * f.long * u)); });
         const W = 120, H = new Float32Array(W * W), Z0 = lay.z ?? -1, Y0 = lay.y ?? 0, D = (lay.long ?? 1.6) / W, near_ = (lay.long ?? 1.6) / 1.6; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { let near = 9; for (const [y, z] of under) near = Math.min(near, Math.hypot(y - Y0 - j * D, z - Z0 - i * D)); H[j * W + i] = smooth(0.05 * near_, 0.02 * near_, near); }
         wing = (y, z, x) => { const i = Math.max(0, Math.min(W - 1, Math.round((z - Z0) / D))), j = Math.max(0, Math.min(W - 1, Math.round((y - Y0) / D))); return Math.abs(x) < 0.45 * side(y, z) ? 0 : H[j * W + i]; };
         if (!rig.flies && !wears) bare();

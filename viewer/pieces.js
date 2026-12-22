@@ -12,7 +12,7 @@ const feathered = ({ dye, gloss = '' }, piece) => vane(dye, { with: piece.split(
     if (v.v4.w > 0.001) { let was = o.alpha; o = snowed(v, o, s.normal.y, v.v4.w); o.alpha = was; }`, vertex: `
     if (now.len() > 0 && own.len() > 0) { let deep = fallen(v.rest); let l = laid(v, deep); o.world_pos = v.world_pos + l.pos - v.pos; o.pos = l.pos; o.normal = l.normal; o.v4.w = deep; }` });
 /** What casts the shade of a bird's real feathers stands so far behind them, from the sun: so a wing shades its body and the ground, and no feather, which light comes through, the one it lies on. (In how near its feathers feel for each other: dress.js's r.) */
-const BEHIND = 4;
+const BEHIND = 8;
 /** The triangles of one kind, as few lots as their bones allow: no lot on more than MOST, no feather parted from its own bones. */
 function lots(I, kind, k, bone, bone2, blend, bones) {
     const tris = [], used = new Set(); for (let t = 0; t < I.length; t += 3) if (kind[I[t]] === k) { tris.push(t); for (let e = 0; e < 3; e++) { const i = I[t + e]; used.add(bone[i]); if (blend?.[i]) used.add(bone2[i]); } }
@@ -66,6 +66,8 @@ export function pieces(scene, made, module) {
         };
         for (const casts of real ? [false, true] : [false]) parts.push({ wing: name === 'clear' || name === 'scales', list, mats: new Float32Array(16 * list.length), make, casts, node: make(1, casts), ghosts: [] });
     }
+    // (Not yet posed, it casts nothing: a shade once cast as it was made stayed on the ground.)
+    for (const p of parts) if (p.casts) p.node.visible = false;
     let sun = null, was = '', aside = [0, 0, 0], at0 = [0, 0, 0]; const casting = parts.filter((p) => p.casts);
     /** (The sun may be moved, and another be lit.) */
     const shade = () => {
@@ -88,8 +90,8 @@ export function pieces(scene, made, module) {
             if (drape) for (let c = 0; c < 4; c++) for (let a = 0; a < 3; a++) state[4 * c + a] = at[16 * drape.bone + 4 * c + a];
             state[20] = shut[0]; state[21] = shut[1]; state[22] = fluff; now.write(state); if (casting.length) shade();
             for (const p of parts) {
-                const many = p.wing ? ghosts.length : 0; if (p.many !== many) { for (const g of p.ghosts.splice(0)) g.destroy(); p.many = many; for (let k = 0; k < many; k++) { const g = p.make(many); g.setPosition(...at0); p.ghosts.push(g); } p.node.visible = !many; }
-                if (many) ghosts.forEach((g, k) => set(p, p.ghosts[k], g)); else set(p, p.node, at);
+                const many = p.wing ? ghosts.length : 0; if (p.many !== many) { for (const g of p.ghosts.splice(0)) g.destroy(); p.many = many; for (let k = 0; k < many; k++) { const g = p.make(many); g.setPosition(...at0); p.ghosts.push(g); } if (many) p.node.visible = false; }
+                if (many) ghosts.forEach((g, k) => set(p, p.ghosts[k], g)); else { set(p, p.node, at); if (!p.node.visible) p.node.visible = true; }
             }
         },
         move(x, y, z) { at0 = [x, y, z]; for (const p of parts) place(p); },

@@ -17,7 +17,7 @@ import { TIP } from '../motion/perch.js';
 const R = 0.014, SHINGLE = 0.07; // (how much each on a shut wing is tilted across, to lie over the next)
 const bagOf = (m) => m.bag ??= Object.assign(feathers(), { lies: [], stand: [], up: [] });
 /** A dye for whoever needs none of its own (`look.dye`), each feather out of its one colour. Kinds: 0 a coat's; 1 dark down its middle, white beside that (tone: how white); 2 rimmed paler (tone: how much); 3 a flight feather, its outer edge paler (tone), its tip dark;
- * 4 with a black band before its end; 5 with a broad one at its end; 6 of its colour alone; 7 white at its tip. */
+ * 4 with a black band before its end; 5 with a broad one at its end; 6 of its colour alone; 7 white at its tip; 8 and on as 6, for a bird's own `look.gloss` (viewer/pieces.js) to go by. */
 export const PLAIN = `
     let r = abs(x) / max(half, 0.0001); let wave = n2(x * 160.0 + seed * 31.0, s * 130.0, seed * 77.0) - 0.5; let black = vec3<f32>(0.020, 0.021, 0.026); let white = vec3<f32>(0.44, 0.43, 0.41); let pale = color * 1.75 + vec3<f32>(0.022); var c = color;
     if (kind < 0.5) { c = color * mix(0.62, 1.06, smoothstep(0.1, 0.6, u + 0.2 * wave)); c = mix(c, pale, 0.18 * tone * smoothstep(0.80, 1.0, max(u, r) + 0.2 * wave)); c = c * (0.84 + 0.32 * seed); }
@@ -26,7 +26,7 @@ export const PLAIN = `
     else if (kind < 3.5) { c = mix(color, black, 0.65 * smoothstep(0.45, 0.95, u)); c = mix(c, pale, tone * smoothstep(0.35, 0.80, r + 0.2 * wave) * step(0.0, x)); c = c * (0.86 + 0.28 * seed); }
     else if (kind < 4.5) { c = mix(color, pale, tone * smoothstep(0.80, 1.0, r + 0.2 * wave)); c = mix(c, black, 0.95 * smoothstep(0.64, 0.67, u + 0.03 * wave) * smoothstep(0.90, 0.87, u + 0.03 * wave)); c = c * (0.90 + 0.20 * seed); }
     else if (kind < 5.5) { c = mix(color, black, 0.90 * smoothstep(0.74, 0.79, u + 0.04 * wave) * smoothstep(1.0, 0.97, u)); c = c * (0.90 + 0.20 * seed); }
-    else if (kind > 6.5) { c = mix(color, white, smoothstep(0.90, 0.94, u + 0.06 * wave)); }
+    else if (kind > 6.5 && kind < 7.5) { c = mix(color, white, smoothstep(0.90, 0.94, u + 0.06 * wave)); }
     return c;`;
 /** A wing's or a tail's, on its own bone (its outer part on `tipped`), as plume.js's feather() has them. */
 export function quill(m, bone, { rise, inside, long, wide, lead = 0.5, tip = 0.35, cup = 0.12, droop = 0.11, notch = 0, point = 2.4, side = 1, tipped, kind, color, tone = 0.5 }) {
@@ -57,12 +57,12 @@ function grown(m, trunk, { body, pieces = [], arm, apart = 0.165, r = R, fluff =
     const at = (k) => [bag.P[3 * k], bag.P[3 * k + 1], bag.P[3 * k + 2]], spine = []; for (let j = 0; j <= trunk.n; j += 5) { const q = 3 * (trunk.first + j * trunk.m), o = q + 3 * (trunk.m >> 1); spine.push([(m.positions[q + 1] + m.positions[o + 1]) / 2, (m.positions[q + 2] + m.positions[o + 2]) / 2, 0.5 - 0.5 * Math.cos(Math.PI * j / trunk.n)]); }
     const near = ([, y, z]) => { let best = 9, t = 0; for (const [Y, Z, T] of spine) { const d = Math.hypot(Y - y, Z - z); if (d < best) { best = d; t = T; } } return t; };
     for (const [piece, says, way, felt] of [[trunk, body, -1], ...pieces]) {
-        const skin = skinOf(m, piece), own = piece === trunk; let q0 = -1, how = 0, hid = false;
+        const skin = skinOf(m, piece), own = piece === trunk; let q0 = -1, how = 0, hid = 0;
         const ask = (p, n, v) => { const { t, c, along } = skin.on(v), g = says(t, n[1], p, c, n); return g && { color: c, way: along.map((x) => x * (way ?? 1)), kind: 0, ...g }; }; over(piece, skin, ask);
         grow(skin, ask, (k, u, q) => {
-            if (q !== q0) { q0 = q; const p = at(q); how = share(near(p)); hid = own && wing(p[1], p[2], p[0]) > 0.97; }
-            // (Those under a shut wing are sunk in its skin while it is shut; those about it come over its rim.)
-            const p = at(k), long = bag.tags[12 * Math.floor(bag.U[2 * k]) + 2]; bag.stand[k] = how * (fluff + 1.1 * u); bag.up[k] = !own ? 0 : hid ? -(0.2 * long + 0.004) : above * wing(p[1], p[2], p[0]) * smooth(0, 0.35, u);
+            if (q !== q0) { q0 = q; const p = at(q); how = share(near(p)); hid = own ? smooth(0.6, 1, wing(p[1], p[2], p[0])) : 0; }
+            // (Those under a shut wing are pressed flat to its skin while it is shut; those about it come over its rim.)
+            const p = at(k), long = bag.tags[12 * Math.floor(bag.U[2 * k]) + 2]; bag.stand[k] = how * (fluff + 1.1 * u); bag.up[k] = !own ? 0 : (1 - hid) * above * wing(p[1], p[2], p[0]) * smooth(0, 0.35, u) - hid * 0.09 * long;
         }, felt);
     }
     if (arm) for (const [piece, s] of m.pads ?? []) { const skin = skinOf(m, piece); grow(skin, (p, n, v) => { const g = arm(p, n); return g && { color: skin.on(v).c, way: [0.3 * s, 0.9 * n[1], -1], kind: 0, free: true, ...g }; }, (k) => { bag.lies[k] = -0.02; }); }
