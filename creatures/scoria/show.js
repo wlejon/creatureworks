@@ -25,7 +25,7 @@ export function stage(scene, opts = {}) {
         // Along with her, low, the sun beyond.
         [29.0, (t) => { const c = soft(act.chest, t, 1.5), u = smooth(23.7, 29, t); return [V.add(c, [-4.6 + 0.6 * u, -0.55, -0.4 - 1.7 * u]), V.add(c, [0.3, 0.18, 0.35]), 44]; }],
         [31.75, (t) => { const c = soft(act.chest, t, 1), u = smooth(29, 31.75, t); return [[-4.3 - 0.7 * u, 0.80 - 0.1 * u, -7.0 - 0.4 * u], V.add(c, [0.2 * u, 0.55, 0]), 46 + 6 * u]; }],
-        [34.35, (t) => { const h = soft(act.head, t, 0.7), u = smooth(31.75, 34.3, t); return [[-3.3 + 0.4 * u, 1.75, 3.9], V.add(h, [0.25, -0.22, -0.35]), 40]; }],
+        [34.35, (t) => { const h = soft(act.head, t, 0.7), u = smooth(31.75, 34.3, t); /* (wide enough that her fire burns out within it) */ return [[-3.9 + 0.4 * u, 1.75, 4.6], V.add(h, [0.75, -0.10, 0.75]), 50]; }],
         // She goes; and is seen going, out over the cloud.
         [37.55, (t) => { const c = soft(act.chest, t, 0.4), u = smooth(LEAP - 0.2, 37.5, t); return [[-3.6, 1.5 + 0.2 * u, -4.2], V.mix(V.add(c, [0, 0.35, 0.4]), c, u), 50 - 14 * u]; }],
         // (Along with her till it is behind her; then it is left behind, slower and slower, and she grows small before the sun.)
@@ -33,7 +33,7 @@ export function stage(scene, opts = {}) {
     ];
     const film = []; for (let f = 0; f < LONG * 60; f++) film.push([f / 60, 'film']);
     return { time: LONG, film, act, it, nodes: it.nodes, count: it.count, middle: (t) => V.mix(at3(act.chest, t), at3(act.hips, t), 0.45), wide: 6.2,
-        eye(t) { const [, shot, near] = SHOTS.find(([until]) => t < until), [from, to, fov] = shot(t), on = near ? to : V.mix(at3(act.head, t), at3(act.chest, t), 0.5), d = V.len(V.sub(on, from)); return [from, to, fov, d, near ? 0.25 : 2, near ? 4 : t < 6.6 ? 0.6 : 0.9]; },
+        eye(t) { const [, shot, near] = SHOTS.find(([until]) => t < until), [from, to, fov] = shot(t), on = near ? to : V.mix(at3(act.head, t), at3(act.chest, t), 0.5), d = V.len(V.sub(on, from)); return [from, to, fov, d, near ? 0.25 : 2, near ? 4 : t < 6.6 ? 0.6 : t > 31.75 && t < 34.35 ? 0 /* (all sharp: her fire, before the sky, is taken to be as far off as that) */ : 0.9]; },
         seen(eye) { here.eye(eye); },
         destroy() { it.destroy(); here.destroy(); },
         draw(t) {
