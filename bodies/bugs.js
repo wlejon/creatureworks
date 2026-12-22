@@ -4,7 +4,7 @@
 import { stand } from "../motion/crawl.js";
 import { noise } from "./noise.js";
 
-export const KIND = ['shell', 'wet', 'bristle', 'clear', 'scales', 'vane', 'plume'];
+export const KIND = ['shell', 'wet', 'bristle', 'clear', 'scales', 'vane', 'plume', 'quill'];
 const mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, over = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 const add = (a, b, k = 1) => a.map((v, i) => v + k * b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
@@ -36,7 +36,7 @@ export function maker() {
             }
         }
         for (let j = 0; j < all; j++) for (let i = 0; i < m; i++) { const A = first + j * m + i, B = first + j * m + (i + 1) % m, c = A + m, d = B + m; indices.push(A, B, c, B, d, c); }
-        return { first: first + ends[0] * m, n, m, b };
+        return { first: first + ends[0] * m, n, m, b, ends };
     };
     const ball = (on, at, r, c, as = 1) => turned(on, Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI; return [at[0], at[1], at[2] - r[2] * Math.cos(a), r[0] * Math.sin(a), r[1] * Math.sin(a), r[1] * Math.sin(a)]; }), (t, a, p) => ({ c: typeof c === 'function' ? c(p) : c }), { n: typeof c === 'function' ? 80 : 24, m: typeof c === 'function' ? 80 : 32, as });
     /** Bristles on a piece: `count`, each `long` (m), leaning `lean` of its length back along the piece; `where(t, a)` how likely. */
@@ -61,7 +61,7 @@ export function maker() {
     /** Where a piece's outside is, going from inside it at `p` along `way`. */
     const face = ({ first, n, m }, p, way) => { const w = unit(way); let best = [9, p]; for (let k = first; k < first + (n + 1) * m; k++) { const q = positions.slice(3 * k, 3 * k + 3), v = sub(q, p), t = dot(v, w), off = Math.hypot(...sub(v, w.map((e) => e * t))); if (t > 0 && off < best[0]) best = [off, add(p, w, t)]; } return best[1]; };
     const done = (look, more = {}) => ({ ...more, bone2: Uint32Array.from(bone, (b, i) => bone2[i] ?? b), blend: Float32Array.from(bone, (_, i) => blend[i] ?? 0), bones, legs, positions: new Float32Array(positions), indices: new Uint32Array(indices), colors: new Float32Array(colors), uvs: new Float32Array(uvs), bone: Uint32Array.from(bone), kind: Uint8Array.from(kind), look });
-    return { hang, turned, ball, bristles, leg, rod, face, done, rnd, of, sheet, bones, wings, positions, colors, bone, bone2, blend };
+    return { hang, turned, ball, bristles, leg, rod, face, done, rnd, of, sheet, bones, wings, positions, indices, colors, uvs, bone, bone2, blend, kind };
 }
 
 export const BUG = {

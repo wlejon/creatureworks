@@ -19,13 +19,15 @@ struct Params {
 }
 
 @binding(4, 0) var params: uniform<Params>;
+
+// ── How it lies (pieces.js puts this part, to the next such line, into the shader of a bird's real feathers too)
 // How it is now: its body's three ways and place, where that bone stands in its mesh (w: how far over its coat a shut wing lies, as that stands up),
 // then (left wing shut, right wing shut, fluff, 0), (the sides' least y, least z, how long, how many across) and (how far forward a shut wing goes, how far back from there it bends as it lifts).
-@binding(4, 14) var now: read_buffer<vec4<f32>>;
+@binding(4, 15) var now: read_buffer<vec4<f32>>;
 // Each vertex: how far out it lies on a shut wing (-1: not of a wing), how far out it goes over one, how much it fluffs.
-@binding(4, 15) var own: read_buffer<vec4<f32>>;
+@binding(4, 16) var own: read_buffer<vec4<f32>>;
 // How far out its side is, by height and length; then the same with its coat fluffed all the way up.
-@binding(4, 16) var sides: read_buffer<f32>;
+@binding(4, 17) var sides: read_buffer<f32>;
 
 // (A shut wing rides on the coat under it, as far out as that stands just there.)
 fn row(k: i32, u: f32, all: i32) -> f32 {
@@ -52,30 +54,21 @@ fn lumps(p: vec3<f32>) -> f32 {
     return 0.65 * a + 0.35 * b;
 }
 
-pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+// (Snow on it, as deep as it has fallen: now[0].w on its back, now[1].w on its head.)
+// (None on its bill, nor about its eyes: now[2].w and now[3].w are how high and how far forward those are.)
+fn fallen(rest: vec3<f32>) -> f32 {
+    let eye = length(vec3<f32>(abs(rest.x) - 0.043, rest.y - now[2].w, rest.z - now[3].w));
+    return mix(now[0].w, now[1].w, smoothstep(0.245, 0.3, rest.z)) * (1.0 - smoothstep(0.35, 0.388, rest.z)) * smoothstep(0.018, 0.04, eye);
+}
+
+// Fluffed up, laid on its side while its wing is shut, and under so much snow (lies).
+fn laid(v_in: mesh::Vertex, lies: f32) -> mesh::Vertex {
     var v = v_in;
-    v.v0 = vec4<f32>(v_in.uv.x, v_in.uv.y, 0.0, 0.0);
-    if (now.len() == 0 || own.len() == 0) { return v; }
     let mine = own[v_in.vertex_index];
     let state = now[5];
     let left = v_in.rest.x > 0.0;
     let shut = select(left, state.x, state.y);
     v.pos += normalize(v_in.normal) * (mine.z * state.z + mine.y * shut);
-    if (params.wing > 0.5 && state.w > 0.0) {
-        // (Creased as cloth is that was packed wet: across it most, the same on both its faces.)
-        let r = vec3<f32>(abs(v_in.rest.x), 0.0, v_in.rest.z);
-        let h = sin(r.x * 13.0 + 3.0 * sin(r.z * 9.0)) * 0.5 + sin(r.z * 24.0 + 4.0 * sin(r.x * 7.0)) * 0.6 + 0.35 * sin(r.x * 41.0 - r.z * 33.0);
-        let out = smoothstep(0.05, 0.3, r.x);
-        // (It is shut while it is so: its faces look to its left and its right.)
-        v.pos.x += 0.022 * h * out * state.w * select(v_in.rest.x > 0.0, 1.0, -1.0);
-        v.v0.z = state.w * out;
-    }
-    // (Snow on it, as deep as it has fallen: now[0].w on its back, now[1].w on its head.)
-    // (None on its bill, nor about its eyes: now[2].w and now[3].w are how high and how far forward those are.)
-    let eye = length(vec3<f32>(abs(v_in.rest.x) - 0.043, v_in.rest.y - now[2].w, v_in.rest.z - now[3].w));
-    let lies = mix(now[0].w, now[1].w, smoothstep(0.245, 0.3, v_in.rest.z)) * (1.0 - smoothstep(0.35, 0.388, v_in.rest.z)) * smoothstep(0.018, 0.04, eye);
-    v.v0.w = lies;
-    v.v1 = vec4<f32>(v_in.rest, 0.0);
     if (mine.x > -0.5 && shut > 0.0 && sides.len() > 0) {
         let c0 = now[0].xyz;
         let c1 = now[1].xyz;
@@ -102,6 +95,47 @@ pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     return v;
 }
 
+// What has snowed on it (deep: 0..1; v.v1: where it is as made): white where it faces up, first in specks, then whole.
+fn snowed(v: mesh::Vertex, s: mesh::Surface, up: f32, deep: f32) -> mesh::Surface {
+    var o = s;
+    if (deep <= 0.001) { return o; }
+    let q = v.v1.xyz;
+    // (In grains, whose edge is ragged: turned about from one size to the next, so that none of it lines up.)
+    let r = vec3<f32>(q.x * 0.8 - q.z * 0.6, q.y, q.x * 0.6 + q.z * 0.8);
+    let fine = (0.6 * lumps(r * 310.0) + 0.6 * lumps(q.zxy * 620.0)) * smoothstep(5.0, 1.0, v.cam_dist);
+    let k = up + 0.1 * lumps(q * 24.0) + 0.1 * lumps(r.yzx * 90.0) + 0.1 * lumps(r * 170.0) + 0.16 * fine;
+    let least = mix(1.15, 0.16, smoothstep(0.0, 1.0, deep));
+    let on = smoothstep(least - 0.07, least + 0.07, k);
+    o.base_color = mix(s.base_color, vec3<f32>(0.82, 0.86, 0.92) * (0.95 + 0.05 * fine), on);
+    o.roughness = mix(s.roughness, 0.75, on);
+    o.metallic = s.metallic * (1.0 - on);
+    o.subsurface = s.subsurface * (1.0 - on);
+    if (on > 0.4) { o.alpha = 1.0; }
+    return o;
+}
+// ── What is its own
+
+pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    v.v0 = vec4<f32>(v_in.uv.x, v_in.uv.y, 0.0, 0.0);
+    if (now.len() == 0 || own.len() == 0) { return v; }
+    let state = now[5];
+    let lies = fallen(v_in.rest);
+    v = laid(v, lies);
+    if (params.wing > 0.5 && state.w > 0.0) {
+        // (Creased as cloth is that was packed wet: across it most, the same on both its faces.)
+        let r = vec3<f32>(abs(v_in.rest.x), 0.0, v_in.rest.z);
+        let h = sin(r.x * 13.0 + 3.0 * sin(r.z * 9.0)) * 0.5 + sin(r.z * 24.0 + 4.0 * sin(r.x * 7.0)) * 0.6 + 0.35 * sin(r.x * 41.0 - r.z * 33.0);
+        let out = smoothstep(0.05, 0.3, r.x);
+        // (It is shut while it is so: its faces look to its left and its right.)
+        v.pos.x += 0.022 * h * out * state.w * select(v_in.rest.x > 0.0, 1.0, -1.0);
+        v.v0.z = state.w * out;
+    }
+    v.v0.w = lies;
+    v.v1 = vec4<f32>(v_in.rest, 0.0);
+    return v;
+}
+
 fn rand(p: f32, seed: f32) -> f32 {
     let q = fract(vec2<f32>(p * 0.1031, seed * 0.0973 + 0.31));
     let r = q + dot(q, q.yx + vec2<f32>(19.19));
@@ -125,27 +159,8 @@ fn sheened(c: vec3<f32>, n: vec3<f32>, see: vec3<f32>) -> vec4<f32> {
     return vec4<f32>(mix(c, turned * 1.7, sat), sat);
 }
 
-// What has snowed on it: white where it faces up, first in specks, then whole.
-fn snowed(v: mesh::Vertex, s: mesh::Surface, up: f32) -> mesh::Surface {
-    var o = s;
-    if (v.v0.w <= 0.001) { return o; }
-    let q = v.v1.xyz;
-    // (In grains, whose edge is ragged: turned about from one size to the next, so that none of it lines up.)
-    let r = vec3<f32>(q.x * 0.8 - q.z * 0.6, q.y, q.x * 0.6 + q.z * 0.8);
-    let fine = (0.6 * lumps(r * 310.0) + 0.6 * lumps(q.zxy * 620.0)) * smoothstep(5.0, 1.0, v.cam_dist);
-    let k = up + 0.1 * lumps(q * 24.0) + 0.1 * lumps(r.yzx * 90.0) + 0.1 * lumps(r * 170.0) + 0.16 * fine;
-    let least = mix(1.15, 0.16, smoothstep(0.0, 1.0, v.v0.w));
-    let on = smoothstep(least - 0.07, least + 0.07, k);
-    o.base_color = mix(s.base_color, vec3<f32>(0.82, 0.86, 0.92) * (0.95 + 0.05 * fine), on);
-    o.roughness = mix(s.roughness, 0.75, on);
-    o.metallic = s.metallic * (1.0 - on);
-    o.subsurface = s.subsurface * (1.0 - on);
-    if (on > 0.4) { o.alpha = 1.0; }
-    return o;
-}
-
 pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
-    var s = snowed(v, coated(v, s_in), normalize(s_in.normal).y);
+    var s = snowed(v, coated(v, s_in), normalize(s_in.normal).y, v.v0.w);
     if (SCENE_DEBUG(creature)) { s.debug = vec4<f32>(1.0, 0.0, 1.0, 1.0); }
     return s;
 }

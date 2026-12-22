@@ -3,6 +3,7 @@
 import { maker, mix, smooth, over, add, sub, unit, gauss } from "./bugs.js";
 import { noise } from "./noise.js";
 import { TIP, winged } from "../motion/perch.js";
+import { dressed, quill } from "./dress.js";
 
 export const fine = (p, k) => noise(k * p[0], k * p[1], k * p[2]);
 /** What makes one: bugs.js's maker, its rows filled out (down as up, where it is not said). */
@@ -11,7 +12,8 @@ export const bird = () => { const m = maker(), { turned } = m; return Object.ass
 /** A feather: its root at `bone`, along -z, its leading vane toward +x (a right one's, side -1, toward -x). paint(u, v): u to its tip, v -1 (trailing) to 1 (leading).
  * tipped: a bone `TIP` of the way along that its outer part bends with. notch: how much narrower it is past its middle, as a soaring bird's fingers are.  rise: how far out its tip lies on a shut wing (m), its root down in the coat; every one tilted across too, so that each lies over the next and none cuts another. */
 const SHINGLE = 0.13;
-export function feather(m, bone, { rise, inside /* (one that only shows on an open wing: how deep in its body it is, shut (m)) */, long, wide, lead = 0.5, tip = 0.35, cup = 0.12, droop = 0.11, notch = 0, point = 2.4, paint, side = 1, n = 18, across = 8, tipped, as = 5 }) {
+export function feather(m, bone, { rise, inside /* (one that only shows on an open wing: how deep in its body it is, shut (m)) */, long, wide, lead = 0.5, tip = 0.35, cup = 0.12, droop = 0.11, notch = 0, point = 2.4, paint, side = 1, n = 18, across = 8, tipped, as = 5, ...more }) {
+    if (!paint) return quill(m, bone, { rise, inside, long, wide, lead, tip, cup, droop, notch, point, side, tipped, ...more }); // (a real one)
     const at = m.bones[bone].at, from = m.positions.length / 3;
     m.sheet(n, across, (i, j) => {
         const u = 1 - (1 - i / n) ** 1.4, v = 2 * j / across - 1, w = wide * (1 - notch * smooth(0.38, 0.58, u)) * smooth(-0.12, 0.2, u) * Math.sqrt(Math.max(0, 1 - Math.max(0, (u - (1 - tip)) / tip) ** point)), x = v > 0 ? v * w * lead : v * w * (1 - lead);
@@ -55,26 +57,26 @@ export function eyes(m, skin, { y, z, r, deep = 0.4, ring, pupil = 0.6, lid }) {
  * { upper | arm | hand: [[along it, across it, up, half width, up, down]...] }, from the middle of that bone; skin(t, a, p) -> colour and fur. */
 export function wings(m, { feathers, pads = {}, skin }) {
     // (No two quite alike: how each lies, how long it is, how dark.)
-    feathers.forEach((f, i) => { const r = (k) => { const v = Math.sin(127.1 * i + 311.7 * k) * 43758.5; return v - Math.floor(v) - 0.5; }, much = f.on === 'cover' ? 1 : 0.35, paint = f.paint, dark = 1 + 0.24 * much * r(4); f.shut += 5 * much * r(1); f.long *= 1 + 0.16 * much * r(2); if (f.low !== undefined) f.low += 0.008 * much * r(3); f.paint = (u, v) => paint(u, v).map((c) => c * dark); });
+    feathers.forEach((f, i) => { const r = (k) => { const v = Math.sin(127.1 * i + 311.7 * k) * 43758.5; return v - Math.floor(v) - 0.5; }, much = f.on === 'cover' ? 1 : 0.35, paint = f.paint, dark = 1 + 0.24 * much * r(4); f.shut += 5 * much * r(1); f.long *= 1 + 0.16 * much * r(2); if (f.low !== undefined) f.low += 0.008 * much * r(3); if (paint) f.paint = (u, v) => paint(u, v).map((c) => c * dark); else f.color = f.color.map((c) => c * dark); });
     for (const [k, s] of [['+', 1], ['-', -1]]) {
         const O = [2 * s, 0, 0];
-        for (const [name, rows] of Object.entries(pads)) { const was = m.positions.length / 3; m.turned(m.hang(`${name}${k}`, O, 'body'), rows.map(([x, y, z, ...r]) => [2 * s + s * x, y, z, ...r]), skin, { n: 40, m: 36 }); if (feathers.some((f) => f.rise !== undefined)) for (let i = was; i < m.positions.length / 3; i++) m.drape[i] = -0.02; } // (pressed flat under its feathers, shut)
+        for (const [name, rows] of Object.entries(pads)) { const was = m.positions.length / 3; (m.pads ??= [])[m.pads.length] = [m.turned(m.hang(`${name}${k}`, O, 'body'), rows.map(([x, y, z, ...r]) => [2 * s + s * x, y, z, ...r]), skin, { n: 40, m: 36 }), s]; if (feathers.some((f) => f.rise !== undefined)) for (let i = was; i < m.positions.length / 3; i++) m.drape[i] = -0.02; } // (pressed flat under its feathers, shut)
         feathers.forEach((f, i) => { const b = m.hang(`f${k}${i}`, O, 'body'), tipped = f.bends ? m.hang(`g${k}${i}`, add(O, [0, 0, -TIP * f.long]), `f${k}${i}`) : undefined; feather(m, b, { ...f, side: s, tipped }); });
     }
 }
 /** Its tail: `n` feathers side by side about its root. Gives what perch.js's rig wants of it. */
-export function tail(m, { n, at, slope, long, paint, ...f }) {
+export function tail(m, { n, at, slope, long, paint, wear, ...f }) {
     const feathers = [];
-    for (let i = 0; i < n; i++) { const q = i - (n - 1) / 2; feathers.push({ side: q, up: 0.016 - 0.0028 * Math.abs(q), long: typeof long === 'function' ? long(Math.abs(q)) : long }); const b = m.hang(`t${i}`, at, 'tail'); feather(m, b, { cup: 0.3, droop: 0.02, tip: 0.18, ...f, roll: 0, long: typeof long === 'function' ? long(Math.abs(q)) : long, paint: paint(i, q) }); }
+    for (let i = 0; i < n; i++) { const q = i - (n - 1) / 2; feathers.push({ side: q, up: 0.016 - 0.0028 * Math.abs(q), long: typeof long === 'function' ? long(Math.abs(q)) : long }); const b = m.hang(`t${i}`, at, 'tail'); feather(m, b, { cup: 0.3, droop: 0.02, tip: 0.18, ...f, roll: 0, long: typeof long === 'function' ? long(Math.abs(q)) : long, ...(wear ? wear(i, q) : { paint: paint(i, q) }) }); }
     return { slope, feathers };
 }
 /** Its legs, hung straight down from `hip`: shin (feathered), shank (scaled), and toes of two joints and a claw. thick: its shank's half width; thigh: rows of [how far, half width]. */
 export function legs(m, { hip, foot, leg, toes, thick, thigh, down, color, dark, claw = [0.035, 0.022, 0.016], nail = 1 }) {
-    const scale = (t, a) => { const g = gauss((t * 13) % 1 - 0.5, 0.1); return { d: -0.09 * thick * g * (Math.sin(a) > -0.3 ? 1 : 0), c: over(color, dark, 0.35 + 0.4 * g) }; }, w0 = thick, thighs = [];
+    const scale = (t, a) => { const g = gauss((t * 13) % 1 - 0.5, 0.1); return { d: -0.09 * thick * g * (Math.sin(a) > -0.3 ? 1 : 0), c: over(color, dark, 0.35 + 0.4 * g) }; }, w0 = thick, thighs = []; thighs.shanks = [];
     for (const [k, s] of [['+', 1], ['-', -1]]) {
         const K = [hip[0] * s, hip[1], hip[2]], P = [foot[0] * s, foot[1], foot[2]];
         m.hang(`shin${k}`, K, 'body'); thighs.push(m.turned(`shin${k}`, m.rod(K, add(K, [0, -leg[0], 0]), thigh), down, { n: 40, m: 30, up: [0, 0, 1] }));
-        m.hang(`shank${k}`, K, `shin${k}`); m.turned(`shank${k}`, m.rod(K, add(K, [0, -leg[1], 0]), [[0, 1.5 * w0, 1.7 * w0], [0.08, 1.15 * w0, 1.4 * w0], [0.5, 0.9 * w0, 1.15 * w0], [0.92, 1.07 * w0, 1.2 * w0], [1, 1.15 * w0]]), scale, { n: 90, m: 18, up: [0, 0, 1] });
+        m.hang(`shank${k}`, K, `shin${k}`); thighs.shanks.push(m.turned(`shank${k}`, m.rod(K, add(K, [0, -leg[1], 0]), [[0, 1.5 * w0, 1.7 * w0], [0.08, 1.15 * w0, 1.4 * w0], [0.5, 0.9 * w0, 1.15 * w0], [0.92, 1.07 * w0, 1.2 * w0], [1, 1.15 * w0]]), scale, { n: 90, m: 18, up: [0, 0, 1] }));
         m.hang(`foot${k}`, P, `shank${k}`); m.ball(`foot${k}`, P, [1.45 * w0, 1.2 * w0, 1.5 * w0], color, 0);
         toes.forEach((g, i) => {
             const w = g.back ? -1 : 1, half = g.long * 0.5, q = (z, y) => [P[0], P[1] + y, P[2] + w * z], N = nail * w0 / 0.0118; m.hang(`toe${k}${i}`, P, `foot${k}`); m.hang(`nail${k}${i}`, q(half, 0), `toe${k}${i}`);
@@ -126,24 +128,25 @@ export function plumage(m, { first, n, m: round }, { size, way = -1, wide = 0.42
     return count;
 }
 /** What a bird gives: its body; what of it fluffs out (`share(t)`: how much, along its trunk), what lies on it, and its rig. Its coat is short where a shut wing covers it. */
-export function finish(m, skin, look, rig, { much = 0.085, share, shuts = true, plumes, over: above = 0.04, pieces = [] }) {
+export function finish(m, skin, look, rig, { much = 0.085, share, shuts = true, plumes, over: above = 0.04, pieces = [], wears /* (real ones, all over it: dress.js) */ }) {
     const lay = rig.lay ?? {}, side = sides(m, skin, lay), count = (skin.n + 1) * skin.m, V = skin.first, S = (k) => 0.5 - 0.5 * Math.cos(Math.PI * Math.floor((k - V) / skin.m) / skin.n);
     let wing = () => 0; const bare = () => { for (let k = V; k < V + count; k++) m.colors[4 * k + 3] *= mix(1, 0.12, wing(m.positions[3 * k + 1], m.positions[3 * k + 2], m.positions[3 * k])); };
     if (shuts) {
         const under = winged(rig.wing, 0).filter((w) => w.name[0] === 'f').flatMap((w) => { const f = rig.wing.feathers[w.name[1]]; return [0.1, 0.3, 0.45, 0.6, 0.75, 0.88].map((u) => [1, 2].map((e) => rig.wing.shutAt[e] + w.at[e] - w.M[3 * e + 2] * f.long * u)); });
         const W = 120, H = new Float32Array(W * W), Z0 = lay.z ?? -1, Y0 = lay.y ?? 0, D = (lay.long ?? 1.6) / W, near_ = (lay.long ?? 1.6) / 1.6; for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) { let near = 9; for (const [y, z] of under) near = Math.min(near, Math.hypot(y - Y0 - j * D, z - Z0 - i * D)); H[j * W + i] = smooth(0.05 * near_, 0.02 * near_, near); }
         wing = (y, z, x) => { const i = Math.max(0, Math.min(W - 1, Math.round((z - Z0) / D))), j = Math.max(0, Math.min(W - 1, Math.round((y - Y0) / D))); return Math.abs(x) < 0.45 * side(y, z) ? 0 : H[j * W + i]; };
-        if (!rig.flies) bare();
+        if (!rig.flies && !wears) bare();
     }
-    const own = m.positions.length / 3; if (plumes) { plumage(m, skin, { ...plumes, wing, keep: rig.flies }); if (rig.flies) bare(); for (const [piece, o] of pieces) plumage(m, piece, { way: 1, ...o }); for (const q of [skin, ...pieces.map((e) => e[0])]) for (let k = q.first; k < q.first + (q.n + 1) * q.m; k++) m.colors[4 * k + 3] *= 0.2; } // (its down, under them)
+    const own = m.positions.length / 3, worn = wears && dressed(m, skin, wears, { share, wing, above }); if (plumes) { plumage(m, skin, { ...plumes, wing, keep: rig.flies }); if (rig.flies) bare(); for (const [piece, o] of pieces) plumage(m, piece, { way: 1, ...o }); for (const q of [skin, ...pieces.map((e) => e[0])]) for (let k = q.first; k < q.first + (q.n + 1) * q.m; k++) m.colors[4 * k + 3] *= 0.2; } // (its down, under them)
     const all = m.positions.length / 3, fluffs = new Float32Array(all);
     for (let k = V; k < V + count; k++) fluffs[k] = share(S(k));
-    for (let k = own; k < all; k++) { let t = 0.5; if (m.soft[k]) { const z = m.positions[3 * k + 2], y = m.positions[3 * k + 1]; let best = 9; for (let j = 0; j <= skin.n; j += 5) { const q = V + j * skin.m, r = q + (skin.m >> 1), d = Math.hypot((m.positions[3 * q + 1] + m.positions[3 * r + 1]) / 2 - y, (m.positions[3 * q + 2] + m.positions[3 * r + 2]) / 2 - z); if (d < best) { best = d; t = S(q); } } fluffs[k] = share(t) * m.stand[k]; } }
-    const soft = new Float32Array(3 * all); m.soft?.forEach((v, k) => soft.set(v, 3 * k));
+    if (worn) worn.stand.forEach((v, k) => { fluffs[own + k] = v; }); else for (let k = own; k < all; k++) { let t = 0.5; if (m.soft[k]) { const z = m.positions[3 * k + 2], y = m.positions[3 * k + 1]; let best = 9; for (let j = 0; j <= skin.n; j += 5) { const q = V + j * skin.m, r = q + (skin.m >> 1), d = Math.hypot((m.positions[3 * q + 1] + m.positions[3 * r + 1]) / 2 - y, (m.positions[3 * q + 2] + m.positions[3 * r + 2]) / 2 - z); if (d < best) { best = d; t = S(q); } } fluffs[k] = share(t) * m.stand[k]; } }
+    const soft = new Float32Array(3 * all); m.soft?.forEach((v, k) => soft.set(v, 3 * k)); if (worn) soft.set(worn.N, 3 * own);
     return m.done(look, {
         ...(shuts ? { drape: { lies: Float32Array.from({ length: all }, (_, i) => m.drape[i] ?? -1), bone: m.of('body'), side } } : {}),
         puff: { from: 0, count: all, much, share: fluffs }, rig, trunk: { first: V, n: skin.n, m: skin.m },
         ...(plumes ? { plumed: { from: own, soft, over: Float32Array.from({ length: all }, (_, k) => above * (m.over[k] ?? 0) - (m.sunk?.[k] ?? 0)) } } : {}),
+        ...(worn ? { plumed: { from: own, soft, over: Float32Array.from({ length: all }, (_, k) => worn.up[k - own] ?? 0) }, worn: { from: own, r: worn.r, T: worn.T, tags: worn.tags, count: worn.count, asked: worn.asked } } : {}),
     });
 }
 /** Where feather `i` of a row of `n` lies across a shut wing: from `low` to `high`, the row drawn in by `round` (0 to 1) as its shoulder is. */
