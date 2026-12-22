@@ -1,6 +1,6 @@
 // More birds, made with plume.js, drawn to their pictures (draw/pigeon_*, hummer_*, eagle_*.png).
 import { mix, smooth, over, gauss } from "./bugs.js";
-import { across, bird, neck, trunk, fine, vane, eyes, wings, tail, legs, finish } from "./plume.js";
+import { across, bird, neck, trunk, fine, eyes, wings, tail, legs, finish } from "./plume.js";
 import { PLAIN } from "./dress.js";
 
 const shade = (c, g) => c.map((v) => v * (0.82 + 0.32 * g));
@@ -32,6 +32,13 @@ const NECK = `
     if (kind > 7.5) {
         let to = abs(dot(normalize(s.normal), normalize(v.world_pos))); let high = clamp(v.v3.x + 0.9 * (to - 0.62) + 0.25 * (v.v0.w - 0.5), 0.0, 1.0); let lit = smoothstep(0.15, 0.75, u);
         o.base_color = vec3<f32>(0.026, 0.030, 0.040) + mix(vec3<f32>(0.052, 0.012, 0.050), vec3<f32>(0.004, 0.050, 0.026), smoothstep(0.20, 0.80, high)) * lit; o.metallic = 0.40 * lit; o.roughness = 0.44;
+    }`;
+/** A hummingbird's: its throat (8) flashes at whoever it is turned to, and is all but black from the side; its back (9) is green metal. */
+const JEWEL = `
+    if (kind > 7.5) {
+        let to = abs(dot(normalize(s.normal), normalize(v.world_pos))); let lit = smoothstep(0.10, 0.60, u);
+        if (kind < 8.5) { o.base_color = mix(vec3<f32>(0.05, 0.008, 0.014), vec3<f32>(1.0, 0.035, 0.11), smoothstep(0.35, 0.95, to + 0.16 * (v.v0.w - 0.5)) * mix(0.35, 1.0, lit)); o.metallic = 0.6; o.roughness = 0.36; }
+        else { o.base_color = o.base_color * mix(vec3<f32>(0.8, 0.8, 1.2), vec3<f32>(1.9, 1.7, 1.0), smoothstep(0.3, 0.95, to) * lit); o.metallic = 0.45 * lit; o.roughness = 0.42; }
     }`;
 export const FLOCK = {
     // A rock pigeon, 1.4 m from bill to tail (it is 33 cm).
@@ -83,22 +90,27 @@ export const FLOCK = {
         const R = [[0, Y, -0.36, 0.02, 0.018], [0, Y, -0.28, 0.06, 0.05], [0, Y - 0.005, -0.15, 0.092, 0.08, 0.09], [0, Y - 0.01, -0.01, 0.112, 0.1, 0.12], [0, Y - 0.005, 0.11, 0.107, 0.104, 0.118], [0, Y, 0.2, 0.082, 0.085, 0.09], [0, Y + 0.008, 0.27, 0.082, 0.085, 0.083], [0, Y + 0.012, 0.33, 0.073, 0.073, 0.07], [0, Y + 0.01, 0.38, 0.047, 0.046, 0.045], [0, Y + 0.006, 0.415, 0.022, 0.02, 0.02]], E = [Y + 0.022, 0.338];
         const body = trunk(m, R, [0.48, 0.80], (t, a, p) => {
             const f = fine(p, 14), g = 0.5 + 0.5 * fine(p, 75), up = Math.sin(a), near = Math.hypot(Math.abs(p[0]) - 0.07, p[1] - E[0], p[2] - E[1]), bare = smooth(0.034, 0.022, near);
-            const throat = smooth(0.1, -0.12, up + 0.1 * f - 0.15 * smooth(0.3, 0.38, p[2])) * smooth(0.6, 0.66, t + 0.015 * f); let c = over(WHITE, over(WHITE, GREEN, 0.6), smooth(0.6, 0.95, Math.abs(Math.cos(a))) * smooth(0.62, 0.5, t)); c = over(c, GREEN, smooth(-0.25, 0.2, up + 0.15 * f)); c = over(c, RUBY, throat); c = over(c, [0.015, 0.014, 0.012], 0.7 * smooth(0.034, 0.024, near));
+            const throat = smooth(0.1, -0.12, up + 0.1 * f - 0.15 * smooth(0.3, 0.38, p[2])) * smooth(0.6, 0.66, t + 0.015 * f); let c = over(WHITE, over(WHITE, GREEN, 0.6), smooth(0.6, 0.95, Math.abs(Math.cos(a))) * smooth(0.62, 0.5, t)); c = over(c, GREEN, smooth(-0.25, 0.2, up + 0.15 * f)); c = over(c, RUBY, throat); c = over(c, [0.015, 0.014, 0.012], Math.max(smooth(0.031, 0.026, near), smooth(0.397, 0.404, p[2]))); // (dark skin about its eyes and at its bill)
             // (Scales, each brighter at its middle.)
             const q = 0.5 + 0.5 * Math.sin(150 * p[2]) * Math.sin(11 * a + (Math.floor(150 * p[2] / Math.PI) % 2) * 1.6); return { c: shade(c, 0.4 * g + 0.8 * q), h: t > 0.985 ? 0.05 : (1 - bare) * mix(1, 0.4, smooth(0.6, 0.85, t)) * smooth(0, 0.08, t) };
         });
         turned('head', [[0, Y + 0.008, 0.4, 0.013, 0.011, 0.005], [0, Y + 0.007, 0.5, 0.0085, 0.008, 0.003], [0, Y + 0.003, 0.64, 0.007, 0.007, 0.003], [0, Y - 0.006, 0.755, 0.002, 0.002]], () => ({ c: [0.016, 0.014, 0.013] }), { n: 40, m: 16 });
         turned('jaw', [[0, Y + 0.005, 0.4, 0.012, 0.003, 0.009], [0, Y + 0.005, 0.5, 0.008, 0.003, 0.006], [0, Y + 0.002, 0.64, 0.0065, 0.003, 0.005], [0, Y - 0.007, 0.745, 0.002, 0.002]], () => ({ c: [0.02, 0.017, 0.015] }), { n: 40, m: 16 });
-        eyes(m, body, { y: E[0], z: E[1], r: 0.019, deep: 0.45, lid: [0.06, 0.05, 0.045] });
-        const F = [], brown = (i) => vane({ c: [0.075, 0.062, 0.056], edge: [0.12, 0.1, 0.09], rim: 0.5, seed: i });
-        for (let i = 9; i >= 0; i--) F.push({ on: 'hand', u: 0.1 + 0.9 * i / 9, shut: -99 + i, spread: mix(-82, -10, (i / 9) ** 0.95), up: 0, long: mix(0.2, 0.46, (i / 9) ** 1.1), wide: 0.088, lead: mix(0.45, 0.25, i / 9), tip: 0.5, bends: 1, as: 4, paint: brown(i) });
-        for (let i = 0; i < 6; i++) F.push({ on: 'fore', u: i / 6, shut: -99, spread: -86 - 4 * i, up: 0.002, long: 0.165 - 0.016 * i, wide: 0.065, lead: 0.45, tip: 0.5, as: 4, paint: brown(20 + i) });
-        for (let i = 0; i < 9; i++) F.push({ on: i < 4 ? 'fore' : 'hand', u: i < 4 ? 0.9 - i / 4 : (i - 3) / 5.5, shut: -99, spread: i < 4 ? -95 + 4 * i : mix(-80, -25, (i - 4) / 4), up: 0.01, lift: 3, long: 0.1, wide: 0.06, lead: 0.5, tip: 0.6, as: 4, paint: vane({ c: over(GREEN, DUSK, 0.4), seed: 30 + i }) });
+        eyes(m, body, { y: E[0], z: E[1], r: 0.019, deep: 0.45, lid: [0.022, 0.02, 0.018] });
+        const F = [], BROWN = [0.075, 0.062, 0.056];
+        for (let i = 9; i >= 0; i--) F.push({ on: 'hand', u: 0.1 + 0.9 * i / 9, shut: -99 + i, spread: mix(-82, -10, (i / 9) ** 0.95), up: 0, long: mix(0.2, 0.46, (i / 9) ** 1.1), wide: 0.088, lead: mix(0.45, 0.25, i / 9), tip: 0.5, bends: 1, kind: 3, color: BROWN, tone: 0.4 });
+        for (let i = 0; i < 6; i++) F.push({ on: 'fore', u: i / 6, shut: -99, spread: -86 - 4 * i, up: 0.002, long: 0.165 - 0.016 * i, wide: 0.065, lead: 0.45, tip: 0.5, kind: 3, color: BROWN, tone: 0.4 });
+        for (let i = 0; i < 9; i++) F.push({ on: i < 4 ? 'fore' : 'hand', u: i < 4 ? 0.9 - i / 4 : (i - 3) / 5.5, shut: -99, spread: i < 4 ? -95 + 4 * i : mix(-80, -25, (i - 4) / 4), up: 0.01, lift: 3, long: 0.1, wide: 0.06, lead: 0.5, tip: 0.6, kind: 9, color: over(GREEN, DUSK, 0.4) });
         wings(m, { feathers: F, pads: {} });
-        const T = tail(m, { n: 10, at: [0, Y, -0.27], slope: 0, long: (q) => 0.27 + 0.008 * q, wide: 0.06, tip: 0.35, paint: (i, q) => vane({ c: Math.abs(q) < 1 ? GREEN : DUSK, seed: 50 + i }) });
+        const T = tail(m, { n: 10, at: [0, Y, -0.27], slope: 0, long: (q) => 0.27 + 0.008 * q, wide: 0.06, tip: 0.35, wear: (i, q) => (Math.abs(q) < 1 ? { kind: 9, color: GREEN } : { kind: 3, color: DUSK, tone: 0.3 }) });
         const hip = [0.035, Y - 0.1, -0.08], leg = [0.05, 0.035], toes = [{ turn: 0, long: 0.045 }, { turn: 25, long: 0.04 }, { turn: -25, long: 0.04 }, { turn: 4, long: 0.035, back: true }];
         const thighs = legs(m, { hip, foot: hip, leg, toes, thick: 0.004, thigh: [[0, 0.022], [0.6, 0.016], [1, 0.007]], down: () => ({ c: WHITE, h: 0.5 }), color: [0.03, 0.026, 0.024], dark: [0.015, 0.013, 0.012] });
-        return finish(m, body, { y: Y, z: 0.05, fov: 10.5, thin: true, flare: 1, sheer: 0.45, rough: 0.42, wing: 0.5, vane: 0.5, coat: { length: 0.013, shells: 24, density: 700, maxDist: 60 } }, { hip, leg, toes, middle: [0, Y, 0.02], round: [[0, Y, -0.2], [0, Y, 0.2], 0.07], tuck: [60, 20, 70], lids: [1.1, 0], bill: [0, 0, 0.46], tail: { ...T, fly: 0.0 }, wing: { at: [0.1, Y + 0.05, 0.1], arm: [0.045, 0.06, 0.16], spread: [-10, 20, -2], lie: [0, 0, 0], pads: [], feathers: F } }, { plumes: { size: (t) => [mix(0.044, 0.022, smooth(0.6, 0.78, t)), mix(0.004, 0.002, smooth(0.6, 0.78, t))], wide: 0.6, streak: 0.1 }, much: 0.02, share: () => 1, shuts: false });
+        const coat = (t, up, p, c) => {
+            const near = Math.hypot(Math.abs(p[0]) - 0.07, p[1] - E[0], p[2] - E[1]); if (t < 0.03 || p[2] > 0.412 || near < 0.022) return null; 
+            const front = p[2] > 0.39, head = smooth(0.6, 0.78, t), red = front ? up < 0 : c[0] > 3 * Math.max(c[1], c[2]) && c[0] > 0.02, green = front ? !red : c[1] > 1.4 * c[0], long = near < 0.032 ? 0.013 : mix(mix(0.05, 0.021, head), 0.013, smooth(0.33, 0.4, p[2]));
+            return { long, wide: mix(0.56, 0.7, head), rise: 0.09 * long, sink: 0.05 * long, tip: 0.6, kind: red ? 8 : green ? 9 : 0, color: red ? RUBY : front ? GREEN : c, tone: 0.3, soft: red ? 0.15 : green ? 0.3 : 0.9 };
+        };
+        return finish(m, body, { y: Y, z: 0.05, fov: 10.5, rough: 0.62, dye: PLAIN, gloss: JEWEL }, { hip, leg, toes, middle: [0, Y, 0.02], round: [[0, Y, -0.2], [0, Y, 0.2], 0.07], tuck: [60, 20, 70], lids: [1.1, 0], bill: [0, 0, 0.46], tail: { ...T, fly: 0.0 }, wing: { at: [0.1, Y + 0.05, 0.1], arm: [0.045, 0.06, 0.16], spread: [-10, 20, -2], lie: [0, 0, 0], pads: [], feathers: F } }, { wears: { name: 'hummingbird', body: coat, pieces: thighs.map((q) => [q, (t) => (t < 0.9 ? { long: 0.022, wide: 0.5, rise: 0.002, sink: 0.001, soft: 1 } : null), 1, 0.006]), beats: true, r: 0.009 }, much: 0.02, share: () => 1, shuts: false });
     },
     // A golden eagle, its own size: 2.2 m across.
     eagle() {

@@ -6,6 +6,7 @@
 //       body(t, up, p, c, n) -> nothing, or what feathers.js's grow() asks    over its trunk: t along it (0 its tail), up (-1 its belly, 1 its back), p where, c the colour of the skin there (what it is, if it says none), n which way that faces
 //       pieces: [[piece, the same, way, r], ...]                             over its thighs, its shanks, its rump, its brow (way 1: toward the piece's last row, -1: toward its first; r: less than half as far as a small one is through)
 //       arm(p, n) -> the same                                                over the flesh of its wings
+//       beats                                                                its wings go too fast to be seen: their feathers are drawn at many moments at once, each faint (viewer/pieces.js's ghosts)
 //       apart, r                                                             how near each other they are, of their length; how far about a place its skin is felt for (m)
 //   } }), look.dye                                                           the body of its dye(...), as feathers.js's vane() takes it: PLAIN, or its own
 import { feathers } from './feathers.js';
@@ -74,7 +75,7 @@ export function dressed(m, trunk, wears, how) {
     const it = kept(`bird_${wears.name}`, FROM, () => grown(m, trunk, wears, how)), first = m.positions.length / 3, count = it.P.length / 3;
     for (let k = 0; k < count; k++) {
         const c = 12 * Math.floor(it.U[2 * k]) + 4, W = [0, 1, 2, 3].map((e) => it.W[4 * k + e]), a = W.indexOf(Math.max(...W)); let b = a; for (let e = 0; e < 4; e++) if (e !== a && W[e] > 0 && (b === a || W[e] > W[b])) b = e;
-        m.positions.push(it.P[3 * k], it.P[3 * k + 1], it.P[3 * k + 2]); m.colors.push(it.tags[c], it.tags[c + 1], it.tags[c + 2], 1); m.uvs.push(it.U[2 * k], it.U[2 * k + 1]); m.kind.push(7);
+        m.positions.push(it.P[3 * k], it.P[3 * k + 1], it.P[3 * k + 2]); m.colors.push(it.tags[c], it.tags[c + 1], it.tags[c + 2], 1); m.uvs.push(it.U[2 * k], it.U[2 * k + 1]); m.kind.push(wears.beats && /^[fg][+-]\d/.test(m.bones[it.B[4 * k + a]].name) ? 8 : 7);
         m.bone[first + k] = it.B[4 * k + a]; m.bone2[first + k] = it.B[4 * k + b]; m.blend[first + k] = b === a ? 0 : W[b] / (W[a] + W[b]); m.drape[first + k] = it.lies[k];
     }
     for (const i of it.I) m.indices.push(first + i);

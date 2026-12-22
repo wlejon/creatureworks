@@ -12,7 +12,6 @@ struct Params {
     ghost: f32,    // 1: one of several moments a fast wing is seen at together
     sheen: f32,    // how much what is bright in colour on it turns to other colours as it turns from us, and shines as metal does
     wing: f32,     // 1: a thin wing, which is creased while it is young (now[5].w)
-    flare: f32,    // how much what is red on it is a hummingbird's throat: it flashes at whoever it is turned to, and is all but black from the side
     hair: f32,     // 1: its hairs (fuzz.js), which light comes through
     facets: f32,   // how wide each of the small eyes is that an insect's eye is made of (m), or 0
     grain: f32,    // how far its shell is pitted and creased, 0..1
@@ -255,14 +254,6 @@ fn coated(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
         s.base_color = mix(s.base_color, k.xyz, params.sheen);
         s.metallic = 0.7 * k.w * params.sheen;
         s.roughness = mix(s.roughness, 0.38, k.w * params.sheen);
-    }
-    if (params.flare > 0.0) {
-        let c = s.base_color;
-        let red = smoothstep(2.5, 5.0, c.x / max(max(c.y, c.z), 1e-4)) * smoothstep(0.03, 0.08, c.x) * params.flare;
-        let to = abs(dot(normalize(s.normal), normalize(v.world_pos)));
-        s.base_color = mix(c, mix(vec3<f32>(0.05, 0.008, 0.014), vec3<f32>(1.0, 0.035, 0.11), smoothstep(0.35, 0.95, to)), red);
-        s.metallic = max(s.metallic, 0.6 * red);
-        s.roughness = mix(s.roughness, 0.36, red);
     }
     var out = s;
     if (params.feather < 0.5) { return out; }

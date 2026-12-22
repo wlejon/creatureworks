@@ -4,7 +4,7 @@
 import { stand } from "../motion/crawl.js";
 import { noise } from "./noise.js";
 
-export const KIND = ['shell', 'wet', 'bristle', 'clear', 'scales', 'vane', 'plume', 'quill'];
+export const KIND = ['shell', 'wet', 'bristle', 'clear', 'scales', 'vane', 'plume', 'quill', 'beat'];
 const mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, over = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 const add = (a, b, k = 1) => a.map((v, i) => v + k * b[i]), sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
