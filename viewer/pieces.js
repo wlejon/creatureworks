@@ -2,6 +2,7 @@
 //   pieces(scene, body, sources) -> { pose(at, { fluff, shut, ghosts }), node (moves it all), count, destroy() }
 import { facing } from "../bodies/skin.js";
 import { KIND } from "../bodies/bugs.js";
+import { fuzz } from "../bodies/fuzz.js";
 import { sides as outOf } from "../bodies/plume.js";
 
 const MOST = 250, SIDES = 64;
@@ -16,8 +17,9 @@ function lots(I, kind, k, bone, bone2, blend, bones) {
     const out = Array.from({ length: lot + 1 }, () => []); for (const t of tris) out[of.get(find(bone[I[t]]))].push(t); return out;
 }
 
-export function pieces(scene, body, module) {
-    const { positions: P, indices: I, colors, uvs, bone, bone2, blend, kind, bones, look, puff, drape, plumed, rig, trunk } = body, n = P.length / 3, N = facing(P, I), R = bones.map((b) => b.at), to = new Int32Array(n);
+export function pieces(scene, made, module) {
+    const body = made.look.hair ? fuzz(made, facing(made.positions, made.indices)) : made;
+    const { positions: P, indices: I, colors, uvs, bone, bone2, blend, kind, bones, look, puff, drape, plumed, rig, trunk } = body, n = P.length / 3, N = body.normals ?? facing(P, I), R = bones.map((b) => b.at), to = new Int32Array(n);
     if (plumed) for (let k = 3 * plumed.from; k < 3 * n; k++) N[k] = plumed.soft[k];
     const top = scene.createMesh({ mesh: 'box', halfW: 1e-4, halfH: 1e-4, halfD: 1e-4, castsShadow: false }), state = new Float32Array(32), now = bro.kernel.createBuffer(state);
     let sides = null;
@@ -28,7 +30,7 @@ export function pieces(scene, body, module) {
         const w = rig.wing; if (w?.shutAt && w.arm) state.set([w.shutAt[2] + 0.5 * w.arm[1], 2.4 * w.arm[1]], 28); // (A shut wing's front, and how far back from it it hinges.)
     }
     const parts = [];
-    for (const [k, name] of KIND.entries()) for (const tris of lots(I, kind, k, bone, bone2, blend, bones.length)) {
+    for (const [k, name] of [...KIND.entries(), [255, 'hair']]) for (const tris of lots(I, kind, k, bone, bone2, blend, bones.length)) {
         to.fill(-1); const from = [], tri = [];
         for (const t of tris) for (let e = 0; e < 3; e++) { const i = I[t + e]; if (to[i] < 0) { to[i] = from.length; from.push(i); } tri.push(to[i]); }
         const pick = (A, m) => { const o = new Float32Array(m * from.length); for (let i = 0; i < from.length; i++) for (let a = 0; a < m; a++) o[m * i + a] = A[m * from[i] + a]; return o; };
@@ -39,14 +41,14 @@ export function pieces(scene, body, module) {
             own[4 * j] = drape ? drape.lies[i] : -1; own[4 * j + 1] = plumed && i >= plumed.from ? plumed.over[i] : 0; own[4 * j + 2] = puff && i >= puff.from && i < puff.from + puff.count ? puff.much * puff.share[i - puff.from] : 0;
         }
         const list = Int32Array.from(mine.keys()), bind = new Float32Array(16 * list.length); list.forEach((b, j) => { const o = 16 * j; bind[o] = bind[o + 5] = bind[o + 10] = bind[o + 15] = 1; for (let a = 0; a < 3; a++) bind[o + 12 + a] = -R[b][a]; });
-        const feather = name === 'vane' || (name === 'scales' && look.thin), rough = { shell: look.rough, wet: 0.1, bristle: 0.55, clear: look.wing, scales: look.wing, vane: look.vane, plume: 0.9 }[name];
+        const feather = name === 'vane' || (name === 'scales' && look.thin), rough = { shell: look.rough, wet: look.facets ? 0.24 : 0.1, bristle: 0.55, hair: 0.5, clear: look.wing, scales: look.wing, vane: look.vane, plume: 0.9 }[name];
         const data = new Mesh({ positions: pick(P, 3), normals: pick(N, 3), indices: new Uint32Array(tri), colors: pick(colors, 4), uvs: pick(uvs, 2) }), skin = new bro.rigging.SkinData({ boneWeights: W, boneIndices: B, inverseBindMatrices: bind, boneCount: list.length });
         const about = bro.kernel.createBuffer(own);
         /** One of it; `ghost`: one of `many` moments it is seen at together, each as faint as its share of the time. */
         const make = (many = 1) => {
             const thin = many > 1, node = scene.createSkinnedMesh({ mesh: data, skin, roughness: thin ? 0.6 : rough, metallic: 0, cullMargin: 4, ...(name === 'shell' && look.coat ? { coat: look.coat } : {}),
                 ...(name === 'clear' || thin ? { color: [1, 1, 1, thin ? Math.min(0.99, 1.5 / many) : 0.99], vertexColorTint: true, castsShadow: !thin && name === 'scales', twoSided: true } : name === 'plume' ? { castsShadow: false } : feather ? { twoSided: true, alphaCutoff: 0.5 } : {}) });
-            node.setShader({ module, file: 'piece.bk', uniforms: { feather: feather ? 1 : 0, thin: look.sheer ?? 0.15, gloss: 0.72, ghost: thin ? 1 : 0, sheen: look.sheen ?? 0, flare: look.flare ?? 0, wing: name === 'clear' ? 1 : name === 'scales' ? 2 : 0 } });
+            node.setShader({ module, file: 'piece.bk', uniforms: { feather: feather ? 1 : 0, thin: look.sheer ?? 0.15, gloss: 0.72, ghost: thin ? 1 : 0, sheen: look.sheen ?? 0, flare: look.flare ?? 0, hair: name === 'hair' ? 1 : 0, facets: name === 'wet' ? look.facets ?? 0 : 0, grain: name === 'shell' ? look.grain ?? 0 : 0, wing: name === 'clear' ? 1 : name === 'scales' ? 2 : 0 } });
             node.setShaderBuffer('now', now); node.setShaderBuffer('own', about); if (sides) node.setShaderBuffer('sides', sides);
             return node;
         };

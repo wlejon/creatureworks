@@ -145,7 +145,7 @@ Do not pose a body through a motion by hand. If the judge says a foot cannot pus
 - **Gliding:** `motion/glide.js` finds the whole path at once, held at both ends. Shooting it forward from the start does not arrive.
 - **Wings of skin:** `lib/look/wing.js`. **Feathers:** `bodies/plume.js`, with `motion/perch.js` (on the ground), `motion/soar.js` (flying) and `motion/trip.js` (from place to place).
 - **Hand over hand:** `motion/hung.js`, its scores in `acts/swings.js` (`pendle_swings`). Say only which boughs (`ways`); when it lets go and where it flies come out of its weight on its arm. What it costs to reach each is printed: over 5, move the bough. What hangs straight down by itself is `slack` in its chain, or it stands out sideways.
-- **Many legs:** `motion/crawl.js`. **Insects that fly:** `motion/flight.js`.
+- **Many legs:** `motion/crawl.js`. **Insects that fly:** `motion/flight.js`. Their bodies are pieces, each on a bone (`bodies/bugs.js`, `bodies/flies.js`). Of its `look`, `hair` grows hairs wherever its colours say it is hairy (`bodies/fuzz.js`), `facets` is how wide the small eyes in its eyes are, and `grain` how pitted its shell is.
 - **Two creatures:** judge each alone, then together: `tools/judge_pair.sh`, `judge/judgeduo.js`, `judge/judgehunt.js`.
 - **Several stretches as one that goes on for ever:** `motion/join.js` (`tools/cliff.sh` shows how).
 
@@ -180,6 +180,7 @@ What makes motion look alive, as the user has judged it: muscles work hardest wh
     bash viewer/tones.sh [ids,|-]       how it comes out in its picture against what is behind it: a creature lost in its ground, a face in the dark, colour burnt out to white. What is meant to be so is in `MEANT.tones` of judge/worst.js
     bash tools/judgestretch.sh <act>...|all   where its skin is pulled long, squeezed flat or wrung, worst first. It ranks the creatures; twice as long over a joint looks natural, and only looking tells
     bash tools/all.sh [creatures,] [how far through, 0..1]                          every creature in the viewer, named, twelve to a sheet
+    bash viewer/stood.sh <names,> [nearer]                                          an insect, a spider or a bird as it is made: the whole of it, its head from before and its side, its back
     bash viewer/lidded.sh <skins,> [how many eyes wide]                             an eye of each, very near: from before, from its side, half shut, shut
     bash viewer/faces.sh <ids,|-> [turn] [nearer] [when, 0..1] [act's first word]   every creature close in the face on one sheet: a head is what is looked at, and what is weakest longest
     viewer/wornat.js <home> <name> <from x,y,z> <to x,y,z> [many]                   what a wrong patch of a finished skin is: which way it faces, whose it is, its colour

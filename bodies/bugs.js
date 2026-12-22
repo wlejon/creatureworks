@@ -38,7 +38,7 @@ export function maker() {
         for (let j = 0; j < all; j++) for (let i = 0; i < m; i++) { const A = first + j * m + i, B = first + j * m + (i + 1) % m, c = A + m, d = B + m; indices.push(A, B, c, B, d, c); }
         return { first: first + ends[0] * m, n, m, b };
     };
-    const ball = (on, at, r, c, as = 1) => turned(on, Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI; return [at[0], at[1], at[2] - r[2] * Math.cos(a), r[0] * Math.sin(a), r[1] * Math.sin(a), r[1] * Math.sin(a)]; }), (t, a, p) => ({ c: typeof c === 'function' ? c(p) : c }), { n: typeof c === 'function' ? 40 : 12, m: typeof c === 'function' ? 40 : 16, as });
+    const ball = (on, at, r, c, as = 1) => turned(on, Array.from({ length: 9 }, (_, i) => { const a = i / 8 * Math.PI; return [at[0], at[1], at[2] - r[2] * Math.cos(a), r[0] * Math.sin(a), r[1] * Math.sin(a), r[1] * Math.sin(a)]; }), (t, a, p) => ({ c: typeof c === 'function' ? c(p) : c }), { n: typeof c === 'function' ? 80 : 24, m: typeof c === 'function' ? 80 : 32, as });
     /** Bristles on a piece: `count`, each `long` (m), leaning `lean` of its length back along the piece; `where(t, a)` how likely. */
     const bristles = ({ first, n, m, b }, count, long, half, c, { lean = 0.6, where = () => 1 } = {}) => {
         const P = (j, i) => positions.slice(3 * (first + j * m + (i + m) % m), 3 * (first + j * m + (i + m) % m) + 3);
@@ -104,7 +104,7 @@ export const BUG = {
             const tars = [0.5, 0.66, 0.79, 0.89]; bristles(turned(`${N}.3`, rod(J[3], J[4], [[0, 0.011], [0.25, 0.0105], [0.5, 0.0105], [0.75, 0.0095], [1, 0.006]]), (t) => ({ d: -0.0045 * tars.reduce((q, r) => q + gauss(t - r, 0.011), 0) + 0.002 * tars.reduce((q, r) => q + gauss(t - r + 0.03, 0.015), 0), c: over(tan, BROWN, 0.3) }), { n: 70, m: 14 }), 220, 0.017, 0.0007, GOLD, { lean: 1.1 });
             const w = unit(sub(J[4], J[3])), side = unit(cross([0, 1, 0], w)); for (const e of [1, -1]) turned(`${N}.3`, [add(J[4], w, -0.012), add(add(J[4], w, 0.012), side, 0.012 * e), add(add(add(J[4], w, 0.026), side, 0.02 * e), [0, -0.0, 0])].map((p, i) => [...p, [0.0045, 0.0035, 0.0004][i], [0.0045, 0.0035, 0.0004][i]]), () => ({ c: tan }), { n: 10, m: 8 });
         }
-        return done({ y: 0.36, z: 0.1, fov: 11.5, rough: 0.34 });
+        return done({ y: 0.36, z: 0.1, fov: 11.5, rough: 0.34, facets: 0.0035, grain: 0.7 });
     },
     // A wolf spider, 1 m from its face to its tail (it is 15 mm), all in short brown hair.
     spider() {
@@ -134,7 +134,7 @@ export const BUG = {
             // (Its knee a joint of its own, short; then its shin; its foot's two, thin.)
             limb(2, [[0, 0.022], [0.08, 0.033], [0.28, 0.033], [0.34, 0.026], [0.42, 0.032], [0.75, 0.028], [1, 0.019]], [0.05, 0.5, 0.95], 0.4); limb(3, [[0, 0.018], [0.1, 0.022], [0.55, 0.017], [0.62, 0.0135], [0.7, 0.0165], [0.95, 0.0125], [1, 0.005]], [0.3, 0.6], 0.25);
         }
-        return done({ y: 0.28, z: 0.12, fov: 12.5, rough: 0.7, face: 0.35, coat: { length: 0.03, shells: 24, density: 900, maxDist: 60 } });
+        return done({ y: 0.28, z: 0.12, fov: 12.5, rough: 0.55, face: 0.35, grain: 1, hair: { many: 90000, long: 0.034, thick: 0.0013, light: 1.5, pale: 0.35, lean: 1.1 } });
     },
     // A great centipede, 2 m long (it is 12 cm): twenty-one plates, a pair of legs to each, the last trailing.
     centipede() {
@@ -165,6 +165,6 @@ export const BUG = {
             const R = [[[0, 0.02], [0.5, 0.021], [1, 0.013]], [[0, 0.011], [0.2, 0.0155], [0.8, 0.0135], [1, 0.009]], [[0, 0.009], [0.15, 0.0125], [0.8, 0.0105], [1, 0.0065]], [[0, 0.0065], [0.15, 0.009], [0.5, 0.0065], [0.56, 0.0045], [0.64, 0.0058], [0.9, 0.003], [1, 0.0005]]];
             for (let j = 0; j < 4; j++) turned(`${Q}.${j}`, rod(J[j], J[j + 1], R[j].map(([t, r]) => [t, 0.82 * r])), (t) => ({ c: over(over(AMBER, [0.15, 0.04, 0.011], 0.6 - 0.17 * j), DEEP, j === 3 ? smooth(0.92, 0.98, t) : 0) }), { n: 18, m: 12 });
         }
-        return done({ y: 0.1, z: 0.12, fov: 14, rough: 0.28 });
+        return done({ y: 0.1, z: 0.12, fov: 14, rough: 0.26, grain: 0.6 });
     },
 };

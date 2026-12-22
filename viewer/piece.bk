@@ -13,6 +13,9 @@ struct Params {
     sheen: f32,    // how much what is bright in colour on it turns to other colours as it turns from us, and shines as metal does
     wing: f32,     // 1: a thin wing, which is creased while it is young (now[5].w)
     flare: f32,    // how much what is red on it is a hummingbird's throat: it flashes at whoever it is turned to, and is all but black from the side
+    hair: f32,     // 1: its hairs (fuzz.js), which light comes through
+    facets: f32,   // how wide each of the small eyes is that an insect's eye is made of (m), or 0
+    grain: f32,    // how far its shell is pitted and creased, 0..1
 }
 
 @binding(4, 0) var params: uniform<Params>;
@@ -147,8 +150,82 @@ pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
     return s;
 }
 
+// A height on it as the way it faces (Mikkelsen's, from the screen's steps), tilted no more than `most`.
+fn raised(n: vec3<f32>, at: vec3<f32>, h: f32, most: f32) -> vec3<f32> {
+    let px = dpdx(at);
+    let py = dpdy(at);
+    let r1 = cross(py, n);
+    let det = dot(px, r1);
+    var tilt = (r1 * dpdx(h) + cross(n, px) * dpdy(h)) * sign(det) / max(abs(det), 1e-12);
+    tilt = tilt * min(1.0, most / max(length(tilt), 0.0001));
+    return normalize(n - tilt);
+}
+
+fn rand3(p: vec3<f32>) -> f32 {
+    var q = fract(p * vec3<f32>(0.1031, 0.1030, 0.0973));
+    q = q + dot(q, q.yxz + vec3<f32>(33.33));
+    return fract((q.x + q.y) * q.z);
+}
+
+fn smoothed(p: vec3<f32>) -> f32 {
+    let i = floor(p);
+    let f = p - i;
+    let u = f * f * (vec3<f32>(3.0) - 2.0 * f);
+    let a = mix(mix(rand3(i), rand3(i + vec3<f32>(1.0, 0.0, 0.0)), u.x), mix(rand3(i + vec3<f32>(0.0, 1.0, 0.0)), rand3(i + vec3<f32>(1.0, 1.0, 0.0)), u.x), u.y);
+    let b = mix(mix(rand3(i + vec3<f32>(0.0, 0.0, 1.0)), rand3(i + vec3<f32>(1.0, 0.0, 1.0)), u.x), mix(rand3(i + vec3<f32>(0.0, 1.0, 1.0)), rand3(i + vec3<f32>(1.0, 1.0, 1.0)), u.x), u.y);
+    return mix(a, b, u.z);
+}
+
+fn sloped(p: vec3<f32>) -> vec3<f32> {
+    let o = smoothed(p);
+    return vec3<f32>(smoothed(p + vec3<f32>(0.3, 0.0, 0.0)) - o, smoothed(p + vec3<f32>(0.0, 0.3, 0.0)) - o, smoothed(p + vec3<f32>(0.0, 0.0, 0.3)) - o) / 0.3;
+}
+
+// An insect's eye: hundreds of small ones, six-sided, each a dome; those that look straight at you are dark, for you see down into them.
+fn faceted(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
+    var o = s;
+    let p = vec2<f32>(v.v1.z, v.v1.y - 0.5 * abs(v.v1.x)) / params.facets;
+    let w = max(length(fwidth(p)), 1e-5);
+    let shown = 1.0 - smoothstep(0.22, 0.6, w);
+    let cell = vec2<f32>(1.0, 1.7320508);
+    let a = p - cell * floor(p / cell + vec2<f32>(0.5));
+    let q = p - 0.5 * cell;
+    let b = q - cell * floor(q / cell + vec2<f32>(0.5));
+    let c = select(dot(a, a) < dot(b, b), a, b);
+    let r = 2.0 * max(abs(c.x), 0.5 * abs(c.x) + 0.8660254 * abs(c.y));
+    let seam = smoothstep(0.78, 0.98, r);
+    let n = normalize(s.normal);
+    let down = pow(max(abs(dot(n, normalize(v.world_pos))), 0.0), 24.0);
+    o.normal = raised(n, v.world_pos, -0.16 * params.facets * r * r * shown, 0.45);
+    o.base_color = s.base_color * mix(1.0, mix(1.25, 0.45, seam), shown) * (1.0 - 0.6 * down) + vec3<f32>(0.02, 0.012, 0.006) * (1.0 - down);
+    o.roughness = mix(s.roughness + 0.08, s.roughness + 0.25 * seam, shown);
+    return o;
+}
+
 fn coated(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
     var s = s_in;
+    if (params.hair > 0.5) {
+        s.leaf = 1.0;
+        s.subsurface = 0.35 * v.v0.x;
+        s.specular = 0.4;
+        return s;
+    }
+    if (params.facets > 0.0) { return faceted(v, s); }
+    if (params.grain > 0.0) {
+        let q = v.v1.xyz;
+        let w = length(fwidth(q));
+        let near = 1.0 - smoothstep(0.0008, 0.0024, w);
+        let mid = 1.0 - smoothstep(0.003, 0.009, w);
+        let a = smoothed(q * 85.0) - 0.5;
+        let b = smoothed(q * 310.0 + vec3<f32>(7.1, 3.3, 9.7)) - 0.5;
+        let pit = smoothstep(0.62, 0.8, smoothed(q * 190.0 + vec3<f32>(31.0, 17.0, 5.0)));
+        // (Its slope is had where the shell was made, not from the screen's steps, which show as blocks where it shines.)
+        let g = 0.22 * mid * sloped(q * 85.0) + 0.16 * near * sloped(q * 310.0 + vec3<f32>(7.1, 3.3, 9.7));
+        let n = normalize(s.normal);
+        s.normal = normalize(n - params.grain * (g - n * dot(g, n)));
+        s.roughness = clamp(s.roughness + params.grain * (0.14 * a * mid + 0.1 * b * near + 0.12 * pit * near + 0.05), 0.05, 1.0);
+        s.base_color *= 1.0 + params.grain * (0.4 * a * mid - 0.2 * pit * near);
+    }
     let flat = cross(dpdy(v.world_pos), dpdx(v.world_pos));
     if (params.wing > 0.5 && v.v0.z > 0.001) {
         let f = flat / max(length(flat), 1e-12);
