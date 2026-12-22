@@ -23,7 +23,8 @@ const between = (A, B, t) => { const y = unit([0, 1, 2].map((r) => mix(A[3 * r +
 export const TIP = 0.4;
 /** A wing's bones, as they lie in its shoulder's frame (left): `open` 0 shut to 1 spread; `flap`: how far up (radians); `twist`: its tip nose down.
  * wing: { arm: [upper, fore, hand] (m), shut, spread: the three's slopes (degrees), pads: what is over its arm (upper, arm, hand), lie: [roll, pitch, yaw] (degrees) it lies shut at,
- *   feathers: [{ on: 'hand' | 'fore' | 'cover' | 'upper', u (along it), shut, spread: its slope (degrees), up: how far out it lies (m), low, back: how far down and forward it lies, shut (m), bends: how much of `bend` it takes }] }
+ *   feathers: [{ on: 'hand' | 'fore' | 'cover' | 'upper', u (along it), shut, spread: its slope (degrees), up: how far out it lies (m), low, back: how far down and forward it lies, shut (m), bends: how much of `bend` it takes,
+ *     joins: how much of what its hand is raised and twisted by one near its wrist takes, whichever side of that it is on (without it: the hand's all, the arm's none, a step between) }] }
  * In the air (o): { fore, hand: how far those are raised on what they hang from, twist, bend (degrees) }, and it folds flat, without lying down on its side.
  * Gives [{ name: [upper | arm | hand | f (feather) | g (its tip), which], at, M }]. */
 export function winged(wing, open, flap = 0, twist = 0, o) {
@@ -32,7 +33,7 @@ export function winged(wing, open, flap = 0, twist = 0, o) {
     const on = { upper: [F, E, a0.map((v) => -v)], fore: [F1, W, a1.map((v) => -v)], cover: [F1, W, a1.map((v) => -v)], hand: [F2, W, a2] }, pads = { upper: [F, a0.map((v) => v / 2), A[0]], arm: [F1, add(E, a1, 0.5), A[1]], hand: [F2, add(W, a2, 0.5), A[2]] };
     for (const k of wing.pads ?? ['arm']) { const [G, at, a] = pads[k], d = D(a); bones.push({ name: [k, ''], at, M: mul(G, cols(d, n, [-d[2], 0, d[0]])) }); }
     wing.feathers.forEach((f, i) => {
-        const [G, from, way] = on[f.on], d = D((f.on === 'hand' ? gh : g)(f.shut, f.spread)), z = d.map((v) => -v), x = cross(n, z), tip = f.on === 'hand' ? twist * f.u : 0;
+        const [G0, from, way] = on[f.on], G = o && f.joins !== undefined ? mul(F1, mul(rz(o.hand * f.joins * RAD), rx(o.twist * f.joins * RAD))) : G0, d = D((f.on === 'hand' ? gh : g)(f.shut, f.spread)), z = d.map((v) => -v), x = cross(n, z), tip = f.on === 'hand' ? twist * f.u : 0;
         // (Its length runs along -z as it is built; its leading side is +x.)
         const at = add(add(from, way, f.u), app(G, [(f.low ?? 0) * shut, f.up * mix(1, 0.35, open), (f.back ?? 0) * shut])), M = mul(G, mul(cols(x, n, z), mul(rz(tip + (f.roll ?? 9) * RAD), rx((f.lift ?? 0) * open * RAD))));
         bones.push({ name: ['f', i], at, M }); if (f.bends) bones.push({ name: ['g', i], at: add(at, app(M, [0, 0, -TIP * f.long])), M: o ? mul(M, rx(o.bend * f.bends * RAD)) : M });

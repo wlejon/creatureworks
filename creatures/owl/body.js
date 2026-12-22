@@ -19,7 +19,9 @@ export const BALL = { at: [EYE.at[0], EYE.at[1], 0.0497], r: 0.0168, seen: 0.68 
 // ── Its wings' and its tail's feathers: where each is on its bones ───────────
 const across = (i, n, shift, low, high, round = 0) => { const a = (i + shift) / (n - 0.5), mid = 0.45 * low + 0.55 * high; return mix(mix(low, mid, round), mix(high, mid, round), a); };
 export function wingFeathers() {
-    const F = [], put = (n, f) => { for (let i = 0; i < n; i++) F.push(f(i, i / (n - 1))); };
+    // (No two of a row are quite as long or lie quite the same way; and those to either side of its wrist go part of the way with its hand, so that there is no step there.)
+    const odd = (i) => { const v = Math.sin(12.9898 * i + 4.1) * 43758.5453; return 2 * (v - Math.floor(v)) - 1; }, LOOSE = { prime: 0.012, second: 0.030, third: 0.05, great: 0.09, middle: 0.12, less: 0.14, under: 0.17 };
+    const F = [], put = (n, f) => { for (let i = 0; i < n; i++) { const g = f(i, i / (n - 1)), q = F.length, bit = LOOSE[g.row]; F.push({ ...g, long: g.long * (1 + bit * odd(q)), wide: g.wide * (1 + 0.5 * bit * odd(q + 77)), spread: g.spread + (bit < 0.02 ? 0.8 : 1.8) * odd(q + 31), ...(g.on === 'hand' ? { joins: mix(0.55, 1, smooth(0, 0.55, g.u)) } : g.on === 'upper' ? {} : { joins: mix(0.50, 0, smooth(-0.05, 0.62, g.u)) }) }); } };
     // Ten on its hand, thirteen on its forearm, six by its body; then row on row over their roots, and one row under them.
     put(10, (j) => { const i = 9 - j; return { row: 'prime', on: 'hand', u: 0.06 + 0.94 * i / 9, shut: -99 + 1.1 * i, spread: mix(-82, 4, (i / 9) ** 1.05), up: 0, long: [0.252, 0.262, 0.278, 0.296, 0.315, 0.330, 0.336, 0.328, 0.300, 0.252][i], wide: 0.066, lead: mix(0.42, 0.28, i / 9), notch: i > 5 ? 0.24 : 0, tip: 0.34, bends: mix(0.35, 1, i / 9), droop: 0.05, low: 0.012 + 0.0022 * (9 - i), rise: 0.007 }; });
     put(13, (i) => ({ row: 'second', on: 'fore', u: i / 13, shut: -99 - i, spread: -84 - 1.2 * i, up: 0.003, long: 0.242 - 0.0015 * i, wide: 0.066, lead: 0.42, tip: 0.36, bends: 0.45, droop: 0.05, low: mix(0.034, -0.014, i / 12), rise: 0.010 }));
@@ -32,11 +34,14 @@ export function wingFeathers() {
     put(8, (i, k) => ({ row: 'less', on: 'upper', u: i / 7, shut: -108, spread: -94 + 2 * i, up: 0.026, lift: 4, long: 0.080, wide: 0.044, tip: 0.55, low: mix(0, -0.028, k), back: 0.03, rise: 0.0165 }));
     put(10, (i, k) => ({ row: 'great', on: 'hand', u: 0.04 + 0.9 * k, shut: -99, spread: mix(-82, -6, k), up: 0.011, lift: 3, long: mix(0.130, 0.098, k), wide: 0.040, lead: 0.45, tip: 0.5, low: 0.014 + 0.0014 * i, rise: 0.0085 }));
     put(10, (i, k) => ({ row: 'less', on: 'hand', u: 0.02 + 0.9 * k, shut: -99, spread: mix(-80, -4, k), up: 0.015, lift: 4, long: mix(0.076, 0.056, k), wide: 0.032, tip: 0.55, low: 0.012 + 0.0014 * i, back: 0.01, rise: 0.0100 }));
-    put(14, (i, k) => ({ row: 'under', on: 'cover', u: -0.04 + 1.04 * k, shut: -99 - i, spread: -82 - 1.4 * i, up: -0.017, lift: -3, long: 0.120, wide: 0.048, tip: 0.55, cup: 0, droop: -0.04, low: mix(0.02, -0.014, k), rise: 0.003 }));
-    put(9, (i, k) => ({ row: 'under', on: 'hand', u: k, shut: -99, spread: mix(-80, -8, k), up: -0.014, lift: -3, long: mix(0.125, 0.092, k), wide: 0.044, tip: 0.55, cup: 0, droop: -0.04, low: 0.012, rise: 0.003 }));
+    // Its lining: three rows, the longest greyest and most barred, so that it goes over into its flight feathers and does not end on them; right on over its wrist, and thinning out along its hand.
+    for (const [n, m, long, tone, up, lift] of [[14, 9, 0.142, 0.95, -0.013, -2], [13, 8, 0.104, 0.6, -0.018, -3], [12, 7, 0.068, 0.2, -0.023, -4]]) {
+        put(n, (i, k) => ({ row: 'under', on: 'cover', u: -0.06 + 1.06 * k, shut: -99 - i, spread: -82 - 1.4 * i * 13 / (n - 1), up, lift, long, wide: 0.046 - 0.08 * (0.142 - long), tip: 0.6, cup: 0, droop: -0.04, tone, low: mix(0.02, -0.014, k), rise: 0.003 }));
+        put(m, (i, k) => ({ row: 'under', on: 'hand', u: 0.05 + 0.83 * k, shut: -99, spread: mix(-80, -14, k), up: up + 0.003, lift, long: long * mix(1, 0.62, k), wide: 0.042 - 0.06 * (0.142 - long), tip: 0.6, cup: 0, droop: -0.04, tone, low: 0.012, rise: 0.003 }));
+    }
     return F;
 }
-const TAIL = Array.from({ length: 12 }, (_, i) => { const q = i - 5.5; return { side: q, up: 0.010 - 0.0016 * Math.abs(q), long: 0.295 - 0.0042 * Math.abs(q) ** 1.35 }; });
+const TAIL = Array.from({ length: 12 }, (_, i) => { const q = i - 5.5; return { side: q, up: 0.011 - 0.0005 * q * q /* (arched from side to side: seen edge on it is no needle) */, long: 0.295 - 0.0042 * Math.abs(q) ** 1.35 }; });
 
 /** Its bones and its rig, as trip.js takes them. */
 export function rigged() {
@@ -54,7 +59,7 @@ export function rigged() {
         tail: { slope: -0.02, fly: 0.03, feathers: TAIL }, wing: { at: shoulder, shutAt: V.add(shoulder, [0.006, -0.008, 0.004]), arm: [0.128, 0.158, 0.100], spread: [-16, 22, -6], lie: [78, 27, 2], pads: ['upper', 'arm', 'hand'], feathers: feathersOf } } };
 }
 export const BODY = rigged(), NAMES = BODY.bones.map((b) => b.name), OF = Object.fromEntries(NAMES.map((n, i) => [n, i]));
-export const FLY = { cruise: 6.0, rate: [2.6, 3.6], amp: [36, 54], mid: [9, 13], fold: [0.36, 0.44], wrist: [22, 30], pitch: [8, -6], bend: 20, down: 0.54, hold: { flap: 7, fore: 2, hand: 3, bend: 18 }, soft: 0.30, tuck: 0.5 };
+export const FLY = { cruise: 6.0, rate: [2.6, 3.6], amp: [36, 54], mid: [9, 13], fold: [0.36, 0.44], wrist: [22, 30], pitch: [8, -6], bend: 36, down: 0.54, hold: { flap: 7, fore: 2, hand: 3, bend: 22 }, soft: 0.30, tuck: 0.5 };
 /** How each bone lies as it stands: { M, at }, M its nine numbers. */
 export const STAND = (() => { const s = trip(BODY, { time: 1, gravity: 9.81, breath: 0, perches: [{ at: [3 - 0.036, 0], lean: -UPRIGHT, round: 0.036 }], flights: [], fly: FLY, moves: {} }).pose(0); return { M: s.M, at: s.at.map(([x, y, z]) => [x, y - 3, z]) }; })(); // (on a bough, so that its tail hangs and its toes are bent)
 /** The same, its wings held open. */
@@ -144,11 +149,11 @@ export function plumage(skin, arms, { apart = 0.175 } = {}) {
     const skins = sideOf(skin); for (const [k, s] of [['+', 1], ['-', -1]]) { const g = feathers(), lies = []; F.forEach((q, i) => {
         const b = OF[`f${k}${i}`], M = STAND.M[b], b2 = q.bends ? OF[`g${k}${i}`] : b, flight = /prime|second|third/.test(q.row), under = q.row === 'under';
         g.quill({ at: AT[b], x: col(M, 0), y: col(M, 1), z: col(M, 2), side: s, long: q.long, wide: q.wide, lead: q.lead ?? 0.5, tip: q.tip, notch: q.notch ?? 0, cup: q.cup ?? 0.12, droop: q.droop ?? 0.08, twist: 0, n: flight ? 16 : 8, a: 6,
-            hold: (u) => { const w = b2 === b ? 0 : smooth(TIP - 0.3, TIP + 0.4, u); return [[1 - w, w, 0, 0], [b, b2, 0, 0]]; }, kind: flight ? 3 : under ? 1 : 0, color: flight || !under ? GREY : PALE, tone: under ? 0.1 : { less: 0.75, middle: 0.6, great: 0.45 }[q.row] ?? 0.4 }); lies.push({ s, rise: q.rise, over: flight || under ? 0 : 0.78 /* (its coverts lie over its great feathers from their very roots) */, M, at: AT[b], n: flight ? 16 : 8, w: 7 });
+            hold: (u) => { const w = b2 === b ? 0 : smooth(TIP - 0.3, TIP + 0.4, u); return [[1 - w, w, 0, 0], [b, b2, 0, 0]]; }, kind: flight ? 3 : under ? 1 : 0, /* (soft at their rims, which is why it is not heard: its first primary a comb) */ soft: flight ? (q.row === 'prime' && q.long < 0.26 && q.lead < 0.30 ? 0.16 : 0.05) : under ? 0.75 : 0.40, color: under ? V.mix(PALE, GREY, 0.55 * q.tone) : GREY, tone: under ? q.tone : { less: 0.75, middle: 0.6, great: 0.45 }[q.row] ?? 0.4 }); lies.push({ s, rise: q.rise, over: flight || under ? 0 : 0.78 /* (its coverts lie over its great feathers from their very roots) */, M, at: AT[b], n: flight ? 16 : 8, w: 7 });
     });
     // (Small ones over its arms, where its wings' leading edges are; shut, they lie under the rest.)
     const fluff = g.grow(arms, ([x]) => (x * s < 0 ? null : { long: 0.026, free: true, wide: 0.5, rise: 0.003, way: [0, -1, -0.2], kind: 0, color: GREY, tone: 0.6 }), { seed: 5, apart: 0.24, r: 0.008 }); for (let i = 0; i < fluff; i++) lies.push({ rise: 0.004, n: 7, w: 5 });
-    if (s > 0) TAIL.forEach((q, i) => { const b = OF[`t${i}`], M = STAND.M[b]; g.quill({ at: AT[b], x: col(M, 0), y: col(M, 1), z: col(M, 2), side: q.side < 0 ? 1 : -1, long: q.long, wide: 0.060, lead: 0.5, tip: 0.24, cup: 0.12, droop: 0.02, hold: () => one(b), kind: 3, color: GREY, tone: 0.3 }); });
+    if (s > 0) TAIL.forEach((q, i) => { const b = OF[`t${i}`], M = STAND.M[b]; g.quill({ at: AT[b], x: col(M, 0), y: col(M, 1), z: col(M, 2), side: q.side < 0 ? 1 : -1, long: q.long, wide: 0.060, lead: 0.5, tip: 0.24, cup: 0.12, droop: 0.02, soft: 0.05, hold: () => one(b), kind: 3, color: GREY, tone: 0.3 }); });
 
     const it = g.done(); big.push({ ...it, drape: draped(it, lies, skins) }); }
     return { small: f.done(), big };
