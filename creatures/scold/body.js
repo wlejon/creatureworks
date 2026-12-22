@@ -3,6 +3,7 @@
 // Places are pixels, K metres each: x back from before its lips, y down; its neck stands straight up as it is made. Half again as big as life.
 import { mouth } from "../../bodies/jaw.js";
 import { drawn, horn, measured } from "../../bodies/measured.js";
+import { nose } from "../../bodies/nose.js";
 import { pinna } from "../../bodies/pinna.js";
 import { skinned, GREY } from "../../bodies/body.js";
 export const NECKS = 9, ROOT = 1450, TOP = 400;
@@ -37,9 +38,12 @@ pair('head', [444, 214], [462, 252], 18, 20, [68, 74], { melt: 0.01 }); pair('he
 pair('brow±', [344, 200], [398, 180], 13, 18, [58, 76], { melt: 0.011 }); pair('brow±', [398, 180], [452, 194], 18, 13, [76, 80], { melt: 0.011 });
 // (A crown of bone between its ears, for its forelock to stand on.)
 piece('head', [430, 172], [510, 196], 26, 32, undefined, { flat: 1.3, melt: 0.02 });
+/** Its nose, bare and damp, down to its lip; its nostrils commas, each a hole and a tail that goes back and up. */
+export const SCOLD_NOSE = nose({ from: at([190, 335]), bone: SCOLD.of.head, lip: SCOLD_MOUTH.lip, close: SCOLD_MOUTH.drawn, edge: [[-32, 20], [-18, 26], [-6, 44], [6, 66], [15, 74], [23, 72], [29, 60], [34, 45], [38, 30], [41, 16], [42.5, 3]], holes: [[27, 3, 6.5], [37, 4, 7], [47, 12, 5], [58, 21, 2.2]], deep: 0.017, rim: 0.0032, proud: 0.0022, groove: 0.0035, color: [0.068, 0.041, 0.030], inside: [0.005, 0.0025, 0.0025] });
+const MUZZLE = m.parts.filter((p) => p.bone === SCOLD.of.head && Math.max(p.a[2], p.b[2]) > at([250, 0])[2]);
 for (const s of [1, -1]) {
     const cut = (a, oa, b, ob, ra, rb, melt = 0.004, flat = 1) => m.parts.push({ cut: true, bone: 0, a: at(a, oa * s), b: at(b, ob * s), ra: ra * K, rb: rb * K, flat, melt });
-    cut([102, 326], 56, [128, 304], 63, 13, 9); cut([128, 304], 63, [154, 300], 66, 9, 5); cut([104, 325], 50, [128, 318], 26, 12, 9);      // a comma: its hole, and its tail back and up
+    for (const [a, b, r] of SCOLD_NOSE.cuts([0.035, 0.09])) m.parts.push({ cut: true, bone: 0, a: [a[0] * s, a[1], a[2]], b: [b[0] * s, b[1], b[2]], ra: r, rb: r, flat: 1, melt: 0.004 });
     cut([318, 236], 74, [240, 252], 62, 20, 12, 0.02);                                                                                             // the hollow before its eye
     cut([398, 236], 96, [400, 236], 84, 32, 30, 0.012);                                                                                            // and the eye's own
 }
@@ -55,6 +59,7 @@ export const SCOLD_EYE = { at: at([399, 236], 63), r: 34 * K };
 export const scoldOpts = {
     melt: 0.012, share: 0.045,
     more: (t) => {
+        SCOLD_NOSE.lay(t, MUZZLE, { melt: 0.011, share: 0.05 });
         const of = SCOLD.of, ear = pinna(t, SCOLD), E = SCOLD_EYE; for (const s of [-1, 1]) {
             t.ball([E.at[0] * s, E.at[1], E.at[2]], [E.r, E.r, E.r], [0, 0, 0]);
             ear({ side: s, way: [0.9 * s, 0.26, -0.34], wide: [0.2 * s, -0.75, -0.6], long: 0.165, half: 0.04, cup: 0.03, point: 0.55, stem: 0.1, root: 0.16, curl: 0.06, inner: (u) => [0.24 - 0.06 * u * u, 0.15 - 0.05 * u * u, 0.115 - 0.04 * u * u], outer: 'coat' });

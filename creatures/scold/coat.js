@@ -1,5 +1,5 @@
 import { mottle as noise } from "../../bodies/noise.js";
-import { SCOLD_MOUTH, THROAT, lipsOut } from "./body.js";
+import { SCOLD_MOUTH, SCOLD_NOSE, THROAT, lipsOut } from "./body.js";
 import { CHESTNUT, UMBER, DEEP, STRAW, BUFF } from "../twain/coat.js";
 const mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }, over = (a, b, t) => a.map((v, i) => mix(v, b[i], Math.max(0, Math.min(1, t))));
 /** How far in the back of its mouth a place is, behind its lips' corner, whichever way that faces (body.js's THROAT). */
@@ -21,7 +21,7 @@ export const coat = {
         const nose = head * smooth(0.034, 0.014, a + 0.006 * n2) * smooth(0.1, 0.6, ny) * smooth(0.05, 0.12, z), cheek = head * smooth(0.95, 0.89, y + 0.02 * n1) * smooth(0.0, 0.06, z), muzzle = head * smooth(0.225, 0.29, z + 0.02 * n1 + 0.3 * (0.9 - y));
         c = over(c, UMBER, 0.85 * nose); c = over(c, STRAW, 0.6 * cheek); c = over(c, BUFF, 0.7 * head * smooth(0.068, 0.052, e + 0.008 * n2)); c = over(c, DEEP, 0.75 * smooth(0.044, 0.035, e + 0.004 * n2)); c = over(c, over(BUFF, [0.24, 0.16, 0.11], 0.5 + 0.5 * n2), 0.9 * muzzle);
         // (The bare damp skin of its nose: about its nostrils, and down between them to its lip.)
-        const nostril = smooth(0.042, 0.028, Math.hypot(a - 0.044, 1.1 * (y - 0.908), 0.8 * (z - 0.308)) + 0.003 * n2), pad = head * Math.max(nostril, smooth(0.318, 0.336, z + 0.004 * n2) * smooth(0.95, 0.925, y)); c = over(c, [0.055, 0.04, 0.036], 0.92 * pad);
+        const pad = head * SCOLD_NOSE.on([x, y, z]), shade = head * smooth(0.235, 0.29, z + 0.012 * n2 - 0.25 * Math.max(0, y - 0.93)); c = over(c, UMBER, 0.5 * shade * smooth(0.86, 0.9, y)); c = over(c, [0.055, 0.04, 0.036], 0.92 * pad);
         const lips = head * smooth(0.02, 0.006, Math.abs(y - SCOLD_MOUTH.lip(z))) * smooth(0.13, 0.17, z), mouth = (head ? 1 : 0) * smooth(0.25, 0.7, Math.max(SCOLD_MOUTH.inside([x, y, z], ny) * smooth(0.84, 0.7, a / lipsOut(z)) * smooth(0.326, 0.316, z), throat(a, y, z)));   // (its lips' own rounds, and what hangs before its teeth, are not in it)
  c = over(c, LIP, 0.85 * lips * (1 - mouth)); c = over(c, over([0.42, 0.045, 0.045], [0.12, 0.01, 0.012], smooth(0.1, 0.06, z)), mouth);
         // How long it is; its forelock and its mane, its beard.
