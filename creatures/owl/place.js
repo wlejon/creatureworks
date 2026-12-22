@@ -36,7 +36,7 @@ pub fn light(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
 const GRAIN = `
 module hook;
 import mesh;
-pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { var o = s; o.base_color = vec3<f32>(0.86, 0.90, 0.95); o.roughness = 0.6; o.leaf = 1.0; o.subsurface = 0.8; return o; }`;
+pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface { var o = s; o.alpha = smoothstep(0.35, 0.7, v.cam_dist); /* (at the glass it would be a tile) */ o.base_color = vec3<f32>(0.86, 0.90, 0.95); o.roughness = 0.6; o.leaf = 1.0; o.subsurface = 0.8; return o; }`;
 // Dead wood and bark: grained along its length (uv.y, m), cracked, the snow lying where it faces up and blown on one side.
 const WOOD = `
 module hook;
@@ -120,7 +120,7 @@ export function glade(scene, act) {
     // (A clot: twenty-sided, no two of its corners as far out.)
     const g = 1.618, corners = [[-1, g, 0], [1, g, 0], [-1, -g, 0], [1, -g, 0], [0, -1, g], [0, 1, g], [0, -1, -g], [0, 1, -g], [g, 0, -1], [g, 0, 1], [-g, 0, -1], [-g, 0, 1]].map((p, i) => V.mul(V.unit(p), 0.68 + 0.42 * hash(i, 3)));
     const bit = new Mesh({ positions: new Float32Array(corners.flat()), normals: new Float32Array(corners.flatMap((p) => V.unit(p))), indices: new Uint32Array([0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]) });
-    const grains = scene.createInstancedMesh({ name: 'snow in the air', mesh: bit, capacity: most, instances: L, castsShadow: false, twoSided: true, color: [0.86, 0.9, 0.95] }); grains.setShader({ module: GRAIN, file: 'owl_grain.bk' }); grains.frustumCulled = false;
+    const grains = scene.createInstancedMesh({ name: 'snow in the air', mesh: bit, capacity: most, instances: L, castsShadow: false, twoSided: true, alphaCutoff: 0.12, alphaToCoverage: true, color: [0.86, 0.9, 0.95] }); grains.setShader({ module: GRAIN, file: 'owl_grain.bk' }); grains.frustumCulled = false;
     return {
         sun, land,
         at(t) {

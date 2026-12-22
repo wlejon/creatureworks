@@ -19,11 +19,12 @@ export function stage(scene, opts = {}) {
         [4.95, (t) => [[0.20 - 0.02 * t, top + 0.42, -1.95 + 0.05 * t], [-0.02, top + 0.265, 0], 23]],
         [8.9, () => [[1.00, top + 0.33, 1.34], [0.02, top + 0.275, 0], 25]],
         [12.05, (t) => [[-0.12, top + 0.40, 1.02 - 0.03 * (t - 8.9)], [0, top + 0.425, 0.03], 17]],
-        [13.55, () => [[2.2, top + 0.05, 1.9], [0, top - 0.02, 0.45], 36]],
-        // Straight at us.
-        [15.42, (t) => { const h = spot(act.head, t, 0.10); return [[0.10, 0.50, CATCH + 0.9], [0.4 * h[0], 0.35 * 0.5 + 0.65 * h[1], h[2]], 24]; }],
+        // (From ahead of it: it comes away from the trunk, not across it.)
+        [13.55, (t) => { const c = spot(act.chest, Math.min(t, 13.4), 0.2); return [[1.35, top + 0.02, 2.75], [0.3 * c[0], top + 0.10 + 0.5 * (c[1] - top - 0.2), 0.10 + 0.6 * Math.max(0, c[2])], 30]; }],
+        // Straight at us, drawn near while it is far.
+        [15.42, (t) => { const h = spot(act.head, t, 0.10), from = [0.10, 0.50, CATCH + 0.9]; return [from, [0.4 * h[0], 0.35 * 0.5 + 0.65 * h[1], h[2]], clamp(2 * Math.atan(1.05 / V.len(V.sub(h, from))) * 180 / Math.PI, 11, 26)]; }],
         [16.9, (t) => { const h = spot(act.head, t, 0.15); return [[1.75, 0.42, CATCH + 0.75], [0, 0.30 + 0.75 * Math.max(0, h[1] - 0.45), CATCH - 0.12 + 0.6 * Math.min(0, h[2] - CATCH)], 36]; }],
-        [99, (t) => { const u = smooth(17.0, 21.5, t); return [[1.06 - 0.10 * u, 0.36, CATCH + 0.66 - 0.05 * u], [-0.01, 0.31, CATCH + 0.0], 25]; }],
+        [99, (t) => { const u = smooth(17.4, 19.4, t), w = smooth(17.4, 21.8, t); /* (all of its wings, then its face) */ return [[1.45 - 0.42 * u - 0.07 * w, 0.42 - 0.06 * u, CATCH + 1.25 - 0.60 * u], [0.12 * (1 - u) - 0.01, 0.30 + 0.01 * u, CATCH - 0.03 * (1 - u)], 34 - 9 * u]; }],
     ];
     const film = []; for (let f = 0; f < LONG * 60; f++) film.push([f / 60, 'film']); for (let f = 0; f < 2.3 * 4 * 60; f++) film.push([13.75 + f / 240, 'slow']);
     // The snow that has settled on it, until it is shaken off; some settles again.
