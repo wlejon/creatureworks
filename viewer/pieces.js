@@ -12,7 +12,7 @@ const feathered = ({ dye, gloss = '' }, piece) => vane(dye, { with: piece.split(
     if (v.v4.w > 0.001) { let was = o.alpha; o = snowed(v, o, s.normal.y, v.v4.w); o.alpha = was; }`, vertex: `
     if (now.len() > 0 && own.len() > 0) { let deep = fallen(v.rest); let l = laid(v, deep); o.world_pos = v.world_pos + l.pos - v.pos; o.pos = l.pos; o.normal = l.normal; o.v4.w = deep; }` });
 /** What casts the shade of a bird's real feathers stands so far behind them, from the sun: so a wing shades its body and the ground, and no feather, which light comes through, the one it lies on. (In how near its feathers feel for each other: dress.js's r.) */
-const BEHIND = 3;
+const BEHIND = 4;
 /** The triangles of one kind, as few lots as their bones allow: no lot on more than MOST, no feather parted from its own bones. */
 function lots(I, kind, k, bone, bone2, blend, bones) {
     const tris = [], used = new Set(); for (let t = 0; t < I.length; t += 3) if (kind[I[t]] === k) { tris.push(t); for (let e = 0; e < 3; e++) { const i = I[t + e]; used.add(bone[i]); if (blend?.[i]) used.add(bone2[i]); } }
