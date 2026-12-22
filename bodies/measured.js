@@ -54,3 +54,16 @@ export function horn({ sheet, vertex }, line, r, { bone, color, flat = 1, across
     // (Its normals from its own surface: a stout cone's lean well forward.)
     sheet(at.map((row, j) => row.map((p, i) => { const round = sub(row[i === V ? 1 : i + 1], row[i === 0 ? V - 1 : i - 1]), along = sub(at[Math.min(U, j + 1)][i], at[Math.max(0, j - 1)][i]); return vertex(p, unit(cross(round, along)), color(share(j)), 0, bone); })));
 }
+/** A flat nail, as an ape has: a plate that lies in the top of a toe or a finger, comes out of its flesh behind and stands free of it before.
+ *  root, tip: the middle of the toe where the nail begins and of its round end; r: how thick the toe is there; up: which way its top is; wide: how far round the toe it goes to either side (radians); over: how far it stands out past the toe's end, in r. */
+export function nail({ sheet, vertex }, root, tip, r, { bone, color, up = [0, 1, 0], wide = 0.85, thick = 0.09, over = 0.12, down = 1.05, U = 16, V = 9 }) {
+    const long = unit(sub(tip, root)), side = unit(cross(long, up)), top = unit(cross(side, long)), L = Math.hypot(...sub(tip, root)), all = L + r * down, N = 2 * (V + 1);
+    const put = (c, a, h) => c.p.map((x, k) => x + Math.sin(a) * side[k] * h + Math.cos(a) * c.d[k] * h); /* (at the angle a round the toe, h out from its middle) */
+    const at = Array.from({ length: U + 2 }, (_, j) => {
+        const u = Math.min(1, j / U), w = wide * Math.min(1, 0.55 + 0.45 * Math.sqrt(Math.min(1, u / 0.3))), free = Math.max(0, (u - 0.72) / 0.28) ** 2, out = r * (0.93 + 0.13 * Math.min(1, u / 0.22) + over * free), t = r * thick * (1 + 0.5 * u);
+        // (Its corners lie back of its middle: the free edge is round.)
+        const ring = Array.from({ length: N }, (_, i) => { const over = i <= V, e = over ? -1 + 2 * i / V : 1 - 2 * (i - V - 1) / V, s = u * (all - 0.42 * r * Math.abs(e) ** 2.4), q = Math.max(0, s - L) / r; return put({ p: root.map((x, k) => x + long[k] * Math.min(s, L)), d: top.map((x, k) => x * Math.cos(q) + long[k] * Math.sin(q)) }, w * e, over ? out - 0.6 * t * e ** 6 : out - t); }); ring.push(ring[0]);
+        return j <= U ? ring : ring.map((p, i) => { const o = ring[i === N ? 0 : i], b = ring[(2 * V + 1 - (i === N ? 0 : i) + N) % N]; return o.map((x, k) => (x + b[k]) / 2); });
+    });
+    sheet(at.map((row, j) => row.map((p, i) => { const round = sub(row[i === N ? 1 : i + 1], row[i === 0 ? N - 1 : i - 1]), e = Math.min(U, j), along = sub(at[Math.min(U, e + 1)][i], at[Math.max(0, e - 1)][i]); return vertex(p, j > U ? long : unit(cross(round, along)), color(Math.min(1, j / U)), 0, bone); })));
+}

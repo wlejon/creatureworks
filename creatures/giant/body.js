@@ -1,6 +1,6 @@
 // The giant: from words alone (wonders.js: giant_a), as if grown out of a hillside: stands up on two feet, has hands, a great nose, a belly, hardly a neck. Built some 2.3 m tall; it is ten times that.
 // Places are pixels of its side picture (draw/giant_side.png, seen 928 wide); how far out things are is from its front (draw/giant_a_3.png, 0.906 of it).
-import { drawn, horn, measured } from "../../bodies/measured.js";
+import { drawn, measured, nail } from "../../bodies/measured.js";
 import { HEAD_BONES, gianthead } from "./head.js";
 import { fern, mushroom } from "./moss.js";
 import { skinned, GREY } from "../../bodies/body.js";
@@ -51,7 +51,7 @@ const FLESH = (() => {
 })();
 export const giantParts = () => FLESH;
 export const GIANT_EYE = HEAD.eye;
-const NAIL = [0.16, 0.13, 0.09];
+const NAIL = [0.145, 0.131, 0.085] /* (greener than any of its skin: skin.bk knows them by it) */;
 export const giantOpts = {
     melt: 0.016, share: 0.07,
     more: (t) => {
@@ -62,7 +62,7 @@ export const giantOpts = {
         grown(mushroom, {}, ...[['arm+', [0.47, 2.07, 0.03], [0.3, 0.95, 0.1], { tall: 0.13, wide: 0.05 }], ['arm+', [0.5, 2.06, -0.02], [0.4, 0.9, 0], { tall: 0.1, wide: 0.035 }], ['arm+', [0.46, 2.075, 0.08], [0.2, 0.9, 0.35], { tall: 0.09, wide: 0.03 }], ['chest', [-0.24, 2.07, -0.1], [-0.4, 0.8, -0.4], { tall: 0.14, wide: 0.055 }], ['chest', [-0.29, 2.04, -0.14], [-0.4, 0.75, -0.5], { tall: 0.11, wide: 0.038 }], ['chest', [-0.25, 2.04, -0.17], [-0.3, 0.7, -0.6], { tall: 0.1, wide: 0.032 }], ['chest', [0.31, 2.03, -0.14], [0.3, 0.7, -0.6], { tall: 0.11, wide: 0.04 }]]); grown(fern, { plan: true }, ...FERNS); grown(fern, {}, ...FERNS);
         const { of } = GIANT; HEAD.stands(t, of);
         // Nails on its toes, broad and thick as bark. (None on its fingers: pieces of their own there stand off the skin as its muscles swell it.)
-        for (const [n, leg] of GIANT.legs.entries()) for (const [a, x, r] of [[96, 352, 25], [128, 350, 22], [156, 360, 20], [180, 376, 18]]) horn(t, [at([x + 26, 1046 - r * 2.0], a * leg.side), at([x + 10, 1046 - r * 1.92], a * leg.side), at([x - 8, 1046 - r * 1.2], (a - 1) * leg.side)], r * 0.62 * K, { bone: of[`leg${n}.3`], color: () => NAIL, flat: 1.15, sharp: 0.14, U: 6, V: 10 });
+        for (const [n, leg] of GIANT.legs.entries()) for (const [a, x, r] of [[96, 352, 25], [128, 350, 22], [156, 360, 20], [180, 376, 18]]) nail(t, at([x + 24, 1046 - r * 1.04], a * leg.side), at([x + 6, 1046 - r * 0.96], (a - 1) * leg.side), r * 0.98 * K, { bone: of[`leg${n}.3`], color: (u) => NAIL.map((v) => v * (1.25 - 0.5 * u + 0.35 * Math.max(0, u - 0.8) * 5)), thick: 0.16 });
     },
 };
 // (freed: its ears lie over its shoulders, and would take the skin there with them.)
