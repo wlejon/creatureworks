@@ -15,14 +15,19 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     // (Bare: its hooves. Rings along them, each its own depth; grain down them.)
     let bare = 1.0 - under;
     let w = p.y * 520.0 + 4.0 * a.w + 60.0 * abs(p.x);
-    let ring = sin(w) * (0.4 + 0.9 * grain::noise(vec3<f32>(3.0, p.y * 90.0, 1.0)).w);
-    let fine = grain::strands(p, at.n, 700.0, 30.0);
-    var horn = c * (0.8 + 0.3 * ring) * (0.7 + 0.6 * fine);
-    horn = mix(horn, vec3<f32>(0.2, 0.155, 0.105), 0.55 * smoothstep(0.018, 0.0, p.y + 0.01 * a.w));
-    let mud = smoothstep(0.5, 0.72, a.w + 0.25 * (b.w - 0.5) + 0.15 * smoothstep(0.06, 0.0, p.y));
-    horn = mix(horn, vec3<f32>(0.085, 0.06, 0.04) * (0.8 + 0.4 * b.w), 0.8 * mud);
+    let ring = sin(w) * (0.3 + 0.7 * grain::noise(vec3<f32>(3.0, p.y * 90.0, 1.0)).w);
+    // (Its grain stands upright, whichever way the hoof faces: fine lines down it, and broader streaks, darker and paler.)
+    let down = vec3<f32>(1.0, 0.07, 1.0);
+    let fine = grain::noise(p * down * 900.0);
+    let streak = grain::noise(p * down * 210.0);
+    let low = smoothstep(0.075, 0.0, p.y);
+    var horn = mix(vec3<f32>(0.030, 0.022, 0.016), vec3<f32>(0.088, 0.064, 0.042), smoothstep(0.12, 0.88, 0.30 * streak.w + 0.25 * grain::noise(p * down * 420.0).w + 0.45 * a.w)) * (0.90 + 0.20 * ring) * (0.78 + 0.44 * fine.w);
+    horn = mix(horn, vec3<f32>(0.2, 0.155, 0.105), 0.45 * smoothstep(0.016, 0.0, p.y + 0.012 * a.w));
+    // (Dust dried on it, thickest at the ground and thin above, worn off in fine scratches: a film, not patches.)
+    let dust = clamp(low * (0.35 + 0.75 * a.w) * smoothstep(0.25, 0.65, b.w + 0.25 * low), 0.0, 1.0);
+    horn = mix(horn, vec3<f32>(0.115, 0.086, 0.058) * (0.8 + 0.4 * b.w), 0.6 * dust);
     c = mix(c, horn, bare);
     o.base_color = c;
-    o.roughness = mix(0.9, mix(0.38, 0.9, mud), bare);
-    return grain::Painted { s: o, rise: (vec3<f32>(0.0, 1.0, 0.0) * cos(w) * 0.12 + b.xyz * 0.1 * mud) * near * bare };
+    o.roughness = mix(0.9, mix(0.50 + 0.12 * fine.w, 0.88, dust), bare);
+    return grain::Painted { s: o, rise: (vec3<f32>(0.0, 1.0, 0.0) * cos(w) * 0.10 + fine.xyz * vec3<f32>(1.0, 0.1, 1.0) * 0.10 + b.xyz * 0.06 * dust) * near * bare };
 }

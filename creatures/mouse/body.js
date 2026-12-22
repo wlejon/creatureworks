@@ -1,6 +1,7 @@
 // A wood mouse, built to its pictures (draw/mouse_c_*.png) at 1.5 m from nose to rump (it is 9 cm): an egg
 // of a body on folded legs, long hind feet, big thin ears, its tail as long as itself, of seven bones.
 import { frameOf } from "/lib/nature/beast.js";
+import { horn } from "../../bodies/measured.js";
 import { nose } from "../../bodies/nose.js";
 import { pinna } from "../../bodies/pinna.js";
 import { skinned, GREY } from "../../bodies/body.js";
@@ -38,6 +39,9 @@ export function mouseParts() {
 }
 /** Its nose: a pink knob that stands out of its fur, its nostrils commas that open to its sides, a cleft down from between them. (Its flesh was fitted, and nothing is cut out of it: the knob is thicker than its holes are deep.) */
 const NOSE = nose({ from: [0, 0.450, 0.742], bone: MOUSE.of.head, lip: () => 0.3, onLip: false, edge: [[-52, 5], [-38, 12], [-22, 32], [-6, 54], [10, 60], [26, 54], [40, 36], [50, 10]], holes: [[21, 0, 7.5], [33, -1, 7], [45, 6, 3.5]], deep: 0.0075, rim: 0.0022, proud: 0.0075, groove: 0.0035, color: [0.3, 0.145, 0.12], inside: [0.022, 0.007, 0.006] });
-export const mouseOpts = { melt: 0.014, share: 0.05, more: ({ ball, ear, sheet, vertex }) => { for (const s of [-1, 1]) { ball([0.094 * s, 0.53, 0.6], [0.022, 0.027, 0.029], [0, 0, 0]); ear({ side: s, way: [0.5 * s, 0.83, -0.22], wide: [0.35 * s, 0, 0.94], long: 0.175, half: 0.085, cup: 0.035, inner: (u) => [0.3 - 0.1 * u * u, 0.17 - 0.07 * u * u, 0.14 - 0.06 * u * u], outer: [0.12, 0.07, 0.052] }); } NOSE.lay({ sheet, vertex }, mouseParts().filter((p) => p.bone === MOUSE.of.head && Math.max(p.a[2], p.b[2]) > 0.65), { melt: 0.014, share: 0.05 }); } };
+/** Its claws: small, thin, bent, pale as a fingernail; one out of the end of each toe. (Where the toes end, and how thick: mouseParts.) */
+const claws = (tools) => { for (const [s, l] of [[1, 0], [-1, 2]]) for (const [n, toes, reach, bow, r] of [[l + 1, [-0.05, -0.018, 0.018, 0.05], 0, 6, 0.012], [l, [-0.06, -0.03, 0, 0.03, 0.06], 0.03, 9, 0.013]]) {
+    const at = MOUSE.legs[n].at; for (const d of toes) { const x = at[3][0] + d, z = at[4][2] + reach - bow * d * d, out = 3.2 * d; horn(tools, [[x, 0.018, z + 0.001], [x + 0.010 * out, 0.0195, z + 0.012], [x + 0.019 * out, 0.0145, z + 0.0215], [x + 0.023 * out, 0.0065, z + 0.027]], 0.0050, { bone: MOUSE.of[`leg${n}.3`], color: (u) => [0.34 - 0.10 * u, 0.215 - 0.05 * u, 0.165 - 0.03 * u], sharp: 0.62, U: 9, V: 12 }); } } };
+export const mouseOpts = { melt: 0.014, share: 0.05, more: ({ ball, ear, sheet, vertex }) => { claws({ sheet, vertex }); for (const s of [-1, 1]) { ball([0.094 * s, 0.53, 0.6], [0.022, 0.027, 0.029], [0, 0, 0]); ear({ side: s, way: [0.5 * s, 0.83, -0.22], wide: [0.35 * s, 0, 0.94], long: 0.175, half: 0.085, cup: 0.035, inner: (u) => [0.3 - 0.1 * u * u, 0.17 - 0.07 * u * u, 0.14 - 0.06 * u * u], outer: [0.12, 0.07, 0.052] }); } NOSE.lay({ sheet, vertex }, mouseParts().filter((p) => p.bone === MOUSE.of.head && Math.max(p.a[2], p.b[2]) > 0.65), { melt: 0.014, share: 0.05 }); } };
 // (freed: it stands folded, its knees right over its toes, which would take the skin there with them.)
 export const make = (cell = 0.0125, real = false) => ({ ...freed({ frame: MOUSE, ...skinned(MOUSE, mouseParts(), { ...mouseOpts, more: (t) => mouseOpts.more({ ...t, ear: pinna(t, MOUSE) }), cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mid: -0.52, tips: {}, look: [0.5, -0.52] });
