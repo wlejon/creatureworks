@@ -31,6 +31,7 @@ export function stage(scene, opts = {}) {
         destroy() { it.destroy(); here.destroy(); },
         draw(t) {
             const f = clamp(t * RATE, 0, act.count - 1.001), k = Math.floor(f), u = f - k, A = act.all; for (let i = 0; i < M; i++) m[i] = A[M * k + i] * (1 - u) + A[M * (k + 1) + i] * u;
+            for (const n of Object.values(it.nodes)) n.visible = t < 21.65; // (It is the star by then, and would be a dark speck in the middle of it.)
             it.pose(m); it.veil(f); all('time', t); all('full', full(t)); all('front', front(t)); all('open', flare(t)); all('star', star(t)); all('glass', glass(t)); all('gulp', [...GULPS.map((g) => (t < g ? -9 : 1.55 * (t - g))), 0]);
             here.tell('dir', [...STAR, smooth(GULPS[0], GULPS[0] + 0.4, t) * (1 - smooth(12.5, 14.5, t))]);
         } };
