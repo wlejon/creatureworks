@@ -3,6 +3,7 @@
 // and its skin and every feather of it are made on it as it stands.
 import { V, clamp, mul, rx, smooth, turn } from '../../bodies/vec.js';
 import { evened, neighbours, normalsOf, taubin } from '../../bodies/hide.js';
+import { making } from '../../bodies/plain.js';
 import { feathers } from '../../bodies/feathers.js';
 import { TIP } from '../../motion/perch.js';
 import { trip } from '../../motion/trip.js';
@@ -91,6 +92,7 @@ export function skinOf(cell = 0.0045) {
     for (let v = 0; v < n; v++) { const y = P[3 * v + 1], k = name(v); if (y < 0.340 || y > 0.455 || !/^(body|neck|head)/.test(k) || (k === 'head' && y > 0.412)) continue; const f = clamp((y - 0.345) / 0.110 * NECKS - 0.5, -1, NECKS - 0.001), i = Math.floor(f), u = f - i, of = (j) => (j < 0 ? OF.body : j >= NECKS ? OF.head : OF[`neck${j}`]); W.set([1 - u, u, 0, 0], 4 * v); B.set([of(i), of(i + 1), 0, 0], 4 * v); }
     return { P, N, I, W, B };
 }
+export const make = making({ names: NAMES, at: AT, up: UP, skinOf, parts });
 /** The flesh of its wings, by itself (it lies under its feathers, against its side). */
 export function armsOf(cell = 0.004) {
     const o = { P: [], N: [], I: [], W: [], B: [] }; // (each piece by itself: folded they lie in each other)
