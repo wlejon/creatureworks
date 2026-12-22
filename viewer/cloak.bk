@@ -159,7 +159,9 @@ pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
     let px = max(length(dpdx(v.world_pos)), length(dpdy(v.world_pos)));
     let u = v.v0.x;
     if (params.size.w > 0.5) {
-        let got = linen::strip(v.v0.y * v.v1.x, 2.0 * u - 1.0, 0.1 * v.v1.y, (1.0 - v.v0.y) * v.v1.x, v.v1.z, 1.0, px);
+        // (Torn away along its sides, the more the further down; one more, one less.)
+        let left = 1.0 - (0.30 + 0.45 * v.v1.z) * v.v0.y * v.v0.y;
+        let got = linen::strip(v.v0.y * v.v1.x, (2.0 * u - 1.0) / left, 0.1 * v.v1.y * left, (1.0 - v.v0.y) * v.v1.x, v.v1.z, 0.7, px);
         s.normal = normalize(n - along * got.slope.x - across * got.slope.y);
         s.base_color = got.color * mix(1.0, 0.5, smoothstep(0.35, 1.0, v.v0.y));
         s.roughness = 0.93;

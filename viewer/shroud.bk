@@ -1,4 +1,5 @@
-// What is in the wraith's cloak (creatures/wraith/body.js): bands of linen round nobody, a veil with a light behind each eye, a clasp of old silver, and those lights themselves. params.what says which.
+// What is in the wraith's cloak (creatures/wraith/body.js, face.js): bands of linen round nobody, a head that is thin skin over bone with a light in it, its eyes and their lids, a clasp of old silver,
+// the flame in its breast. params.what says which.
 module hook;
 import mesh;
 import scene;
@@ -6,15 +7,52 @@ import grain;
 import linen;
 
 struct Params {
-    what: vec4<f32>,    // 0 linen, 1 veil, 2 clasp, 3 a light behind an eye, 4 the light in its breast; how bright that is; which way that leans, across and ahead
+    what: vec4<f32>,    // 0 linen, 1 its skin, 2 clasp, 3 an eye, 4 the light in its breast, 5 thread, 6 lids; how bright its light is there; the flame: which way it leans, across and ahead; an eye: where it looks; its skin: how bright the light in its breast is
     heart: vec4<f32>,   // its lights: where (world), how bright
-    left: vec4<f32>,
-    right: vec4<f32>,
+    left: vec4<f32>,    // (an eye: which way its own left is)
+    right: vec4<f32>,   // (an eye: which way its own up is)
     light: vec4<f32>,   // their colour, and how much of it a cloth lets through
     face: vec4<f32>,    // how shut its lids are (left, right), their slant, its breath (-1..1)
     middle: vec4<f32>,  // the middle of its face, as it was made; time
 }
 @binding(4, 0) var params: uniform<Params>;
+
+/// The ball of its eye (m): BALL in creatures/wraith/face.js.
+fn ball() -> f32 { return 0.0125; }
+/// A lid, laid on the ball it slides over: from the middle of that. It is one piece with its other beyond the corners of the eye; opened, it folds up behind its margin.
+fn lid(v_in: mesh::Vertex) -> mesh::Vertex {
+    var v = v_in;
+    let s = v_in.uv.x;
+    let t = v_in.uv.y;
+    let side = select(v_in.color.x > 0.5, 1.0, -1.0);
+    let upper = v_in.color.y > 0.5;
+    let one = select(side > 0.0, params.face.x, params.face.y);
+    let shut = clamp(one, 0.0, 1.0);
+    let slant = clamp(params.face.z, -1.0, 1.0);
+    let q = max(0.0, 1.0 - (s / 0.62) * (s / 0.62));
+    let arch = pow(q + 0.00001, 0.72);
+    let meet = -0.20 - 0.22 * q;
+    let up = -0.20 + (0.55 + 0.40 * max(0.0, -one)) * arch * (1.0 - 0.30 * abs(slant));
+    let low = -0.20 - (0.25 + 0.20 * max(0.0, -one)) * arch;
+    let open = 1.0 - shut;
+    var m = mix(select(upper, up, low), meet, shut);
+    m -= 0.42 * slant * s * side * (0.35 + 0.65 * open);
+    let far = select(upper, 1.85, -1.95);
+    let f = mix(m, far, t);
+    let a = 1.75 * s;
+    // (Folds: they run along it, and are deeper the more of it is gathered.)
+    let fold = 0.00042 * (0.25 + 0.75 * open) * sin(select(upper, 46.0, 34.0) * t + 2.0 * s * s + 0.8 * sin(5.0 * s)) * smoothstep(0.02, 0.10, t) * smoothstep(0.75, 0.35, t);
+    // (Away from its opening it goes under the skin about it.)
+    let r = ball() + 0.0001 + 0.0011 * v_in.color.z + fold - 0.0032 * max(smoothstep(0.30, 0.65, t), smoothstep(0.64, 0.95, abs(s))) * v_in.color.z;
+    let d = vec3<f32>(sin(a), cos(a) * sin(f), cos(a) * cos(f));
+    v.pos = d * r;
+    let edge = vec3<f32>(0.0, select(upper, -cos(f), cos(f)), select(upper, sin(f), -sin(f)));
+    v.normal = normalize(d * (1.0 - 0.8 * v_in.color.w) + edge * 1.2 * v_in.color.w);
+    v.v0 = vec4<f32>(s, t, side, v_in.color.y);
+    v.v1 = v_in.color;
+    v.color = vec4<f32>(1.0);
+    return v;
+}
 
 pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     var v = v_in;
@@ -22,13 +60,12 @@ pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     v.v0 = vec4<f32>(v_in.rest - params.middle.xyz, 0.0);
     v.v1 = v_in.color;
     if (what > 0.5 && what < 1.5) {
-        // (A breath draws the veil in where a mouth would be, and lets it out; what hangs of it stirs.)
-        let t = params.middle.w;
-        let hang = v_in.color.y;
-        let by = v_in.normal * (-0.0075 * max(params.face.w, 0.0) * v_in.color.x + 0.004 * max(-params.face.w, 0.0) * v_in.color.x + hang * 0.012 * (sin(1.9 * t + 9.0 * v_in.uv.x) + 0.6 * sin(3.1 * t + 21.0 * v_in.uv.x + 5.0 * v_in.uv.y) - 0.7 * params.face.w));
-        v.pos = v_in.pos + by;
+        // (A breath draws its cheeks in, and lets them out.)
+        v.pos = v_in.pos - v_in.normal * (0.0016 * params.face.w * v_in.color.x);
     }
-    if (what > 3.5) {
+    if (what > 5.5) { return lid(v_in); }
+    if (what > 2.5 && what < 3.5) { v.v0 = vec4<f32>(v_in.pos, 0.0); }
+    if (what > 3.5 && what < 4.5) {
         // A flame: a ball drawn up into a drop, its tip leaning after what carries it.
         let y = v_in.pos.y;
         let up = 0.5 + 0.5 * y;
@@ -40,58 +77,160 @@ pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     return v;
 }
 
-struct Eyes { open: f32, near: f32 }
-/// How far inside the tear over an eye a place on the veil is (m), p from the middle of the face.
-fn torn(p: vec3<f32>) -> f32 {
-    let one = select(p.x > 0.0, params.face.x, params.face.y);
-    let shut = clamp(one, 0.0, 1.0);
-    let x = abs(p.x) - 0.0335;
-    let slant = params.face.z;
-    let y = p.y - 0.0005 + 0.0045 * shut + slant * 0.36 * x + 5.0 * x * x;
-    let wide = 0.0195 + 0.002 * max(0.0, -one);
-    let tall = (0.0098 + 0.004 * max(0.0, -one)) * (1.0 - shut) * select(y < 0.0, 1.0, 1.0 - 0.45 * clamp(abs(slant), 0.0, 1.0));
-    let e = length(vec2<f32>(x / wide, y / max(tall, 1e-4)));
-    return (1.0 - e) * max(tall, 0.0004) - 0.0016 * grain::noise(vec3<f32>(p.x * 900.0, p.y * 300.0, 4.0)).w;
+fn whole(v: mesh::Vertex) -> f32 { return linen::inside(v.uv.x, v.uv.y, 0.1 * v.v1.z, 0.25 * v.v1.y, v.v1.x, mix(0.55, 0.25, v.v1.w)); }
+pub fn opacity(v: mesh::Vertex) -> f32 { return select(params.what.x > 0.5 || whole(v) > 0.0, 1.0, 0.0); }
+
+/// The way a face is turned by how high it stands (h, m), from how that runs across the picture.
+fn raised(n: vec3<f32>, at: vec3<f32>, h: f32) -> vec3<f32> {
+    let e1 = dpdx(at);
+    let e2 = dpdy(at);
+    let r1 = cross(e2, n);
+    let r2 = cross(n, e1);
+    let det = dot(e1, r1);
+    return normalize(abs(det) * n - sign(det) * (dpdx(h) * r1 + dpdy(h) * r2));
 }
-fn whole(v: mesh::Vertex, px: f32) -> f32 {
-    if (params.what.x < 0.5) { return linen::inside(v.uv.x, v.uv.y, 0.1 * v.v1.z, 0.25 * v.v1.y, v.v1.x, mix(0.55, 0.25, v.v1.w)); }
-    let p = v.v0.xyz;
-    // (Its foot is torn in long strips.)
-    let q = vec2<f32>(p.x + 0.25 * p.z * sign(p.x), p.y);
-    let deep = 0.115 * grain::noise(vec3<f32>(q.x * 95.0, 1.0, 3.0)).w + 0.05 * grain::noise(vec3<f32>(q.x * 330.0, 1.0, 5.0)).w;
-    let foot = p.y + 0.258 - deep;
-    // (Its holes are run threads: longer than wide, ragged, none of them square.)
-    let bent = grain::noise(vec3<f32>(q * 34.0, 7.0)).xy;
-    let eaten = 0.72 * grain::noise(vec3<f32>(q.x * 74.0 + 0.9 * bent.x, q.y * 38.0 + 0.9 * bent.y, 2.0)).w + 0.20 * grain::noise(vec3<f32>(q * 210.0, 6.0)).w + 0.14 * grain::noise(vec3<f32>(q.x * 900.0, q.y * 160.0, 8.0)).w;
-    let hole = 0.0075 * (0.90 - eaten - 0.10 * v.v1.y);
-    return min(min(foot, hole), -torn(p));
+struct Hide { color: vec3<f32>, high: f32, thin: f32, shine: f32 }
+/// Old skin: drawn over bone, crackled like the glaze of a pot, stained brown in its hollows, its veins still in it. q: where (m), its own; thin, deep: 0 to 1.
+fn hide(q: vec3<f32>, thin: f32, deep: f32, px: f32) -> Hide {
+    var o: Hide;
+    // (Askew to its own axes, and bent: or one saw the squares that noise is made on.)
+    let w = vec3<f32>(dot(q, vec3<f32>(0.76, 0.52, 0.39)), dot(q, vec3<f32>(-0.63, 0.71, 0.32)), dot(q, vec3<f32>(-0.11, -0.48, 0.87)));
+    let bent = grain::noise(w * 90.0).xyz + 0.5 * grain::noise(w.zxy * 210.0 + 5.0).xyz;
+    let broad = 0.65 * grain::noise(w * 48.0 + 0.30 * bent + 3.0).w + 0.35 * grain::noise(w.yzx * 110.0 + 0.4 * bent).w;
+    let blot = 0.55 * grain::noise(w * 120.0 + 0.6 * bent).w + 0.45 * grain::noise(w.zxy * 310.0 + 0.6 * bent).w;
+    // (Two nets, and only where both are near: else a crack runs in rings.)
+    let net = abs(grain::noise(w * 230.0 + 0.5 * bent).w - 0.5) + 0.10 * smoothstep(0.40, 0.62, grain::noise(w.yzx * 95.0 + 7.0).w);
+    let fine = abs(grain::noise(w.yzx * 780.0 + 1.3 * bent).w - 0.5);
+    let pore = grain::noise(q * 2600.0).w;
+    let near = 1.0 - smoothstep(0.00015, 0.0008, px);
+    let mid = 1.0 - smoothstep(0.0006, 0.0030, px);
+    let crack = smoothstep(0.030, 0.0, net) * smoothstep(0.42, 0.66, broad + 0.20 * deep) * mid;
+    let small = smoothstep(0.07, 0.0, fine) * near;
+    let vein = smoothstep(0.030, 0.0, abs(grain::noise(q * vec3<f32>(62.0, 46.0, 62.0) + 0.9 * bent + 9.0).w - 0.5)) * mid;
+    let bone = smoothstep(0.42, 0.08, deep) * smoothstep(0.35, 0.75, broad);
+    var c = mix(vec3<f32>(0.330, 0.255, 0.170), vec3<f32>(0.500, 0.440, 0.330), bone);
+    c = mix(c, vec3<f32>(0.155, 0.095, 0.055), clamp(0.80 * smoothstep(0.45, 0.80, blot) + 0.10, 0.0, 0.8));
+    c = mix(c, vec3<f32>(0.070, 0.042, 0.028), 0.88 * smoothstep(0.30, 0.95, deep));
+    c *= 1.0 - 0.52 * crack - 0.28 * small;
+    c = mix(c, vec3<f32>(0.085, 0.060, 0.060), 0.40 * vein);
+    o.color = c * (0.56 + 0.18 * pore * near) * (1.0 - 0.45 * deep);
+    o.high = 0.00030 * broad - 0.00026 * crack - 0.00007 * small + 0.00005 * pore * near + 0.00012 * vein + 0.00010 * blot * mid;
+    o.thin = thin * (0.55 + 0.75 * (1.0 - blot)) * (1.0 - 0.75 * vein) * (1.0 + 0.9 * crack);
+    o.shine = 0.52 + 0.20 * blot - 0.10 * bone;
+    return o;
 }
-pub fn opacity(v: mesh::Vertex) -> f32 { return select(whole(v, 0.001) > 0.0, 1.0, 0.0); }
 
 pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
     var s = s_in;
     s.snow = 0.0;
+    s.alpha = 1.0;
     let what = params.what.x;
     let see = normalize(v.world_pos);
-    if (what > 2.5) {
+    if (what > 3.5 && what < 4.5) {
+        // Blue and dim at its root, hot over that, its edge and its tip the colour of what it lights.
         let face = clamp(-dot(normalize(s.normal), see), 0.0, 1.0);
         s.base_color = vec3<f32>(0.0);
         s.specular = 0.0;
         s.roughness = 1.0;
-        if (what < 3.5) {
-            s.emissive = (params.light.rgb * (0.10 + 0.55 * face * face) + vec3<f32>(0.42, 0.34, 0.17) * pow(face, 5.0)) * params.what.y;
-        } else {
-            // Blue and dim at its root, hot over that, its edge and its tip the colour of what it lights.
-            let up = v.v0.w;
-            let hot = pow(face, 1.6) * smoothstep(0.10, 0.42, up) * (1.0 - 0.45 * smoothstep(0.55, 1.0, up));
-            let c = params.light.rgb * (0.16 + 0.55 * smoothstep(0.05, 0.4, up)) + vec3<f32>(0.62, 0.50, 0.26) * hot + vec3<f32>(0.02, 0.05, 0.16) * smoothstep(0.32, 0.0, up);
-            s.emissive = c * params.what.y;
-        }
+        let up = v.v0.w;
+        let hot = pow(face, 1.6) * smoothstep(0.10, 0.42, up) * (1.0 - 0.45 * smoothstep(0.55, 1.0, up));
+        let c = params.light.rgb * (0.16 + 0.55 * smoothstep(0.05, 0.4, up)) + vec3<f32>(0.62, 0.50, 0.26) * hot + vec3<f32>(0.02, 0.05, 0.16) * smoothstep(0.32, 0.0, up);
+        s.emissive = c * params.what.y;
         return s;
     }
     let p = v.world_pos + scene::camera.eye_world.xyz;
     let px = max(length(dpdx(v.world_pos)), length(dpdy(v.world_pos)));
     let n = normalize(select(dot(s.normal, see) > 0.0, -s.normal, s.normal));
+    // (Light that has been through old skin is redder than it was.)
+    let amber = params.light.rgb * vec3<f32>(1.0, 0.62, 0.30);
+    if (what > 2.5 && what < 3.5) {
+        // A dried eye: its white gone the colour of horn, its iris fibres with a light behind them, its pupil a hole into where that light is.
+        let l = normalize(v.v0.xyz);
+        let turned = l.xy - params.what.zw;
+        let front = step(0.0, l.z);
+        // (What is behind the horn of it lies deeper: seen aslant it moves.)
+        let slip = vec2<f32>(dot(see, params.left.xyz), dot(see, params.right.xyz));
+        let q = turned + slip * 0.20 * smoothstep(0.62, 0.30, length(turned));
+        let r = length(q);
+        let a = atan2(q.y, q.x);
+        let wave = grain::noise(vec3<f32>(cos(a) * 3.0, sin(a) * 3.0, 2.0)).w;
+        let fibre = grain::noise(vec3<f32>(cos(a) * 26.0, sin(a) * 26.0, r * 5.0 + wave)).w;
+        let hair = grain::noise(vec3<f32>(cos(a) * 60.0, sin(a) * 60.0, r * 9.0)).w;
+        let hole = 0.175 + 0.012 * wave;
+        let edge = 0.500 + 0.030 * wave;
+        let inside = smoothstep(edge + 0.03, edge - 0.03, r) * front;
+        let pupil = smoothstep(hole + 0.02, hole - 0.02, r) * front;
+        let stain = grain::noise(v.v0.xyz * 6.0).w;
+        let red = smoothstep(0.05, 0.0, abs(grain::noise(v.v0.xyz * vec3<f32>(9.0, 5.0, 9.0) + 2.0).w - 0.5));
+        let white = mix(vec3<f32>(0.42, 0.34, 0.21), vec3<f32>(0.16, 0.085, 0.045), clamp(0.8 * stain + 0.35 * red, 0.0, 0.9));
+        s.base_color = mix(white, vec3<f32>(0.085, 0.045, 0.018), inside) * (1.0 - pupil);
+        let ring = smoothstep(edge, edge - 0.10, r);
+        let lit = (0.06 + 1.0 * pow(fibre, 2.0) + 0.45 * hair * hair) * ring * (0.45 + 0.75 * smoothstep(edge, hole, r));
+        let core = vec3<f32>(1.0, 0.72, 0.34) * (1.8 + 4.5 * smoothstep(hole, 0.0, length(q + vec2<f32>(0.0, 0.03)))) * pupil;
+        s.emissive = (core + params.light.rgb * vec3<f32>(1.0, 0.80, 0.55) * lit * inside * (1.0 - pupil) * 1.15 + amber * 0.055 * (1.0 - inside) * smoothstep(1.0, edge, r) * (1.0 - 0.7 * red)) * params.what.y;
+        s.roughness = mix(0.42, 0.14, inside);
+        s.specular = 0.6;
+        s.metallic = 0.0;
+        return s;
+    }
+    if (what > 5.5) {
+        // Its lids: the thinnest skin there is; shut, one sees that it is light behind them.
+        let e = v.v0;
+        let shut = clamp(select(e.z > 0.0, params.face.x, params.face.y), 0.0, 1.0);
+        let on = vec3<f32>(0.022 * e.x * e.z, 0.018 * e.y * (0.45 + 0.55 * shut), 0.004 * e.w) + vec3<f32>(0.3);
+        let k = hide(on, 1.0, 0.30 + 0.45 * smoothstep(0.10, 0.60, e.y), px);
+        let crease = grain::noise(vec3<f32>(e.x * 5.0, e.y * 60.0 + 2.0 * e.x * e.x, e.w * 3.0)).w;
+        let rim = v.v1.w;
+        s.base_color = mix(k.color * (0.95 + 0.5 * crease), vec3<f32>(0.115, 0.045, 0.030), 0.75 * rim);
+        s.normal = raised(n, v.world_pos, k.high + 0.00012 * crease);
+        s.roughness = mix(0.60, 0.32, rim);
+        s.specular = 0.35;
+        s.metallic = 0.0;
+        // (Over the pupil most. It lies in the middle of what is over the ball.)
+        let x = e.x / 0.30;
+        let y = e.y * select(e.w > 0.5, 1.0, 1.0) / 0.42;
+        let over = exp(-x * x) * exp(-y * y);
+        s.emissive = amber * params.what.y * k.thin * (0.085 * over * (0.12 + 0.88 * shut) + 0.06 * rim * exp(-2.0 * x * x) + 0.002);
+        return s;
+    }
+    if (what > 4.5) {
+        // Waxed thread, two strands laid round each other.
+        let lay = sin(v.uv.y * 1.0 + v.uv.x * 6000.0);
+        s.base_color = vec3<f32>(0.115, 0.080, 0.050) * (0.75 + 0.35 * lay);
+        s.roughness = 0.62;
+        s.specular = 0.4;
+        s.metallic = 0.0;
+        return s;
+    }
+    if (what > 0.5 && what < 1.5) {
+        let q = v.v0.xyz;
+        let c = v.v1;
+        let k = hide(q, c.x, c.y, px);
+        // Its split: ragged, its lips drawn up, light in it; open most where the cheek is hollow.
+        let rag = 0.0007 * (grain::noise(vec3<f32>(q.y * 420.0, 3.0, 1.0)).w - 0.5) + 0.0005 * (grain::noise(vec3<f32>(q.y * 1300.0, 5.0, 1.0)).w - 0.5);
+        let d = (c.z - 0.5) * 0.04 + rag;
+        let gape = c.w * (0.00030 + 0.0013 * grain::noise(vec3<f32>(q.y * 85.0, 1.0, 8.0)).w);
+        let gap = smoothstep(0.6 * px, -0.6 * px, abs(d) - gape) * step(0.05, c.w);
+        let raw = smoothstep(0.0042, 0.0006, abs(d)) * c.w;
+        // The line of its mouth, dry, and what gets out there when it breathes out.
+        let m = abs(v.uv.x * 0.05) - 0.00055 * v.uv.y;
+        let lips = v.uv.y * smoothstep(0.0075, 0.0025, abs(v.uv.x * 0.05));
+        let slit = smoothstep(0.7 * px, -0.5 * px, m) * smoothstep(0.25, 0.6, v.uv.y);
+        var col = mix(k.color, vec3<f32>(0.120, 0.060, 0.045), 0.55 * lips);
+        col = mix(col, vec3<f32>(0.090, 0.038, 0.024), 0.75 * raw);
+        s.base_color = col * (1.0 - max(gap, slit));
+        s.normal = raised(n, v.world_pos, k.high);
+        s.roughness = k.shine;
+        s.specular = 0.35;
+        s.metallic = 0.0;
+        let grey = clamp(-dot(n, see), 0.0, 1.0);
+        let out = clamp(0.5 - 0.5 * params.face.w, 0.0, 1.0);
+        // (Up through its throat it grows fainter.)
+        let throat = 0.26 *smoothstep(-0.085, -0.230, q.y);
+        s.emissive = amber * (params.what.y * (0.050 * k.thin * k.thin * (0.4 + 0.6 * grey) + 0.034 * raw * (1.0 - gap)) + params.what.z * 0.085 * throat * k.thin)
+            + params.light.rgb * vec3<f32>(1.0, 0.85, 0.6) * (params.what.y * 0.95 * gap * (0.35 + 0.65 * grey) + params.what.z * slit * (0.03 + 0.22 * out));
+        return s;
+    }
     if (what > 1.5) {
         // Old silver, black in its hollows, a dull red stone in each plate.
         let r = length(v.uv);
@@ -104,33 +243,18 @@ pub fn fragment(v: mesh::Vertex, s_in: mesh::Surface) -> mesh::Surface {
         s.roughness = mix(0.30 + 0.35 * wear, 0.09, stone);
         return s;
     }
-    var got: linen::Piece;
-    var t1 = vec3<f32>(0.0);
-    let within = whole(v, px);
     // The frame its slopes are in, off how its uv runs across the picture.
     let e1 = dpdx(v.world_pos); let e2 = dpdy(v.world_pos); let u1 = dpdx(v.uv); let u2 = dpdy(v.uv);
     let along = normalize(e1 * u2.y - e2 * u1.y + vec3<f32>(1e-9)) * sign(u1.x * u2.y - u2.x * u1.y);
     let across = normalize(cross(n, along)) * sign(dot(cross(n, along), e2 * u1.x - e1 * u2.x) * (u1.x * u2.y - u2.x * u1.y));
-    if (what < 0.5) {
-        got = linen::strip(v.uv.x, v.uv.y, 0.1 * v.v1.z, 0.25 * v.v1.y, v.v1.x, mix(0.55, 0.25, v.v1.w), px);
-        s.normal = normalize(n - along * got.slope.x - across * got.slope.y);
-    } else {
-        // The veil: gauze, thinner than the bands, greyer, drawn over what would be a face; stained where a mouth was.
-        let q = v.v0.xyz;
-        let w = linen::weave(vec2<f32>(q.x + 0.4 * q.z * sign(q.x), q.y), 0.0012, px);
-        let pull = grain::noise(vec3<f32>(q.x * 70.0 + 3.0 * q.y, q.y * 14.0, 1.0));
-        let stain = grain::noise(vec3<f32>(q * 26.0)).w;
-        got.color = mix(vec3<f32>(0.200, 0.185, 0.165), vec3<f32>(0.075, 0.060, 0.045), clamp(0.9 * smoothstep(0.42, 0.75, stain) + 0.5 * v.v1.x, 0.0, 0.85)) * (0.65 + 0.6 * w.z) * mix(0.42, 1.05, v.v1.z);
-        got.alpha = smoothstep(-0.6 * px, 0.6 * px, within);
-        got.thin = (0.55 + 0.8 * (1.0 - w.z)) * (1.15 - 0.7 * stain) * mix(1.4, 0.75, v.v1.z);
-        s.normal = normalize(n - along * (0.22 * w.x + 0.16 * pull.x) - across * (0.22 * w.y));
-    }
+    let got = linen::strip(v.uv.x, v.uv.y, 0.1 * v.v1.z, 0.25 * v.v1.y, v.v1.x, mix(0.55, 0.25, v.v1.w), px);
+    s.normal = normalize(n - along * got.slope.x - across * got.slope.y);
     s.base_color = got.color;
     s.metallic = 0.0;
     s.roughness = 0.93;
     s.specular = 0.25;
     s.alpha = got.alpha;
-    // (Between the bands it is seen; through them there is a glimmer. Its face has none but its eyes.)
+    // (Between the bands it is seen; through them there is a glimmer.)
     let through = 0.24 * linen::behind(p, n, params.heart) + 0.20 * (linen::behind(p, n, params.left) + linen::behind(p, n, params.right));
     // (Light that has been through old linen is redder than it was.)
     s.emissive = params.light.rgb * vec3<f32>(1.0, 0.74, 0.42) * (through * params.light.w * got.thin);

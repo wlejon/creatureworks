@@ -13,7 +13,7 @@ const began = Date.now(), it = await stood(scene, home, name), { box, of } = par
 const trunk = has(/^(pelvis|loin|chest|belly|thorax|abdomen|body|trunk)$/) ?? all, head = has(HEAD) ?? all, big = Math.max(...all.size);
 /** Each stop: [its name, what it looks at, from which way, how near, how it stands]. */
 const stops = [['whole', all, [0.8, 0.3, 0.75], 1], ['behind', all, [0.7, 0.55, -0.85], 1], ['head', head, [0.75, 0.25, 0.8], 1], ['face', head, [0.02, 0.1, 1], 1], ['side', head, [1, 0.05, 0.05], 1], ['chin', head, [0.55, -0.6, 0.75], 1]];
-if (it.eye) { const e = { at: it.eye.at, size: [2, 2, 2].map((v) => v * it.eye.r), n: 9 }, way = [1, 0.12, 0.35]; stops.push(['eye', e, way, 0.24]); if (it.lids) stops.push(['half', e, way, 0.24, { lid: 0.5 }], ['shut', e, way, 0.24, { lid: 1 }]); }
+if (it.eye) { const e = { at: it.eye.at, size: [2, 2, 2].map((v) => v * it.eye.r), n: 9 }, way = it.eye.way ?? [1, 0.12, 0.35]; stops.push(['eye', e, way, 0.24]); if (it.lids) stops.push(['half', e, way, 0.24, { lid: 0.5 }], ['shut', e, way, 0.24, { lid: 1 }]); }
 if (it.jaw) stops.push(['mouth', head, [0.6, -0.08, 0.9], 0.8, { jaw: 0.42 }]);
 {
     // (Its flank, a hand's breadth of it: what its coat or hide is like.)

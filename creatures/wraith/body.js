@@ -1,12 +1,13 @@
 // What is in the wraith's cloak: nobody. Old linen, wound about somebody who is not there any more: bands about a trunk, two arms, long hands and a neck, with gaps between them that are
-// seen into; a thin veil over a face that is not there; a clasp. All of it on bones that nothing else shows.
+// seen into; a head that is skin and bone (face.js); a clasp. All of it on bones that nothing else shows.
 //   NAMES, AT, UP                 its bones, as it stands at rest: upright, its arms straight down, its palms behind them
-//   figure() -> { linen, veil, clasp }     each { P, N, U, C, I, W, B }: places, ways, uv, colours, triangles, and the bones that carry it
+//   figure() -> { linen, clasp, and face.js's skin, band, thread, lids }     each { P, N, U, C, I, W, B }: places, ways, uv, colours, triangles, and the bones that carry it
 //     linen  uv: along the band (m), across it (-1..1)     colour: its own chance, how far to its nearer end (m, x 4), half its width (m, x 10), which kind (0 trunk, 0.5 limb, 1 finger)
-//     veil   uv: round it (-1..1), down it (0..1)          colour: how far it is drawn in by a breath, how loose it hangs, how deep the shape under it lies there
 //   RAGS                          the strips that hang off it (motion.js moves them): { bone, at, out, long, wide }, as it stands at rest
+import { kept } from '../../bodies/kept.js';
 import { heldBy, making } from '../../bodies/plain.js';
 import { V, clamp, random, smooth } from '../../bodies/vec.js';
+import { BALL, head } from './face.js';
 const TAU = 2 * Math.PI, { sin, cos, exp, PI } = Math, bell = (d, w) => exp(-((d / w) ** 2));
 
 // ── Its bones ────────────────────────────────────────────────────────────────
@@ -15,8 +16,8 @@ const BONES = [['hips', [0, 0.92, 0], null], ['chest', [0, 1.13, -0.012], 'hips'
 for (const [k, s] of [['L', 1], ['R', -1]]) BONES.push([`upper${k}`, [SHOULDER * s, 1.36, -0.012], 'chest'], [`fore${k}`, [SHOULDER * s, 1.36 - UPPER, -0.012], `upper${k}`], [`hand${k}`, [SHOULDER * s, 1.36 - UPPER - FORE, -0.012], `fore${k}`],
     [`knuckle${k}`, [SHOULDER * s, 1.36 - UPPER - FORE - 0.088, -0.014], `hand${k}`], [`tips${k}`, [SHOULDER * s, 1.36 - UPPER - FORE - 0.136, -0.014], `knuckle${k}`], [`thumb${k}`, [(SHOULDER - 0.026) * s, 1.36 - UPPER - FORE - 0.03, -0.018], `hand${k}`]);
 export const NAMES = BONES.map(([n]) => n), OF = Object.fromEntries(NAMES.map((n, i) => [n, i])), AT = BONES.map(([, a]) => a), UP = BONES.map(([, , p]) => (p === null ? -1 : OF[p]));
-/** The middle of its face, its eyes, and the light in its breast, as it stands. */
-export const FACE = [0, 1.605, 0.07], EYE = [0.034, 0.002, 0.052], HEART = [0.012, 1.235, 0.006], CLASP = [0, 1.385, 0.118];
+/** The middle of its face, its left eye from there, and the light in its breast, as it stands. */
+export const FACE = [0, 1.605, 0.07], EYE = BALL.slice(0, 3), HEART = [0.012, 1.235, 0.006], CLASP = [0, 1.385, 0.118];
 
 // ── Its shapes ───────────────────────────────────────────────────────────────
 /** Numbers at a height, eased from row to row: rows [height, ...], the heights growing. */
@@ -80,24 +81,6 @@ function linen() {
     return whole(g);
 }
 
-/** The veil: how a face would lie under it. x, y from the middle of the face (m), and how far it lies out before that. */
-const under = (x, y) => { const X = Math.abs(x); return 0.0075 * bell(y - 0.026, 0.011) * bell(X - 0.030, 0.030) - 0.0165 * bell(y - 0.001, 0.0155) * bell(X - 0.034, 0.0185) + 0.019 * bell(x, 0.0105) * bell(y + 0.016, 0.021) + 0.0065 * bell(X - 0.050, 0.019) * bell(y + 0.018, 0.013) - 0.0125 * bell(X - 0.040, 0.018) * bell(y + 0.050, 0.020) - 0.0075 * bell(x, 0.021) * bell(y + 0.054, 0.009) + 0.007 * bell(x, 0.020) * bell(y + 0.086, 0.014); };
-function veil() {
-    const g = none(), m = 97, n = 131, [cx, cy, cz] = FACE; let k = 0;
-    const at = (u, v) => {
-        const a = 1.72 * u, y = 0.118 - 0.36 * v, t = clamp((y - 0.0) / 0.123, -1, 1), hang = smooth(-0.075, -0.125, y), round = Math.sqrt(Math.max(0.03, 1 - (y > 0 ? t * t : 0.42 * (Math.min(-y, 0.1) / 0.1) ** 2))), rx = 0.077 * round * (1 - 0.35 * hang), rz = 0.092 * round * (1 - 0.30 * hang), x = rx * sin(a), z = rz * cos(a) - 0.045;
-        // (Drawn over what is under it, and in folds where it hangs.)
-        const fold = (0.0035 * smooth(0.35, 1, Math.abs(u)) + 0.010 * hang) * sin(17 * u + 3 * sin(4 * v)) + 0.004 * hang * sin(41 * u + 7 * v), face = under(x, y) * smooth(1.0, 0.5, Math.abs(a)) * (1 - hang);
-        return [cx + x + fold * sin(a), cy + y, cz + z + face + fold * cos(a) + 0.012 * hang];
-    };
-    for (let j = 0; j < n; j++) for (let i = 0; i < m; i++) {
-        const u = 2 * i / (m - 1) - 1, v = j / (n - 1), p = at(u, v), e = 0.004, a = V.sub(at(u + e, v), at(u - e, v)), b = V.sub(at(u, v + e), at(u, v - e)), f = V.unit(V.cross(b, a)), x = p[0] - cx, y = p[1] - cy, hang = smooth(-0.06, -0.24, y);
-        g.P.push(...p); g.N.push(...f); g.U.push(u, v); g.C.push(bell(x, 0.030) * bell(y + 0.054, 0.018), hang, clamp(0.5 + 25 * under(x, y)), 1); g.W.push(1, 0, 0, 0); g.B.push(OF.head, 0, 0, 0);
-        if (i + 1 < m && j + 1 < n) g.I.push(k, k + m, k + 1, k + 1, k + m, k + m + 1); k++;
-    }
-    return whole(g);
-}
-
 /** The clasp at its throat: two round plates and a link between them, of old silver. uv: from the middle of its plate, colour x: 1 its stone. */
 function clasp() {
     const g = none(); let base = 0;
@@ -107,15 +90,15 @@ function clasp() {
     { const M = 14, L = 16; for (let i = 0; i <= L; i++) for (let j = 0; j <= M; j++) { const u = 2 * i / L - 1, a = TAU * j / M, d = [0, cos(a), sin(a)], r = 0.0026 * (1 + 0.5 * bell(u, 0.18)); g.P.push(0.012 * u, y - 0.004 * (1 - u * u) + r * d[1], z + 0.004 + r * d[2]); g.N.push(...d); g.U.push(1.2, 0); g.C.push(0, 0, 0, 1); g.W.push(1, 0, 0, 0); g.B.push(OF.chest, 0, 0, 0); if (i < L && j < M) { const k = base + i * (M + 1) + j; g.I.push(k, k + 1, k + M + 1, k + 1, k + M + 2, k + M + 1); } } }
     return whole(g);
 }
-export const figure = () => ({ linen: linen(), veil: veil(), clasp: clasp() });
+export const figure = () => ({ linen: linen(), ...kept('wraith_head', ['creatures/wraith/face.js', 'bodies/vec.js'], () => head(FACE, OF.head, OF.neck, OF.chest)), clasp: clasp() });
 /** Its skin's hold on its bones; and what is in the cloak as a plain body, as the tools take one (tools/clay.sh). */
-export const held = heldBy(AT.length), make = making({ names: NAMES, at: AT, up: UP, skinOf: () => { const all = none(); for (const g of [linen(), veil()]) { const base = all.P.length / 3; for (const k of ['P', 'N', 'W', 'B']) for (const v of g[k]) all[k].push(v); for (const i of g.I) all.I.push(i + base); } return whole(all); }, parts: () => [] });
+export const held = heldBy(AT.length), make = making({ names: NAMES, at: AT, up: UP, skinOf: () => { const all = none(), it = figure(); for (const g of [it.linen, it.skin, it.band]) { const base = all.P.length / 3; for (const k of ['P', 'N', 'W', 'B']) for (const v of g[k]) all[k].push(v); for (const i of g.I) all.I.push(i + base); } return whole(all); }, parts: () => [] });
 
 // ── What hangs off it ────────────────────────────────────────────────────────
 export const RAGS = (() => {
     const rnd = random(5), out = [];
-    // About its loins, long: it has no legs, only these. From its wrists and its elbows, short. From its neck, down its back and its breast.
-    for (let i = 0; i < 15; i++) { const a = TAU * (i + 0.35 * rnd()) / 15, h = 0.80 + 0.10 * rnd(), p = trunk(h, a); out.push({ bone: 'hips', at: p, out: [sin(a), 0, cos(a)], long: 0.62 + 0.30 * rnd(), wide: 0.052 + 0.030 * rnd() }); }
+    // About its loins: it has no legs, only these. No two as long, and so narrow that one sees in between them that there is nobody. From its wrists and its elbows, short. From its neck, down its back and its breast.
+    for (let i = 0; i < 15; i++) { const a = TAU * (i + 0.9 * rnd()) / 15, h = 0.78 + 0.16 * rnd(), p = trunk(h, a), k = (i * 0.6180339) % 1; out.push({ bone: 'hips', at: p, out: [sin(a), 0, cos(a)], long: 0.24 + 0.64 * k ** 1.3, wide: 0.020 + 0.026 * rnd() + 0.012 * k }); }
     for (const s of [1, -1]) { const k = s > 0 ? 'L' : 'R'; for (const [b, d, a, long, wide] of [['fore', 0.60, 2.4, 0.42, 0.026], ['fore', 0.55, -2.6, 0.30, 0.022], ['fore', 0.36, 3.1, 0.34, 0.030], ['hand', 0.665, 3.0, 0.24, 0.018]]) out.push({ bone: `${b}${k}`, at: arm(s)(d, a), out: [sin(a) * s, 0, cos(a)], long: long * (0.85 + 0.3 * rnd()), wide }); }
     for (const [a, h, long, wide] of [[0.55, 1.36, 0.42, 0.034], [-0.35, 1.31, 0.30, 0.028], [2.7, 1.38, 0.62, 0.05]]) out.push({ bone: 'chest', at: trunk(h, a), out: [sin(a), 0, cos(a)], long, wide });
     return out;
