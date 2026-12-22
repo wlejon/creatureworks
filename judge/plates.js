@@ -7,7 +7,7 @@
 // (A blade let into a plate, its root under that where nobody sees it, is as such things are made.)
 import { standing, stood } from '../viewer/standing.js';
 const [home, name, all] = bro.app.argv, fs = require('fs'), say = (s) => console.log(`PLATES ${s}`), mm = (v) => `${(1000 * v).toFixed(1)} mm`;
-const it = fs.existsSync(`${home}/creatures/${name}/look.js`) ? await stood(null, home, name) : standing(null, home, name), { P, I, n } = it, T0 = Date.now();
+const it = fs.existsSync(`${home}/creatures/${name}/look.js`) ? await stood(null, home, name) : standing(null, home, name), { P, I, n } = it, T0 = Date.now(); let last = T0; const took = (what) => { const t = Date.now(); say(`... ${name}, ${what}: ${((t - last) / 1000).toFixed(1)} s`); last = t; };
 
 // --- its pieces: what faces of some size join (one of no size between two sheets only says that one skin carries both) ---
 const root = Int32Array.from({ length: n }, (_, i) => i), find = (i) => { while (root[i] !== i) i = root[i] = root[root[i]]; return i; }, join = (a, b) => { root[find(a)] = find(b); };
@@ -23,12 +23,13 @@ const soft = /^(skin|body|wet|black ball|eye|eyes|hair|bristle|fur|whisk|wing|me
 const called = (k) => { const p = pieces[k]; return `${p.bone}'s ${it.C ? (p.bright > 0.12 ? 'pale ' : 'dark ') : ''}part ${(100 * p.long).toFixed(0)} cm long at ${p.at.map((v) => v.toFixed(2)).join(', ')}`; };
 
 // --- its faces in boxes in boxes ---
-const lo = new Float32Array(3 * F), hi = new Float32Array(3 * F), order = Uint32Array.from({ length: F }, (_, i) => i); for (let f = 0; f < F; f++) for (let e = 0; e < 3; e++) { const a = P[3 * tri[3 * f] + e], b = P[3 * tri[3 * f + 1] + e], c = P[3 * tri[3 * f + 2] + e]; lo[3 * f + e] = Math.min(a, b, c); hi[3 * f + e] = Math.max(a, b, c); }
+const lo = new Float32Array(3 * F), hi = new Float32Array(3 * F), order = Uint32Array.from({ length: 2 * F }, (_, i) => i); for (let f = 0; f < F; f++) for (let e = 0; e < 3; e++) { const a = P[3 * tri[3 * f] + e], b = P[3 * tri[3 * f + 1] + e], c = P[3 * tri[3 * f + 2] + e]; lo[3 * f + e] = Math.min(a, b, c); hi[3 * f + e] = Math.max(a, b, c); }
 const B = [], L = [], R = [], build = (from, to) => { const k = L.length, b = [9e9, 9e9, 9e9, -9e9, -9e9, -9e9]; for (let i = from; i < to; i++) for (let e = 0; e < 3; e++) { b[e] = Math.min(b[e], lo[3 * order[i] + e]); b[3 + e] = Math.max(b[3 + e], hi[3 * order[i] + e]); } B.push(...b); L.push(0); R.push(0); if (to - from <= 4) { L[k] = -from - 1; R[k] = to; return k; } const w = [0, 1, 2].map((e) => b[3 + e] - b[e]), e = w.indexOf(Math.max(...w)), part = order.slice(from, to).sort((x, y) => lo[3 * x + e] + hi[3 * x + e] - lo[3 * y + e] - hi[3 * y + e]); order.set(part, from); const m = (from + to) >> 1; L[k] = build(from, m); R[k] = build(m, to); return k; };
-build(0, F); const box = Float32Array.from(B), left = Int32Array.from(L), right = Int32Array.from(R), stack = new Int32Array(128);
+// (All of it, and then each piece by itself: how far a place is from one of some hundred pieces is asked of that one, or most of the creature is gone through each time.)
+build(0, F); const alone = []; { let at = F; for (const p of pieces) { order.set(p.faces, at); alone.push(build(at, at + p.faces.length)); at += p.faces.length; } } const box = Float32Array.from(B), left = Int32Array.from(L), right = Int32Array.from(R), stack = new Int32Array(128);
 /** Every face that the line from a to b (places in p, q) goes through: met(face, how far along it 0..1); it stops when that says true. */
-function along(ax, ay, az, dx, dy, dz, met) {
-    let s = 0; stack[s++] = 0; const ix = 1 / (dx || 1e-12), iy = 1 / (dy || 1e-12), iz = 1 / (dz || 1e-12);
+function along(ax, ay, az, dx, dy, dz, met, from = 0) {
+    let s = 0; stack[s++] = from; const ix = 1 / (dx || 1e-12), iy = 1 / (dy || 1e-12), iz = 1 / (dz || 1e-12);
     while (s) {
         const k = stack[--s], o = 6 * k; let t0 = 0, t1 = 1, a = (box[o] - ax) * ix, b = (box[o + 3] - ax) * ix; if (a > b) { const c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; a = (box[o + 1] - ay) * iy; b = (box[o + 4] - ay) * iy; if (a > b) { const c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; a = (box[o + 2] - az) * iz; b = (box[o + 5] - az) * iz; if (a > b) { const c = a; a = b; b = c; } if (a > t0) t0 = a; if (b < t1) t1 = b; if (t0 > t1 + 1e-9) continue;
         if (left[k] >= 0) { stack[s++] = left[k]; stack[s++] = right[k]; continue; }
@@ -40,8 +41,8 @@ function along(ax, ay, az, dx, dy, dz, met) {
     return false;
 }
 /** How far a place is from the nearest face of those `ok` allows, within `far`: [how far, which face]. */
-function nearest(x, y, z, far, ok) {
-    let best = far * far, who = -1, s = 0; stack[s++] = 0; const gap = (k) => { const o = 6 * k, u = Math.max(box[o] - x, 0, x - box[o + 3]), v = Math.max(box[o + 1] - y, 0, y - box[o + 4]), w = Math.max(box[o + 2] - z, 0, z - box[o + 5]); return u * u + v * v + w * w; };
+function nearest(x, y, z, far, ok, from = 0) {
+    let best = far * far, who = -1, s = 0; stack[s++] = from; const gap = (k) => { const o = 6 * k, u = Math.max(box[o] - x, 0, x - box[o + 3]), v = Math.max(box[o + 1] - y, 0, y - box[o + 4]), w = Math.max(box[o + 2] - z, 0, z - box[o + 5]); return u * u + v * v + w * w; };
     while (s) { const k = stack[--s]; if (gap(k) >= best) continue; if (left[k] >= 0) { const a = gap(left[k]), b = gap(right[k]); if (a < b) { stack[s++] = right[k]; stack[s++] = left[k]; } else { stack[s++] = left[k]; stack[s++] = right[k]; } continue; } for (let i = -left[k] - 1; i < right[k]; i++) { const f = order[i]; if (!ok(f)) continue; const d = toFace(3 * tri[3 * f], 3 * tri[3 * f + 1], 3 * tri[3 * f + 2], x, y, z); if (d < best) { best = d; who = f; } } }
     return [who < 0 ? Infinity : Math.sqrt(best), who];
 }
@@ -55,8 +56,9 @@ const WAYS = Array.from({ length: 40 }, (_, i) => { const y = 1 - (i + 0.5) / 20
 /** Whether a place on it is seen from somewhere, and not only down a crack: two ways of forty from it go clear of all of it. */
 const seen = (i) => { let clear = 0; const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2]; for (const [a, b, c] of WAYS) { if (!along(x + 5e-4 * a, y + 5e-4 * b, z + 5e-4 * c, 6 * a, 6 * b, 6 * c, () => true) && ++clear > 1) return true; } return false; };
 /** Whether a place is inside piece k: two of three ways out of it go through that an odd number of times. */
-const inside = (i, k) => { let odd = 0; for (const [a, b, c] of [[0.31, 0.83, 0.46], [-0.77, 0.21, 0.6], [0.12, -0.55, -0.83]]) { const at = []; along(P[3 * i], P[3 * i + 1], P[3 * i + 2], 6 * a, 6 * b, 6 * c, (f, t) => { if (pieceOf(f) === k && !at.some((u) => Math.abs(u - t) < 1e-7)) at.push(t); return false; }); odd += at.length % 2; } return odd > 1; };
+const inside = (i, k) => { let odd = 0; for (const [a, b, c] of [[0.31, 0.83, 0.46], [-0.77, 0.21, 0.6], [0.12, -0.55, -0.83]]) { const at = []; along(P[3 * i], P[3 * i + 1], P[3 * i + 2], 6 * a, 6 * b, 6 * c, (f, t) => { if (!at.some((u) => Math.abs(u - t) < 1e-7)) at.push(t); return false; }, alone[k]); odd += at.length % 2; } return odd > 1; };
 
+took(`${pieces.length} pieces, ${F} faces, in boxes`);
 // --- which go into which: every edge of a hard part against every face of another piece ---
 const pairs = new Map(), pair = (a, b) => { const k = a < b ? a * pieces.length + b : b * pieces.length + a; if (!pairs.has(k)) pairs.set(k, { a: Math.min(a, b), b: Math.max(a, b), cut: new Set(), at: [0, 0, 0], many: 0 }); return pairs.get(k); };
 {
@@ -68,6 +70,7 @@ const pairs = new Map(), pair = (a, b) => { const k = a < b ? a * pieces.length 
     }
 }
 
+took(`${pairs.size} pairs that touch`);
 // --- what is carried ---
 const group = Int32Array.from({ length: pieces.length }, (_, i) => i), top = (i) => { while (group[i] !== i) i = group[i] = group[group[i]]; return i; }, touch = pieces.map(() => []);
 pieces.forEach((p, k) => { if (body[k]) group[top(k)] = top(most); }); for (const p of pairs.values()) { group[top(p.a)] = top(p.b); touch[p.a].push(p.b); touch[p.b].push(p.a); }
@@ -77,8 +80,9 @@ const faults = [], sees = (list) => { let s = 0; for (const i of list) if (seen(
 const groups = new Map(); pieces.forEach((p, k) => { if (hard[k] && top(k) !== top(most)) { if (!groups.has(top(k))) groups.set(top(k), []); groups.get(top(k)).push(k); } });
 for (const list of groups.values()) { let best = [0.3, -1, -1, -1]; for (const k of list) for (const i of some(pieces[k], 1500)) { const [d, f] = nearest(P[3 * i], P[3 * i + 1], P[3 * i + 2], best[0], (f) => { const o = pieceOf(f); return top(o) !== top(k) && (hard[o] || body[o]); }); if (d < best[0]) best = [d, pieceOf(f), i, k]; } const first = list.reduce((a, b) => (pieces[b].long > pieces[a].long ? b : a)); if (!sees(some(pieces[first], 60))) continue; faults.push({ sort: 'FREE', deep: best[0] === 0.3 ? 0.3 : best[0], a: first, b: best[1], text: `${called(first)}${list.length > 1 ? ` and ${list.length - 1} more on it` : ''}: nothing carries it; ${best[1] < 0 ? 'nothing within 30 cm' : `${mm(best[0])} from ${body[best[1]] ? 'its skin' : called(best[1])}`}` }); }
 
+took('what is carried');
 // --- how deep, and what comes out ---
-const limb = (k) => pieces[k].bone.match(/^(leg\d+|arm[+-]?|a\d[+-]|fore[+-]|hand[+-])/)?.[1] ?? null, depth = (list, k) => { let d = 0, w = -1; for (const i of list) { const [e] = nearest(P[3 * i], P[3 * i + 1], P[3 * i + 2], 0.3, (f) => pieceOf(f) === k); if (e < 0.3 && e > d) { d = e; w = i; } } return [d, w]; };
+const limb = (k) => pieces[k].bone.match(/^(leg\d+|arm[+-]?|a\d[+-]|fore[+-]|hand[+-])/)?.[1] ?? null, depth = (list, k) => { let d = 0, w = -1; for (const i of list) { const [e] = nearest(P[3 * i], P[3 * i + 1], P[3 * i + 2], 0.3, () => true, alone[k]); if (e < 0.3 && e > d) { d = e; w = i; } } return [d, w]; };
 /** Piece a without what of it is cut by b, in the parts that leaves: [[its places, whether they are in b]...]. */
 function parted(a, b, cut) {
     const r = new Map(), get = (i) => { let j = i; while ((r.get(j) ?? j) !== j) j = r.get(j); r.set(i, j); return j; };
