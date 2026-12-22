@@ -7,7 +7,7 @@
 //   RAGGED       its skin has loose bits, open edges, or holes right through it (more than it was meant to: a mouth cut in too thin a jaw)
 //   THIN         skin no thicker than the cells it was cut from, and where
 //   TIED         skin that goes more than half with a bone of another part, not a neighbour's: a shoulder with the ear over it (ties.js; `ties` after the names: only this)
-//   EYES        more black balls on its left than one: they are taken for one eye, as wide as all of them (life.js)
+//   EYES        more black balls on its left than one: they are taken for one eye, as wide as all of them (life.js); or what is taken for it lies on no ball
 // Each line: FAULT <name> <what>: ...; and last FAULTS <name>: how many.
 import { stood, hashed } from '../viewer/standing.js';
 import { ties } from './ties.js'; import { bodyOf } from '../bodies/load.js';
@@ -81,6 +81,12 @@ for (const name of list.split(',')) {
     }
     lap('thin'); await tied(name, it, fault); lap('ties');
     const balls = it.lids ? pieces.filter((g) => g.kind === 'black ball' && g.at[0] > 0) : []; if (balls.length > 1) fault('EYES', `${balls.length} black balls on its left are taken for one eye of ${it.eye ? mm(2 * it.eye.r) : '?'} mm: ${balls.slice(0, 5).map((g) => `${mm(g.size[1])} mm at ${g.at.map((v) => v.toFixed(3)).join(' ')}`).join('; ')}`);
+    // (Whatever else is black and laid on may be taken for its eye with it, and is of no ball: a nose's holes, a mole. All that is so taken lies on one ball, or it is not one eye.)
+    if (it.lids && it.eye?.r) {
+        const lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9], of = []; for (let i = 0; i < it.n; i++) if (it.kind(i) === 'black ball' && it.P[3 * i] > 0) { of.push(i); for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], it.P[3 * i + a]); hi[a] = Math.max(hi[a], it.P[3 * i + a]); } }
+        const off = of.filter((i) => { const d = Math.hypot(...lo.map((v, a) => (it.P[3 * i + a] - (v + hi[a]) / 2) / Math.max(1e-6, (hi[a] - v) / 2))); return d < 0.8 || d > 1.2; }).length;
+        if (balls.length < 2 && off > 0.1 * of.length) fault('EYES', `what is taken for its left eye, ${mm(2 * it.eye.r)} mm high, is no ball: ${(100 * off / of.length).toFixed(0)}% of it lies off one; something black laid on its head is taken with it, or for it (its coat says no \`parts: true\`? then all that is laid on its head is)`);
+    }
     for (const { what, g, text, many } of [...alike.values()].slice(0, 14)) fault(what, `${many > 1 ? `${many} like this: ` : ''}${where(g)}: ${text}`);
     console.log(`FAULTS ${name}: ${say.length ? `${say.length}: ${[...new Set(say)].join(', ')}` : 'none'} (${pieces.length} pieces, ${Date.now() - began} ms: ${laps.join(', ')})`);
 }

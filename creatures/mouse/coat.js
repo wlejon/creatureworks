@@ -3,7 +3,7 @@ const mix = (a, b, t) => a + (b - a) * t, smooth = (a, b, x) => { const t = Math
 const over = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 // A wood mouse: warm brown over, sandier down its sides, white beneath; ears, feet, nose and tail bare and pink.
 export const coat = {
-        hair: { length: 0.05, shells: 40, density: 420, maxDist: 60, whiskers: { at: [0.045, 0.447, 0.735], wide: [0.035, 0.06], many: 16, long: 0.34, way: [1, 0.12, 0.25] } }, rough: 0.7,
+        hair: { length: 0.05, shells: 40, density: 420, maxDist: 60, whiskers: { at: [0.045, 0.447, 0.735], wide: [0.035, 0.06], many: 16, long: 0.34, way: [1, 0.12, 0.25] } }, rough: 0.7, parts: true,
         at([x, y, z], [nx, ny], on) {
             const BROWN = [0.07, 0.04, 0.021], SAND = [0.15, 0.085, 0.042], WHITE = [0.42, 0.38, 0.33], PINK = [0.3, 0.16, 0.135], DARK = [0.03, 0.02, 0.013];
             const fleck = 0.5 + 0.5 * noise(90 * x, 90 * y, 40 * z), foot = smooth(0.25, 0.6, on(/^leg\d\.[23]$/)), tail = on(/^tail/);
