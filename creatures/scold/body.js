@@ -14,7 +14,12 @@ const m = measured({
 });
 export const SCOLD = m.frame;
 const { piece, pair, at } = m;
-export const SCOLD_MOUTH = mouth({ at, K, line: [[44, 402], [72, 400], [104, 394], [150, 383], [200, 371], [250, 360], [296, 354], [326, 354]], hinge: HINGE, wide: 96, gap: 6, meets: true, groove: 5, lips: [[44, 38], [58, 44], [86, 58], [114, 66], [143, 66], [171, 62], [199, 56], [227, 50], [255, 44], [284, 48], [312, 54], [330, 58]] });
+export const SCOLD_MOUTH = mouth({ at, K, line: [[44, 402], [72, 400], [104, 394], [150, 383], [200, 371], [250, 360], [296, 354], [326, 354]], hinge: HINGE, wide: 96, gap: 6, meets: true, groove: 5, deep: [392, 46], lips: [[44, 38], [58, 44], [86, 58], [114, 66], [143, 66], [171, 62], [199, 56], [227, 50], [255, 44], [284, 48], [312, 54], [330, 58]] });
+const OUT = [[58, 44], [86, 58], [143, 66], [199, 56], [255, 44], [330, 58]].map(([x, o]) => [at([x, 0])[2], o * K]);
+/** How far out its lips are, that far along its head (m). */
+export const lipsOut = (z) => { let i = 1; while (i + 1 < OUT.length && z < OUT[i][0]) i++; const [a, b] = [OUT[i - 1], OUT[i]], t = Math.max(0, Math.min(1, (z - a[0]) / (b[0] - a[0]))); return a[1] + (b[1] - a[1]) * t; };
+/** Where its mouth goes on in behind its lips' corner, for its coat: half how wide, and from where to where along its head. */
+export const THROAT = { half: 48 * K, front: at([318, 0])[2], back: at([392, 0])[2] };
 /** Rows of [x, y, half its height, half its width], drawn out and laid end to end. */
 const along = (bone, rows, N, also) => { const L = drawn(rows, N); for (let i = 0; i + 1 < L.length; i++) { const [a, b] = [L[i], L[i + 1]]; piece(typeof bone === 'string' ? bone : bone(a, b), a, b, a[2], b[2], undefined, { flat: a[3] / a[2], flatb: b[3] / b[2], melt: 0.012, ...also }); } };
 // Its skull and its long nose, from its lip's end back; its lower jaw, its chin slack.
@@ -57,7 +62,11 @@ export const scoldOpts = {
         // Its teeth: great flat yellow pegs, those below longest, as one that chews all day; its tongue.
         const TOOTH = (u) => [0.55 - 0.26 * (1 - u), 0.44 - 0.24 * (1 - u), 0.24 - 0.14 * (1 - u)], lip = SCOLD_MOUTH.lip;
         for (const [bone, sign, long, row] of [['jaw', 1, 17, [[96, 6.5], [99, 20], [108, 32]]], ['head', -1, 13, [[102, 7], [105, 21], [114, 33]]]]) for (const [x, out] of row) for (const s of [1, -1]) { const z = at([x, 0])[2], y = lip(z) - sign * 9 * K; horn(t, [[s * out * K, y - sign * 9 * K, z], [s * out * K, y + sign * 0.5 * long * K, z + 2 * K], [s * out * K, y + sign * long * 0.92 * K, z + 2 * K]], 7.4 * K, { bone: of[bone], color: TOOTH, sharp: 0.22, U: 8, V: 10 }); }
-        SCOLD_MOUTH.tongue(t, horn, { from: 330, to: 122, r: 17, of });
+        // (What it grinds with, worn low, a row in each cheek above and below.)
+        for (let i = 0; i < 6; i++) for (const [bone, sign, out, tall] of [['head', -1, 30, 6], ['jaw', 1, 27, 5]]) for (const s of [1, -1]) { const z = at([222 + 20 * i + (sign > 0 ? 9 : 0), 0])[2], y = lip(z) - sign * 6 * K; horn(t, [[s * out * K, y - sign * 8 * K, z], [s * out * K, y, z], [s * (out - 1) * K, y + sign * tall * K, z]], 10 * K, { bone: of[bone], color: TOOTH, sharp: 0.12, U: 8, V: 7 }); }
+        // (Its tongue, thick and round-backed, humped at its root, a furrow down it that is only its colour.)
+        const lies = [[372, 0], [300, 9], [220, 8], [150, 6], [112, 2]].map(([x, up]) => { const z = at([x, 0])[2]; return [0, lip(z) - 6 * K + up * K, z]; });
+        horn(t, lies, 19 * K, { bone: of.jaw, color: (u) => { const v = 0.75 + 0.35 * u; return [0.3 * v, 0.07 * v, 0.065 * v]; }, flat: 1.75, sharp: 0.78, U: 20, V: 24 });
     },
 };
 export const make = (cell = 0.006, real = false) => ({ ...SCOLD_MOUTH.hang({ frame: SCOLD, ...skinned(SCOLD, scoldParts(), { ...scoldOpts, cell, coat: () => [...GREY, 0], clay: real ? undefined : GREY }) }), mouth: SCOLD_MOUTH, mid: 0, tips: {}, look: [0.6, 0] });
