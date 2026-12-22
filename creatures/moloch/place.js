@@ -116,6 +116,8 @@ const row = (at, yaw, s, up = 1) => { const c = Math.cos(yaw) * s, n = Math.sin(
 const TRAIL = 7, trail = (s) => { const u = ((s % TRAIL) + TRAIL) % TRAIL - TRAIL / 2, x = u, z = 0.12 * Math.sin(1.7 * u) + 0.05 * Math.sin(4.1 * u + 1); return [x, high(x, z), z]; };
 export const HUMMOCKS = [[-1.75, -1.25, 0.95], [2.2, -1.7, 1.1], [-2.7, 1.7, 1.15], [3.0, 1.9, 0.9], [0.7, -3.2, 1.2], [-4.6, -0.4, 1.3], [4.9, 0.2, 1.2]];
 
+export function groundOf() { const ground = new bro.creature.Ground(), cell = 0.05, G = 281, H = new Float32Array(G * G); for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) H[j * G + i] = high((i - G / 2) * cell, (j - G / 2) * cell); ground.set('sand', -G / 2 * cell, -G / 2 * cell, cell, G, G, H); return ground; }
+
 export function place(scene) {
     const sun = scene.createLight({ type: 'directional', direction: V.unit([-0.66, -0.52, -0.36]), color: [1, 0.90, 0.76], intensity: 112000, castsShadow: true, name: 'sun' }), made = [sun];
     scene.setAtmosphere({ groundAlbedo: [0.42, 0.17, 0.07] }); scene.setBloom({ threshold: 1.3, intensity: 0.18 });
@@ -124,7 +126,7 @@ export function place(scene) {
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const x = S[i], z = S[j], o = 3 * (j * n + i); P.set([x, high(x, z), z], o); N.set(V.unit([high(x - 0.04, z) - high(x + 0.04, z), 0.08, high(x, z - 0.04) - high(x, z + 0.04)]), o); if (i + 1 < n && j + 1 < n) { const a = j * n + i; I.set([a, a + n, a + 1, a + 1, a + n, a + n + 1], q); q += 6; } }
     const sand = scene.createMesh({ name: 'sand', positions: P, normals: N, indices: I, color: [1, 1, 1], roughness: 0.92 }), prints = new Float32Array(4 * PRINTS), kept = bro.kernel.createBuffer(prints); sand.setShader({ module: SAND, file: 'moloch_sand.bk', uniforms: { prints: 0 } }); sand.setShaderBuffer('prints', kept); made.push(sand); let many = 0;
     // What its rig walks on: the same, on an even grid.
-    const ground = new bro.creature.Ground(), cell = 0.05, G = 281, H = new Float32Array(G * G); for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) H[j * G + i] = high((i - G / 2) * cell, (j - G / 2) * cell); ground.set('sand', -G / 2 * cell, -G / 2 * cell, cell, G, G, H);
+    const ground = groundOf();
     // Spinifex, near by where it is wanted, farther off anywhere; pebbles.
     const rnd = random(12), rows = HUMMOCKS.map(([x, z, s]) => row([x, high(x, z), z], 6 * rnd(), s)); for (let k = 0; k < 130; k++) { const far = 6.5 + 34 * rnd() ** 1.2, g = 2 * Math.PI * rnd(), x = far * Math.cos(g), z = far * Math.sin(g); rows.push(row([x, high(x, z), z], 6 * rnd(), 0.8 + 0.9 * rnd())); }
     const many2 = (name, mesh, rows, more) => { const m = scene.createInstancedMesh({ name, mesh, capacity: rows.length, instances: new Float32Array(rows.flat()), color: [1, 1, 1], ...more }); made.push(m); return m; };

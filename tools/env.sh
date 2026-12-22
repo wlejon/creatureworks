@@ -34,4 +34,6 @@ older() { local w=viewer/worn/$1.json f n=; [ -f "$w" ] || return 0; for f in cr
 cpu() { local s=$1 f=$2; shift 2; turn cpu "$CPUS" nice -n 10 timeout "$s" "$RUN" --no-gpu --grant files "$BRO/tests/_smoke_app" "$H/$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }
 body() { local s=$1 f=$2; shift 2; turn cpu "$CPUS" nice -n 10 timeout "$s" "$RUN" --no-gpu --grant files "$SHOP/demos/menagerie" "$H/$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }
 gpu() { local s=$1 w=$2 h=$3 f=$4; shift 4; BRO_VK_DEVICE=${DEV:-1} turn gpu "$(places "$f" "$w")" timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H" "$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }
+# (One that is alive in its act, its motion.js says so, is played once on the card and written down before any judge asks for it:  keptalive <act>)
+keptalive() { grep -q "export const ALIVE" "creatures/${1%%_*}/motion.js" 2>/dev/null || return 0; bare 110 320 180 judge/keepact.js "$1"; }
 bare() { local s=$1 w=$2 h=$3 f=$4; shift 4; BRO_VK_DEVICE=${DEV:-1} turn gpu "$(places "$f" "$w")" timeout "$s" "$RUN" --width "$w" --height "$h" --grant files "$H/viewer/bare" "$H/$f" -- "$@" < /dev/null 2>&1; ended $? $s "$f"; }

@@ -16,8 +16,14 @@ export async function stagedAct(name) {
     return { name, own, body, act, names: NAMES, parents: Object.fromEntries(NAMES.map((n, i) => [n, NAMES[UP[i]]])), count: act.count, rate: act.rate ?? motion.RATE ?? 60, at: (s) => M.subarray(16 * nb * s, 16 * nb * (s + 1)), made: apart(true) < apart(false) };
 }
 
-export function plainBody({ body, names, made }) {
-    const list = [body.make ? body.make().raw : body.skinOf(), body.armsOf?.(), body.hard?.()].filter(Boolean), n = list.reduce((s, g) => s + g.P.length / 3, 0);
+/** Its bare skin alone, { P, N, I, W, B }: kept, for a fox's takes a minute to make. */
+export function plainSkin(own, body) {
+    const files = [...['body', 'hide', 'groom', 'sizes'].map((f) => `creatures/${own}/${f}.js`).filter((f) => require('fs').existsSync(`${HOME}/${f}`)), 'bodies/plain.js', 'bodies/hide.js', 'bodies/vec.js', 'bodies/eyes.js'];
+    return kept(`plain_${own}`, files, () => { const { P, N, I, W, B } = body.make ? body.make().raw : body.skinOf(), whole = (a) => (a instanceof Uint32Array ? a : Uint32Array.from(a)), real = (a) => (a instanceof Float32Array ? a : Float32Array.from(a)); return { P: real(P), N: real(N), I: whole(I), W: real(W), B: whole(B) }; });
+}
+
+export function plainBody({ own, body, names, made }) {
+    const list = [plainSkin(own, body), body.armsOf?.(), body.hard?.()].filter(Boolean),n = list.reduce((s, g) => s + g.P.length / 3, 0);
     const P = new Float32Array(3 * n), N = new Float32Array(3 * n), W = new Float32Array(4 * n), B = new Uint32Array(4 * n), bone = new Uint32Array(n), I = new Uint32Array(list.reduce((s, g) => s + g.I.length, 0)); let at = 0, to = 0;
     for (const g of list) { P.set(g.P, 3 * at); N.set(g.N, 3 * at); W.set(g.W, 4 * at); B.set(g.B, 4 * at); for (const i of g.I) I[to++] = i + at; at += g.P.length / 3; }
     for (let i = 0; i < n; i++) { let k = 0; for (let e = 1; e < 4; e++) if (W[4 * i + e] > W[4 * i + k]) k = e; bone[i] = B[4 * i + k]; }

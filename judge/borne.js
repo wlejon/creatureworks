@@ -7,10 +7,10 @@
 //   glides   it goes along and nothing that touches stands still: how far, and how much of that across the way it goes (one that skates does it along itself)
 //   sinks    a part goes into the ground (snow, a hole)
 //   jumps    a joint is off its own path for a moment (judge/strange.js's jolts; not its lids, eyes and ears, which are quick)
-// The ground is y = 0; one that flies, swims or holds on to something is said not to be judged. Its weight is that of its body's volume, a thing as heavy in one part as in another.
-import { whoActs } from '../acts/load.js'; import { HOME } from '../tools/home.js'; import { stood } from '../viewer/standing.js'; import { called, strange } from './strange.js'; import { kept } from '../bodies/kept.js';
+// The ground is y = 0, or as high as its motion.js says (export const GROUND = (x, z) => ...); one that flies, swims or holds on to something is said not to be judged. Its weight is that of its body's volume, a thing as heavy in one part as in another.
+import { whoActs } from '../acts/load.js'; import { HOME } from '../tools/home.js'; import { stood } from '../viewer/standing.js'; import { called, strange } from './strange.js'; import { kept } from '../bodies/kept.js'; import { plainSkin } from './stagedact.js';
 const [who, from = 0, to = 1e9] = scriptArgs, own = whoActs(who), say = (s) => console.log(`BORNE ${s}`), HZ = 60, G = 9.81;
-const motion = await import(`../creatures/${own}/${'motion'}.js`), { NAMES, AT, UP } = await import(`../creatures/${own}/${'body'}.js`); if (!motion.bake) throw new Error(`BORNE FAIL: creatures/${own}/motion.js has no bake()`);
+const motion = await import(`../creatures/${own}/${'motion'}.js`), { NAMES, AT, UP } = await import(`../creatures/${own}/${'body'}.js`); if (!motion.bake) throw new Error(`BORNE FAIL: creatures/${own}/motion.js has no bake()`); const ground = motion.GROUND ?? (() => 0);
 if (motion.ACTS && !motion.ACTS[who]) throw new Error(`BORNE FAIL: ${own} has several acts, say which: ${Object.keys(motion.ACTS).join(', ')}`);
 // (Kept as its show.js keeps it, so that it is worked out once for both.)
 const T = [Date.now()], act = kept(who === own ? `${own}_act` : who, motion.FROM ?? [`creatures/${own}/motion.js`, `creatures/${own}/body.js`], () => motion.bake(who === own ? undefined : who)); T.push(Date.now()); const nb = NAMES.length, every = Math.round((act.rate ?? motion.RATE ?? 60) / HZ), A = act.all, n = Math.floor((act.count - 1) / every) + 1, o = (s, b) => 16 * (s * every * nb + b);
@@ -25,7 +25,7 @@ const WAYS = []; for (let i = 0; i < 40; i++) { const y = 1 - 2 * (i + 0.5) / 40
 // (Plates and the like may each have a bone of its own, after the body's: they are left out, the skin under them is judged.)
 // (Its bare skin where its body.js gives it, and its horn, `hard()`, if it has such: what is laid over it, scale by scale, takes a minute to make and bears nothing. Else all that it gives to be drawn.)
 const body = await import(`../creatures/${own}/${'body'}.js`), bare = () => {
-    const l = [['skin', body.skinOf()], ...(body.hard ? [['hard', body.hard()]] : [])], n = l.reduce((s, [, g]) => s + g.P.length / 3, 0), P = new Float32Array(3 * n), bone = new Uint32Array(n), I = [], ends = []; let at = 0;
+    const l = [['skin', body.skinOf && body.skinOf.length < 2 ? body.skinOf() : plainSkin(own, body)],...(body.hard ? [['hard', body.hard()]] : [])], n = l.reduce((s, [, g]) => s + g.P.length / 3, 0), P = new Float32Array(3 * n), bone = new Uint32Array(n), I = [], ends = []; let at = 0;
     for (const [k, g] of l) { const m = g.P.length / 3; P.set(g.P, 3 * at); for (let i = 0; i < m; i++) { let w = -1; for (let e = 0; e < 4; e++) if (g.W[4 * i + e] > w) { w = g.W[4 * i + e]; bone[at + i] = g.B[4 * i + e]; } } for (const i of g.I) I.push(i + at); at += m; ends.push([k, at]); }
     return { n, P, I, bone, kind: (i) => ends.find(([, e]) => i < e)[0] };
 };
@@ -36,25 +36,25 @@ const flesh = [...Array(it.n).keys()].some((i) => it.kind(i) === 'skin') ? 'skin
 for (let t = 0; t < it.I.length; t += 3) { const [i, j, k] = [it.I[t], it.I[t + 1], it.I[t + 2]]; if ((flesh && it.kind(i) !== flesh) || it.bone[i] >= nb) continue; const p = [i, j, k].map((q) => [it.P[3 * q], it.P[3 * q + 1], it.P[3 * q + 2]]), [a, b, c] = p, v = (a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6, w = W[it.bone[i]]; w[3] += v; for (let e = 0; e < 3; e++) w[e] += v * (a[e] + b[e] + c[e]) / 4; }
 return { pts, W }; };
 // (Kept: to make a whole skin again only to see how it goes is most of the time this takes.)
-const [none, sure] = [Symbol(), [...files, 'viewer/standing.js', 'judge/borne.js', 'bodies/hide.js', 'bodies/vec.js', 'bodies/eyes.js']]; let there = none; try { there = kept(`borne_${own}`, sure, () => { throw none; }); } catch (e) { if (e !== none) throw e; } if (there === none) { it = body.skinOf && body.skinOf.length < 2 ? bare() : await stood(null, HOME, own); const l = laid(); there = kept(`borne_${own}`, sure, () => l); }
+const [none, sure] = [Symbol(), [...files, 'viewer/standing.js', 'judge/borne.js', 'bodies/hide.js', 'bodies/vec.js', 'bodies/eyes.js']]; let there = none; try { there = kept(`borne_${own}`, sure, () => { throw none; }); } catch (e) { if (e !== none) throw e; } if (there === none) { it = body.skinOf && (body.skinOf.length < 2 || body.make) ? bare() : await stood(null, HOME, own); const l = laid(); there = kept(`borne_${own}`, sure, () => l); }
 const { pts, W } = there; T.push(Date.now());
 const mass = W.reduce((s, w) => s + w[3], 0), heart = (s) => { const c = [0, 0, 0]; for (let b = 0; b < nb; b++) { const [x, y, z, m] = W[b], i = o(s, b), k = base(b), X = x - m * k[0], Y = y - m * k[1], Z = z - m * k[2]; for (let e = 0; e < 3; e++) c[e] += A[i + e] * X + A[i + 4 + e] * Y + A[i + 8 + e] * Z + A[i + 12 + e] * m; } return c.map((v) => v / mass); };
 const ends = [0, 1, 2].map((e) => { let lo = 1e9, hi = -1e9; for (const p of pts.flat()) { lo = Math.min(lo, p[e]); hi = Math.max(hi, p[e]); } return hi - lo; }), long = Math.max(...ends), NEAR = 0.012 * long, a0 = Math.max(0, Math.round(from * HZ)), b0 = Math.min(n - 1, Math.round(to * HZ)), sec = (s) => (s / HZ).toFixed(2), LEGS = AT.flatMap((p, b) => (/^leg\d+\.0$/.test(NAMES[b]) ? [{ side: Math.sign(p[0]), fore: p[2] > AT[0][2] + 0.1 * long, joints: 4 }] : [])), name = (b) => called(NAMES[b], { legs: LEGS }), cm = (v) => `${(100 * v).toFixed(1)} cm`;
 
 // ── What touches, at every moment ──────────────────────────────────────────
 const low = new Float32Array(n), lowest = new Int32Array(n), touch = [], C = []; for (let s = 0; s < n; s++) C.push(heart(s));
-for (let s = 0; s < n; s++) { const t = new Map(); let m = 1e9; for (let b = 0; b < nb; b++) for (const p of pts[b]) { const q = on(s, b, p); if (q[1] < m) { m = q[1]; lowest[s] = b; } if (q[1] < NEAR) { if (!t.has(b)) t.set(b, []); t.get(b).push([q, p]); } } low[s] = m; touch.push(t); }
+for (let s = 0; s < n; s++) { const t = new Map(); let m = 1e9; for (let b = 0; b < nb; b++) for (const p of pts[b]) { const q = on(s, b, p), y = q[1] - ground(q[0], q[2]); if (y < m) { m = y; lowest[s] = b; } if (y < NEAR) { if (!t.has(b)) t.set(b, []); t.get(b).push([q, p]); } } low[s] = m; touch.push(t); }
 const runs = (test, least) => { const out = []; let k = -1; for (let s = a0; s <= b0 + 1; s++) { const y = s <= b0 && test(s); if (y && k < 0) k = s; if (!y && k >= 0) { if (s - k >= least) out.push([k, s - 1]); k = -1; } } return out; };
 const finds = [] /* (kept for tools/worst.sh to picture: when, and where) */, wrong = [], tell = (bad, s) => { if (bad) wrong.push(s); say(`${bad ? 'FAIL' : '     '} ${s}`); }, aloft = runs((s) => !touch[s].size, 6), off = aloft.reduce((s, [p, q]) => s + q - p + 1, 0) / (b0 - a0 + 1);
 say(`${who}: ${((b0 - a0) / HZ).toFixed(1)} s, ${long.toFixed(2)} m long, ${nb} bones, ${(1000 * mass).toFixed(1)} litres; on the ground ${Math.round(100 * (1 - off))}% of it`);
 if (mass <= 0) say('FAIL its body has no inside that can be weighed: it was not judged for its weight');
 const H = 5, speedUp = (s, e) => { const p = Math.max(H, Math.min(n - 1 - H, s)); return (C[p + H][e] - 2 * C[p][e] + C[p - H][e]) * (HZ / H) ** 2; };
-if (off > 0.6) say('NOT JUDGED for what bears it: it is off the ground (y = 0) nearly all the time, so it flies, swims or holds on to something');
+if (off > 0.6) say('NOT JUDGED for what bears it: it is off the ground nearly all the time, so it flies, swims or holds on to something');
 else if (mass > 0) {
     for (const [p, q] of aloft) { let g = 0, m = 0; for (let s = p + 2; s <= q - 2; s++) { g -= speedUp(s, 1); m++; } g /= Math.max(1, m); if (q - p > 8 && g < 0.6 * G) finds.push({ what: 'hangs', says: 'hangs', t: (p + q) / 2 / HZ, at: C[(p + q) >> 1] }); if (q - p > 8) tell(g < 0.6 * G, `hangs: nothing touches from ${sec(p)} to ${sec(q)} s, ${cm(Math.max(...low.slice(p, q + 1)))} up at most, and it falls at ${(g / G).toFixed(2)} of what a thing falls at`); }
     // (Where its weight comes down, with how it speeds up: against the outline of what it touches.)
     const outside = (s) => {
-        const l = [...touch[s].values()].flat().map(([q]) => [q[0], q[2]]); if (!l.length) return 0; const up = Math.max(0.3 * G, G + speedUp(s, 1)), z = [0, 2].map((e) => C[s][e] - C[s][1] * speedUp(s, e) / up);
+        const l = [...touch[s].values()].flat().map(([q]) => [q[0], q[2]]); if (!l.length) return 0; const up = Math.max(0.3 * G, G + speedUp(s, 1)), z = [0, 2].map((e) => C[s][e] - (C[s][1] - ground(C[s][0], C[s][2])) * speedUp(s, e) / up);
         l.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const turn = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), half = (l) => { const h = []; for (const p of l) { while (h.length > 1 && turn(h.at(-2), h.at(-1), p) <= 0) h.pop(); h.push(p); } h.pop(); return h; }, hull = l.length > 2 ? [...half(l), ...half([...l].reverse())] : l;
         let within = hull.length > 2, d = 1e9; for (let i = 0; i < hull.length; i++) { const a = hull[i], b = hull[(i + 1) % hull.length], x = b[0] - a[0], y = b[1] - a[1], u = Math.max(0, Math.min(1, ((z[0] - a[0]) * x + (z[1] - a[1]) * y) / (x * x + y * y || 1))); d = Math.min(d, Math.hypot(z[0] - a[0] - u * x, z[1] - a[1] - u * y)); if (turn(a, b, z) < 0) within = false; } return within ? 0 : d;
     };

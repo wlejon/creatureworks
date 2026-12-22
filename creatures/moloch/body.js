@@ -18,7 +18,7 @@ export const toe = (end, s, k, u) => { const [a, l] = TOES[end][k], f = LEG[end]
 export const BONES = [['pelvis', [0, 0.180, -0.200]], ['loin', [0, 0.185, -0.070]], ['chest', [0, 0.182, 0.060]], ['neck0', [0, 0.186, 0.175]], ['head', [0, 0.190, 0.232]], ['lid+', EYE.at], ['lid-', [-EYE.at[0], EYE.at[1], EYE.at[2]]]];
 for (let i = 0; i < TAILS; i++) BONES.push([i ? `tail${i}` : 'tail', tailAt(i / TAILS)]);
 for (const [l, [end, s]] of [['hind', 1], ['fore', 1], ['hind', -1], ['fore', -1]].entries()) for (let k = 0; k < 3; k++) BONES.push([`leg${l}.${k}`, [LEG[end][k][0] * s, LEG[end][k][1], LEG[end][k][2]]]);
-export const NAMES = BONES.map(([n]) => n), OF = Object.fromEntries(NAMES.map((n, i) => [n, i])), UP = hangOf(BONES);
+export const NAMES = BONES.map(([n]) => n), AT = BONES.map(([, a]) => a),OF = Object.fromEntries(NAMES.map((n, i) => [n, i])), UP = hangOf(BONES);
 
 /** Its trunk, from its tail's root to its neck: [z, its back, its belly, half its width]. */
 export const TRUNK = drawn([[-0.310, 0.204, 0.138, 0.036], [-0.240, 0.236, 0.108, 0.070], [-0.160, 0.264, 0.086, 0.114], [-0.050, 0.278, 0.074, 0.146], [0.050, 0.271, 0.078, 0.140], [0.130, 0.252, 0.098, 0.104], [0.190, 0.236, 0.128, 0.064], [0.235, 0.232, 0.146, 0.048]], 28);

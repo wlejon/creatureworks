@@ -92,7 +92,7 @@ What such bodies and acts share is made already:
 | `lib/look/sheets.js` | those chains drawn as webs and ribbons, laid by the card |
 | `motion/grip.js` | a leg of two bones to where its foot has hold, and a foot that closes round a bough |
 
-**One that goes in worlds** (`creatures/moloch/`, the thorny devil, is the one to read) has no act worked out beforehand: the engine's rig walks it where it is sent. Its bones are named as `lib/rig.js` has them, its `hide.js` exports `make(level)`, and its `creature.jsonc` has a `game`, with `"covered": true` and what it `goes` on (`four legs`, or `four legs out to its sides`). Its look is `creatures/<name>/cover.bk`.
+**One that goes in worlds** (`creatures/moloch/`, the thorny devil, is the one to read) has no act worked out beforehand: the engine's rig walks it where it is sent. What it is told in its show is in its `motion.js`, which says `ALIVE`, and how high its ground is (`GROUND`); its `bake()` plays that once where there is a scene and writes it down, so that `through.sh`, `worst.sh` and `staged.sh <name> judge` can judge it like the others. Its bones are named as `lib/rig.js` has them, its `hide.js` exports `make(level)`, and its `creature.jsonc` has a `game`, with `"covered": true` and what it `goes` on (`four legs`, or `four legs out to its sides`). Its look is `creatures/<name>/cover.bk`.
 
     bash tools/cover.sh <name> 0        its skin for near by, into viewer/worn/ (1: the one for far off)
 
