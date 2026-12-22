@@ -9,6 +9,8 @@ import { heldBy } from '../../bodies/plain.js';
 import { WEBS } from '../../bodies/webs.js';
 import { CORNER, atLip, below, painted, scales, tones } from './hide.js';
 
+/** Where the sun stands over her ledge. */
+export const SUN = V.unit([0.62, 0.150, 0.78]); const WGSL = (v) => `vec3<f32>(${v.map((c) => c.toFixed(5))})`;
 export const NOISE = `
 fn h31(p: vec3<f32>) -> f32 { let q = fract(p * vec3<f32>(0.1031, 0.1030, 0.0973)); let d = dot(q, q.yzx + vec3<f32>(33.33)); return fract((q.x + q.y + d) * (q.z + d)); }
 fn n3(p: vec3<f32>) -> f32 {
@@ -107,7 +109,8 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let thin = (0.30 + 0.70 * smoothstep(0.02, 0.34, m)) * (0.55 + 0.45 * smoothstep(0.10, 0.75, q.y)) * (0.70 + 0.60 * mottle);
     o.base_color = c * vec3<f32>(1.0, 0.74, 0.70); o.roughness = 0.56 + 0.14 * fine; o.specular = 0.10; o.leaf = 1.0; o.subsurface = 0.46 * thin * (1.0 - 0.85 * v1) * (1.0 - 0.45 * v2) * (1.0 - lies);
     let rough = (vec3<f32>(n3(p * 85.0), n3(p * 85.0 + vec3<f32>(31.0)), n3(p * 85.0 + vec3<f32>(67.0))) - vec3<f32>(0.5)) * 0.10 * near;
-    o.normal = normalize(s.normal + rough);
+    // (Not where the sun only grazes it: a shadow is looked for a little off the side the sun is on, and grain that turns that side about from place to place breaks the shadow into flakes.)
+    o.normal = normalize(s.normal + rough * smoothstep(0.06, 0.30, abs(dot(s.normal, ${WGSL(SUN)}))));
     return o;
 }`;
 const HORN = `${COMMON}
@@ -194,7 +197,8 @@ export function scoria(scene, how) {
             M.set(m); for (const [i, k] of ['lidL', 'lidR'].entries()) { const o = 16 * OF[k], h = 16 * OF.head, H = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => m[h + 4 * c + r])), q = times(H, about(axes[i], LID * (0.80 * blink + 0.20))), c = E[i].at, p = [0, 1, 2].map((r) => m[h + 12 + r] + H[3 * r] * c[0] + H[3 * r + 1] * c[1] + H[3 * r + 2] * c[2] - (q[3 * r] * c[0] + q[3 * r + 1] * c[1] + q[3 * r + 2] * c[2])); for (let r = 0; r < 3; r++) { for (let e = 0; e < 3; e++) M[o + 4 * e + r] = q[3 * r + e]; M[o + 12 + r] = p[r]; } }
             for (const n of all) if (n !== nodes.web) n.setSkinningMatrices(M); ribs.write(web.fold(M, loads));
         },
-        tell(name, value) { for (const n of all) n.setShaderUniform(name, value); },
+        // (From the shot over the cloud on, that begins at 37.55 s in show.js, none falls on her wings either: the sun goes along them there, and what shades them comes and goes in hard-edged stains as they beat.)
+        tell(name, value) { if (name === 'time') nodes.web.receivesShadow = value < 37.55; for (const n of all) n.setShaderUniform(name, value); },
         destroy() { for (const n of all) n.destroy(); dyes.destroy?.(); ribs.destroy?.(); },
     };
 }

@@ -3,12 +3,11 @@
 //   high(x, z): the ground. Where she goes it is level; the edge is at z = 1.3 before (0, 0).
 // Her dust is laid out here too: a little from under each foot, a cloud of ash off her as she shakes, what her wings blow up as she goes; and the sparks she calls up.
 import { V, clamp, random, smooth } from '../../bodies/vec.js';
-import { NOISE } from './look.js';
+import { NOISE, SUN } from './look.js';
 import { FALLS, HERE, LEAP } from './motion.js';
 import { AT, LIPS, NECK, OF, hd } from './body.js';
 
 const FIRE = [32.02, 33.70]; // (from when to when it comes out of her: motion.js's jaw and glow go with it)
-export const SUN =V.unit([0.62, 0.150, 0.78]);
 const hash = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }, n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v); return (hash(i, j) * (1 - a) + hash(i + 1, j) * a) * (1 - b) + (hash(i, j + 1) * (1 - a) + hash(i + 1, j + 1) * a) * b; };
 const brink = (x) => 1.32 + 0.35 * (n2(0.9 * x + 40, 3) - 0.5) - 0.020 * x * x / (1 + 0.03 * Math.abs(x) ** 1.3);
 export function high(x, z) {
