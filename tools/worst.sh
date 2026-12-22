@@ -20,5 +20,6 @@ mkdir -p $D ${D}_moves; older "$a"
 [ "$a" = all ] && SEEN=1; [ -n "$SEEN" ] || { rm -f film/through/${a}_*.json; bash tools/through.sh "$a" | grep -E "FAIL|not judged|rror"; }
 told() { grep -E "WORST|rror|    at" | grep -vE "permissions|setCamera|viewport3d" | sed 's/^.*WORST /WORST /' | cut -c1-260; }
 cpu 60 judge/pickworst.js "$H" "$a" "$n" "$H/$D/list.json" | told
-[ "$a" = all ] || cpu 100 judge/pickmoves.js "$H" "$a" $(( (n + 1) / 2 )) "$H/${D}_moves/list.json" | told
+# (A bird of bodies/birds.js keeps no act for judge/strange.js to read: said, and not passed over as if nothing were found.)
+if [ "$a" = all ]; then :; elif ! ls viewer/gone | grep -qE "^${a}_[^.]*\.json$"; then echo "NOT JUDGED: how $a moves: none of its acts is kept in viewer/gone (a bird's flights and perches have judges of their own: judge/judgetrip.js, judge/judgefly.js)"; echo "[]" > ${D}_moves/list.json; else cpu 100 judge/pickmoves.js "$H" "$a" $(( (n + 1) / 2 )) "$H/${D}_moves/list.json" | told; fi
 for l in $D ${D}_moves; do case "$(cat $l/list.json 2>/dev/null)" in ""|"[]") false;; esac || { rm -f $l.jpg; continue; }; [ $l = $D ] && c= || c=3; C=$c bash tools/moments.sh $l/list.json $(basename $l); done

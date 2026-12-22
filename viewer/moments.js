@@ -3,7 +3,7 @@
 // list: [{ act, t, at?: [x, y, z] (where to look, as its bones are told: about its own middle), out?: [x, y, z] (from which way), wide? (m: how much of it the picture is high), text }]      (no `at`: the whole of it, from its left and before it)
 //       world?: `at` is in the world, not about its middle; seen?: from where it is looked at at that time (several moments from one place)
 //       cast?: [acts], said?: { rides or stands } (several together, as creature.jsonc places them; `at` is then in the world)
-import { gone } from './gone.js'; import { riding, standing } from './ride.js';
+import { gone } from './gone.js'; import { riding, standing } from './ride.js'; import { birdOn } from '../judge/birdact.js'; import { pieces } from './pieces.js';
 const fs = require('fs'), [home, out, file] = scriptArgs, list = JSON.parse(fs.readFileSync(file, 'utf8')), scene = document.querySelector('canvas').getContext('scene'), W = innerWidth, H = innerHeight, FOV = 24, unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((c) => c / l); };
 const sun = scene.createLight({ type: 'directional', direction: [-0.55, -0.7, -0.35], color: [1, 0.96, 0.9], intensity: 100000, castsShadow: true }); scene.setAtmosphere({ groundAlbedo: [0.3, 0.3, 0.3] }); scene.setExposure({ mode: 'fixed', ev: 14.3 }); scene.setMSAA(8);
 const floor = scene.createMesh({ name: 'floor', mesh: 'plane', halfW: 200, halfD: 200, color: '#8d8880', roughness: 0.95 });
@@ -18,7 +18,7 @@ for (const m of [...list.keys()].sort((a, b) => list[a].act.localeCompare(list[b
         const from = list[m].from ?? home, kind = `${from} ${act.split('_')[0]}`; if (shown?.act !== `${from} ${act}`) {
             if (shown) shown.g.leave(); shown = null; const { cast, said } = list[m];
             if (cast) { coat?.destroy(); coat = null; const its = []; for (const c of cast) { const seat = its[0] && [said.rides ?? said.stands].flat()[its.length - 1]; its.push(gone(scene, home, c, undefined, undefined, seat && (said.rides ? riding(its[0], seat) : standing(seat)), seat?.scale ?? 1)); } shown = { act, g: { ...its[0], draw: (u) => { for (const i of its) i.draw(Math.min(u, i.time - 1e-3)); }, where: () => [0, 0, 0, 0], leave: () => { for (const i of its) i.destroy(); } } }; }
-            else { const g = gone(scene, from, act, undefined, undefined, undefined, 1, 1, whose === kind ? coat : (coat?.destroy(), coat = null)); coat ??= g.worn; whose = kind; shown = { act: `${from} ${act}`, g }; }
+            else { const lent = whose === kind ? coat : (coat?.destroy(), coat = null), g = fs.existsSync(`${from}/viewer/gone/${act}.json`) ? gone(scene, from, act, undefined, undefined, undefined, 1, 1, lent) : birdOn(scene, act, fs.readFileSync(`${home}/viewer/piece.bk`, 'utf8'), pieces, lent) /* (a bird's: worked out now) */; coat ??= g.worn; whose = kind; shown = { act: `${from} ${act}`, g }; }
         }
         const g = shown.g; for (const u of [t - 0.1, t - 0.05, t]) { g.draw(Math.max(0, Math.min(g.time - 1e-3, u))); advanceTime(17); } const [x, y, z] = g.where(t);
         const tall = g.long ?? 1, head = g.where(list[m].seen ?? t)[3] ?? 0, all = at ? null : box(g, t);

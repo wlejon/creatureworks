@@ -1,5 +1,5 @@
 # Any moments of a creature's acts, in one run and in seconds: its coat grown once, no act worked out, no place made (acts as viewer/gone keeps them).
-#   tools/moments.sh <act:t,t,t> [act:t,t,t]...  [@bone:x,y,z,wide]          film/moments.jpg     (all of one creature; the whole of it, or that place on it, `wide` m of it high)
+#   tools/moments.sh <act:t,t,t> [act:t,t,t]...  [@bone[:[x,y,z,]wide]]          film/moments.jpg     (all of one creature; the whole of it, or that place on it as it stands at rest, or that bone if no place is said, `wide` m of it high; a bird's acts too: eagle_trip)
 #   tools/moments.sh <list.json> <name>                                      film/<name>.jpg      (viewer/moments.js says what is in a list)
 # TO=<name>: film/<name>.jpg; C: how many across
 . "$(dirname "$0")/env.sh"

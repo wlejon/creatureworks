@@ -91,7 +91,7 @@ What the tools ask of each by name. The act is worked out once for the film and 
     bash tools/staged.sh <name> look <sheet> <t[:camera[:part]],...>       moments of its act on one sheet
     bash tools/staged.sh <name> clay <sheet> <t[:side],...> [bones]     its act in clay on its bare ground, in seconds: for while its motion is worked on, before its coat and its place are there; those bones drawn over it
     bash tools/staged.sh <name> limb <bones> <from> <to> [moments]    what those bones do then, in numbers: how fast, how bent, how long, how turned. A judge says when and which; look here for why, before guessing
-    bash tools/staged.sh <name> film       its film, 4K and 1080 lines
+    bash tools/staged.sh <name> film       its film, 4K and 1080 lines, with its sound (sound: that alone made afresh and laid under the films it has)
     bash tools/staged.sh <name> judge [from s] [to s]       whether what it touches bears it: hangs, topples, glides, sinks, jumps
     bash tools/bald.sh <name> [from s] [to s] [every s]       where a feathered one shows bare skin as it moves: how much, when, where that is at rest, how far it is drawn out
     . tools/env.sh; cpu 90 judge/veils.js <name> [from s] [to s]       whether long thin things sweep or shake, and how fast the bones they hang from turn
