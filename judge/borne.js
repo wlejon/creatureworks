@@ -45,13 +45,13 @@ const ends = [0, 1, 2].map((e) => { let lo = 1e9, hi = -1e9; for (const p of pts
 const low = new Float32Array(n), lowest = new Int32Array(n), touch = [], C = []; for (let s = 0; s < n; s++) C.push(heart(s));
 for (let s = 0; s < n; s++) { const t = new Map(); let m = 1e9; for (let b = 0; b < nb; b++) for (const p of pts[b]) { const q = on(s, b, p); if (q[1] < m) { m = q[1]; lowest[s] = b; } if (q[1] < NEAR) { if (!t.has(b)) t.set(b, []); t.get(b).push([q, p]); } } low[s] = m; touch.push(t); }
 const runs = (test, least) => { const out = []; let k = -1; for (let s = a0; s <= b0 + 1; s++) { const y = s <= b0 && test(s); if (y && k < 0) k = s; if (!y && k >= 0) { if (s - k >= least) out.push([k, s - 1]); k = -1; } } return out; };
-const wrong = [], tell = (bad, s) => { if (bad) wrong.push(s); say(`${bad ? 'FAIL' : '     '} ${s}`); }, aloft = runs((s) => !touch[s].size, 6), off = aloft.reduce((s, [p, q]) => s + q - p + 1, 0) / (b0 - a0 + 1);
+const finds = [] /* (kept for tools/worst.sh to picture: when, and where) */, wrong = [], tell = (bad, s) => { if (bad) wrong.push(s); say(`${bad ? 'FAIL' : '     '} ${s}`); }, aloft = runs((s) => !touch[s].size, 6), off = aloft.reduce((s, [p, q]) => s + q - p + 1, 0) / (b0 - a0 + 1);
 say(`${who}: ${((b0 - a0) / HZ).toFixed(1)} s, ${long.toFixed(2)} m long, ${nb} bones, ${(1000 * mass).toFixed(1)} litres; on the ground ${Math.round(100 * (1 - off))}% of it`);
 if (mass <= 0) say('FAIL its body has no inside that can be weighed: it was not judged for its weight');
 const H = 5, speedUp = (s, e) => { const p = Math.max(H, Math.min(n - 1 - H, s)); return (C[p + H][e] - 2 * C[p][e] + C[p - H][e]) * (HZ / H) ** 2; };
 if (off > 0.6) say('NOT JUDGED for what bears it: it is off the ground (y = 0) nearly all the time, so it flies, swims or holds on to something');
 else if (mass > 0) {
-    for (const [p, q] of aloft) { let g = 0, m = 0; for (let s = p + 2; s <= q - 2; s++) { g -= speedUp(s, 1); m++; } g /= Math.max(1, m); if (q - p > 8) tell(g < 0.6 * G, `hangs: nothing touches from ${sec(p)} to ${sec(q)} s, ${cm(Math.max(...low.slice(p, q + 1)))} up at most, and it falls at ${(g / G).toFixed(2)} of what a thing falls at`); }
+    for (const [p, q] of aloft) { let g = 0, m = 0; for (let s = p + 2; s <= q - 2; s++) { g -= speedUp(s, 1); m++; } g /= Math.max(1, m); if (q - p > 8 && g < 0.6 * G) finds.push({ what: 'hangs', says: 'hangs', t: (p + q) / 2 / HZ, at: C[(p + q) >> 1] }); if (q - p > 8) tell(g < 0.6 * G, `hangs: nothing touches from ${sec(p)} to ${sec(q)} s, ${cm(Math.max(...low.slice(p, q + 1)))} up at most, and it falls at ${(g / G).toFixed(2)} of what a thing falls at`); }
     // (Where its weight comes down, with how it speeds up: against the outline of what it touches.)
     const outside = (s) => {
         const l = [...touch[s].values()].flat().map(([q]) => [q[0], q[2]]); if (!l.length) return 0; const up = Math.max(0.3 * G, G + speedUp(s, 1)), z = [0, 2].map((e) => C[s][e] - C[s][1] * speedUp(s, e) / up);
@@ -59,6 +59,7 @@ else if (mass > 0) {
         let within = hull.length > 2, d = 1e9; for (let i = 0; i < hull.length; i++) { const a = hull[i], b = hull[(i + 1) % hull.length], x = b[0] - a[0], y = b[1] - a[1], u = Math.max(0, Math.min(1, ((z[0] - a[0]) * x + (z[1] - a[1]) * y) / (x * x + y * y || 1))); d = Math.min(d, Math.hypot(z[0] - a[0] - u * x, z[1] - a[1] - u * y)); if (turn(a, b, z) < 0) within = false; } return within ? 0 : d;
     };
     const far = Float32Array.from({ length: n }, (_, s) => (s < a0 || s > b0 ? 0 : outside(s))), tips = runs((s) => far[s] > 0.05 * long, 9).map(([p, q]) => { let w = p; for (let s = p; s <= q; s++) if (far[s] > far[w]) w = s; return [p, q, w]; }).sort((x, y) => (y[1] - y[0]) * far[y[2]] - (x[1] - x[0]) * far[x[2]]);
+    if (!motion.BLOWN) for (const [, , w] of tips.slice(0, 2)) finds.push({ what: 'topples', says: `topples, ${cm(far[w])} outside`, t: w / HZ, at: C[w] });
     for (const [p, q, w] of tips.slice(0, 5)) tell(!motion.BLOWN && (far[w] > 0.10 * long || q - p >= 0.3 * HZ) /* (less, and shorter, is no more than its claws and what each part really weighs may make up) */, `${motion.BLOWN ? 'leans on the wind' : 'topples'}: from ${sec(p)} to ${sec(q)} s its weight comes down ${cm(far[w])} outside of what it touches (at ${sec(w)} s: ${[...touch[w].keys()].map(name).slice(0, 6).join(', ')})`); if (tips.length > 5) say(`      and ${tips.length - 5} shorter`); if (!tips.length) tell(false, 'never topples');
     const deep = new Map(); for (let s = a0; s <= b0; s++) if (low[s] < -NEAR && !(deep.get(lowest[s])?.[0] < low[s])) deep.set(lowest[s], [low[s], s]); const D = [...deep].sort((x, y) => x[1][0] - y[1][0]); for (const [b, [v, s]] of D.slice(0, 4)) tell(false, `sinks: ${name(b)} ${cm(-v)} into the ground at ${sec(s)} s`);
     // (Of all that touches, what goes slowest from this moment to the next, as its bone carries it: what stands. A foot that only skims the ground is not that, as long as another stands.)
@@ -75,5 +76,7 @@ for (let s = 0; s < n; s++) for (let b = 0; b < nb; b++) {
 }
 const M = { act: who, animal: own, body: { bones: NAMES.map((nm, b) => ({ name: nm, at: AT[b], parent: UP[b] })), legs: LEGS }, names: NAMES, up: UP, nb, n, X, Q, feet: [], loops: false, time: (n - 1) / HZ, gravity: G, tall: 0.35 * long };
 const jolts = strange(M, a0 / HZ, b0 / HZ).finds.filter((f) => (f.what === 'jolt' && !/lid|eye|ear/i.test(NAMES[f.bone])) || f.what === 'hitch'); for (const f of jolts.slice(0, 5)) tell(false, `jumps (${f.v.toFixed(1)}): ${f.says} at ${f.t.toFixed(2)} s`);
+for (const f of jolts.slice(0, 12)) { const s = Math.round(f.t * HZ), k = f.bone >= 0 ? 3 * (s * nb + f.bone) : -1; finds.push({ what: f.bone >= 0 ? `${name(f.bone)} jumps` : f.what, says: f.says, t: f.t, at: k >= 0 ? [...X.subarray(k, k + 3)] : C[s] }); }
+{ const fs = require('fs'); fs.mkdirSync(`${HOME}/film/borne`, { recursive: true }); if (a0 === 0 && b0 === n - 1) fs.writeFileSync(`${HOME}/film/borne/${who}.json`, JSON.stringify({ who: own, long, finds })); }
 T.push(Date.now()); say(`      (${T.slice(1).map((t, i) => `${['its act', 'its skin', 'judged'][i]} ${((t - T[i]) / 1000).toFixed(1)} s`).join(', ')})`);
 say(wrong.length ? `${wrong.length} FAILED` : off > 0.6 || mass <= 0 ? 'nothing found, but what bears it was NOT JUDGED' : 'ALL PASSED');
