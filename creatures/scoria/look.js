@@ -80,6 +80,9 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let pits = smoothstep(0.66, 0.80, grit(p * 640.0)) * smoothstep(0.92, 0.70, f) * close; c = c * (1.0 - 0.16 * pits);
     o.base_color = c; o.subsurface = 0.05; let high = 0.00042 * grit(p * 330.0) + 0.00016 * grit(p * 1100.0) * close - 0.00012 * pits + 0.00004 * ring + 0.0009 * grit(p * 90.0);
     o.normal = mix(s.normal, raised(s.normal, v.world_pos, high * (0.8 + 0.7 * lies)), near);
+    // (A scale's rim that turns from us before the sun is thinner than a dot of the picture, and would be a white spark in one and nothing in the next: the more of a scale one dot holds, the duller it is, and its rim before all.)
+    let dot_ = max(length(dpdx(v.world_pos)), length(dpdy(v.world_pos))); let small = smoothstep(0.0012, 0.0090, dot_); let brink = smoothstep(0.45, 0.10, ne);
+    o.roughness = mix(o.roughness, 0.92, max(0.85 * small, 0.6 * brink)); o.specular = o.specular * (1.0 - 0.8 * small) * (1.0 - 0.75 * brink);
     // Heat, from between them.
     let h = hot(v.v1.x, v.v1.y, p); let seam = smoothstep(0.60, 1.0, f);
     o.emissive = coal(h * (0.10 + 1.0 * seam * seam)) * params.white * 0.55;
