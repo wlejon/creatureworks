@@ -4,7 +4,7 @@
 import { V, clamp } from '../../bodies/vec.js';
 
 /** How fast it leaves her (m/s), how it is held up by the air (1/s): it comes FAST / DRAG far and no farther; and how long it burns (s). */
-const FAST = 13.0, DRAG = 2.7, BURNS = 1.15, MANY = 48, HEAD = 4, REACH = FAST / DRAG * (1 - Math.exp(-DRAG * BURNS));
+const FAST = 14.0, DRAG = 2.7, BURNS = 1.15, MANY = 48, HEAD = 4, REACH = FAST / DRAG * (1 - Math.exp(-DRAG * BURNS));
 const WIDE = (s) => 0.020 + 0.055 * s + 0.050 * s * s;
 
 const module = (PARAMS, NOISE) => `
@@ -36,12 +36,12 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
         let pull = vec3<f32>(n3(k * 0.9 + vec3<f32>(3.0, 7.0, 1.0)), n3(k * 0.9 + vec3<f32>(19.0, 2.0, 5.0)), n3(k * 0.9 + vec3<f32>(8.0, 31.0, 9.0))) - vec3<f32>(0.5);
         let m = k + pull * (0.25 + 2.6 * c.age) + vec3<f32>(0.0, -0.8 * c.age, 0.0);
         let big = n3(m * 1.5); let some = n3(m * 3.3 + vec3<f32>(5.0)); /* (the fine of it long at her lips: where it is stopped it lies pressed together, and is as long as it is wide only there) */ let g = m * vec3<f32>(1.0, 1.0, 0.35); let n = 0.46 * big + 0.27 * some + 0.17 * n3(g * 7.1) + 0.10 * n3(g * 15.0);
-        let torn = mix(0.35, 2.7, smoothstep(0.0, 0.32, c.age)); let gone = 1.25 * smoothstep(0.24, 0.95, c.age) + 0.45 * smoothstep(0.60, 0.95, c.age);
+        /* (torn from her lips on: smooth, its first metre was a spike) */ let torn = mix(0.9, 2.7, smoothstep(0.0, 0.26, c.age)); let gone = 1.25 * smoothstep(0.24, 0.95, c.age) + 0.45 * smoothstep(0.60, 0.95, c.age);
         let f = 0.92 - r - gone + torn * (n - 0.5) - 1.2 * (1.0 - c.much);
         // Flame: it has an edge. Round it and after it, soot.
-        let burns = smoothstep(0.0, mix(0.08, 0.05, min(c.age * 2.0, 1.0)), f); let soot = smoothstep(-0.42, 0.05, f) * (1.0 - burns) * smoothstep(0.22, 0.70, c.age) * smoothstep(${BURNS.toFixed(2)}, 0.85, c.age);
+        let burns = smoothstep(0.0, mix(0.55, 0.05, min(c.age * 5.0, 1.0)), f); let soot = smoothstep(-0.42, 0.05, f) * (1.0 - burns) * smoothstep(0.22, 0.70, c.age) * smoothstep(${BURNS.toFixed(2)}, 0.85, c.age);
         // (Between two tongues it burns less hot: folds.)
-        let fold = 1.0 - abs(2.0 * some - 1.0); let hot = clamp(0.98 - 1.02 * c.age + 1.3 * (n - 0.5) * smoothstep(0.02, 0.2, c.age) + 0.30 * min(f, 0.8) - 0.50 * fold * fold * smoothstep(0.04, 0.3, c.age), 0.0, 1.0);
+        let fold = 1.0 - abs(2.0 * some - 1.0); let hot = clamp(0.98 - 1.02 * c.age + 1.3 * (n - 0.5) * smoothstep(0.02, 0.2, c.age) + 0.30 * min(f, 0.8) - 0.45 * smoothstep(0.75, 1.4, r) * smoothstep(0.05, 0.25, c.age) -0.50 * fold * fold * smoothstep(0.04, 0.3, c.age), 0.0, 1.0);
         let stops = 1.0 - exp(-(burns * 3.2 + soot * 0.95) / w * step_); let a = left * stops;
         light = light + a * mix(vec3<f32>(0.020, 0.015, 0.015), glows(hot), burns / max(burns + soot * 0.30, 0.0001)); left = left * (1.0 - stops);
     }

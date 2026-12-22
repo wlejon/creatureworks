@@ -8,6 +8,7 @@ import { V, about, mul as times, smooth } from '../../bodies/vec.js';
 import { AT, EYE, LARGE, LIPS, NAMES, NECK, OF, horn, lipAt, skinOf, webs } from './body.js';
 import { heldBy } from '../../bodies/plain.js';
 import { WEBS } from '../../bodies/webs.js';
+import { LEAP } from './motion.js';
 import { CORNER, atLip, below, painted, plated, scales, tones } from './hide.js';
 import { mouthOf } from './mouth.js';
 
@@ -106,6 +107,13 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
 }`;
 const WEB = `${COMMON}
 ${WEBS}
+/** Vessels that leave a rib every so far (apart, m), slant out toward the free edge, and fork, and fork again, each time finer: 0 .. 1. thick, thin: how wide at the rib and at their ends (m). One narrower than a dot of the picture is so much fainter, not broken. */
+fn vessels(q: vec2<f32>, m: f32, apart: f32, thick: f32, thin: f32, bend: f32, far: f32) -> f32 {
+    let u = (1.5 * q.y - 0.62 * m + bend * smoothstep(0.0, 0.12, m)) / apart + 40.0; let k = floor(u); let own = h31(vec3<f32>(k, 3.0, step(0.5, q.x))); let one = 0.16 + 0.55 * own;
+    var d = abs(fract(u) - 0.5); d = abs(d - 0.25 * smoothstep(0.35 * one * apart, 2.6 * apart * one + 0.05, m)); d = abs(d - 0.125 * smoothstep(1.5 * apart * one + 0.03, 4.2 * apart * one + 0.05, m));
+    let wide = mix(thick, thin, smoothstep(0.0, 1.9 * apart + 0.05, m)); let dot_ = 0.00055 * far; let seen = max(wide, dot_);
+    return smoothstep(1.3 * seen, 0.5 * seen, d * apart) * min(1.0, wide / dot_) * (1.0 - 0.55 * smoothstep(0.7 * apart, 3.2 * apart, m)) * smoothstep(0.49, 0.30 + 0.12 * own, min(q.x, 1.0 - q.x)) /* (those of the one rib end before they meet those of the next) */;
+}
 pub fn vertex(v: mesh::Vertex) -> mesh::Vertex {
     var o = v; let w = web(v.uv, v.color, params.time); o.world_pos = v.world_pos + (w.pos - v.pos); o.pos = w.pos; o.normal = w.normal; o.v0 = vec4<f32>(v.uv, w.wide, w.shut); o.v1 = vec4<f32>(v.rest, 0.0); return o;
 }
@@ -113,8 +121,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s; let q = v.v0.xy; let p = v.v1.xyz; let wide = v.v0.z; let m = min(q.x, 1.0 - q.x) * wide; let near = 1.0 - smoothstep(6.0, 18.0, v.cam_dist);
     // Vessels: off each rib, slanting out toward the free edge and forking; the finer the farther. Fine creases across, where it folds.
     let bend = 0.16 * (n3(vec3<f32>(p.xz * 5.0, 1.0)) - 0.5) + 0.05 * (n3(vec3<f32>(p.xz * 19.0, 4.0)) - 0.5);
-    let a = q.y * 9.0 - 1.6 * m * 3.0 + 6.0 * bend; let thick1 = 0.040 * smoothstep(0.30, 0.0, m) + 0.010; let v1 = smoothstep(thick1, 0.25 * thick1, abs(fract(a) - 0.5) * 0.9);
-    let a2 = q.y * 25.0 + 3.5 * m * 3.0 + 14.0 * bend; let v2 = smoothstep(0.085, 0.02, abs(fract(a2) - 0.5)) * smoothstep(0.02, 0.10, m);
+    let v1 = vessels(q, m, 0.26, 0.0070, 0.0014, 0.42 * bend, v.cam_dist); let v2 = vessels(q + vec2<f32>(0.0, 0.37), m, 0.095, 0.0030, 0.0008, 0.30 * bend, v.cam_dist);
     let net = abs(n3(vec3<f32>(p.xz * 34.0, 2.0)) - 0.5); let v3 = smoothstep(0.045, 0.0, net) * near;
     let mottle = n3(vec3<f32>(p.xz * 3.1, 7.0)); let fine = n3(vec3<f32>(p.xz * 130.0, 3.0));
     var c = mix(vec3<f32>(0.200, 0.034, 0.014), vec3<f32>(0.330, 0.085, 0.024), smoothstep(0.25, 0.85, q.y + 0.5 * (mottle - 0.5)));
@@ -227,8 +234,8 @@ export function scoria(scene, how) {
             M.set(m); for (const [i, k] of ['lidL', 'lidR'].entries()) { const o = 16 * OF[k], h = 16 * OF.head, H = [0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => m[h + 4 * c + r])), q = times(H, about(axes[i], LID * (0.80 * blink + 0.20))), c = E[i].at, p = [0, 1, 2].map((r) => m[h + 12 + r] + H[3 * r] * c[0] + H[3 * r + 1] * c[1] + H[3 * r + 2] * c[2] - (q[3 * r] * c[0] + q[3 * r + 1] * c[1] + q[3 * r + 2] * c[2])); for (let r = 0; r < 3; r++) { for (let e = 0; e < 3; e++) M[o + 4 * e + r] = q[3 * r + e]; M[o + 12 + r] = p[r]; } }
             for (const n of all) if (n !== nodes.web) n.setSkinningMatrices(M); ribs.write(web.fold(M, loads));
         },
-        // (From the shot over the cloud on, that begins at 37.55 s in show.js, none falls on her wings either: the sun goes along them there, and what shades them comes and goes in hard-edged stains as they beat.)
-        tell(name, value) { if (name === 'time') nodes.web.receivesShadow = value < 37.55; for (const n of all) n.setShaderUniform(name, value); },
+        // (From the shot over the cloud on, that begins 1.85 s after she leaps (show.js), none falls on her wings either: the sun goes along them there, and what shades them comes and goes in hard-edged stains as they beat.)
+        tell(name, value) { if (name === 'time') nodes.web.receivesShadow = value < LEAP + 1.85; for (const n of all) n.setShaderUniform(name, value); },
         destroy() { for (const n of all) n.destroy(); dyes.destroy?.(); ribs.destroy?.(); },
     };
 }
