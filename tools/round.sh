@@ -1,6 +1,6 @@
 # All that is asked of a creature that stages itself after it is changed, at one go, and what came of it in a few lines, the worst first:
 #   tools/round.sh <creature, or one of its acts> [how many of its worst: 8]
-#     says       do its shaders compile; is it borne, does it topple, hang, jump (staged.sh judge); what of it goes through what, where it is bare (worst.sh); where it moves strangely
+#     says       do its shaders compile; is it borne, does it topple, hang, jump (staged.sh judge); what of it goes through what, where what trails from it writhes, where it is bare (worst.sh); where it moves strangely
 #                (motion.sh); how loud it is over its place (howloud.sh)
 #     film/round_<act>.jpg         sixteen moments of all of it, as it is filmed
 #     film/worst_<act>.jpg, film/worst_<act>_moves.jpg, film/round_<act>_motion.jpg

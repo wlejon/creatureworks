@@ -77,6 +77,7 @@ The body is a plain smooth skin. What is seen is what grows on it: scales, granu
     bash tools/staged.sh <name> judge [from s] [to s]       whether what it touches bears it: hangs, topples, glides, sinks, jumps
     bash tools/bald.sh <name> [from s] [to s] [every s]       where a feathered one shows bare skin as it moves: how much, when, where that is at rest, how far it is drawn out
     . tools/env.sh; cpu 90 judge/veils.js <name> [from s] [to s]       whether long thin things sweep or shake, and how fast the bones they hang from turn
+    . tools/env.sh; cpu 110 judge/writhes.js <act> [from s] [to s]       which of what trails (chains, cloth, a tail of several bones) writhes by itself, when, how far and how often, what its root does taken off; `worst.sh` and `round.sh` ask it too
 
 In `creature.jsonc`, `"shows": { "<act>": ["staged", "<name>", {}] }` puts it in the viewer, and `{ "filmed": true }` shows it there by its film's cameras.
 
@@ -115,7 +116,7 @@ Its `show.js` stages it, told where to go as the time comes. `"<act>": ["steered
 - Look from as near as the film goes, and nearer. Scales have to grow smaller toward the lips, the eyes and the toes, and lie along the body; all of one size they read as beads.
 - A piece is as wide as its place allows. Where two parts of the skin nearly touch and are not one (two lips), `apart(g, h)` keeps their pieces from pressing on each other.
 - Let what is thin be laid by its vertex hook from joints worked out beforehand, as Lull's veils are. Laid in script each frame, they took twenty times as long. The mesh's resting places must span all the room it moves in, or it is not drawn when they are out of sight.
-- A veil that shakes mostly hangs from a body that turns too fast: look at the bones' line of `judge/veils.js` first, and widen the path there.
+- A veil that shakes mostly hangs from a body that turns too fast: look at the bones' line of `judge/veils.js` first, and widen the path there. One that writhes several times a second after every start and turn does it by itself: give `chains()` its `steady: 0.9` (Beck's train went 62 cm to and fro six times a second without it).
 
 ### Sculpted
 
