@@ -73,7 +73,7 @@ export const ACTS = {
         S.shuffles = [6.15, 13.6]; S.tail = keys([0, 0], [5.4, 0], [6.3, 0.13], [13.4, 0.13], [14.6, 0], [30, 0]); S.breaths = [2.2, 4.9, 14.6, 21.05, 25.5, 27.4]; return S;
     })(),
 };
-export const LONG = ACTS.keen_sails.time;
+export const LONG = ACTS.keen_sails.time, BLOWN = true;     // (BLOWN: it leans on the wind, judge/borne.js)
 
 // ── Its body, at a moment ────────────────────────────────────────────────────
 /** A chain of links from its root to a place, each as long as it is, begun as it hangs from `base` at rest: the nearest way there from that. */

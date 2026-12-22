@@ -3,7 +3,7 @@
 #   body <s> <script.js> [args...]     no GPU, with the workshop's library mounted: bodies and skins
 #   gpu  <s> <wide> <high> <script.js> [args...]       the viewer's own app, on GPU 1: pictures of acts
 #   bare <s> <wide> <high> <script.js> [args...]       an empty picture (viewer/bare), on GPU 1: a creature that has a look.js of its own
-# They wait their turn, whoever else is at work here: GPUS runs with the GPU (4: the card has room for more, but each keeps some four cores busy, and six fill the processor), and CPUS of the others (2, which give way to whatever else the machine is used for). One that measures what a frame costs (viewer/*cost*.js), or whose picture is over 2000 across (some 5 GB each: six at once have made the driver reset), has the GPU to itself. Anything else that takes the GPU is begun with
+# They wait their turn, whoever else is at work here: GPUS runs with the GPU (4: the card has room for more, but each keeps some four cores busy, and six fill the processor), and CPUS of the others (4, which give way to whatever else the machine is used for). One that measures what a frame costs (viewer/*cost*.js), or whose picture is over 2000 across (some 5 GB each: six at once have made the driver reset), has the GPU to itself. Anything else that takes the GPU is begun with
 #   turn gpu $GPUS <command...>
 # (The first run of a script after it, or anything it imports, is changed is many times slower than the next: it is being compiled. One that was stopped says nothing: run it again.)
 # <s>: after how many seconds it is stopped, its waiting not counted. Run from anywhere; the working directory becomes creatureworks, the folder above this one.
@@ -20,7 +20,7 @@ turn() { perl -MFcntl=:flock -MTime::HiRes=time -e '$^F = 255; my ($what, $n) = 
     sub before { my $k = 0; for my $t (sort glob "film/turns/line/$what.*") { last if $t ge $mine; open my $o, "<", $t or next; if (flock $o, LOCK_EX | LOCK_NB) { close $o; unlink $t; } else { $k += $t =~ m/!$/ ? 1000 : 1; } } return $k; }
     TRY: while (1) { if ($alone) { if (before() < 1) { for my $i (1 .. $n) { $h{$i} ||= flock $f[$i], LOCK_EX | LOCK_NB; } last TRY if $n == grep { $_ } values %h; } } elsif (before() < $n) { for my $i (1 .. $n) { if (flock $f[$i], LOCK_EX | LOCK_NB) { for my $j (1 .. $n) { close $f[$j] if $j != $i; } last TRY; } } } select undef, undef, undef, 0.15 + rand 0.1; }
     close $ticket; unlink $mine; my ($came) = $mine =~ /\.(\d+\.\d+)\.\d+!?$/; if (open my $l, ">>", "film/turns/log") { my @t = localtime; printf $l "%02d:%02d:%02d %s waited %d s: %s\n", @t[2, 1, 0], $what, time - $came, substr(join(" ", @ARGV) =~ s/^.*?--grant files (\S+ )?//sr =~ s/\s+/ /gr, 0, 300); } exec @ARGV or die "turn: $!";' "$@"; }
-export GPUS=${GPUS:-4} CPUS=${CPUS:-2}; places() { case $1 in *cost*) echo "$GPUS!";; *) [ "$2" -gt 2000 ] && echo "$GPUS!" || echo "$GPUS";; esac; }
+export GPUS=${GPUS:-4} CPUS=${CPUS:-4}; places() { case $1 in *cost*) echo "$GPUS!";; *) [ "$2" -gt 2000 ] && echo "$GPUS!" || echo "$GPUS";; esac; }
 export -f turn places; export H BRO SHOP RUN
 # (A run that did not come to its end says so, past whatever its tool picks out of what it said: ended <how it ended> <after how long it is stopped> <what>.)
 ended() { case $1 in 0|1) ;; 124) echo "FAIL $3: stopped, it had not finished in $2 s" >&2;; 126|127) echo "FAIL $3: the engine could not be started ($RUN): is it being built?" >&2;; *) echo "FAIL $3: it broke off ($1)" >&2;; esac; return $1; }

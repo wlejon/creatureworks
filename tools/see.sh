@@ -18,7 +18,8 @@ if grep -q '"game"' "$M"; then
 elif grep -q '"staged"' "$M"; then
   if [ $# = 0 ]; then C=${C:-3} bash tools/staged.sh $a look see_$a "$(cpu 60 viewer/seen.js $a | grep -oE "WHAT .*" | cut -d' ' -f2-)"
   elif [ "$1" != judge ]; then C=${C:-3} bash tools/staged.sh $a look ${TO:-see_$a} "$(IFS=,; echo "$*")"; exit; fi
-  if grep -q "motion/chains.js" creatures/$a/motion.js; then cpu 90 judge/veils.js $a | say; fi
+  if grep -q "export function bake" creatures/$a/motion.js 2>/dev/null; then for s in $(grep -oE '\["staged", *"[a-z_0-9]+"' "$M" | grep -oE '[a-z_0-9]+"$' | tr -d '"' | sort -u); do bash tools/staged.sh $s judge; done; else echo "JUDGE $a: how it goes is not in a motion.js with a bake(), so whether it is borne was NOT JUDGED"; fi
+  if grep -q "motion/chains.js" creatures/$a/motion.js 2>/dev/null; then cpu 90 judge/veils.js $a | say; fi
 else
   if [ "$1" != judge ]; then TO=${TO:-see_$a} bash viewer/look.sh $a "$@"; fi
   if [ $# = 0 ] || [ "$1" = judge ]; then A=$(grep -oE '\["course", *"[a-z_0-9]+"' "$M" | grep -oE '[a-z_0-9]+"$' | tr -d '"' | sort -u | head -4); if [ -n "$A" ]; then bash tools/judge_all.sh $A; else echo "JUDGE $a: no course of its own to judge (a gait is judged as it is made: tools/make.sh $a gait)"; fi; fi

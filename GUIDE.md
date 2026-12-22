@@ -6,7 +6,7 @@ You cannot see motion in a still. Every motion is therefore measured by a judge,
 
 Space: metres, y up, the creature faces +z, +x is its left. Legs: 0 left hind, 1 left fore, 2 right hind, 3 right fore. Turning about x, positive is nose down.
 
-Every command is run from this folder in Git Bash. The `.sh` files pick the GPU and the time allowed; four GPU jobs at once, and two without a GPU at most. A tool below that is a `.js` is run by `bash tools/run.sh`, with `.` for its `<home>`:
+Every command is run from this folder in Git Bash. The `.sh` files pick the GPU and the time allowed; four GPU jobs at once, and four without a GPU at most. A tool below that is a `.js` is run by `bash tools/run.sh`, with `.` for its `<home>`:
 
     bash tools/run.sh cpu 100 judge/pushed.js . giant_frights 7.4
     bash tools/run.sh gpu 100 1280 800 viewer/frames.js giant film/frames Laugh 3 6
@@ -58,6 +58,7 @@ The body is a plain smooth skin. What is seen is what grows on it: scales, granu
     bash tools/still.sh <name> <view[:shown[:part]]>...       it at rest, from the sides its views.js names
     bash tools/staged.sh <name> look <sheet> <t[:camera[:part]],...>       moments of its act on one sheet
     bash tools/staged.sh <name> film       its film, 4K and 1080 lines
+    bash tools/staged.sh <name> judge [from s] [to s]       whether what it touches bears it: hangs, topples, glides, sinks, jumps
     . tools/env.sh; cpu 90 judge/veils.js <name> [from s] [to s]       whether long thin things sweep or shake, and how fast the bones they hang from turn
 
 In `creature.jsonc`, `"shows": { "<act>": ["staged", "<name>", {}] }` puts it in the viewer, and `{ "filmed": true }` shows it there by its film's cameras.
