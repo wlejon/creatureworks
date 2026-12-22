@@ -36,7 +36,7 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     let near = smoothstep(13.0, 5.0, at.far);
     let cream = smoothstep(0.28, 0.45, s.base_color.r) * smoothstep(0.2, 0.32, s.base_color.g) * step(0.1, s.base_color.b);
     let k = grain::plates(p * vec3<f32>(88.0, 88.0, 72.0));
-    let own = grain::noise(floor(p * 40.0) * 3.7 + 0.5).w;
+    let own = grain::noise(floor(p * vec3<f32>(88.0, 88.0, 72.0) - k.xyz) * 3.7 + 0.5).w; // (each bead's own, by where its middle is)
     let broad = grain::noise(p * 11.0).w;
     let line = smoothstep(0.24, 0.03, k.w);
     // A beetle's glint: its hue goes round from green to blue to violet as the skin turns from the light, and from bead to bead.

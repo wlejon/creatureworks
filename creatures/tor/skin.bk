@@ -46,7 +46,7 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
         let g = grain::plates(p * 210.0 + b.xyz * 0.4);
         let big = grain::plates(p * 88.0 + b.xyz * 0.5);
         let crust = smoothstep(0.03, 0.12, max(s.base_color.r, s.base_color.g) - s.base_color.b * 1.12);
-        let kind = grain::noise(floor(p * 210.0 + b.xyz * 0.4) * 3.7).w;
+        let kind = grain::noise(floor(p * 210.0 + b.xyz * 0.4 - g.xyz) * 3.7).w; // (each grain's own, by where its middle is)
         let mica = smoothstep(0.74, 0.8, kind);
         let bright = mix(0.55, 1.5, smoothstep(0.3, 0.7, kind));
         c = c * mix(1.0, bright, 0.75 * fine * (1.0 - crust));
