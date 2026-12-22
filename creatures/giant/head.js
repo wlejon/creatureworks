@@ -33,11 +33,12 @@ export function gianthead({ at, K, piece, pair, add }) {
         piece('jaw', [376, 258], [374, 266], 28, 27, undefined, { flat: 1.3, flatb: 1.25, melt: 0.016 }); pair('jaw', [345, 252.5], [358, 250], 6.5, 5.5, [4, 29], { melt: 0.008 }); piece('jaw', [360, 273], [363, 280], 20, 18, undefined, { flat: 1.4, flatb: 1.35, melt: 0.01 });
         pair('jaw', [412, 240], [376, 268], 26, 20, [42, 20], { melt: 0.02 }); piece('head', [420, 240], [400, 262], 44, 26, undefined, { flat: 1.1, melt: 0.03 });   // and what hangs under it
         // Its ears: long, with a thick rim rolled over, a hollow, and a lobe that hangs.
-        const RIM = drawn([[426, 154, 7, 74], [425, 138, 6.5, 86], [434, 123, 6.5, 97], [449, 121, 6.5, 104], [460, 135, 6.5, 107], [461, 156, 6, 104], [453, 176, 6.5, 97], [441, 192, 8.5, 88], [433, 200, 8, 80]], 20);
+        // (No lower and no further out than that: its shoulders come up beside them, whichever way it turns its head.)
+        const RIM = drawn([[424, 148, 7, 74], [422, 132, 6.5, 84], [430, 117, 6.5, 93], [444, 114, 6.5, 98], [454, 127, 6.5, 100], [455, 145, 6, 97], [448, 161, 6.5, 91], [438, 173, 8, 83], [430, 180, 7.5, 77]], 20);
         for (const s of SIDES) {
             const g = s > 0 ? '+' : '-', P = (a, b, r, q, o, p, also) => piece(`ear${g}`, a, b, r, q, [o * s, p * s], { melt: 0.005, ...also });
             for (let i = 0; i + 1 < RIM.length; i++) { const [a, b] = [RIM[i], RIM[i + 1]]; P(a, b, a[2], b[2], a[3], b[3], { run: 40 + s }); }
-            P([430, 150], [434, 186], 10, 10, 72, 76); for (const x of [436, 446]) P([x, 134], [x, 182], 9.5, 9.5, 83 + (x - 436) * 0.9, 81 + (x - 436) * 0.9, { melt: 0.01, flat: 0.95, flatb: 0.95 });
+            P([428, 144], [431, 170], 10, 10, 71, 74); for (const x of [432, 441]) P([x, 128], [x, 165], 9.5, 9.5, 80 + (x - 432) * 0.85, 78 + (x - 432) * 0.85, { melt: 0.01, flat: 0.95, flatb: 0.95 });
         }
     };
     /** What stands on it: its eyes and lids, its teeth, its tongue. */

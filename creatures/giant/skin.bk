@@ -79,9 +79,12 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
             let over = smoothstep(24.0, 5.0, abs(Y - mid.z)) + 0.8 * smoothstep(20.0, 5.0, abs(Y - mid.w));
             let fold = crease((Y - 0.012 * (X - mid.x) * (X - mid.x) + 0.8 * wob) * 0.85, 0.1) * over;
             let palm = crease((Y + 0.5 * (X - 500.0) + 14.0 * sin(X * 0.05) + wob) * 0.13, 0.86) * (1.0 - out) * smoothstep(790.0, 770.0, Y);
-            c = old * (1.0 - 0.26 * fine * near) * (1.0 - 0.2 * smoothstep(0.12, 0.0, f3.w) * near) * (1.0 - 0.45 * min(fold.x, 1.0)) * (1.0 - 0.5 * palm.x);
+            // (No net of cells: from near it is fine lines that run across a finger, as skin folds, broken and uneven.)
+            let lines = grain::noise(vec3<f32>(p.x * 34.0, p.y * 330.0 + 5.0 * a.w + 2.0 * b.w, p.z * 34.0));
+            let dry = grain::noise(p * 420.0);
+            c = old * (1.0 - 0.17 * smoothstep(0.54, 0.78, lines.w) * near) * (1.0 - 0.06 * fine * near) * (0.94 + 0.12 * dry.w) * (1.0 - 0.45 * min(fold.x, 1.0)) * (1.0 - 0.5 * palm.x);
             c = mix(c, c * vec3<f32>(0.55, 0.47, 0.42), 0.6 * out * smoothstep(0.68, 0.78, grain::noise(p * 44.0 + 4.0).w));
-            rise = (f.xyz * 0.16 + f3.xyz * 0.12 + b.xyz * 0.12) * near + vec3<f32>(0.0, -0.6, 0.0) * fold.y * near;
+            rise = (f3.xyz * 0.03 + b.xyz * 0.14 + dry.xyz * 0.05 + vec3<f32>(0.0, 0.16, 0.0) * lines.y) * near + vec3<f32>(0.0, -0.6, 0.0) * fold.y * near;
             let q = vec2<f32>((X - mid.x) / 11.5, (Y - (mid.y - 13.0)) / 12.5);
             let l = pow(pow(abs(q.x), 3.0) + pow(abs(q.y), 3.0), 0.333);
             let nail = smoothstep(1.06, 0.96, l) * smoothstep(0.2, 0.4, at.n.x * sign(p.x));

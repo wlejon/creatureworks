@@ -19,7 +19,7 @@ export const coat = {
             tufts: [
                 ...Array.from({ length: 10 }, (_, i) => { const u = i / 9, o = mix(18, 57, u); return brow(349 + 25 * u ** 2.2, 143 - 7 * Math.sin(Math.PI * Math.min(1, 1.1 * u)) + 3 * u ** 3, o, [mix(0.3, 1, u), mix(0.55, 0.15, u), mix(0.8, 0.3, u)], mix(0.05, 0.085, u), 105); }),
                 // (Out of its ears, as an old man's.)
-                { at: px(432, 168, 74), r: 0.01, many: 60, long: 0.045, way: [0.7, -0.1, 0.7], spread: 0.6, wide: 0.0006, bend: 0.5, color: [0.08, 0.075, 0.05], tip: LICHEN },
+                { at: px(430, 156, 73), r: 0.01, many: 60, long: 0.045, way: [0.7, -0.1, 0.7], spread: 0.6, wide: 0.0006, bend: 0.5, color: [0.08, 0.075, 0.05], tip: LICHEN },
             ],
         }, rough: 0.85, sunk: 0.12, parts: true,
         at([x, y, z], [nx, ny, nz], on) {
