@@ -25,7 +25,7 @@ export function stage(scene, opts = {}) {
         // Along with her, low, the sun beyond.
         [29.0, (t) => { const c = soft(act.chest, t, 1.5), u = smooth(23.7, 29, t); return [V.add(c, [-4.6 + 0.6 * u, -0.55, -0.4 - 1.7 * u]), V.add(c, [0.3, 0.18, 0.35]), 44]; }],
         [31.75, (t) => { const c = soft(act.chest, t, 1), u = smooth(29, 31.75, t); return [[-4.3 - 0.7 * u, 0.80 - 0.1 * u, -7.0 - 0.4 * u], V.add(c, [0.2 * u, 0.55, 0]), 46 + 6 * u]; }],
-        [34.35, (t) => { const h = soft(act.head, t, 0.7), u = smooth(31.75, 34.3, t); return [[3.3 - 0.4 * u, 1.75, 3.9], V.add(h, [-0.25, -0.22, -0.35]), 40]; }],
+        [34.35, (t) => { const h = soft(act.head, t, 0.7), u = smooth(31.75, 34.3, t); return [[-3.3 + 0.4 * u, 1.75, 3.9], V.add(h, [0.25, -0.22, -0.35]), 40]; }],
         // She goes; and is seen going, out over the cloud.
         [37.55, (t) => { const c = soft(act.chest, t, 0.4), u = smooth(LEAP - 0.2, 37.5, t); return [[-3.6, 1.5 + 0.2 * u, -4.2], V.mix(V.add(c, [0, 0.35, 0.4]), c, u), 50 - 14 * u]; }],
         [99, (t) => { const c = soft(act.chest, t, 0.5), u = smooth(37.55, 43.5, t); return [V.add(c, [7.6 - 4.6 * u, 1.6 + 1.9 * Math.sin(Math.PI * u) + 0.9 * u, 7.5 - 15.5 * u]), V.add(c, [0, -0.1, -0.5 + 1.2 * u]), 44]; }],
