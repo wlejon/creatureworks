@@ -7,16 +7,16 @@ const rows = (a, o) => [a[o], a[o + 4], a[o + 8], a[o + 1], a[o + 5], a[o + 9], 
 /** A turn by a way as long as it is far (rad), as rows. */
 const turn = (w) => { const a = Math.hypot(...w); if (a < 1e-9) return [1, 0, 0, 0, 1, 0, 0, 0, 1]; const [x, y, z] = w.map((v) => v / a), c = Math.cos(a), s = Math.sin(a), t = 1 - c; return [c + x * x * t, x * y * t - z * s, x * z * t + y * s, y * x * t + z * s, c + y * y * t, y * z * t - x * s, z * x * t - y * s, z * y * t + x * s, c + z * z * t]; };
 /** The same for motions whose frames keep their bones also as M (rows) and J (where, in the world): `file` its solid parts, `F` its frames. Tells what it turned. */
-export function cleared(fs, file, body, F, rate, say) {
+export function cleared(fs, file, body, F, rate, say, over) {
     if (!body.solid) { if (!fs.existsSync(file)) return; body.solid = JSON.parse(fs.readFileSync(file, 'utf8')); }
-    const told = Object.entries(clear(body, F, rate)), moved = new Set([...loose(body.bones)].filter(([root]) => told.some(([k]) => k === body.bones[root].name)).flatMap(([, ids]) => ids)); if (!told.length) return;
+    const told = Object.entries(clear(body, F, rate, over)), moved = new Set([...loose(body.bones)].filter(([root]) => told.some(([k]) => k === body.bones[root].name)).flatMap(([, ids]) => ids)); if (!told.length) return;
     for (const f of new Set(F)) body.bones.forEach((b, i) => { if (!moved.has(i)) return; f.M[i] = rows(f.at, 16 * i); f.J[i] = place(f.at, 16 * i).map((v, e) => v + (e === 1 ? 0 : f.where[e])); });
     say(`kept out of the rest of it: ${told.map(([k, [w, s]]) => `${k}, turned ${(57.3 * w).toFixed(0)} degrees at most (at ${(s / rate).toFixed(2)})`).join('; ')}`);
 }
-/** Its ears: each one's root, and all that hangs from it (its lobe, its flap): it goes as one. */
-function loose(bones) { const roots = new Map(); bones.forEach((b, i) => { let r = -1; for (let k = i; k >= 0; k = bones[k].parent ?? -1) if (/^ear/.test(bones[k].name)) r = k; if (r >= 0) roots.set(r, [...(roots.get(r) ?? []), i]); }); return roots; }
+/** Its ears, and the feelers on its chin (barb, wisp): each one's root, and all that hangs from it (its lobe, its flap): it goes as one. */
+function loose(bones) { const roots = new Map(); bones.forEach((b, i) => { let r = -1; for (let k = i; k >= 0; k = bones[k].parent ?? -1) if (/^(ear|barb|wisp)/.test(bones[k].name)) r = k; if (r >= 0) roots.set(r, [...(roots.get(r) ?? []), i]); }); return roots; }
 const MOST = 0.7, MANY = 24;
-export function clear(body, frames, rate) {
+export function clear(body, frames, rate, over = 0.07 /* (how long before it would touch it begins to turn, s: longer for one that is slow in all it does) */) {
     const told = {}; if (!body.solid || !body.x) return told; const { bones } = body, it = solid(body.solid), n = frames.length, ears = new Map(); for (const [root, ids] of loose(bones)) ears.set(bones[root].name, ids);
     if (!ears.size) return told; const others = it.parts.filter((p) => /^(head|neck|chest|loin|pelvis|belly|leg\d+\.[0-2]|arm|fore|hand)/.test(p.name)) /* (its head: only for what hangs from an ear, not for the ear itself, which grows there) */, stand = bones.map(() => [1, 0, 0, 0, 1, 0, 0, 0, 1]), at0 = bones.map((b) => b.at), stood = others.map((p) => it.put(p, stand, at0));
     for (const [name, ids] of ears) {
@@ -41,7 +41,7 @@ export function clear(body, frames, rate) {
             if (Math.hypot(...best[1]) > 1e-4) { need[s] = back(H, best[1]); touched = true; }
         }
         // Then all of them evened: what is needed soon is begun now.
-        if (touched) { const W = Math.max(1, Math.round(0.07 * rate)), none = [0, 0, 0], size = need.map((v) => (v ? Math.hypot(...v) : 0)), held = need.map((_, s) => { let k = -1; for (let j = Math.max(0, s - W); j <= Math.min(n - 1, s + W); j++) if (size[j] > (k < 0 ? 0 : size[k])) k = j; return k < 0 ? none : need[k]; });
+        if (touched) { const W = Math.max(1, Math.round(over * rate)), none = [0, 0, 0], size = need.map((v) => (v ? Math.hypot(...v) : 0)), held = need.map((_, s) => { let k = -1; for (let j = Math.max(0, s - W); j <= Math.min(n - 1, s + W); j++) if (size[j] > (k < 0 ? 0 : size[k])) k = j; return k < 0 ? none : need[k]; });
             for (let s = 0; s < n; s++) { const v = [0, 0, 0]; let sum = 0; for (let j = Math.max(0, s - 2 * W); j <= Math.min(n - 1, s + 2 * W); j++) { const g = Math.exp(-(((j - s) / W) ** 2)); sum += g; for (let e = 0; e < 3; e++) v[e] += g * held[j][e]; } by[s] = v.map((c) => c / sum); } }
         if (!touched) continue; let most = [0, 0];
         for (let s = 0; s < n; s++) { const l = Math.hypot(...by[s]); if (l < 1e-5) continue; if (l > most[0]) most = [l, s]; const a = frames[s].at, T = turn(app(rows(a, 16 * up), by[s])), R = place(a, 16 * root); for (const i of ids) { const o = 16 * i, p = app(T, sub(place(a, o), R)); for (let e = 0; e < 3; e++) { const c = app(T, [a[o + 4 * e], a[o + 4 * e + 1], a[o + 4 * e + 2]]); a[o + 4 * e] = c[0]; a[o + 4 * e + 1] = c[1]; a[o + 4 * e + 2] = c[2]; } a[o + 12] = R[0] + p[0]; a[o + 13] = R[1] + p[1]; a[o + 14] = R[2] + p[2]; } }

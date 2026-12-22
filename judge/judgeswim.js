@@ -1,11 +1,12 @@
 // Judges a swim (swims.js) by measuring it, and keeps it for the viewer as judgecourse.js does.
 //   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgeswim.js -- <home> <name> [picture.png]
 import { swum } from "../motion/swim.js";
-import { slid } from "../motion/slither.js";
+import { slid } from "../motion/slither.js"; import { cleared } from "../motion/clear.js";
 import { SWUM } from "../acts/swims.js"; import { ownAct } from "../acts/load.js";
 const fs = require('fs'), [HOME, name, picture] = bro.app.argv, score = SWUM[name] ?? await ownAct('SWUM', name), say = (s) => console.log(`COURSE ${s}`), fails = [], fail = (s) => { fails.push(s); say(`FAIL ${s}`); };
 if (!score) throw new Error(`no swim called ${name}: ${Object.keys(SWUM).join(', ')}`);
 const about = JSON.parse(fs.readFileSync(`${HOME}/maps/${score.creature}_body.json`, 'utf8')), { bones } = about, S = (score.creature === 'coil' ? slid : swum)(about, score), { rate, time } = S, n = Math.round(time * rate) + 1, F = Array.from({ length: n }, (_, i) => S.frame(i / rate)), nb = bones.length, len = (v) => Math.hypot(...v), sub = (a, b) => a.map((v, i) => v - b[i]);
+cleared(fs, `${HOME}/maps/${score.creature}_solid.json`, about, F, rate, say, 0.25);
 const P = (s, b) => F[s].J[b], turnOf = (a, b) => { let t = 0; a = a.turn ?? a; b = b.turn ?? b; for (let k = 0; k < 9; k++) t += a[k] * b[k]; return Math.acos(Math.max(-1, Math.min(1, (t - 1) / 2))); };
 // How it goes: its speed, what pushes it, how sharply it bends and how quickly any of it turns.
 let fast = [0, 0], hard = [0, 0], bent = [0, 0, ''], spun = [0, 0, ''], jerk = [0, 0, ''];
