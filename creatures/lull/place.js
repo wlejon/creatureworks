@@ -57,7 +57,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     // (A glint from the light drunk there, on the rings about its mouth.)
     let lit = LIGHT * 1.6 * lean * params.dir.w * exp(-length(p - params.r0.xy) * 1.8);
     o.emissive = (mix(deep, MIST * 0.9, mist / max(mist + keep, 0.02)) + 5.0 * more + lit * 3.0) * params.white;
-    o.alpha = clamp(keep * (1.0 - mist) + mist + 1.2 * lean, 0.0, 0.95);
+    o.alpha = clamp(keep * (1.0 - mist) + mist + 0.7 * lean, 0.0, 0.95);
     return o;
 }`;
 const RUSH = `

@@ -28,8 +28,10 @@ fn sky(d: vec3<f32>) -> vec3<f32> {
 /** How the water leans at a place: its rings going out. */
 fn ring(p: vec2<f32>, r: vec4<f32>) -> vec2<f32> {
     let age = params.time - r.z; if (age <= 0.0) { return vec2<f32>(0.0); }
-    let d = p - r.xy; let l = length(d) + 1e-4; let at = 0.42 * age; let u = (l - at) * 5.0;
-    return d / l * (r.w * 0.17 * sin(34.0 * (l - at)) * exp(-u * u) * exp(-age * 0.42) / (0.35 + l));
+    let d = p - r.xy; let l = length(d) + 1e-4; let at = 0.42 * age;
+    // (It begins as a dimple where the water was touched, and draws out into more and longer waves as it goes.)
+    let grown = smoothstep(0.0, 1.1, age); let u = (l - at) * mix(17.0, 5.0, grown);
+    return d / l * (r.w * 0.17 * smoothstep(0.0, 0.30, age) * mix(0.55, 1.0, grown) * sin(mix(58.0, 34.0, grown) * (l - at)) * exp(-u * u) * exp(-age * 0.42) / (0.35 + l));
 }
 fn slope(p: vec2<f32>) -> vec2<f32> {
     let t = params.time;
