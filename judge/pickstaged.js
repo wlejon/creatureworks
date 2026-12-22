@@ -11,4 +11,4 @@ for (const h of moves) say(`moves: ${h.says} at ${h.t.toFixed(2)} s`);
 // (Seen from outside of what it goes into, but never from under the ground, and a little from above.)
 const from = (d) => { const l = Math.hypot(d[0], d[2]); return l < 0.3 ? [0.8, 0.35, 0.5] : [d[0] / l, Math.max(0.2, Math.min(0.9, d[1] / l)), d[2] / l]; };
 fs.writeFileSync(out, `${[through.map((h, i) => `${h.t.toFixed(2)}:${at(h.at, from(h.out), 5 * Math.sqrt(h.wide) + 0.35 * T.tall)}::${words(`${i + 1}. ${h.a} in ${h.b} ${(100 * h.deep).toFixed(1)} cm`)}`).join(','),
-    moves.flatMap((h) => [-0.1, 0, 0.1].map((d) => `${Math.max(0, h.t + d).toFixed(3)}:${at(h.at, [0.8, 0.25, 0.6], h.what === 'writhes' ? 1.1 * W.long : 0.7 * M.long)}::${words(d ? '' : h.what)}`)).join(',')].join('\n')}\n`);
+    moves.flatMap((h) => [-0.1, 0, 0.1].map((d) => `${Math.max(0, h.t + d).toFixed(3)}:${at(h.at, [0.8, 0.25, 0.6], /^(writhes|folds)$/.test(h.what) ? 1.1 * W.long : 0.7 * M.long)}::${words(d ? '' : h.what)}`)).join(',')].join('\n')}\n`);

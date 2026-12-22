@@ -35,7 +35,7 @@ ${EVENING}
 fn ring(p: vec2<f32>, r: vec4<f32>) -> vec2<f32> {
     let age = params.time - r.z; if (age <= 0.0 || r.w <= 0.0) { return vec2<f32>(0.0); }
     let d = p - r.xy; let l = length(d) + 1e-4; let at = 0.50 * age; let u = (l - at) * 5.5;
-    return d / l * (r.w * 0.20 * sin(44.0 * (l - at)) * exp(-u * u) * exp(-age * 0.75) / (0.30 + l));
+    return d / l * (r.w * 0.13 * sin(44.0 * (l - at)) * exp(-u * u) * exp(-age * 0.75) / (0.30 + l));
 }
 fn slope(p: vec2<f32>) -> vec2<f32> {
     let t = params.time; let calm = vec2<f32>(sin(p.x * 3.7 + 1.1 * p.y + 0.6 * t) + sin(p.y * 6.1 - 0.8 * t), sin(p.y * 3.1 - p.x + 0.5 * t) + sin(p.x * 4.9 + 0.7 * t)) * 0.0020;
@@ -67,7 +67,9 @@ const FEATHER = vane(`
     let gloss = select(kind < 0.5 || kind > 4.5, 1.0, 0.0); let thin = 1.6 * ne + 0.5 * u + 0.3 * seed; let sheen = vec3<f32>(0.30, 0.46, 0.52) + vec3<f32>(0.26, 0.30, 0.34) * cos(6.2832 * (vec3<f32>(thin) + vec3<f32>(0.55, 0.10, 0.92)));
     o.base_color = c; o.roughness = mix(0.78, 0.46, gloss * (1.0 - soft)); o.specular = 0.35; o.subsurface = mix(0.35, 0.8, step(2.5, kind) * step(kind, 3.5));
     let deep = mix(0.45, 1.0, smoothstep(0.05, 0.62, u) );
-    var lit = c * falls(nn) * deep + gloss * sheen * evening(vec3<f32>(-e.x, abs(e.y) * 0.6 + 0.08, -e.z)) * pow(1.0 - ne, 2.0) * 0.55 + sheen * falls(nn) * gloss * 0.10 * smoothstep(0.3, 0.9, u);
+    var lit = c * falls(nn) * deep * 1.7 + gloss * sheen * evening(vec3<f32>(-e.x, abs(e.y) * 0.6 + 0.08, -e.z)) * pow(1.0 - ne, 2.0) * 0.75 + sheen * falls(nn) * gloss * 0.20 * smoothstep(0.3, 0.9, u);
+    // Its edges, where the afterglow comes round them.
+    lit = lit + (c * 1.2 + vec3<f32>(0.055)) * evening(vec3<f32>(0.0, 0.035, -1.0)) * 1.5 * pow(1.0 - ne, 2.5) * smoothstep(0.55, -0.35, nn.z) * smoothstep(0.2, 0.7, u);
     // Light that comes through: a fan before the west is a window.
     let glass = step(2.5, kind) * step(kind, 3.5); let behind = evening(vec3<f32>(-e.x, abs(e.y) + 0.03, -e.z)); lit = lit + c * behind * mix(0.22 * soft, 1.75, glass) + c * behind * 1.1 * pow(1.0 - ne, 3.0);
     lit = lit + c * LAMP * params.turn0.z * 0.11 * smoothstep(0.6, -0.9, nn.z) * smoothstep(1.6, 0.6, v.v1.y);
@@ -82,13 +84,17 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     // Bare shanks: scutes, dark, a ring of ember over each hock; elsewhere the skin its feathers stand in.
     let leg = step(p.y, 0.50); let plate = p.y * 95.0 + 0.6 * sin(atan2(p.x - sign(p.x) * 0.058, p.z + 0.04) * 2.0); let cut = smoothstep(0.42, 0.50, abs(fract(plate) - 0.5));
     var c = mix(vec3<f32>(0.022, 0.026, 0.032), vec3<f32>(0.120, 0.055, 0.030), smoothstep(0.30, 0.44, p.y)); c = c * mix(1.15, 0.45, cut) * (0.8 + 0.4 * e31(vec3<f32>(floor(plate), 1.0, 2.0)));
-    let nose = smoothstep(0.024, 0.012, length(p - vec3<f32>(0.0, 1.497, 0.392))); let lids = smoothstep(0.022, 0.016, length(vec3<f32>(abs(p.x), p.y, p.z) - vec3<f32>(${EYE.at.map((v) => v.toFixed(4)).join(', ')})));
-    c = mix(mix(vec3<f32>(0.060, 0.042, 0.034), vec3<f32>(0.010, 0.009, 0.011), max(nose, lids)), c, leg);
-    // (Its nostrils, and the line of its lips.)
-    let hole = smoothstep(0.0042, 0.0022, length((vec3<f32>(abs(p.x), p.y, p.z) - vec3<f32>(0.0062, 1.5030, 0.3925)) * vec3<f32>(1.0, 1.5, 0.8))); c = c * (1.0 - 0.8 * hole);
-    o.base_color = c; o.roughness = mix(0.55, 0.22, nose); o.specular = 0.6;
+    let nose = step(1.40, p.y) * smoothstep(0.340, 0.352, p.z); let lids = smoothstep(0.022, 0.016, length(vec3<f32>(abs(p.x), p.y, p.z) - vec3<f32>(${EYE.at.map((v) => v.toFixed(4)).join(', ')})));
+    // (Up its neck as warm as what grows there, so that where that parts there is no hole.)
+    let throat = smoothstep(1.02, 1.10, p.y) * smoothstep(1.50, 1.46, p.y); let plain = mix(vec3<f32>(0.060, 0.042, 0.034), mix(vec3<f32>(0.260, 0.095, 0.036), vec3<f32>(0.330, 0.230, 0.160), smoothstep(1.15, 1.42, p.y)), throat);
+    c = mix(mix(plain, vec3<f32>(0.010, 0.009, 0.011), lids), c * 1.5, leg);
+    // Its muzzle: warm where its down ends, slate further out, flushed at its lips; a slit of a nostril on each side, and the line where it opens.
+    let out = clamp((p.z - 0.350) / 0.163, 0.0, 1.0); var bare = mix(vec3<f32>(0.620, 0.290, 0.140), vec3<f32>(0.110, 0.165, 0.190), smoothstep(0.08, 0.72, out)); bare = mix(bare, vec3<f32>(0.440, 0.170, 0.130), smoothstep(0.80, 0.97, out)); bare = bare * (0.88 + 0.24 * e3(vec3<f32>(p.x * 900.0, p.y * 900.0, p.z * 260.0)));
+    let hole = smoothstep(1.0, 0.55, length((vec3<f32>(abs(p.x), p.y, p.z) - vec3<f32>(0.0092, 1.5095, 0.4000)) / vec3<f32>(0.0050, 0.0018, 0.0085))); let mouth = smoothstep(0.11, 0.03, abs(v.uv.y + 0.10)) * smoothstep(0.10, 0.20, out) * nose;
+    c = mix(c, bare * (1.0 - 0.9 * hole) * (1.0 - 0.75 * mouth), nose);
+    o.base_color = c; o.roughness = mix(0.55, 0.34, nose); o.specular = 0.6;
     let ne = max(dot(n, vec3<f32>(e.x, select(params.under > 0.5, -e.y, e.y), e.z)), 0.0); let back = evening(vec3<f32>(-e.x, abs(e.y) + 0.05, -e.z));
-    o.emissive = (c * falls(n) + back * (0.03 + 0.55 * pow(1.0 - ne, 4.0)) * mix(0.5, 1.0, max(leg, nose))) * params.white; return o;
+    o.emissive = (c * falls(n) * 1.5 + back * (0.03 + 0.80 * pow(1.0 - ne, 3.0)) * mix(0.5, 1.0, max(leg, nose))) * params.white; return o;
 }`;
 const EYES = `
 module hook;
@@ -99,7 +105,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     if (v.uv.x > 1.5) { let q = vec2<f32>((v.uv.x - 2.0) * 2.5, v.uv.y); let line = smoothstep(0.90, 0.99, length(q)); let c = mix(vec3<f32>(0.030, 0.026, 0.030), vec3<f32>(0.006), line) * (0.8 + 0.4 * sin(q.x * 90.0)); o.base_color = c; o.roughness = 0.75; o.specular = 0.2; o.emissive = c * falls(n) * 1.6 * params.white; return o; }
     let r = length(v.uv); let a = atan2(v.uv.y, v.uv.x); let way = n * (2.0 * dot(n, ee)) - ee;
     let ray = 0.5 + 0.5 * sin(a * 43.0 + 2.5 * sin(a * 11.0) + r * 6.0); let hole = 0.60;
-    var iris = mix(vec3<f32>(0.300, 0.105, 0.020), vec3<f32>(0.070, 0.020, 0.010), smoothstep(hole, 0.92, r)) * (0.65 + 0.6 * ray); iris = iris * smoothstep(0.99, 0.84, r);
+    var iris = mix(vec3<f32>(0.680, 0.260, 0.050), vec3<f32>(0.170, 0.050, 0.022), smoothstep(hole, 0.92, r)) * (0.65 + 0.6 * ray); iris = iris * smoothstep(0.99, 0.84, r);
     let c = mix(vec3<f32>(0.002, 0.002, 0.003), iris, smoothstep(hole - 0.02, hole + 0.03, r)) * mix(1.0, 0.45, smoothstep(0.2, 0.8, v.uv.y));
     o.base_color = c; o.roughness = 0.04; o.specular = 1.0;
     let rim = 0.05 + 0.95 * pow(1.0 - max(dot(n, ee), 0.0), 4.0); var up = way; up.y = abs(up.y);
@@ -117,20 +123,26 @@ ${LAID}
 /** Half its width at y of its length. */
 fn half_at(y: f32) -> f32 {
     if (params.sort > 0.5) { return 0.0020 + 0.0105 * pow(max(0.0, sin(3.14159 * min(1.0, 0.10 + 0.90 * y))), 0.8); }
-    let lamp = max(0.0, (y - 0.865) / 0.135); return 0.0070 + 0.0190 * pow(sin(3.14159 * min(1.0, 0.06 + y * 0.96)), 1.4) + 0.0480 * pow(max(0.0, sin(3.14159 * pow(lamp, 0.80))), 0.85);
+    let lamp = max(0.0, (y - 0.865) / 0.135); return 0.0050 + 0.0370 * pow(sin(3.14159 * min(1.0, 0.03 + y * 0.90)), 0.9) * smoothstep(1.0, 0.88, y) + 0.0460 * pow(max(0.0, sin(3.14159 * pow(lamp, 0.80))), 0.85);
+}
+/** A plume's vane, turned most of the way to whoever looks: it is never seen as a wire. (off: its own place less where it is seen from.) */
+fn turned(uv: vec2<f32>, width: f32, off: vec3<f32>) -> Laid {
+    let mid = laid(vec2<f32>(1.0, uv.y), width).p; let own = normalize(laid(vec2<f32>(2.0, uv.y), width).p - mid); let way = normalize(laid(vec2<f32>(1.0, min(1.0, uv.y + 0.02)), width).p - laid(vec2<f32>(1.0, max(0.0, uv.y - 0.02)), width).p);
+    var at = off + vec3<f32>(mid.x, select(params.under > 0.5, -mid.y, mid.y), mid.z); if (params.under > 0.5) { at.y = -at.y; } let c = cross(way, normalize(at)); let full = c / max(length(c), 0.05) * select(dot(c, own) >= 0.0, 1.0, -1.0);
+    let side = normalize(own * 0.35 + full * 0.65 + vec3<f32>(1e-5)); return Laid(mid + side * ((uv.x - 1.0) * width), normalize(cross(side, way)));
 }
 pub fn vertex(v: mesh::Vertex) -> mesh::Vertex {
-    var o = v; o.v0 = vec4<f32>(v.uv, half_at(v.uv.y), 0.0); let it = laid(v.uv, half_at(v.uv.y)); var p = it.p; var n = it.n; if (params.under > 0.5) { p.y = -p.y; n.y = -n.y; }
+    var o = v; o.v0 = vec4<f32>(v.uv, half_at(v.uv.y), 0.0); let it = turned(v.uv, half_at(v.uv.y), v.world_pos - v.pos); var p = it.p; var n = it.n; if (params.under > 0.5) { p.y = -p.y; n.y = -n.y; }
     o.world_pos = v.world_pos + (p - v.pos); o.pos = p; o.normal = n; return o;
 }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s; let x = v.v0.x - 1.0; let y = v.v0.y; let half = max(v.v0.z, 0.0005); let w = abs(x); let m = y * params.long; let e = -normalize(v.world_pos); var n = normalize(s.normal); if (params.under > 0.5) { n.y = -n.y; }
     // Barbs off its shaft, each lying toward its end; loose, and looser out to their tips.
     let root = m - w * half * 1.7 - 0.004 * sin(31.0 * m + 5.0 * params.q); let row = root * 260.0; let own = e31(vec3<f32>(floor(row), step(0.0, x), 7.0 * params.q + 3.0)); let fine = 1.0 - smoothstep(0.35, 1.0, fwidth(row));
-    let barb = mix(mix(0.96, 0.60, w), smoothstep(0.66, 0.34, abs(fract(row) - 0.5) * (0.8 + 0.60 * w)), fine) * smoothstep(1.0, 0.92, w + 0.30 * own * (1.0 - smoothstep(0.86, 0.90, y)));
+    let barb = mix(mix(0.98, 0.84, w), smoothstep(0.66, 0.34, abs(fract(row) - 0.5) * (0.8 + 0.60 * w)), fine) * smoothstep(1.0, 0.92, w + 0.30 * own * (1.0 - smoothstep(0.86, 0.90, y)));
     let shaft = smoothstep(0.0016, 0.0009, w * half) * step(0.0, params.sort + 1.0);
     let pulse = 0.55 + 0.45 * sin(2.1 * params.time - 7.0 * y - 2.2 * params.q); let g = params.glow;
-    var c = mix(vec3<f32>(0.014, 0.034, 0.046), vec3<f32>(0.022, 0.100, 0.115), smoothstep(0.1, 0.8, y)); var lit = vec3<f32>(0.0); var a = max(shaft, 0.92 * barb);
+    var c = mix(vec3<f32>(0.022, 0.070, 0.092), vec3<f32>(0.036, 0.190, 0.190), smoothstep(0.05, 0.7, y)); c = mix(c, vec3<f32>(0.240, 0.110, 0.045), 0.75 * smoothstep(0.55, 0.95, w + 0.15 * own)); c = mix(c, vec3<f32>(0.330, 0.200, 0.110), 0.7 * shaft); var lit = vec3<f32>(0.0); var a = max(shaft, 0.92 * barb);
     if (params.sort > 0.5) { c = mix(vec3<f32>(0.020, 0.045, 0.055), vec3<f32>(0.520, 0.200, 0.070), smoothstep(0.35, 0.95, y)); lit = LAMP * g * 0.30 * smoothstep(0.80, 1.0, y); }
     else {
         // The lamp: a drop of amber in a ring of sea, and a dark rim. By day it is only a dark eye with a coal in it.
@@ -143,7 +155,7 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     }
     let ne = abs(dot(n, vec3<f32>(e.x, select(params.under > 0.5, -e.y, e.y), e.z))); let behind = evening(vec3<f32>(-e.x, abs(e.y) + 0.03, -e.z));
     o.base_color = c; o.specular = 0.25; o.roughness = 0.55; o.subsurface = 0.6; o.alpha = clamp(a, 0.0, 1.0);
-    o.emissive = (c * (falls(n) * 1.3 + 0.9 * behind) + behind * 0.16 * pow(1.0 - ne, 2.0) + lit * params.dim) * params.white; return o;
+    o.emissive = (c * (falls(n) * 1.7 + 1.1 * behind) + behind * 0.16 * pow(1.0 - ne, 2.0) + lit * params.dim) * params.white; return o;
 }`;
 
 const sorts = (v) => ({ q: v.q, sort: v.train ? 0 : 1, long: v.K ? 1.7 : 1 });

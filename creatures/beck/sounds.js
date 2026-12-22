@@ -24,9 +24,9 @@ const calls = (time, kit) => {
     // Its coat shaken; its fans, spread, thrown one and then the other, shut again.
     const ruffle = (t, long, gain, often = 5, hz = 1700) => out.push({ at: t, graph: { matter: 'ruffle', long, often, hz }, gain, seed: 3 + Math.round(7 * t) % 19 }), beat = (t, gain, long = 0.36) => out.push({ at: t, graph: air({ long, f: [[0, 260], [0.4 * long, 620], [long, 300]], a: [[0, 0], [0.4 * long, 1], [long, 0]], q: 0.6 }), gain, seed: 2 + Math.round(9 * t) % 13 });
     ruffle(9.42, 0.6, 0.070, 7.4, 2000); for (const [t, l, g] of [[10.3, 0.6, 0.022], [11.5, 0.5, 0.034], [13.75, 0.5, 0.034], [15.6, 0.7, 0.024], [23.95, 0.9, 0.040], [26.7, 1.1, 0.030]]) ruffle(t, l, g);
-    for (const [t, g] of [[11.55, 0.06], [13.75, 0.06], [21.02, 0.14], [21.5, 0.09], [22.34, 0.17], [22.95, 0.11], [24.1, 0.09]]) beat(t, g);
+    for (const [t, g] of [[11.55, 0.06], [13.75, 0.06], [20.72, 0.07], [21.06, 0.16], [21.42, 0.08], [22.05, 0.08], [22.40, 0.20], [22.86, 0.10], [24.1, 0.09]]) beat(t, g);
     // Round and round: the train and the fans go by.
-    for (let t = 16.3, i = 0; t < 19.4; i++) { const w = 0.62 + 0.5 * Math.abs(2 * (t - 16.3) / 3.1 - 1) ** 2; beat(t, 0.075, w * 0.9); t += w; }
+    for (const [t, g, w] of [[16.15, 0.045, 0.8], [16.75, 0.085, 0.62], [17.30, 0.070, 0.66], [18.15, 0.055, 0.7], [18.65, 0.085, 0.62], [19.15, 0.050, 0.8]]) beat(t, g, w);
     out.push({ at: 24.85, graph: { matter: 'ruffle', long: 1.7, often: 8.6, hz: 3300 }, gain: 0.016, seed: 8 });
     out.push(...call(kit, 24.95, 0.17), ...call(kit, 30.15, 0.048, 0.85, 0.35)); return out.filter((e) => e.at < time);
 };

@@ -4,6 +4,7 @@
 // ears, a crest...), of an act that is kept there, that stages itself, or that is a bird's flight.
 // How: a place on it turns back when it has gone more than `LEAST` of its length one way and then as much the other, along any of three axes. Turned back and back again, each time within a fifth of a second, it shakes; a thing
 // that sweeps and settles turns back once or twice, slowly. What its root does, carried stiffly out to that place, is taken off: a tail on a body that is shaken is shaken too.
+// Asked too: is one, at any moment, folded up in a zigzag, as a stiff thing never is (a FAIL).
 //   FAIL     5 times and more on end, by more than a twentieth of its length;   less is only told: a quill that quivers, a streamer that flutters in the wind
 import { whoActs } from '../acts/load.js'; import { HOME } from '../tools/home.js'; import { stagedAct } from './stagedact.js';
 const fs = require('fs'), [who, from = 0, to = 1e9] = scriptArgs, own = whoActs(who), say = (s) => console.log(`WRITHES ${who}: ${s}`), LEAST = 0.004, QUICK = 0.2, HANGS = /^(tail|ear|crest|plume|hair|mane|tress|streamer|feeler|whisker|barbel|dewlap|wattle|trunk|horn|fan|beard|tuft|fringe)/;
@@ -39,6 +40,14 @@ for (const [l, q] of L.entries()) {
                 if (many >= 4) { const s0 = Math.max(0, T[i][0] - Math.round(0.1 * rate)), s1 = Math.min(n, T[j][0] + Math.round(0.1 * rate)), R = turns(root.slice(s0, s1).map((r, h) => r[e] + next[s0 + h][e] * away), LEAST * long), far = (l) => (l.length > 1 ? l.slice(1).reduce((s, [, v]) => s + v, 0) / (l.length - 1) : 0), its = far(T.slice(i, j + 1)), roots = R.length >= 0.6 * many ? far(R) : 0; if (its > 1.6 * roots) found.push({ l, k, many, from: (a + T[i][0]) / rate, to: (a + T[j][0]) / rate, far: its, share: its / long, hz: (many - 1) / 2 / ((T[j][0] - T[i][0]) / rate), at: P[T[(i + j) >> 1][0]] }); }
                 i = j + 1; } } } }
 
+// ── Whether it is folded up in a zigzag: one bend against the next, six on end and more, each by more than 8 degrees ─
+const folds = []; for (const [l, q] of L.entries()) {
+    if (q.K < 9 || !(q.long > 0.02)) continue; const most = { many: 0 }; let from = -1, to = -1;
+    for (let i = 0; i < n; i++) { let p = q.at(a + i, 0), c = q.at(a + i, 1), was = null, run = 0, long = 0, end = 0; for (let k = 2; k < q.K; k++) { const x = q.at(a + i, k), u = [c[0] - p[0], c[1] - p[1], c[2] - p[2]], v = [x[0] - c[0], x[1] - c[1], x[2] - c[2]], s = Math.hypot(...u) || 1, r = Math.hypot(...v) || 1, bend = [0, 1, 2].map((e) => v[e] / r - u[e] / s), far = Math.hypot(...bend); run = far > 0.14 ? (was && bend[0] * was[0] + bend[1] * was[1] + bend[2] * was[2] < -0.3 * far * Math.hypot(...was) ? run + 1 : 1) : 0; was = far > 0.14 ? bend : null; if (run > long) { long = run; end = k; } p = c; c = x; }
+        if (long >= 6) { if (from < 0) from = i; to = i; if (long > most.many) Object.assign(most, { many: long, i, at: q.at(a + i, end) }); } }
+    if (most.many) folds.push({ l, from: (a + from) / rate, to: (a + to) / rate, ...most });
+}
+
 // ── Told together what goes on at one time ───────────────────────────────────
 const times = []; for (const h of [...found].sort((x, y) => x.from - y.from)) { const g = times.at(-1); if (g && h.from < g.to + 0.15) { g.list.push(h); g.to = Math.max(g.to, h.to); } else times.push({ from: h.from, to: h.to, list: [h] }); }
 for (const g of times) { g.worst = g.list.reduce((x, y) => (y.many * y.share > x.many * x.share ? y : x)); g.who = new Set(g.list.map((h) => h.l)).size; g.bad = g.list.some((h) => h.many >= 5 && h.share > 0.05); }
@@ -47,6 +56,7 @@ if (!L.length) say('NOT JUDGED for what trails: nothing of it hangs in a row (no
 else {
     const tell = ({ from: s, to: e, who: m, worst: h, bad }) => say(`${bad ? 'FAIL' : '     '} from ${s.toFixed(2)} to ${e.toFixed(2)} s ${m} of ${L.length} shake: ${L[h.l].name} worst, ${Math.round(100 * h.k / (L[h.l].K - 1))}% out, ${(100 * h.far).toFixed(1)} cm to and fro (${(100 * h.share).toFixed(1)}% of its length) ${h.hz.toFixed(1)} times a second, ${h.many} turns on end`);
     for (const g of times.slice(0, 6)) tell(g); if (times.length > 6) say(`      and ${times.length - 6} less`);
-    const bad = times.filter((g) => g.bad), all = times.reduce((s, g) => s + g.to - g.from, 0); say(`${bad.length ? `${bad.length} FAILED` : 'ALL PASSED'} (${L.length} ${what}, ${(n / rate).toFixed(1)} s; something shakes for ${all.toFixed(1)} s of it)`);
-    fs.mkdirSync(`${HOME}/film/writhes`, { recursive: true }); if (a === 0 && b === count - 1) fs.writeFileSync(`${HOME}/film/writhes/${who}.json`, JSON.stringify({ who: own, long: Math.max(...L.map((q) => q.long ?? 0)), finds: bad.map((g) => ({ what: 'writhes', says: `${L[g.worst.l].name} and ${g.who - 1} more writhe, ${(100 * g.worst.far).toFixed(1)} cm ${g.worst.hz.toFixed(1)} times a second, ${g.from.toFixed(2)} to ${g.to.toFixed(2)} s`, t: (g.worst.from + g.worst.to) / 2, at: g.worst.at })) }));
+    const worst = folds.reduce((x, y) => (!x || y.many > x.many ? y : x), null); if (worst) say(`FAIL from ${Math.min(...folds.map((f) => f.from)).toFixed(2)} to ${Math.max(...folds.map((f) => f.to)).toFixed(2)} s ${folds.length} of ${L.length} fold up in a zigzag at some time: ${L[worst.l].name} worst, ${worst.many} bends one against the next at ${((a + worst.i) / rate).toFixed(2)} s`);
+    const bad = times.filter((g) => g.bad), all = times.reduce((s, g) => s + g.to - g.from, 0); say(`${bad.length || worst ? `${bad.length + (worst ? 1 : 0)} FAILED` : 'ALL PASSED'} (${L.length} ${what}, ${(n / rate).toFixed(1)} s; something shakes for ${all.toFixed(1)} s of it)`);
+    fs.mkdirSync(`${HOME}/film/writhes`, { recursive: true }); if (a === 0 && b === count - 1) fs.writeFileSync(`${HOME}/film/writhes/${who}.json`, JSON.stringify({ who: own, long: Math.max(...L.map((q) => q.long ?? 0)), finds: [...(worst ? [{ what: 'folds', says: `${L[worst.l].name} folds up in a zigzag`, t: (a + worst.i) / rate, at: worst.at }] : []), ...bad.map((g) => ({ what: 'writhes', says: `${L[g.worst.l].name} and ${g.who - 1} more writhe, ${(100 * g.worst.far).toFixed(1)} cm ${g.worst.hz.toFixed(1)} times a second, ${g.from.toFixed(2)} to ${g.to.toFixed(2)} s`, t: (g.worst.from + g.worst.to) / 2, at: g.worst.at }))] }));
 }
