@@ -6,10 +6,26 @@ const SKY = `
 module hook;
 import mesh;
 ${COMMON}
+/** A line of hills as frost and water leave them: sharp above, wide below, small crests on great ones. 0 .. 1 */
+fn crest(x: f32, k: f32) -> f32 {
+    var h = 0.0; var a = 0.5; var f = 1.0; var w = 1.0;
+    for (var i = 0; i < 6; i = i + 1) { let r = 1.0 - abs(2.0 * n3(vec3<f32>(x * f + 7.3 * f32(i), k, 0.5)) - 1.0); let q = r * r * w; h = h + a * q; w = clamp(1.4 * q, 0.15, 1.0); a = a * 0.46; f = f * 2.17; }
+    return h;
+}
+/** Light and shade on a slope, down from its crest. -1 .. 1 */
+fn spur(x: f32, down: f32, k: f32) -> f32 {
+    let at = x * 6.0 + 9.0 * down; let q = n3(vec3<f32>(at, down * 14.0, k)) + 0.55 * n3(vec3<f32>(at * 2.7 - 16.0 * down, down * 40.0, k + 3.0)) + 0.3 * n3(vec3<f32>(at * 7.1 + 30.0 * down, down * 95.0, k + 6.0));
+    return (q / 0.925 - 1.0) * 1.7 * exp(-down * 9.0);
+}
+/** How far spruces stand over the ground there, so many to a radian. */
+fn spruce(az: f32, many: f32, k: f32) -> f32 {
+    let x = az * many; let i = floor(x); let tall = 0.0040 + 0.0085 * pow(h31(vec3<f32>(i, k, 1.0)), 1.6); let off = abs(fract(x) - 0.5 - 0.25 * (h31(vec3<f32>(i, k, 2.0)) - 0.5)) * 2.6;
+    let up = max(0.0, 1.0 - off); return tall * (up + 0.07 * sin(up * 38.0) * smoothstep(0.0, 0.3, up) * smoothstep(1.0, 0.7, up));
+}
 pub fn vertex(v: mesh::Vertex) -> mesh::Vertex { var o = v; o.v0 = vec4<f32>(v.normal, 0.0); return o; }
 pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     var o = s;
-    var d = normalize(v.v0.xyz); let low = step(d.y, 0.0);
+    var d =normalize(v.v0.xyz); let low = step(d.y, 0.0);
     // (Below, all of it is the water's picture of it, and leans as the water does.)
     if (d.y < -0.02) { let hit = params.cam.xyz + d * (params.cam.y / -d.y); let w = slope(hit.xz) * exp(-length(hit - params.cam.xyz) * 0.08); d = normalize(d + vec3<f32>(w.x, 0.0, w.y) * 1.6); }
     let e = abs(d.y); var c = sky(d);
@@ -19,13 +35,15 @@ pub fn fragment(v: mesh::Vertex, s: mesh::Surface) -> mesh::Surface {
     let spot = length(fract(q) - vec3<f32>(0.5) - 0.3 * (vec3<f32>(h31(id + vec3<f32>(3.0)), h31(id + vec3<f32>(5.0)), h31(id + vec3<f32>(9.0))) - vec3<f32>(0.5)));
     c = c + vec3<f32>(0.75, 0.85, 1.0) * step(0.982, h) * smoothstep(0.20, 0.04, spot) * smoothstep(0.10, 0.45, e) * (0.25 + 0.9 * h31(id + vec3<f32>(1.0))) * (0.8 + 0.2 * sin(params.time * (2.0 + 3.0 * h) + 40.0 * h));
     // Three lines of hills, each paler than the one before it; mist lying at their feet.
-    let far = 0.105 + 0.055 * n3(vec3<f32>(az * 2.3 + 4.0, 1.0, 0.0)) + 0.020 * n3(vec3<f32>(az * 9.0, 2.0, 0.0));
-    let mid = 0.060 + 0.055 * n3(vec3<f32>(az * 3.4 + 9.0, 5.0, 0.0)) + 0.012 * n3(vec3<f32>(az * 22.0, 3.0, 0.0));
-    let near = 0.014 + 0.040 * n3(vec3<f32>(az * 5.0 + 2.0, 8.0, 0.0)) + 0.014 * n3(vec3<f32>(az * 60.0, 4.0, 0.0));
+    let far = 0.062 + 0.105 * crest(az * 2.1 + 4.0, 1.0);
+    let mid = 0.036 + 0.075 * crest(az * 3.3 + 9.0, 5.0);
+    let ground = 0.012 + 0.036 * n3(vec3<f32>(az * 5.0 + 2.0, 8.0, 0.0)) + 0.008 * n3(vec3<f32>(az * 17.0, 4.0, 0.0));
+    let near = ground + max(spruce(az, 230.0, 1.0), max(spruce(az + 0.31, 310.0, 2.0), 0.8 * spruce(az + 0.77, 420.0, 3.0))) * (0.35 + 0.65 * smoothstep(0.30, 0.55, n3(vec3<f32>(az * 13.0, 6.0, 0.0))));
     let glow = sky(vec3<f32>(d.x, 0.03, d.z));
-    c = mix(c, mix(glow, vec3<f32>(0.036, 0.046, 0.092), 0.62), smoothstep(far + 0.003, far - 0.003, e));
-    c = mix(c, mix(glow, vec3<f32>(0.018, 0.026, 0.060), 0.80), smoothstep(mid + 0.0025, mid - 0.0025, e));
-    c = mix(c, mix(glow, vec3<f32>(0.007, 0.011, 0.028), 0.92), smoothstep(near + 0.002, near - 0.002, e));
+    // (Their spurs: each slope that is turned to the dawn a little lighter, the gullies between a little darker, less and less toward the mist.)
+    c = mix(c, mix(glow, vec3<f32>(0.036, 0.046, 0.092), 0.62) * (1.0 + 0.30 * spur(az * 2.1 + 4.0, far - e, 1.0)), smoothstep(far + 0.0012, far - 0.0012, e));
+    c = mix(c, mix(glow, vec3<f32>(0.018, 0.026, 0.060), 0.80) * (1.0 + 0.36 * spur(az * 3.3 + 9.0, mid - e, 5.0)), smoothstep(mid + 0.0010, mid - 0.0010, e));
+    c = mix(c, mix(glow, vec3<f32>(0.007, 0.011, 0.028), 0.92) * (0.85 + 0.35 * n3(vec3<f32>(az * 260.0, e * 420.0, 2.0))), smoothstep(near + 0.0007, near - 0.0007, e));
     let bank = exp(-e * 34.0) * (0.60 + 0.55 * n3(vec3<f32>(az * 4.0 + 0.02 * params.time, e * 30.0, 0.05 * params.time))) + 0.45 * exp(-abs(e - 0.055) * 46.0) * smoothstep(0.35, 0.75, n3(vec3<f32>(az * 3.0 - 0.015 * params.time, 4.0, 0.0)));
     c = mix(c, mix(glow, MIST * 1.5, 0.45), clamp(bank, 0.0, 0.92));
     // The one star, over; and in the water.
