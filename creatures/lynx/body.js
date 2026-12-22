@@ -27,11 +27,14 @@ export const LYNX = frameOf({
     neck: {},
 });
 /** Its left eye. */
-export const EYE = { at: hd(0.0315, 0.0215, 0.0965), r: 0.0146 };
+export const EYE = { at: hd(0.0318, 0.0215, 0.0942), r: 0.0172 };
 /** How far one of its toes is from the next, at the root (m). */
 export const TOES = 0.0245;
 /** The line its lips meet on: from under its nose back, dipping under its whiskers' pads and up again to its corner. */
-export const MOUTH = mouth({ at, K: K / 1000, line: [[-178, 17], [-148, 20], [-135, 23], [-122, 24.5], [-109, 24.5], [-98, 23]], hinge: HINGE, wide: 34, gap: 1.5, meets: true, groove: 6.5, lips: [[-158, 2], [-150, 7], [-142, 14], [-134, 18], [-126, 20.5], [-118, 22], [-110, 24], [-98, 27]] });
+const cut = { at, K: K / 1000, line: [[-178, 15], [-150, 17.5], [-143, 19.5], [-134, 22.5], [-122, 23.8], [-109, 22.8], [-98, 19.5]], hinge: HINGE, wide: 34, gap: 1.5, meets: true, groove: 6.5, deep: [-74, 13] };
+export const MOUTH = mouth({ ...cut, lips: [[-158, 1], [-140, 8], [-132, 13], [-126, 15.5], [-118, 17.5], [-110, 19], [-98, 20]] });
+/** The same, for the roof of it: its upper lips lie further out than its chin's do. */
+export const ROOF = mouth({ ...cut, lips: [[-158, 2], [-150, 8], [-142, 14.5], [-134, 18.5], [-126, 21], [-118, 22.5], [-110, 23], [-98, 23]] });
 
 function parts() {
     const p = [], of = LYNX.of, add = (bone, a, b, ra, rb, more = {}) => p.push({ bone: of[bone], a, b, ra, rb, melt: 0.024, ...more });
@@ -49,20 +52,22 @@ function parts() {
     head([0, 0.033, 0.066], [0, 0.0245, 0.096], 0.0425, 0.0265, { flat: 1.04 });
     head([0, 0.021, 0.102], [0, 0.0045, 0.137], 0.0225, 0.0145, { flat: 0.9, melt: 0.008 });             // the bridge of its nose
     // (Its muzzle and its chin each go on past the line its lips meet on, into the other: were they only to touch there, its lips would be two rounds with a valley between.)
-    head([0, -0.01, 0.08], [0, -0.0125, 0.124], 0.0285, 0.0205, { flat: 1.04, melt: 0.008 });            // its muzzle
-    head([0, -0.028, 0.034], [0, -0.0295, 0.094], 0.025, 0.0185, { flat: 1.15 });                        // under its jaw
-    head([0, -0.0295, 0.096], [0, -0.0305, 0.125], 0.017, 0.0138, { flat: 1.05, melt: 0.006 });          // its chin
+    head([0, -0.01, 0.08], [0, -0.0125, 0.124], 0.0275, 0.018, { flat: 1.04, melt: 0.008 });          // its muzzle
+    head([0, -0.028, 0.034], [0, -0.0295, 0.092], 0.0235, 0.0155, { flat: 1.05 });                      // under its jaw
+    head([0, -0.0295, 0.096], [0, -0.0305, 0.121], 0.0148, 0.0122, { flat: 1, melt: 0.006 });          // its chin
     head([0, 0.0035, 0.139], [0, 0.0005, 0.1515], 0.0085, 0.0074, { flat: 1.55, melt: 0.003 });          // its nose's leather
-    head([0, -0.004, 0.139], [0, -0.0165, 0.1425], 0.0065, 0.0062, { flat: 0.9, melt: 0.004 });          // and down from it to its lip
+    head([0, -0.004, 0.139], [0, -0.0145, 0.1415], 0.006, 0.0048, { flat: 0.9, melt: 0.003 });          // and down from it to its lip
     two((m, s) => {
-        head(m(0.0135, -0.0125, 0.114), m(0.0118, -0.0145, 0.1325), 0.0172, 0.0146, { melt: 0.0035 });   // the pads its whiskers grow from
+        head(m(0.0155, -0.0125, 0.112), m(0.0136, -0.0145, 0.134), 0.0175, 0.0146, { melt: 0.003 });   // the pads its whiskers grow from
         head(m(0.0475, 0.0045, 0.036), m(0.0405, 0.0015, 0.082), 0.0165, 0.0112, { melt: 0.007 });       // its cheekbone's arch, that stands out under its eye and back from it
         head(m(0.033, -0.014, 0.022), m(0.027, -0.022, 0.068), 0.027, 0.0165);                           // what shuts its jaw
-        head(m(0.0165, 0.0415, 0.1055), m(0.0435, 0.039, 0.0835), 0.0095, 0.0098, { melt: 0.006 });      // its brow, a ridge that its eye lies under
+        head(m(0.018, 0.0462, 0.098), m(0.043, 0.0445, 0.08), 0.009, 0.0095, { melt: 0.008 });      // its brow, a ridge that its eye lies under
         head(m(0.034, 0.052, 0.012), m(0.0435, 0.068, 0.016), 0.024, 0.0155, { melt: 0.014 });           // what its ears stand on
+        // (The split between them, from its nose down, wider where the lips fall away from it.)
+        if (s > 0) p.push({ cut: true, bone: of.head, a: hd(0, -0.0115, 0.148), b: hd(0, -0.0205, 0.1465), ra: K * 0.0034, rb: K * 0.0068, melt: 0.002 });
         // (The hollow its eye lies in, and round it, last, the rims of that.)
         const [ex, ey, ez] = [0.0315, 0.0215, 0.0985];
-        p.push({ cut: true, bone: of.head, a: hd(...m(ex + 0.0025, ey, ez + 0.008)), b: hd(...m(ex + 0.008, ey, ez + 0.026)), ra: 0.0125, rb: 0.018, melt: 0.006 });
+        p.push({ cut: true, bone: of.head, a: hd(...m(ex + 0.0025, ey, ez + 0.008)), b: hd(...m(ex + 0.008, ey, ez + 0.026)), ra: 0.0148, rb: 0.021, melt: 0.006 });
         const l = s > 0 ? 0 : 2, F = LYNX.legs[l + 1].at, H = LYNX.legs[l].at, f = (i) => `leg${l + 1}.${i}`, h = (i) => `leg${l}.${i}`;
         add('chest', m(0.036, 0.6, 0.185), F[0], 0.05, 0.053, { flat: 0.62 });                             // its shoulder blade
         add(f(0), F[0], F[1], 0.055, 0.036, { flat: 0.76, mid: 0.05 });
@@ -93,8 +98,9 @@ const opts = {
             // (Open ahead and a little out. Its tufts are strands: coat.js.)
             ear({ side: s, way: [0.27 * s, 0.95, -0.1], wide: [0.88 * s, -0.24, -0.38], long: 0.083, half: 0.0335, cup: 0.024, point: 0.86, stem: 0.3, root: 0.2, thick: 0.0035, ridge: 0.06, hairy: 1, inner: (u) => [0.36, 0.235, 0.19].map((v) => v * (0.75 + 0.25 * Math.abs(u))), outer: 'coat' });
         }
-        MOUTH.tongue(t, horn, { of: LYNX.of, from: -76, to: -130, r: 6, color: () => [0.36, 0.1, 0.095] });
-        const upper = [[-132, 2.6, 2.4], [-131, 6.5, 2.8], [-126, 11.5, 14], [-110, 15.5, 5], [-101, 17.5, 7]], lower = [[-133, 2.2, 2.2], [-132, 5.4, 2.4], [-130.5, 9, 11], [-114, 12.5, 4.5], [-105, 14.5, 6]];
+        // (Its tongue is humped at its root and lifts toward its end, which curls up: as it yawns.)
+        horn(t, [[-72, 4], [-90, 11], [-104, 9.5], [-114, 9.5], [-120.5, 12.5]].map(([x, up]) => { const [, , z] = at([x, 0]); return [0, MOUTH.lip(z) + up * K / 1000, z]; }), 5.6 * K / 1000, { bone: LYNX.of.jaw, color: (u) => [0.36 + 0.06 * u, 0.2 + 0.05 * u, 0.195 + 0.05 * u], flat: 2, sharp: 0.3, blunt: true, U: 14, V: 14 });
+        const upper = [[-132, 2.6, 2.4], [-131, 6.5, 2.8], [-126, 11.5, 14], [-110, 15.5, 5], [-101, 17.5, 7]], lower = [[-128.5, 1.9, 2.2], [-127.5, 4.6, 2.4], [-126, 7.8, 11], [-112, 10.8, 4.5], [-104, 12.8, 6]];
         MOUTH.teeth(t, horn, { of: LYNX.of, r: 1.9, root: 3, sharp: 0.7, color: (u) => [0.62 - 0.1 * (1 - u), 0.56 - 0.14 * (1 - u), 0.42 - 0.16 * (1 - u)], row: upper, below: lower });
     },
 };

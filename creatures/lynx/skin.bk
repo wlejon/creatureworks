@@ -38,7 +38,15 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
     var o = s;
     let near = smoothstep(7.0, 1.5, at.far);
     let head = smoothstep(0.46, 0.5, p.z) * smoothstep(0.58, 0.6, p.y);
-    if (head > 0.5 && grain::wet(s.base_color) > 0.5) { return grain::Painted { s: grain::mouthed(p, s, 0.35), rise: vec3<f32>(0.0) }; }
+    if (head > 0.5 && grain::wet(s.base_color) > 0.5) {
+        // (Its mouth: a pale palate, ridged across; its floor redder; both going dark toward its throat.)
+        let deep = smoothstep(0.594, 0.562, p.z);
+        var m = grain::mouthed(p, s, 0.1);
+        let roof = smoothstep(0.1, -0.5, at.n.y);
+        let bar = smoothstep(-0.2, 0.9, sin((p.z - 1.2 * p.x * p.x / 0.02) * 1500.0));
+        m.base_color = mix(vec3<f32>(0.13, 0.035, 0.032), vec3<f32>(0.36, 0.225, 0.19) * (0.45 + 0.55 * bar), roof) * mix(vec3<f32>(1.0), vec3<f32>(0.06, 0.03, 0.03), deep);
+        return grain::Painted { s: m, rise: vec3<f32>(0.0) };
+    }
     if (head > 0.5 && at.hair < 0.03) {
         // Bare: its nose in low pebbles, broad above and drawn to a point below, dark round its edge, a comma of a nostril at either side and a groove down its middle; its lips and its lids' rims smooth.
         let h = vec3<f32>(abs(p.x), p.y - 0.665, p.z - 0.452) / 1.06;
@@ -53,7 +61,9 @@ pub fn paint(at: grain::Place, s: mesh::Surface) -> grain::Painted {
         var leather = mix(vec3<f32>(0.125, 0.062, 0.053), vec3<f32>(0.03, 0.016, 0.014), clamp(edge, 0.0, 1.0));
         leather = mix(leather, vec3<f32>(0.03, 0.012, 0.01), 0.8 * smoothstep(0.0011, 0.0003, h.x) * smoothstep(0.004, 0.0, h.y));
         leather = mix(leather, vec3<f32>(0.0015, 0.001, 0.001), hole);
-        o.base_color = mix(s.base_color, leather, nose);
+        // (Between its mouth and its lips, where the one's colour runs into the other's: dark gum.)
+        let gum = smoothstep(0.0, 0.05, s.base_color.x - 3.0 * s.base_color.y);
+        o.base_color = mix(mix(s.base_color, vec3<f32>(0.05, 0.02, 0.019), gum), leather, nose);
         o.base_color = o.base_color * mix(0.8 + 0.4 * v.w, 0.66 + 0.5 * smoothstep(0.0, 0.3, k.w), nose);
         o.roughness = mix(0.4 + 0.2 * v.w, 0.3 + 0.16 * grain::noise(p * 160.0).w, nose);
         o.specular = 0.75;
