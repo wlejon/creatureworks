@@ -7,7 +7,7 @@ const dancing = (s) => [ // one arm's part in it: s 1 for its left, -1 for its r
     ...every(0, 8, 1, (k, i) => [{ t: b(k) - 0.25, over: 0.5, in: 'chest', at: [0.5, (i % 2 === 0) === (s > 0) ? 1.55 : 1.39, 0.44], f: [-0.25, 0.5, 1], n: [-1, -0.1, 0], out: 0.4 }]),
     ...every(8, 16, 2, (k, i) => [(i % 2 === 0) === (s > 0) ? { t: b(k) - 0.5, over: 1.25, in: 'chest', at: [0.84, 2.1, 0.34], f: [0.15, 1, 0.1], n: [-0.6, 0, 0.8], out: 0.5, arc: 0.1 } : { t: b(k) - 0.5, over: 1.25, in: 'chest', at: [0.56, 1.2, 0.36], f: [0.3, -0.5, 0.8], n: [0, -1, 0], out: 0.6 }]),
     { t: b(16) - 0.4, over: 1.3, in: 'chest', at: [1.12, 1.78, 0.08], f: [1, 0.15, 0.1], n: [0, -0.9, 0.4], out: 0.2 },
-    ...every(24, 32, 2, (k, i) => [{ t: b(k) - (i ? 0.5 : 1.1), over: i ? 1.3 : 2.1 /* (slowly up, and down again: its long hair has to come after) */, in: 'chest', at: (i % 2 === 0) === (s > 0) ? [1.0, 2.06, 0.3] : [0.86, 1.8, 0.42], f: [(i % 2 === 0) === (s > 0) ? 0.4 : -0.2, 1, 0.05], n: [0, 0, 1], out: 0.55 }]),
+    ...every(24, 32, 2, (k, i) => [{ t: b(k) - (i ? 0.5 : 1.1), over: i ? 1.3 : 2.1 /* (slowly up, and down again: its long hair has to come after) */, in: 'chest', at: (i % 2 === 0) === (s > 0) ? [1.0, 2.06, 0.3] : [0.86, 1.8, 0.42], f: [(i % 2 === 0) === (s > 0) ? 0.4 : -0.2, 1, 0.05], n: [0, 0, 1], out: 0.12 /* (its elbows low: out to its sides, its shoulders roll into its neck) */ }]),
     { t: b(32) - 0.1, over: 2.3, in: 'chest', at: s > 0 ? [0.34, 1.52, 0.62] : [0.95, 1.5, 0.1], f: s > 0 ? [-1, -0.1, 0.1] : [0.9, -0.4, 0.1], n: s > 0 ? [0, 0, -1] : [0, -0.3, 1], out: 0.7, arc: 0.3 }, { t: b(35.5), over: 1.6, in: 'hang', arc: 0.08 },
 ];
 export const UPRIGHTS = {
