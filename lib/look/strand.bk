@@ -3,14 +3,19 @@ module hook;
 import mesh;
 import scene;
 import grain;
+import hang;
 
 // near: how far off its cards are still seen as single hairs (m); short: how long its hairs are on the whole (m); stir: how far they stir by themselves; uneven: how unlike each other they are, 1 a shaggy coat's; deep: how dark it is at their roots, 1 a deep coat's
-// trunk_at, head_at: two places in it (the first's w: how long the hair is that swings the whole way; 0, none does), its trunk's and its head's; swing: how far the ends of its hair (the longest) are behind them now, at each (m); swung: as the last render had it (strands.js swinging)
-struct Params { near: f32, short: f32, stir: f32, uneven: f32, deep: f32, trunk_at: vec4<f32>, head_at: vec4<f32>, swing_a: vec4<f32>, swing_b: vec4<f32>, swung_a: vec4<f32>, swung_b: vec4<f32> }
+// limp: how long its hair is where it begins to hang by its weight, and where it hangs as it will (0: none of it is so long); how many places its skin has that its bones hold (hang.bk)
+struct Params { near: f32, short: f32, stir: f32, uneven: f32, deep: f32, limp: vec4<f32> }
 @binding(4, 0) var params: uniform<Params>;
 @binding(4, 14) var drawn: read_buffer<vec4<f32>>;        // three a vertex of its skin (carry.bk)
-@binding(4, 15) var roots: read_buffer<vec4<f32>>;        // two a card: its triangle's three places and how far it is to the second; how far to the third, two numbers of its own, how banded (2: a whisker)
+@binding(4, 15) var roots: read_buffer<vec4<f32>>;        // three a card: its triangle's three places and how far it is to the second; how far to the third, two numbers of its own, how banded (2: a whisker); its triangle's frame as it was made, a turn
 @binding(4, 16) var drawn_then: read_buffer<vec4<f32>>;   // drawn, as the last render had it (the engine's own)
+@binding(4, 17) var turns: read_buffer<vec4<f32>>;        // one a vertex of its skin: how its bones have turned it (hung.bk)
+@binding(4, 18) var turns_then: read_buffer<vec4<f32>>;
+@binding(4, 19) var sway: read_buffer<vec4<f32>>;         // and what its going about pulls its hair by
+@binding(4, 20) var sway_then: read_buffer<vec4<f32>>;
 
 const HAIRS: f32 = 7.0;   // to a card
 
@@ -21,8 +26,8 @@ pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     var v = v_in;
     if (drawn.len() == 0 || roots.len() == 0) { return v; }
     let card = v_in.vertex_index / 8;
-    let r = roots[2 * card];
-    let q = roots[2 * card + 1];
+    let r = roots[3 * card];
+    let q = roots[3 * card + 1];
     let then = v_in.before && drawn_then.len() > 0;
     let i = 3 * (r.x as i32);
     let j = 3 * (r.y as i32);
@@ -31,28 +36,43 @@ pub fn vertex(v_in: mesh::Vertex) -> mesh::Vertex {
     let a = item(i, then);
     let b = item(j, then);
     let foot = a * z + b * r.w + item(k, then) * q.x;
-    let n = normalize(item(i + 1, then) * z + item(j + 1, then) * r.w + item(k + 1, then) * q.x);
-    let along0 = (b - a) - n * dot(b - a, n);
-    let e1 = along0 / max(length(along0), 1e-9);
-    let e2 = cross(n, e1);
+    let skin_n = normalize(item(i + 1, then) * z + item(j + 1, then) * r.w + item(k + 1, then) * q.x);
     let u = v_in.color.w;
     let long = v_in.uv.y;
-    let stir = sin(v_in.time * 2.1 + foot.z * 23.0 + foot.y * 31.0) * params.stir * u * u * long;
-    var p = foot + n * (v_in.pos.x + stir) + e1 * v_in.pos.y + e2 * v_in.pos.z;
-    // Long hair lags behind what it grows on, and swings past it: its ends by as much as they are long, never in through its skin; each hair a little more or less.
-    if (params.trunk_at.w > 0.0) {
-        let line = params.head_at.xyz - params.trunk_at.xyz;
-        let far_on = clamp(dot(foot - params.trunk_at.xyz, line) / max(dot(line, line), 1e-6), 0.0, 1.0);
-        var d = mix(params.swing_a.xyz, params.swing_b.xyz, far_on);
-        if (then) { d = mix(params.swung_a.xyz, params.swung_b.xyz, far_on); }
-        d = d * (min(1.0, long / params.trunk_at.w) * u * u * (0.65 + 0.7 * q.y));
-        p = p + d - n * min(0.0, dot(d, n)) * 0.85;
+    let m = v_in.model;
+    // Long hair hangs, and swings: each a little more or less (hang.bk).
+    let hangs = params.limp.y > 0.0 && r.x < params.limp.z && turns.len() > 0 && q.w < 1.5;
+    var g: hang::Ground;
+    var limp = 0.0;
+    var by = vec4<f32>(0.0, 0.0, 0.0, 1.0);
+    if (hangs) {
+        limp = smoothstep(params.limp.x, params.limp.y, long);
+        by = turns[r.x as i32];
+        if (then && turns_then.len() > 0) { by = turns_then[r.x as i32]; }
+        g = hang::ground(skin_n, b - a, by, roots[3 * card + 2], limp);
+    } else {
+        let along0 = (b - a) - skin_n * dot(b - a, skin_n);
+        g.n = skin_n;
+        g.e = along0 / max(length(along0), 1e-9);
     }
-    let t = normalize(n * v_in.tangent.x + e1 * v_in.tangent.y + e2 * v_in.tangent.z);
+    let n = g.n;
+    let e1 = g.e;
+    let e2 = cross(n, e1);
+    let stir = sin(v_in.time * 2.1 + foot.z * 23.0 + foot.y * 31.0) * params.stir * u * u * long;
+    var off = n * (v_in.pos.x + stir) + e1 * v_in.pos.y + e2 * v_in.pos.z;
+    var t = normalize(n * v_in.tangent.x + e1 * v_in.tangent.y + e2 * v_in.tangent.z);
+    if (limp > 0.0) {
+        var pull = sway[r.x as i32].xyz * z + sway[r.y as i32].xyz * r.w + sway[r.z as i32].xyz * q.x;
+        if (then && sway_then.len() > 0) { pull = sway_then[r.x as i32].xyz * z + sway_then[r.y as i32].xyz * r.w + sway_then[r.z as i32].xyz * q.x; }
+        let down = -normalize(vec3<f32>(m[0].y, m[1].y, m[2].y));
+        let h = hang::hung(off, t, u, g, by, down, pull * (0.65 + 0.7 * q.y), limp, q.z, sway[r.x as i32].w);
+        off = h.off;
+        t = h.t;
+    }
+    let p = foot + off;
     // Its card turned to the eye; never thinner than a third of a pixel or so; far off, one tapering hair.
     let wp = scene::mul4(v_in.model, vec4<f32>(p, 1.0)).xyz;
     let far = length(wp);
-    let m = v_in.model;
     let see = vec3<f32>(dot(m[0].xyz, wp), dot(m[1].xyz, wp), dot(m[2].xyz, wp));
     let across0 = cross(t, see);
     let across = across0 / max(length(across0), 1e-9);

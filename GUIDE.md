@@ -153,6 +153,7 @@ Do not pose a body through a motion by hand. If the judge says a foot cannot pus
 **Nothing may go through anything, or slide over it.** A still does not show this; look at it in frames a sixtieth of a second apart:
 
     bash tools/judgeskin.sh <act> <act>...            where its skin goes through itself, and its shut wings through its body (three at once)
+    bash tools/judgehair.sh <act>...                  whether long hair hangs by the world's down, on a body and on its heads: what stands up against its pull, has gone over with a fold of its skin, or goes in through it (FROM, TO: a stretch of it, s)
     cpu 60 judge/muzzle.js $H <who reaches> <the other, or -> <s,s,...> [of which bones] [with which bone]     where its muzzle is then, and how far ahead, to its left and up the other still is: read it, change `bow`, `lean`, `sink` and `look` by it, and a lick lands in three tries
     bash tools/judgetouch.sh <act> <act of the other> [moments a second] [from] [to] [y: every moment]     two of one act, skin to skin: when they touch and with what, how wide a gap is, when one is in the other (all: every two that are seen together)
     viewer/frames.js -- <creature> <out dir> <act's first word> <from s> <how many> [turn] [nearer] [aim]

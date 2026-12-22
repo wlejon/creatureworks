@@ -1,0 +1,79 @@
+// How one hair stands on skin that its creature's bones have turned: stiff at its root, and the longer it is the more it hangs by the world's down, not by what was down as it was made.
+// strand.bk draws hairs by it, and judge/judgehair.js judges them by it: they are the same hairs.
+module hang;
+
+pub fn turned(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+pub fn after(a: vec4<f32>, b: vec4<f32>) -> vec4<f32> { return vec4<f32>(a.w * b.xyz + b.w * a.xyz + cross(a.xyz, b.xyz), a.w * b.w - dot(a.xyz, b.xyz)); }
+
+// What a hair stands on: out of it and along it, which it is laid out by; and the way its skin faces, which it does not go in through.
+pub struct Ground { n: vec3<f32>, e: vec3<f32>, face: vec3<f32> }
+
+// n, along: its triangle's, as it is now; q: how its bones have turned that place; made: its triangle's frame as it was made (a turn of x out, y along). Skin that folds turns its triangles over, and long hair does
+// not go over with them: it stands as its bones would have it. So does short hair where its triangle has gone far from there.
+pub fn ground(n: vec3<f32>, along: vec3<f32>, q: vec4<f32>, made: vec4<f32>, limp: f32) -> Ground {
+    var g: Ground;
+    let e0 = along - n * dot(along, n);
+    g.n = n;
+    g.e = e0 / max(length(e0), 1e-9);
+    let whole = after(q, made);
+    let nb = turned(whole, vec3<f32>(1.0, 0.0, 0.0));
+    let eb = turned(whole, vec3<f32>(0.0, 1.0, 0.0));
+    let by = max(limp, smoothstep(0.55, 0.05, min(dot(n, nb), dot(g.e, eb))));
+    if (by > 0.0) {
+        g.n = normalize(mix(n, nb, by) + nb * 1e-4);
+        let e1 = mix(g.e, eb, by) + eb * 1e-4;
+        let e2 = e1 - g.n * dot(e1, g.n);
+        g.e = e2 / max(length(e2), 1e-9);
+    }
+    // (Skin that has gone over faces the wrong way: then as its bones would have it.)
+    g.face = normalize(mix(nb, n, smoothstep(0.15, 0.55, dot(n, nb))) + nb * 1e-4);
+    return g;
+}
+
+// A place on a hair, `off` from its root, and the way it goes there, `t`; u: how far along it, 0..1. down: the world's, in the creature's own frame, and what else pulls (how it goes about: sway, in weights) with it; own_: a number of its own, 0..1; round: how far its root is from its bone's middle line.
+// As it was made it hangs as it was combed; so what bends it is by how much its pull has changed from what that was. It bends about its root as a rod does, the more the further out, and no further in than its skin.
+pub struct Hair { off: vec3<f32>, t: vec3<f32> }
+pub fn hung(off0: vec3<f32>, t0: vec3<f32>, u: f32, g: Ground, q: vec4<f32>, down: vec3<f32>, sway: vec3<f32>, limp: f32, own_: f32, round: f32) -> Hair {
+    var h: Hair;
+    h.off = off0;
+    h.t = t0;
+    let l = length(off0);
+    if (limp <= 0.0 || l < 1e-7) { return h; }
+    let n = g.face;
+    // (As near its skin as it was laid, it stays.)
+    let own = min(dot(off0, g.n) / l, 0.06);
+    let off1 = off0 + n * max(0.0, own * l - dot(off0, n));
+    let off = off1 * (l / max(length(off1), 1e-9));
+    let t = normalize(t0 + n * max(0.0, min(dot(t0, g.n), 0.0) - dot(t0, n)));
+    h.off = off;
+    h.t = t;
+    let was = turned(q, vec3<f32>(0.0, -1.0, 0.0));
+    let pull = down - was;
+    let c = off / l;
+    // (On skin that has come to face up, a nape's bent down, down is into it: there it parts, and goes over to its own side, or the lower one; those along the middle of a level nape to either.)
+    let up = limp * clamp(dot(was, n) - dot(down, n), 0.0, 1.0);
+    let x = turned(q, vec3<f32>(1.0, 0.0, 0.0));
+    let side = clamp(9.0 * dot(g.n, x) + 2.4 * (own_ - 0.5), -1.0, 1.0);
+    // (What hung straight down hangs straight down again, no further; what was combed across that is pulled harder, or it would hardly be drawn down.)
+    var d = c + (pull * (2.0 - max(0.0, dot(c, was))) + sway * 1.15) * limp + x * (side * 1.8 * up);
+    // (A nape is round, across and not along: the further out a hair goes to its side, the further down past its root's own skin there is room for it.)
+    let flat = d - n * dot(d, n);
+    let aside = dot(flat, x);
+    let room = up * min(0.85, 0.4 * l / max(round, 0.03)) * (aside * aside / max(dot(flat, flat), 1e-6));
+    d = d + n * max(0.0, (own - room) * max(length(d), 0.2) - dot(d, n));
+    d = d / max(length(d), 1e-6);
+    var axis = cross(c, d);
+    let s = length(axis);
+    if (s < 1e-3) {
+        if (dot(c, d) > 0.0) { return h; }
+        axis = cross(c, n);
+    }
+    axis = axis / max(length(axis), 1e-6);
+    let all = atan2(s, dot(c, d));
+    let part = mix(0.45, 1.0, u);
+    let a = 0.5 * all * part;
+    let b = 0.5 * all * min(1.0, part + 0.55 * u);
+    h.off = turned(vec4<f32>(axis * sin(a), cos(a)), off);
+    h.t = turned(vec4<f32>(axis * sin(b), cos(b)), t);
+    return h;
+}

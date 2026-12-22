@@ -1,0 +1,4 @@
+# Does long hair hang? In an act, with all that is shown in it (a body and its heads): hair that stands up against what pulls it, that has gone over with a fold of its skin, or goes in through it; on which bone, when, about where:  tools/judgehair.sh <act>...   (twain_wades)
+# (Coats of strands, lib/look/strands.js; what has none of them, or none so long that it hangs, is told, and not passed. FROM, TO: a stretch of it, s. OFTEN=<moments a second, 10>. WAS=1: as the hair would be if it were only carried by its skin.)
+. "$(dirname "$0")/env.sh"; [ $# -gt 0 ] || { echo "FAIL: which act?"; exit 1; }
+for c in "$@"; do O=$(bare 170 96 64 judge/judgehair.js "$H" "$c" "${OFTEN:-10}" "${FROM:-0}" "${TO:-1e9}" ${WAS:+was} | grep -E "HAIR|rror|    at|\.bk" | grep -v permissions | sed 's/^.*HAIR //' | cut -c1-400); echo "${O:-FAIL $c: it was not judged}"; grep -qE "^$c: (ALL PASSED|NOT JUDGED|[0-9]+ FAILED)" <<< "$O" || echo "FAIL $c: it was not judged to its end"; done

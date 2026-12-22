@@ -11,7 +11,7 @@ function check(title, file, modules, text) {
     try { bro.kernel.compile(source, { file: title, modules: { ...engine, ...modules } }); } catch (e) { wrong++; console.log(`SHADER ${title}: ${String(e.message ?? e).split('\n').slice(0, 6).join('\n    ')}`); }
 }
 const grain = read(`${LOOK}/skins/common.bk`), plain = read(`${LOOK}/skins/plain.bk`);
-if (names === '-') { check('strand.bk', `${LOOK}/strand.bk`, { grain }); for (const h of ['furred.bk', 'lids.bk']) check(h, `${LOOK}/${h}`, { grain, skin: plain }); check('wing.bk', `${LOOK}/wing.bk`, { grain }); check('carry.bk', `${LOOK}/carry.bk`, {}); check('lidded.bk', `${LOOK}/lidded.bk`, {}); }
+if (names === '-') { const hang = read(`${LOOK}/hang.bk`); check('strand.bk', `${LOOK}/strand.bk`, { grain, hang }); check('hung.bk', `${LOOK}/hung.bk`, { hang }); for (const h of ['furred.bk', 'lids.bk']) check(h, `${LOOK}/${h}`, { grain, skin: plain }); check('wing.bk', `${LOOK}/wing.bk`, { grain }); check('carry.bk', `${LOOK}/carry.bk`, {}); check('lidded.bk', `${LOOK}/lidded.bk`, {}); }
 // (What stages itself, and the places: each hook in viewer/, with what it brings in from there.)
 const OWN = {}; for (const f of fs.readdirSync(`${HOME}/viewer`)) if (f.endsWith('.bk')) OWN[f.slice(0, -3)] = read(`${HOME}/viewer/${f}`);
 if (names === '-') for (const [k, text] of Object.entries(OWN)) if (/^module hook;/m.test(text)) check(`viewer/${k}.bk`, `${HOME}/viewer/${k}.bk`, { grain, ...Object.fromEntries([...text.matchAll(/^import (\w+);/gm)].filter(([, m]) => OWN[m] && !engine[m]).map(([, m]) => [m, OWN[m]])) });
