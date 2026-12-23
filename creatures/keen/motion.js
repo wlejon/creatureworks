@@ -76,7 +76,10 @@ export const ACTS = {
         const along = keys([0, 0], [5.35, 0], [6.05, 1], [13.9, 1], [14.6, 0], [30, 0]); S.set = (t, s) => { const x = HALF * S.wide(t), z = ANKLE[2] + S.ahead(t) - behind(t); return [Math.atan2(-z * s, x), along(t)]; }; return S;
     })(),
 };
-export const LONG = ACTS.keen_sails.time, BLOWN = true;     // (BLOWN: it leans on the wind, judge/borne.js)
+// What its scene is of, for what is heard of it (sound/touched.js, sound/scape.js): a lake frozen a foot thick, with bare hills some 470 m off all round, so that what is sung comes back after 2.7 s.
+export { HEAVY }; export const MADE = () => 'ice', WIND = Object.fromEntries(Object.entries(ACTS).map(([name, S]) => [name, S.wind]));
+export const PLACE = { around: [['wind', 38, -0.3]], cracks: { apart: 6, thick: 0.3, dB: 50 }, space: { gone: 0.2, about: 0.02, far: [[2.7, 0.05], [3.3, 0.03], [4.1, 0.015]] } };
+export const LONG = ACTS.keen_sails.time, BLOWN = true;    // (BLOWN: it leans on the wind, judge/borne.js)
 
 // ── Its body, at a moment ────────────────────────────────────────────────────
 /** A chain of links from its root to a place, each as long as it is, begun as it hangs from `base` at rest: the nearest way there from that. */

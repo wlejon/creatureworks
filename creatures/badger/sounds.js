@@ -1,6 +1,6 @@
 // What comes out of the badger itself: its nose; its breath, held as it strains and let go after, with a grunt in it; its loose
 // coat as it shakes; a wet small meal. Its feet, its digging and the stone are not here: they are read off its motion
-// (sound/touched.js), from what motion.js says lies where. Round it an evening wood: hardly any wind, a robin a long way off.
+// (sound/touched.js), from what motion.js says lies where; and the wood round it is the world's (sound/scape.js), but for a robin a long way off.
 import { T } from './act.js';
 import { breath, shaking } from './motion.js';
 
@@ -23,9 +23,8 @@ export const VOICES = {
         // It eats: soft, wet, close to; then it smacks its lips.
         add(T.takes, tread(0.006, 'mud', { hard: 0.8 }), 0.085, 700); add(28.42, tread(0.003, 'mud', { hard: 0.6 }), 0.040, 699);
         [28.95, 29.30, 29.68, 30.05, 30.46, 30.86, 31.30].forEach((t, i) => { const last = 1 - 0.07 * i; add(t + 0.07, tread(0.010, 'mud', { hard: 0.9 - 0.05 * i }), 0.125 * last, 701 + i); add(t + 0.10, { matter: 'rub', weight: 0.03, ground: 'mud', long: 0.12 }, 0.070 * last, 730 + i); add(t - 0.07, tread(0.005, 'mud', { hard: 0.6 }), 0.062 * last, 710 + i); }); add(T.licks + 0.13, { matter: 'rub', weight: 0.02, ground: 'mud', long: 0.16 }, 0.060, 720); add(T.licks + 0.52, tread(0.004, 'mud', { hard: 0.7 }), 0.070, 721);
-        // The wood: a breath of wind high up in what leaves are left; a robin, far off.
-        out.push(kit.weather.wind(0, 11, 0.030, 380, 950), kit.weather.wind(9, 12, 0.024, 340, 820), kit.weather.wind(19, 9, 0.028, 380, 900), kit.weather.wind(26, 8, 0.026, 360, 900));
-        const robin = (t, notes, k) => { let at = t; notes.forEach(([f, to, long, g], i) => { add(at, pipe({ long: long + 0.02, f: [[0, f], [0.01, to, long]], a: [[0, 0], [0.004, 1, 0.012], [0.55 * long, 0, 0.45 * long]], second: 0.05 }), 0.0085 * g, 740 + 20 * k + i, { pan: -0.45, far: 0.45, echo: 0.55 }); at += long + 0.018 + 0.03 * (i % 3 === 0); }); };
+        // A robin, far off.
+        const robin = (t, notes, k) => { let at = t; notes.forEach(([f, to, long, g], i) => { add(at, pipe({ long: long + 0.02, f: [[0, f], [0.01, to, long]], a: [[0, 0], [0.004, 1, 0.012], [0.55 * long, 0, 0.45 * long]], second: 0.05 }), 0.0085 * g, 740 + 20 * k + i, { pan: -0.45, far: 0.45 }); at += long + 0.018 + 0.03 * (i % 3 === 0); }); };
         robin(1.3, [[6100, 5300, 0.09, 0.7], [5200, 5900, 0.07, 0.9], [4300, 3900, 0.13, 1], [6700, 6300, 0.05, 0.6], [6700, 6300, 0.05, 0.6], [3700, 4200, 0.16, 0.9], [5600, 4700, 0.11, 0.5]], 0); robin(18.35, [[5700, 6300, 0.08, 0.7], [4700, 4100, 0.14, 1], [6500, 6900, 0.05, 0.6], [6500, 6900, 0.05, 0.6], [3900, 3500, 0.18, 0.7]], 1); robin(31.75, [[6300, 5600, 0.09, 0.8], [4600, 5000, 0.10, 1], [3900, 3600, 0.16, 0.9], [6900, 6500, 0.05, 0.5], [5400, 4500, 0.14, 0.6]], 2);
         return out.map((e) => ({ ...e, gain: e.gain * LOUD }));
     },
