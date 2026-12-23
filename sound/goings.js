@@ -24,12 +24,12 @@ export function going({ home, ground, tread, air, perched, soundOf }) {
         /** Wings that beat, each beat heard: `size` of its wings. */
         beaten: (marks, size, gain, seed = 1) => (marks?.beats ?? []).map(([t, e], i) => ({ at: t, graph: { matter: 'flutter', size, beats: [[0, Math.round(5 * e) / 5 || 0.2]] }, gain: gain * (0.35 + 0.65 * e), seed: seed + (7 * i) % 11, pan: 0.1 * Math.sin(i) })),
         /** Wings so light that many of their beats are not heard at all. */
-        whispered: (beats, loud = 0.013) => beats.map(([t, e], i) => ({ at: t, graph: { matter: 'whisper' }, gain: loud * e * some(i, 0.414) ** 1.5, seed: 1 + (7 * i) % 13, pan: 0.15 * Math.sin(0.3 * i) })).filter((s) => s.gain > 0.0015),
+        whispered: (beats, loud = 1) => beats.map(([t, e], i) => ({ at: t, graph: { matter: 'whisper' }, gain: loud * e * some(i, 0.414) ** 1.5, seed: 1 + (7 * i) % 13, pan: 0.15 * Math.sin(0.3 * i) })).filter((s) => s.gain > 0.1),
         /** So small a foot is hardly ever heard: now and then one that comes down on something dry. `feet`: its sound's. */
         pattering: (marks, feet, on = ground, less = 1) => (marks?.falls ?? []).map(([t, hard, side], i) => ({ at: t, graph: tread(feet.weight, on, { hard: hard > 0.8 ? 1 : 0.6, foot: feet.foot }), gain: less * feet.loud * (0.5 + 0.7 * hard) * 1.4 * some(i) ** 3, seed: 1 + (5 * i) % 23, pan: 0.12 * side })).filter((e) => e.gain > 0.2 * feet.loud),
         /** Wings too fast to be told apart (its sound's `hum`): heard as long as they go, louder as they work. */
         humming: (name, hum, marks, time) => {
-            const { gain, ...how } = hum; if (!marks?.hum) return null; const films = how.matter === 'films', still = marks.hum.loud;
+            const how = hum, gain = 1; if (!marks?.hum) return null; const films = how.matter === 'films', still = marks.hum.loud;
             // (Films: only where its beat leaps up is it heard.)
             const loud = worked(name, time, films ? 0 : 0.5, films ? 1.5 : 0.2) ?? (films ? still.map(([t, v], i) => { let low = 1; for (let k = i; k >= 0 && still[k][0] > t - 0.5; k--) low = Math.min(low, still[k][1]); return [t, clamp(2 * (v - low - 0.25))]; }) : still); return [{ at: 0, graph: { matter: 'wings', ...how, hz: marks.hum.hz, long: time, loud }, gain }];
         },

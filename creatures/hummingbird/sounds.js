@@ -1,6 +1,5 @@
-// The hummingbird at a bud: its hum, a little quieter than as it flies; its chips; its bill tapping the bud; and the bud: five petals let go at once, and their edges after.
+// The hummingbird at a bud: its hum; its chips; its bill tapping the bud; and the bud: five petals let go at once, and their edges after.
 import { SIPS } from "../../motion/sips.js";
-export const ACTS = { hummingbird_sips: { hum: { gain: 0.03 } } };
 export const SOUNDS = {
     hummingbird_sips(time, { marks, goes, sound, tread, name }) {
         const S = SIPS[name];

@@ -2,10 +2,11 @@
 //   node judge/fit.js quiet                      first: the quiet before real hits, so that ours is heard over the same wind: each over that of all kinds by turns, or it is the place that is known and not the thing
 //   node judge/fit.js fit <subject,...> 0        named again as they were last found, nothing sought
 //   node judge/fit.js fit <subject,...> [s]     each fitted on half of the days (or hands) of recording for s seconds (50), 15 searches at once in all; then named by the other half alone, beside real ones named the same way
+//   node judge/fit.js better <subject,...> <a found.json of before>   which is nearer, that or what is found now, by the fitting half alone: it is kept
 //   node judge/fit.js cross <subject,...>        is it the thing that is known, or the place? Named over the quiet of each kind of place, and over none
 //   node judge/fit.js levels                     how loud each ground is beside the others, struck and scraped, by the recordings: a fit hears only what it is like
 //   node judge/fit.js keep                   writes what has been found to lib/sound/found.js, which is what is played from
-// Found is kept in $SOUND_REFS/told/found.json until then. A search is scored by four judges, each of which has not heard a quarter of the fitting half: what pleases only one of them is that one's fault, not the thing.
+// Found is kept in $SOUND_REFS/told/found.json until then. A search is scored by eight judges: each quarter of the fitting half is left out by two of them, and of those one hears what goes with what and the other takes nearly every number by itself. What pleases only one of them is that one's fault, not the thing.
 import fs from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +27,7 @@ export function rowsOf(set) {
 }
 /** What a clip is of, if of one thing only. */
 const ONE = ['wings', 'wind', 'fire', 'rain', 'waves', 'stream', 'splash', 'steps snow', 'steps leaves', 'steps gravel', 'steps grass', 'steps stone'], one = (of) => { const own = of.split(','), k = own.includes('wind in trees') ? ['wind in trees'] : own.filter((n) => ONE.includes(n)); return k.length === 1 ? k[0] : null; };
-const parts = (set) => ({ use: ['spectrum', 'moves', 'rates', 'together', ...(set === 'clips' ? [] : ['dies'])] }), learnt = (rows, set) => crowd(rows.map((r) => r.d), rows.map((r) => r.of), parts(set)).bare;
+const parts = (set) => ({ use: ['spectrum', 'moves', 'rates', 'together', ...(set === 'clips' ? [] : ['dies'])] }), learnt = (rows, set, ease) => crowd(rows.map((r) => r.d), rows.map((r) => r.of), { ...parts(set), ...(ease ? { ease } : {}) }).bare;
 const energy = (x, a, z) => { let s = 0; for (let i = a; i < z; i++) s += x[i] * x[i]; return s / (z - a); };
 
 function quiet() {
@@ -69,19 +70,31 @@ function work({ name, start, long, crowds, Q }) {
     const bad = (G, k, which) => { const all = (S.all ?? [null]).map((a) => { const T = a ? { ...S, ...a } : S; return one(T, G, k, which.map((i) => J[T.set][i])); }); return (all.reduce((s, v) => s + v ** 4, 0) / all.length) ** 0.25; }, one = (S, G, k, judges) => {
         const D = Array.from({ length: EACH }, (_, i) => taken(S, G, 1 + i + EACH * k, q0[(i + EACH * k) % q0.length])); let sum = 0; for (const c of judges) { const E = D.map(c.even), m = new Float64Array(E[0].length); for (const e of E) for (let i = 0; i < m.length; i++) m[i] += e[i] / E.length; let lost = 0; for (const e of E) { const own = c.from(e, S.kind); let other = 1e9; for (const o of c.kinds) if (o !== S.kind) other = Math.min(other, c.from(e, o)); lost += Math.log1p(Math.exp((own ** 2 - other ** 2) / 0.03)) / E.length; } sum += c.from(m, S.kind) ** 2 + 0.12 * lost; } return sum / judges.length;
     };
-    while (Date.now() - t0 < 1000 * long) { const two = [gen % 4, (gen + 1 + (gen >> 2) % 3) % 4]; C.tell(C.ask().map((x) => bad(numbers(S, base, x), gen % 50, two))); gen++; }
-    const G = numbers(S, base, C.mean); let cost = 0; for (let k = 100; k < 106; k++) cost += bad(G, k, [0, 1, 2, 3]) / 6; return { name, start, gen, cost, G };
+    if (workerData.only) { let cost = 0; for (let k = 100; k < 112; k++) cost += bad(workerData.only, k, [0, 1, 2, 3, 4, 5, 6, 7]) / 12; return { name, start, gen: 0, cost, G: workerData.only }; }
+    while (Date.now() - t0 < 1000 * long) { const two = [gen % 4, 4 + (gen + 1 + (gen >> 2) % 3) % 4]; C.tell(C.ask().map((x) => bad(numbers(S, base, x), gen % 50, two))); gen++; }
+    const G = numbers(S, base, C.mean); let cost = 0; for (let k = 100; k < 106; k++) cost += bad(G, k, [0, 1, 2, 3, 4, 5, 6, 7]) / 6; return { name, start, gen, cost, G };
 }
 /** How ours is named by those who have heard only the other half. */
 function named(S, G, c, Q, many = 96) { const n = {}, odd = [], q = S.place ? mixed(Q, 1) : [null]; for (let i = 0; i < many; i++) { const e = c.near(taken(S, G, 5000 + i, q[i % q.length])); n[e[0][0]] = (n[e[0][0]] ?? 0) + 1; odd.push(e.find((v) => v[0] === S.kind)[1]); } return { n, odd: odd.sort((a, b) => a - b)[many >> 1], of: many }; }
 const most = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(100 * v / n)}%`).join(', ');
+/** Those a search is scored by. */
+const judges = (r, set) => [null, 0.97].flatMap((ease) => [0, 1, 2, 3].map((k) => learnt(r.filter((e) => e.half === 0 && e.quarter !== k), set, ease)));
 async function fit(names, long) {
-    const Q = names.some((n) => SUBJECTS[n].place) ? quiets() : [], crowds = {}, rows = {}; const setsOf = (n) => [...new Set((SUBJECTS[n].all ?? [{}]).map((a) => a.set ?? SUBJECTS[n].set))]; for (const set of names.flatMap(setsOf)) { if (crowds[set]) continue; const r = rows[set] = rowsOf(set); crowds[set] = [0, 1, 2, 3].map((k) => learnt(r.filter((e) => e.half === 0 && e.quarter !== k), set)); }
+    const Q = names.some((n) => SUBJECTS[n].place) ? quiets() : [], crowds = {}, rows = {}; const setsOf = (n) => [...new Set((SUBJECTS[n].all ?? [{}]).map((a) => a.set ?? SUBJECTS[n].set))]; for (const set of names.flatMap(setsOf)) { if (crowds[set]) continue; const r = rows[set] = rowsOf(set); crowds[set] = judges(r, set); }
     const each = Math.max(1, Math.floor(ALL / names.length)), got = !long ? names.map((name) => ({ name, gen: 0, cost: 0, G: found()[name] })) : await Promise.all(names.flatMap((name) => Array.from({ length: each }, (_, start) => new Promise((ok, no) => { const w = new Worker(here, { workerData: { name, start, long, crowds: Object.fromEntries(setsOf(name).map((s) => [s, crowds[s]])), Q } }); w.on('message', ok); w.on('error', no); })))), had = found(), by = {}, before = {};
     for (const [name, S] of names.flatMap((n) => (SUBJECTS[n].all ?? [null]).map((a) => [n, a ? { ...SUBJECTS[n], ...a } : SUBJECTS[n]]))) {
         const all = got.filter((g) => g.name === name).sort((a, b) => a.cost - b.cost), g = all[0], c = by[S.set] ??= asked(learnt(rows[S.set].filter((e) => e.half === 1), S.set)), o = named(S, g.G, c, Q), real = rows[S.set].filter((r) => r.of === S.kind && r.half === 0), rn = {}, ro = []; for (const r of real) { const e = c.near(r.d); rn[e[0][0]] = (rn[e[0][0]] ?? 0) + 1; ro.push(e.find((v) => v[0] === S.kind)[1]); }
+        // (Which is kept is settled by its cost alone. How each of the others would have been named is only said, so that it is seen how much of it is luck.)
+        if (long) say(`${name}: each search, by its cost: ${all.map((s) => `${s.cost.toFixed(3)} known ${Math.round(100 * (named(S, s.G, c, Q, 48).n[S.kind] ?? 0) / 48)}%`).join(', ')}`);
         had[name] = { ...g.G, ours: Math.round(100 * (o.n[S.kind] ?? 0) / o.of), real: Math.round(100 * (rn[S.kind] ?? 0) / real.length) }; if (S.all) (had[name].each = { ...(before[name] ??= {}) })[`${S.kind} ${S.set}`] = [had[name].ours, had[name].real], before[name] = had[name].each; say(`${(S.all ? `${name}: ${S.kind} ${S.set}` : name).padEnd(12)} known: ours ${had[name].ours}%, real ${had[name].real}%   how odd: ours ${o.odd.toFixed(2)}, real ${ro.sort((a, b) => a - b)[ro.length >> 1].toFixed(2)}   (${g.gen} rounds; ended at ${all.map((a) => a.cost.toFixed(2)).join(' ')})\n     ours taken for ${most(o.n, o.of)}\n     real taken for ${most(rn, real.length)}\n     ${JSON.stringify(g.G)}`);
     } fs.writeFileSync(`${ROOT}/told/found.json`, JSON.stringify(had, null, 1));
+}
+/** Of what was found before (another found.json) and now, which is nearer by the fitting half alone? The nearer is kept; those who will judge are not asked. */
+async function better(names, before) {
+    const was = JSON.parse(fs.readFileSync(before, 'utf8')), had = found(), Q = quiets(), sets = [...new Set(names.map((n) => SUBJECTS[n].set))], crowds = Object.fromEntries(sets.map((set) => [set, judges(rowsOf(set), set)]));
+    const cost = (name, only) => new Promise((ok, no) => { const w = new Worker(here, { workerData: { name, start: 0, long: 0, only, crowds, Q } }); w.on('message', (m) => ok(m.cost)); w.on('error', no); });
+    for (const n of names) { const [a, b] = await Promise.all([cost(n, was[n]), cost(n, had[n])]); say(`${n.padEnd(12)} before ${a.toFixed(3)}   now ${b.toFixed(3)}   kept: ${a < b ? 'before' : 'now'}`); if (a < b) had[n] = was[n]; }
+    fs.writeFileSync(`${ROOT}/told/found.json`, JSON.stringify(had, null, 1));
 }
 function cross(names) {
     const Q = quiets().filter((q) => q.half === 1), had = found(), by = {}; say(`how many in a hundred are known for what they are, over the quiet of ${WHERE.join(', ')}, or none`); for (const name of names) {
@@ -109,4 +122,4 @@ function keep() {
     fs.writeFileSync(fileURLToPath(new URL('../lib/sound/found.js', import.meta.url)), `// Written by judge/fit.js keep: what each thing sounds of, found from recordings of the real one, never by hand and never for a scene (lib/sound/struck.js says what the numbers of a ground are).\n// known: how many in a hundred of ours, and of real ones, are named right by a judge that has heard neither. loud: what a blow on it, and a scrape along it, are to be made louder by to be as loud beside the others as they really are (judge/fit.js levels; one that has none was never struck beside them).\nexport const FOUND = {\n${Object.entries(out).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)},`).join('\n')}\n};\n`); say(Object.entries(out).map(([k, v]) => `${k} ${JSON.stringify(v.known)}`).join('\n'));
 }
 if (!isMainThread) { if (workerData?.crowds) parentPort.postMessage(work(workerData)); }
-else if (process.argv[1] && here.toLowerCase() === fs.realpathSync(process.argv[1]).toLowerCase()) { const [what, which, long] = process.argv.slice(2), names = which?.split(',') ?? []; for (const n of names) if (!SUBJECTS[n]) throw new Error(`no such subject: ${n} (${Object.keys(SUBJECTS).join(', ')})`); if (what === 'quiet') quiet(); else if (what === 'fit') await fit(names, +(long ?? 50)); else if (what === 'cross') cross(names); else if (what === 'levels') levels(); else if (what === 'keep') keep(); else say('quiet, fit, cross, levels or keep'); }
+else if (process.argv[1] && here.toLowerCase() === fs.realpathSync(process.argv[1]).toLowerCase()) { const [what, which, long] = process.argv.slice(2), names = which?.split(',') ?? []; for (const n of names) if (!SUBJECTS[n]) throw new Error(`no such subject: ${n} (${Object.keys(SUBJECTS).join(', ')})`); if (what === 'quiet') quiet(); else if (what === 'fit') await fit(names, +(long ?? 50)); else if (what === 'better') await better(names, long); else if (what === 'cross') cross(names); else if (what === 'levels') levels(); else if (what === 'keep') keep(); else say('quiet, fit, cross, levels or keep'); }
