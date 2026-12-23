@@ -38,16 +38,13 @@ const ON = { leaf: 'steps leaves', gravel: 'steps gravel', rock: 'steps stone', 
 /** What goes on by itself (lib/sound/goes.js). Its bits are ticks or bubbles, as is known of it. */
 const BED = [['bed.hz', 80, 4000], ['bed.up', 1, 24], ['bed.down', 1.5, 24], ['bed.deep', 0.03, 1.2], ['bed.quick', 0.3, 40], ['bed.one', 0.02, 1], ['bed.loud', 0.03, 3]], SWELL = [['swell.deep', 0.02, 1], ['swell.quick', 0.08, 4]], TICKS = [['bits.rate', 1, 2500], ['bits.hz', 600, 9000], ['bits.wide', 0.15, 1.6], ['bits.turns', 0.4, 3], ['bits.spread', 0.2, 2], ['bits.bunch', 0.02, 0.9], ['bits.loud', 0.01, 3]];
 const BUBBLES = [['more.rate', 2, 2500], ['more.hz', 250, 6000], ['more.wide', 0.15, 1.3], ['more.turns', 3, 30], ['more.spread', 0.2, 1.6], ['more.loud', 0.003, 1]], BRUSHES = [['brushes.rate', 3, 900], ['brushes.hz', 800, 9000], ['brushes.wide', 0.15, 1.2], ['brushes.long', 0.008, 0.3], ['brushes.loud', 0.02, 3]], goesOn = (kind, ...dials) => ({ kind, set: 'clips', fixed: {}, dials: dials.flat(), make: (W, seed) => goes(SR, W, { long: 2 }, seed) });
-/** A ground by all there is of it. trod: how the walks were heard. */
-const whole = (of, dials, less = [], fixed = {}) => ({ set: 'hits', place: true, kind: of, needs: of, fixed: { ...fixed, drag: { blades: 0, bloud: 0 } }, dials: [...dials, ...not(DRAG, ...less), ...HEARD, ...SHOD.map(([p, ...v]) => [p.replace('heard', 'trod'), ...v])], all: [
-    { set: 'hits', kind: of, make: hit([]).make }, { set: 'scratches', kind: of, make: scratch(of).make }, { set: 'steps', kind: ON[of], make: (G, seed) => step(G, GIVES[of], seed, { shoe: G.trod.shoe, about: G.trod.about, gone: G.trod.gone }) }] });
 
 export const SUBJECTS = {
     // (What is so of any sole: found on four grounds at once, whose own numbers are left as they are.)
     under: { set: 'steps', place: true, kind: 'steps', dials: [['breaks', 0.0003, 1], ['cover', 250, 12000], ['room', 0.02, 5], ...SHOD], fixed: {}, all: Object.entries(ON).map(([of, kind]) => ({ kind, make: (V, seed) => step(FOUND[of], GIVES[of], seed, shod(V, V)) })) },
-    // (The same numbers whatever touches it: struck, scraped and walked on, all at once.)
-    'rock whole': whole('rock', narrowed(hard, { 'grains.n': [0.5, 40] }), ['drag.blades', 'drag.bloud'], BARE), 'gravel whole': whole('gravel', hard, ['drag.blades', 'drag.bloud'], BARE), 'grass whole': whole('grass', GROUND), 'leaf whole': whole('leaf', GROUND),
-    wind: goesOn('wind', BED, SWELL), 'wind in trees': goesOn('wind in trees', BED, SWELL, BRUSHES), rain: goesOn('rain', BED, SWELL, TICKS, BUBBLES), fire: goesOn('fire', BED, SWELL, TICKS), stream: goesOn('stream', BED, SWELL, TICKS, BUBBLES), waves: goesOn('waves', BED, SWELL, TICKS, BUBBLES),
+    // (What bare rock does under a sole that it does not under a stick: found on top of its hits, which are left as they are. The others do with what is so of any sole.)
+    ...Object.fromEntries([['rock', ON.rock]].map(([of, kind]) => [`${of} trod`, { set: 'steps', place: true, kind, fixed: {}, dials: [['breaks', 0.0003, 1], ['cover', 250, 12000], ['room', 0.02, 5], ['click', 0.03, 30], ['thud', 0.03, 30], ['deep', 0.25, 2], ...SHOD], make: (V, seed) => step(found()[of], GIVES[of], seed, shod(V, V)) }])),
+    wind: goesOn('wind', BED, [['bed.rises', 0.05, 3], ['bed.fine', 0.05, 1.5]], SWELL), 'wind in trees': goesOn('wind in trees', BED, SWELL, BRUSHES), rain: goesOn('rain', BED, SWELL, TICKS, BUBBLES), fire: goesOn('fire', BED, SWELL, TICKS), stream: goesOn('stream', BED, SWELL, TICKS, BUBBLES), waves: goesOn('waves', BED, SWELL, TICKS, BUBBLES),
     // (Snow, which nobody struck with a stick: told by its steps alone.)
     snow: { kind: 'steps snow', set: 'steps', place: true, fixed: BARE, dials: [...not(hard, 'body'), ...SHOD], make: (G, seed) => step({ ...G, body: 0 }, GIVES.snow, seed, shod(G)) },
     leaf: { kind: 'leaf', ...hit(GROUND) }, dirt: { kind: 'dirt', ...hit(GROUND) }, grass: { kind: 'grass', ...hit(GROUND) },

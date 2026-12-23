@@ -1,21 +1,24 @@
 // What numbers make a thing be heard as what it is? Found once for each thing in judge/fitwhat.js, against recordings of the real one (tools/refs.js, then telltexture.js learn), never for a scene.
 //   node judge/fit.js quiet                      first: the quiet before real hits, so that ours is heard over the same wind: each over that of all kinds by turns, or it is the place that is known and not the thing
-//   node judge/fit.js fit <subject,...> [s]      each fitted on half of the days (or hands) of recording for s seconds (50), 15 searches at once in all; then named by the other half alone, beside real ones named the same way
+//   node judge/fit.js fit <subject,...> 0        named again as they were last found, nothing sought
+//   node judge/fit.js fit <subject,...> [s]     each fitted on half of the days (or hands) of recording for s seconds (50), 15 searches at once in all; then named by the other half alone, beside real ones named the same way
 //   node judge/fit.js cross <subject,...>        is it the thing that is known, or the place? Named over the quiet of each kind of place, and over none
 //   node judge/fit.js keep                       writes what has been found to lib/sound/found.js, which is what is played from
 // Found is kept in $SOUND_REFS/told/found.json until then. A search is scored by four judges, each of which has not heard a quarter of the fitting half: what pleases only one of them is that one's fault, not the thing.
 import fs from 'node:fs';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
-import { asked, crowd, described, fullest } from './texture.js';
+import { BANDS, PARTS, asked, crowd, described, fullest } from './texture.js';
 import { LEAD, loudest, told, wav } from './telltexture.js';
 import { ROOT, SR, SUBJECTS, found } from './fitwhat.js';
 const N = SR / 2, ALL = 15, say = (s) => console.log(s), here = fileURLToPath(import.meta.url), WHERE = ['leaf', 'dirt', 'grass', 'gravel', 'rock'];
 
 /** The recordings of a set, each with the half it is in: whole days (or whoever made it), so that no microphone is in both. */
-const ACT = { hits: 'hit', scratches: 'scratch', steps: 'step' }, sets = new Map();
+const SMOOTH = ['wind', 'wind in trees', 'waves'], ACT = { hits: 'hit', scratches: 'scratch', steps: 'step' }, sets = new Map();
 export function rowsOf(set) {
     if (sets.has(set)) return sets.get(set); let all = told(set === 'scratches' ? 'hits' : set); if (ACT[set]) all = all.filter((r) => r.act === ACT[set]); else all = all.map((r) => ({ ...r, of: one(r.of) })).filter((r) => r.of);
+    // (Air and water moving have no pops in them. Where a recording has, that is a bird, a twig or the microphone; and it was by those that wind was known: 77 in 100 of the quarter with most of them, 7 of the quarter with fewest.)
+    if (set === 'clips') { const [m] = PARTS.moves, pops = (d) => { let s = 0; for (let b = 20; b < 30; b++) s += d[m + 2 * BANDS + b] / 10; return s; }; all = all.filter((r) => !SMOOTH.includes(r.of) || pops(r.d) < 2); }
     const apart = [...new Set(all.map((r) => r.apart))].sort(), seen = {}, half = new Map(apart.map((a, i) => [a, i % 2])), quarter = new Map(apart.map((a, i) => [a, (i >> 1) % 4])); all = all.filter((r) => (seen[r.from + r.of] = (seen[r.from + r.of] ?? 0) + 1) <= 12).map((r) => ({ ...r, half: half.get(r.apart), quarter: quarter.get(r.apart) }));
     const n = {}; for (const r of all) (n[r.of] ??= [0, 0])[r.half]++; all = all.filter((r) => Math.min(...n[r.of]) >= 5); sets.set(set, all); return all;
 }
@@ -60,8 +63,8 @@ function search(n, rnd, from, sigma = from ? 0.12 : 0.22) {
 function work({ name, start, long, crowds, Q }) {
     const S = SUBJECTS[name], had = found(), base = merged(S.needs ? had[S.needs] : {}, S.fixed), J = Object.fromEntries(Object.entries(crowds).map(([k, v]) => [k, v.map(asked)])), last = had[name]; let s = 1000 * start + 7; const rnd = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; }, C = search(S.dials.length, rnd, start < 1 && last ? turned(S, last) : null), q0 = S.place ? mixed(Q, 0) : [null], EACH = S.all ? Math.max(3, Math.round(12 / S.all.length)) : S.place ? 8 : 3, t0 = Date.now(); let gen = 0;
     // (How far the middle of ours is from the middle of the real, and how often another kind is nearer to one of ours than its own.)
-    // (One found on several kinds at once: as bad as they are together.)
-    const bad = (G, k, which) => (S.all ?? [null]).reduce((s, a, _, l) => { const T = a ? { ...S, ...a } : S; return s + one(T, G, k, which.map((i) => J[T.set][i])) / l.length; }, 0), one = (S, G, k, judges) => {
+    // (One found on several kinds at once: nearly as bad as the worst of them, or it is good at one and lets another go.)
+    const bad = (G, k, which) => { const all = (S.all ?? [null]).map((a) => { const T = a ? { ...S, ...a } : S; return one(T, G, k, which.map((i) => J[T.set][i])); }); return (all.reduce((s, v) => s + v ** 4, 0) / all.length) ** 0.25; }, one = (S, G, k, judges) => {
         const D = Array.from({ length: EACH }, (_, i) => taken(S, G, 1 + i + EACH * k, q0[(i + EACH * k) % q0.length])); let sum = 0; for (const c of judges) { const E = D.map(c.even), m = new Float64Array(E[0].length); for (const e of E) for (let i = 0; i < m.length; i++) m[i] += e[i] / E.length; let lost = 0; for (const e of E) { const own = c.from(e, S.kind); let other = 1e9; for (const o of c.kinds) if (o !== S.kind) other = Math.min(other, c.from(e, o)); lost += Math.log1p(Math.exp((own ** 2 - other ** 2) / 0.03)) / E.length; } sum += c.from(m, S.kind) ** 2 + 0.12 * lost; } return sum / judges.length;
     };
     while (Date.now() - t0 < 1000 * long) { const two = [gen % 4, (gen + 1 + (gen >> 2) % 3) % 4]; C.tell(C.ask().map((x) => bad(numbers(S, base, x), gen % 50, two))); gen++; }
@@ -72,7 +75,7 @@ function named(S, G, c, Q, many = 96) { const n = {}, odd = [], q = S.place ? mi
 const most = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(100 * v / n)}%`).join(', ');
 async function fit(names, long) {
     const Q = names.some((n) => SUBJECTS[n].place) ? quiets() : [], crowds = {}, rows = {}; const setsOf = (n) => [...new Set((SUBJECTS[n].all ?? [{}]).map((a) => a.set ?? SUBJECTS[n].set))]; for (const set of names.flatMap(setsOf)) { if (crowds[set]) continue; const r = rows[set] = rowsOf(set); crowds[set] = [0, 1, 2, 3].map((k) => learnt(r.filter((e) => e.half === 0 && e.quarter !== k), set)); }
-    const each = Math.max(1, Math.floor(ALL / names.length)), got = await Promise.all(names.flatMap((name) => Array.from({ length: each }, (_, start) => new Promise((ok, no) => { const w = new Worker(here, { workerData: { name, start, long, crowds: Object.fromEntries(setsOf(name).map((s) => [s, crowds[s]])), Q } }); w.on('message', ok); w.on('error', no); })))), had = found(), by = {}, before = {};
+    const each = Math.max(1, Math.floor(ALL / names.length)), got = !long ? names.map((name) => ({ name, gen: 0, cost: 0, G: found()[name] })) : await Promise.all(names.flatMap((name) => Array.from({ length: each }, (_, start) => new Promise((ok, no) => { const w = new Worker(here, { workerData: { name, start, long, crowds: Object.fromEntries(setsOf(name).map((s) => [s, crowds[s]])), Q } }); w.on('message', ok); w.on('error', no); })))), had = found(), by = {}, before = {};
     for (const [name, S] of names.flatMap((n) => (SUBJECTS[n].all ?? [null]).map((a) => [n, a ? { ...SUBJECTS[n], ...a } : SUBJECTS[n]]))) {
         const all = got.filter((g) => g.name === name).sort((a, b) => a.cost - b.cost), g = all[0], c = by[S.set] ??= asked(learnt(rows[S.set].filter((e) => e.half === 1), S.set)), o = named(S, g.G, c, Q), real = rows[S.set].filter((r) => r.of === S.kind && r.half === 0), rn = {}, ro = []; for (const r of real) { const e = c.near(r.d); rn[e[0][0]] = (rn[e[0][0]] ?? 0) + 1; ro.push(e.find((v) => v[0] === S.kind)[1]); }
         had[name] = { ...g.G, ours: Math.round(100 * (o.n[S.kind] ?? 0) / o.of), real: Math.round(100 * (rn[S.kind] ?? 0) / real.length) }; if (S.all) (had[name].each = { ...(before[name] ??= {}) })[`${S.kind} ${S.set}`] = [had[name].ours, had[name].real], before[name] = had[name].each; say(`${(S.all ? `${name}: ${S.kind} ${S.set}` : name).padEnd(12)} known: ours ${had[name].ours}%, real ${had[name].real}%   how odd: ours ${o.odd.toFixed(2)}, real ${ro.sort((a, b) => a - b)[ro.length >> 1].toFixed(2)}   (${g.gen} rounds; ended at ${all.map((a) => a.cost.toFixed(2)).join(' ')})\n     ours taken for ${most(o.n, o.of)}\n     real taken for ${most(rn, real.length)}\n     ${JSON.stringify(g.G)}`);
@@ -84,7 +87,7 @@ function cross(names) {
 }
 /** What has been found, as the library has it: a thing's scrape goes with its hit, and how well each is known beside the real one with both. */
 function keep() {
-    const out = {}; for (const [k, { heard, trod, ours, real, each, ...v }] of Object.entries(found())) { if (each) { out[k.replace(' whole', '')] = { ...v, known: each }; continue; } /* (a ground found by all there is of it goes before what was found by its hits alone) */ const [of, drag] = k.split(' drag'); if (drag === undefined) out[of] = { ...out[of], ...v, known: { ...out[of]?.known, it: [ours, real] } }; else out[of] = { ...out[of], drag: v.drag, known: { ...out[of]?.known, drag: [ours, real] } }; }
+    const out = {}; for (const [k, { heard, ours, real, each, ...v }] of Object.entries(found())) { if (!SUBJECTS[k]) continue; if (each) { out[k] = { ...v, known: each }; continue; } if (k.endsWith(' trod')) { const of = k.slice(0, -5); out[of] = { ...out[of], under: v, known: { ...out[of]?.known, under: [ours, real] } }; continue; } const [of, drag] = k.split(' drag'); if (drag === undefined) out[of] = { ...out[of], ...v, known: { ...out[of]?.known, it: [ours, real] } }; else out[of] = { ...out[of], drag: v.drag, known: { ...out[of]?.known, drag: [ours, real] } }; }
     fs.writeFileSync(fileURLToPath(new URL('../lib/sound/found.js', import.meta.url)), `// Written by judge/fit.js keep: what each thing sounds of, found from recordings of the real one, never by hand and never for a scene (lib/sound/struck.js says what the numbers of a ground are).\n// known: how many in a hundred of ours, and of real ones, are named right by a judge that has heard neither.\nexport const FOUND = {\n${Object.entries(out).map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)},`).join('\n')}\n};\n`); say(Object.entries(out).map(([k, v]) => `${k} ${JSON.stringify(v.known)}`).join('\n'));
 }
 if (!isMainThread) { if (workerData?.crowds) parentPort.postMessage(work(workerData)); }
