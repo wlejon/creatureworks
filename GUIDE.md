@@ -421,6 +421,7 @@ How to make a sound that is not there yet:
 Then check, in this order:
 
     judge/judgematter.js -- <home> <recordings>       every ground, four weights: no pitch, near the recordings, not ringing on
+    node judge/telltexture.js ours                    what each of ours is taken for beside thousands of recordings, and in which way it is unlike them (the recordings first: node tools/refs.js hits, and clips; then telltexture.js learn)
     tools/howloud.sh <acts, comma between>            how far each stands over its place, as an ear has it, and how much of the time it is heard
     tools/judgeheard.sh [acts]                        is it heard: steps over the place, on the right ground, none struck twice, nothing far too loud or lost; and what is small under its place (with no acts: all of them)
                                                 an insect's wings are judged alone: very quiet, high and dry, with no beat to be heard in them
