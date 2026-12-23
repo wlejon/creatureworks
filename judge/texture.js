@@ -28,7 +28,7 @@ export const PARTS = { spectrum: [0, BANDS], moves: [BANDS, 4 * BANDS], rates: [
 const LONG = PARTS.dies[1];
 
 export function described(x, rate, { event = false } = {}) {
-    const E = envelopes(x, rate), T = E[0].length, out = new Float64Array(LONG); let top = 0; for (const e of E) for (const v of e) top = Math.max(top, v); const floor = top * 1e-7 + 1e-30;   // (70 dB under its loudest: what is less is not heard beside it)
+    const E = envelopes(x, rate), T = E[0].length, out = new Float64Array(LONG); let top = 0; for (const e of E) for (const v of e) top = Math.max(top, v); const floor = top * (event ? 10 ** -4.5 : 1e-7) + 1e-30;   // (70 dB under its loudest: what is less is not heard beside it. A hit, 45: what is under that is the place it was recorded in, and it would be known by its wind.)
     const level = E.map((e) => 10 * Math.log10(e.reduce((s, v) => s + v, 0) / T + floor)), middle = level.reduce((s, v) => s + v, 0) / BANDS; level.forEach((v, b) => { out[b] = v - middle; });
     // (An ear hears loudness, not power: some 0.3 of it.)
     const L = E.map((e) => e.map((v) => (v + floor) ** 0.15)), mean = L.map((l) => l.reduce((s, v) => s + v, 0) / T), sd = L.map((l, b) => Math.sqrt(l.reduce((s, v) => s + (v - mean[b]) ** 2, 0) / T) + 1e-12);
