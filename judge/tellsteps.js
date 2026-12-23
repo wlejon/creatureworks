@@ -1,0 +1,11 @@
+// Do the grounds hold for something that is no drumstick? A person walks on each (lib/sound/struck.js's trodden, with nothing fitted: a person's weight, a shoe's softness and size), and is named among recorded walks.
+//   node judge/tellsteps.js [ground,...]
+import { asked, crowd, described, fullest } from './texture.js';
+import { rowsOf } from './fit.js';
+import { given, SR } from './fitwhat.js';
+import { FOUND } from '../lib/sound/found.js';
+import { GIVES, trodden } from '../lib/sound/struck.js';
+const only = process.argv[2]?.split(','), IS = { leaf: 'steps leaves', dirt: 'steps grass', grass: 'steps grass', gravel: 'steps gravel', rock: 'steps stone', snow: 'steps snow' }, rows = rowsOf('clips'), c = [0, 1].map((h) => { const r = rows.filter((e) => e.half === h); return asked(crowd(r.map((e) => e.d), r.map((e) => e.of), { use: ['spectrum', 'moves', 'rates', 'together'] }).bare); });
+const most = (o, n) => Object.entries(o).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${Math.round(100 * v / n)}%`).join(', '), say = (s) => console.log(s);
+const walk = (of, seed) => { const x = new Float64Array(3.2 * SR), beat = 0.5 + 0.12 * ((seed * 0.618) % 1), soft = 0.004 + 0.01 * ((seed * 0.414) % 1); for (let k = 0; 0.1 + k * beat < 2.9; k++) { const f = trodden(SR, FOUND[of], { mass: 6, speed: 0.45 + 0.1 * Math.sin(3 * k + seed), soft, wide: 0.1, weight: 750, stand: 0.62, gives: GIVES[of] }, 31 * seed + k), at = Math.round((0.1 + k * beat + 0.012 * Math.sin(5 * k + seed)) * SR); for (let i = 0; i < f.length && at + i < x.length; i++) x[at + i] += f[i]; } return given(x, 0.1, seed); };
+for (const of of Object.keys(FOUND).filter((k) => IS[k] && (!only || only.includes(k)))) { const n = {}, real = {}, R = rows.filter((r) => r.of === IS[of]); for (let i = 0; i < 24; i++) { const x = walk(of, 1 + i), [a, z] = fullest(x, SR, 2), d = described(x.subarray(a, z), SR); for (const q of c) { const k = q.near(d)[0][0]; n[k] = (n[k] ?? 0) + 1; } } for (const r of R) { const k = c[1 - r.half].near(r.d)[0][0]; real[k] = (real[k] ?? 0) + 1; } say(`${of.padEnd(7)} ours taken for ${most(n, 48)}`); say(`        real ${IS[of]} (${R.length}) taken for ${most(real, R.length)}`); }
