@@ -1,14 +1,14 @@
 // What a body is heard to do by moving, without touching anything but the air and itself: read off its finished motion, as what it touches is (contacts.js).
 //   moved({ all, count, rate, nb, AT, UP }, { pts }) -> { air: { p, hz } (each over time, HZ of them a second), turns, path: [x, y, z...], HZ }
 //     air: p, how loud (Pa, at 1 m) what goes through the air is, all of it together; hz, how high. A thing of length L and thickness d that goes at U sheds eddies at 0.2 U / d, and pushes back on the air with each:
-//          p = 1.2 C 0.2 U^3 sqrt(L 3d) / (4 c r)   (Curle 1955, for a thing shorter than its sound: C, how much its push comes and goes, some 0.3)
+//          p = 1.2 C 0.2 U^3 sqrt(L 3d) / (4 c r)   (Curle 1955, for a thing shorter than its sound: C, how much its push comes and goes: some 0.3 for a long smooth rod, less where it is short and has an end, as a limb is: 0.1, an estimate)
 //     turns: how fast its joints turn (rad/s), each by how much of the body's outside is about it: how fast what it wears goes past itself
 // Known, not found from recordings; no more than an estimate for a wing, whose edge is thinner than what is behind it.
 import { carrier } from '../bodies/surface.js';
-export const HZ = 60; const C = 0.3, SOUND = 343;
+export const HZ = 60; const C = 0.1, SOUND = 343, LOW = 30;
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
-/** How loud (Pa, at 1 m) a thing L long and D thick is that goes through the air at U. */
-export const shed = (U, L, D) => 1.2 * C * 0.2 * U ** 3 * Math.sqrt(L * Math.min(L, 3 * D)) / (4 * SOUND);
+/** How loud (Pa, at 1 m) a thing L long and D thick is that goes through the air at U. (Of what is too slow to be heard, a chest's at a gallop is 5 Hz, only what is left of it at LOW: it falls 9 dB an octave, so what is over that is less by f / LOW.) */
+export const shed = (U, L, D) => Math.min(1, 0.2 * U / D / LOW) * 1.2 * C * 0.2 * U ** 3 * Math.sqrt(L * Math.min(L, 3 * D)) / (4 * SOUND);
 
 export function moved({ all, count, rate, nb, AT, UP }, { pts }) {
     const every = Math.max(1, Math.round(rate / HZ)), hz = rate / every, n = Math.floor((count - 1) / every) + 1, { o, on } = carrier({ all, nb, AT, UP, every, n }), power = new Float64Array(n), high = new Float64Array(n), turns = new Float32Array(n); let outside = 0;

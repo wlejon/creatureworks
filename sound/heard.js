@@ -17,6 +17,7 @@ import { UPRIGHTS } from "../acts/uprights.js"; import { TEMPERS } from "../acts
 import { spoken, trodden } from "./mouths.js";
 import { borne } from "./borne.js";
 import { flown, touched } from "./touched.js";
+import { opened } from "./winged.js";
 import { swung } from "./hangs.js";
 import { sung } from "../acts/croons.js"; import { laid } from "../motion/rolling.js"; import { HOW } from "../motion/act.js";
 import { GOINGS, going } from "./goings.js"; import { perching } from "./perched.js";
@@ -47,7 +48,9 @@ export async function heardOf(name, how) {
 async function given(name, how, base, owner, mine) {
     const { home, time, kind, marks } = how, ground = base.ground;
     if (home && kind && GOINGS[kind]) {
-        const kit = { ...base, name, creature: owner, sound: soundOf(owner, mine.ACTS?.[name] ?? {}) };
+        const kit = { ...base, name, creature: owner, sound: soundOf(owner, mine.ACTS?.[name] ?? {}) }, wings = kind === 'opening' ? flown(opened(time), owner, kit.sound) : [];
+        // (A walk is read off its stride as any act is; wings opened, off how they go.)
+        const read = kind === 'stride' ? await touched(name, { ground, foot: kit.sound.feet?.foot, own: owner, sound: kit.sound, time }) : wings.length ? wings : null; if (read) return [...read, ...((await mine.also?.(name, kit)) ?? [])].filter((e) => e.at >= 0 && e.at < time);
         return [...(GOINGS[kind](name, time, marks, kit) ?? []), ...((await mine.also?.(name, kit)) ?? [])].filter((e) => e.at >= 0 && e.at < time);
     }
     const all = [], names = name.split('+');

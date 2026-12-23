@@ -6,6 +6,13 @@ import { GLIDER_WING } from '../lib/look/wing.js';
 import { DRAGON_WING, SPRITE_WING, SHEAR_WING } from '../lib/look/wingspecs.js';
 import { HZ, shed } from './moved.js';
 const SPECS = { glider: GLIDER_WING, dragon: DRAGON_WING, sprite: SPRITE_WING, shear: SHEAR_WING };
+const smooth = (a, b, t) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
+/** Wings opened, beaten a little and folded again by one that stands, every 7 s, as viewer/main.js's opening shows it: as an act that is kept. */
+export function opened(time) {
+    const wide = 9, rate = 120, steps = Math.ceil(time * rate), all = new Float32Array(wide * steps);
+    for (let s = 0; s < steps; s++) { const u = (s / rate) % 7, open = smooth(0.6, 2, u) * (1 - smooth(5, 6.6, u)), beat = open * smooth(2, 2.6, u) * (1 - smooth(4.3, 5, u)); all[wide * s + 4] = 1 - open; all[wide * s + 5] = 0.25 * open + 0.4 * beat * Math.sin(2 * Math.PI * 0.8 * (u - 2)); }
+    return { about: { wings: true, names: [], legs: 0, wide, steps, rate }, all };
+}
 const mean = (l) => l.reduce((s, v) => s + v, 0) / l.length;
 
 export function winged({ about, all }, creature, real = 1) {

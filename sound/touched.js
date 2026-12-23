@@ -8,7 +8,7 @@
 //   ALSO           [{ who, size }...] who else goes in the same act, by the same bones: bake()'s [who], `size` times as large
 //   DROPS          [{ t, at, r: m, from: how far it falls (m), on: 'water' or what else }...] what drips there, and when it lands
 //   THINGS         [{ made, heavy: kg, corners: how many, at(t, i): where corner i of it is }...]
-import { whoActs } from '../acts/load.js'; import { HOME } from '../tools/home.js'; import { kept } from '../bodies/kept.js'; import { carrier, surfaceOf } from '../bodies/surface.js'; import { keptAct } from './keptact.js';
+import { whoActs } from '../acts/load.js'; import { HOME } from '../tools/home.js'; import { kept } from '../bodies/kept.js'; import { carrier, surfaceOf } from '../bodies/surface.js'; import { keptAct, strode } from './keptact.js';
 import { contacts } from './contacts.js'; import { groundOf } from '../lib/sound/matter.js'; import { GIVES } from '../lib/sound/struck.js'; import { CLOTH_LOUD, HOLDS, WORN } from '../lib/sound/known.js'; import { moved } from './moved.js'; import { winged } from './winged.js'; import { FULL } from './scape.js'; import { pipe, some } from './kit.js';
 const fs = require('fs');
 /** What each of matter.js's grounds is of, for a place that says no more. */
@@ -41,14 +41,14 @@ const longOf = (P) => Math.max(...[0, 1, 2].map((e) => { let lo = 1e9, hi = -1e9
 const less = (p, R) => p.map((v) => v * R), smaller = (S, R) => (R === 1 ? S : { ...S, pts: S.pts.map((l) => l.map((p) => less(p, R))), W: S.W.map((w) => [...w.slice(0, 3).map((v) => v * R ** 4), w[3] * R ** 3]) });
 const going = (all, R) => { if (R === 1) return all; const o = Float32Array.from(all); for (let i = 0; i < o.length; i += 16) for (let e = 12; e < 15; e++) o[i + e] *= R; return o; };
 const back = (r, R) => { if (R !== 1) { for (const h of [...r.hits, ...r.drags]) h.at = h.at.map((v) => v / R); if (r.moved) r.moved.path = r.moved.path.map((v) => v / R); } return r; };
-async function contactsKept(act, { wears, heavy: told, real: R = 1 } = {}) {
-    const K = keptAct(act); if (!K) return null; const motion = { WEARS: wears, REAL: R }, gone = `viewer/gone/${act}.json`;
-    const read = kept(`contacts_${act}`, [gone, `viewer/worn/${K.whose}.json`, 'sound/keptact.js', ...READERS], await (async () => { const S = smaller(await surfaceOf(K.whose, K.NAMES), R); return () => {
+async function contactsKept(act, { wears, heavy: told, real: R = 1 } = {}, time = 24) {
+    const K = keptAct(act) ?? strode(act, time); if (!K) return null; const motion = { WEARS: wears, REAL: R };
+    const read = kept(`contacts_${act}`, [K.from ?? `viewer/gone/${act}.json`, `viewer/worn/${K.whose}.json`, 'sound/keptact.js', ...READERS], await (async () => { const S = smaller(await surfaceOf(K.whose, K.NAMES), R); return () => {
         const { count, rate, NAMES, UP, falls, whose } = K, AT = K.AT.map((p) => less(p, R)), body = { all: going(K.all, R), count, rate, nb: NAMES.length, AT, UP }, long = longOf(S.pts.flat()), volume = S.W.reduce((s, w) => s + Math.max(0, w[3]), 0), heavy = told ?? 1000 * volume, c = contacts(body, S, { heavy, long });
         // (Where a foot came down on what is no level ground, it is known from the act: as heavy as its leg, and most of what that hangs from.)
         const { on } = carrier(body), missed = falls.filter((f) => !c.hits.some((h) => Math.abs(h.t - f.t) < 0.12)).map(({ t, bone, speed, stand }) => { let m = 0, k = 1; for (let i = bone, j = 0; i >= 0 && j < 6; i = UP[i], j++) { m += k * heavy * Math.max(0, S.W[i][3]) / volume; k *= 0.7; } return { t, at: on(Math.min(count - 1, Math.round(t * rate)), bone, AT[bone]), bone, speed: speed * R, mass: Math.min(m, 0.3 * heavy), wide: 0.05 * long, weight: heavy * 9.81 / 2, stand, hard: false, told: 1 }; });
         return [back({ who: whose, long, moved: moved(body, S), ...c, hits: [...c.hits, ...missed].sort((p, q) => p.t - q.t) }, R)];
-    }; })(), `${told} ${R}`);
+    }; })(), `${told} ${R}${K.from ? ` ${time}` : ''}`);
     return { read, motion };
 }
 /** Air told in Pa at 1 m, on the one scale, at HERE. */
@@ -56,8 +56,8 @@ const AIRS = 1 / (2e-5 * 10 ** (FULL / 20)) / HERE, airy = ({ p, hz }, HZ, soft,
 /** Its wings of skin in an act that is kept, as one sound; or none. metres: how far off it is heard from. */
 export function flown(kept, creature, sound, metres = HERE) { const w = winged(kept, creature, sound.real ?? 1); return w ? [{ ...airy(w, w.HZ, 0, 78, `${creature}'s wings`), metres }] : []; }
 /** sound: how its creature is heard (lib/sound/heard.js's), for an act that is kept. */
-export async function contactsOf(act, own = whoActs(act), sound) {
-    if (!fs.existsSync(`${HOME}/creatures/${own}/motion.js`)) return contactsKept(act, sound); const motion = await import(`../creatures/${own}/${'motion'}.js`); if (!motion.bake) return contactsKept(act, sound);
+export async function contactsOf(act, own = whoActs(act), sound, time) {
+    if (!fs.existsSync(`${HOME}/creatures/${own}/motion.js`)) return contactsKept(act, sound, time); const motion = await import(`../creatures/${own}/${'motion'}.js`); if (!motion.bake) return contactsKept(act, sound, time);
     const { NAMES, AT, UP } = await import(`../creatures/${own}/${'body'}.js`), from = motion.FROM ?? [`creatures/${own}/motion.js`, `creatures/${own}/body.js`], sure = [...from, ...READERS];
     const read = await (async () => { const none = Symbol(); try { return kept(`contacts_${act}`, sure, () => { throw none; }); } catch (e) { if (e !== none) throw e; }
         // (All of it is read at the size it is in life, where it is made larger; where things are is told as it is made.)
@@ -103,8 +103,8 @@ function waded({ t, at, wide, deep, speed, long }, seed, who, pan) {
     return { at: t, graph: { matter: 'goes', of: 'stream', long: +(long + 0.1).toFixed(3), keys }, gain: loudFor(500 * 0.3 * wide * Math.min(deep, wide) * top ** 3, 'stream'), pan, seed, of: who, where: at };
 }
 
-export async function touched(act, { ground = 'earth', foot = 'pad', own, sound } = {}) {
-    const got = await contactsOf(act, own, sound); if (!got) return null; const { read, motion } = got, made = motion.MADE ?? (() => OF[ground] ?? 'dirt'), out = [];
+export async function touched(act, { ground = 'earth', foot = 'pad', own, sound, time } = {}) {
+    const got = await contactsOf(act, own, sound, time); if (!got) return null; const { read, motion } = got, made = motion.MADE ?? (() => OF[ground] ?? 'dirt'), out = [];
     for (const [k, { who, made: stuff, hits, drags, HZ }] of read.entries()) {
         const side = (p) => Math.max(-1, Math.min(1, p[0] / 1.5));
         for (const [i, h] of hits.entries()) { const on = made(h.at[0], h.at[2], 0); if (on === 'water') { out.push(...splashed(h, read[0].moved.path.length / 3 / read[0].moved.HZ, 1000 * k + i + 1, who, side(h.at))); continue; } if (!groundOf(on)) throw new Error(`${act}: nothing is known of how ${on} sounds`); out.push({ at: Math.max(0, h.t - 0.02), graph: { matter: 'met', on, how: { mass: h.mass, speed: h.speed, soft: SOFT[stuff ?? (h.hard ? 'claw' : foot)] ?? SOFT.skin, wide: h.wide, weight: h.weight, stand: Math.min(1.2, h.stand), gives: GIVES[on] } }, gain: LOUD, pan: side(h.at), seed: 1000 * k + i + 1, of: who, where: h.at }); }

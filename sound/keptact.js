@@ -1,5 +1,6 @@
 // An act that was worked out and kept (viewer/gone/<act>.json and .bin), as contacts.js and moved.js read a motion: its bones moment by moment, where each is as made, and what each hangs from.
 //   keptAct(act) -> { about (the .json), all, count, rate, NAMES, AT, UP, whose (the skin it is seen in), ownBin (the .bin, as it is kept), falls: [{ t, bone, speed, stand }...] } or null where there is none, or it has no bones or no skin
+//   strode(walk, time) -> the same, of a walk kept as one stride
 //     falls: when each foot came down, as the act was judged: on a face, or on another's back, a foot's height over the ground says nothing of it
 import { HOME } from '../tools/home.js';
 const fs = require('fs');
@@ -13,6 +14,15 @@ export function hangs(names, at) {
         if (/^neck/.test(n)) return no('chest'); if (n === 'head') return necks.at(-1) ?? no('chest'); const leg = /^leg(\d+)\.0$/.exec(n); if (leg) return no(+leg[1] < 2 ? 'chest' : 'pelvis') >= 0 ? no(+leg[1] < 2 ? 'chest' : 'pelvis') : nearest(i, trunk);
         if (/^(ear|jaw|eye|lid|brow|lip|gum|tongue|horn|cheek|nose)/.test(n) && head >= 0) return head; const up = nearest(i, [...trunk, ...necks, head].filter((j) => j >= 0)); return up === i ? -1 : up;
     });
+}
+/** A walk that is kept as one stride (maps/gait/<name>.json), gone on with over the ground for `time` s, as keptAct()'s; or null. */
+export function strode(name, time) {
+    const path = `maps/gait/${name}.json`, whose = name.split('_')[0], worn = `${HOME}/viewer/worn/${whose}.json`; if (!fs.existsSync(`${HOME}/${path}`) || !fs.existsSync(worn)) return null;
+    const S = JSON.parse(fs.readFileSync(`${HOME}/${path}`, 'utf8')), bones = JSON.parse(fs.readFileSync(worn, 'utf8')).bones, NAMES = S.names; if (bones.length !== NAMES.length || bones.some(([b], i) => b !== NAMES[i])) return null;
+    // (No more moments of it than there is need for: some 200 a second.)
+    const m = S.steps.length; let every = Math.max(1, Math.floor(m / S.time / 200)); while (m % every) every--; const per = m / every, rate = per / S.time, count = Math.ceil(time * rate), n = 16 * NAMES.length, all = new Float32Array(n * count);
+    for (let s = 0; s < count; s++) { all.set(S.steps[every * (s % per)].at, n * s); for (let b = 0; b < NAMES.length; b++) all[n * s + 16 * b + 14] += S.long * s / per; }
+    const AT = bones.map(([, p]) => p); return { all, count, rate, NAMES, AT, UP: hangs(NAMES, AT), whose, falls: [], from: path };
 }
 export function keptAct(act) {
     const path = `${HOME}/viewer/gone/${act}`; if (!fs.existsSync(`${path}.json`) || !fs.existsSync(`${path}.bin`)) return null;
