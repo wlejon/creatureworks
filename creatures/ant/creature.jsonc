@@ -2,7 +2,7 @@
     "title": "Ant",
     "group": "Crawlers",
     "family": "insect",
-    "sound": { "feet": { "weight": 0.002, "loud": 0.01 }, "wings": null },
+    "sound": { "real": 0.005, "feet": { "weight": 0.002, "loud": 0.01 }, "wings": null },
     "order": 1,
     "shows": { "Bring home a petal": ["sail", "ant_sails", { "where": "garden", "light": "left", "from": [0.12, -0.14] }], "Run": ["crawl", "ant_run", { "where": "garden", "light": "early", "from": [0.8, -0.12] }] }
 }

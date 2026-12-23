@@ -6,15 +6,16 @@
 // (How loud each is is what such places are known to measure, to some 5 dB: not found from recordings, whose makers turned them up as they liked.)
 import { FOUND } from '../lib/sound/found.js'; import { goes } from '../lib/sound/goes.js'; import { sheet } from '../lib/sound/known.js'; import { random } from '../lib/sound/noise.js'; import { RATE } from './kit.js'; import * as voices from './voices.js';
 export const FULL = 74; const TAU = 2 * Math.PI;
-const OPEN = { gone: 0.18, about: 0.03 }, WOOD = { gone: 0.7, about: 0.11 }, HILLS = { gone: 0.3, about: 0.03, far: [[1.3, 0.020], [2.1, 0.014], [2.75, 0.010]] };
+// (Under an open sky nothing comes back: there is no roof to it, and no wall. Trunks give back a little, soon gone; hills one echo each; only a room, a cave and the sea ring.)
+const OPEN = { gone: 0.1, about: 0 }, WOOD = { gone: 0.4, about: 0.025 }, HILLS = { gone: 0.1, about: 0, far: [[1.3, 0.020], [2.1, 0.014], [2.75, 0.010]] };
 export const SCAPES = {
-    plain: { around: [['wind', 38, -0.3]], space: OPEN }, garden: { around: [['wind', 30, 0.2], ['wind in trees', 30, -0.4]], space: { gone: 0.25, about: 0.05 } },
+    plain: { around: [['wind', 38, -0.3]], space: OPEN }, garden: { around: [['wind', 30, 0.2], ['wind in trees', 30, -0.4]], space: OPEN },
     fen: { around: [['wind in trees', 38, 0.35], ['wind', 34, -0.4]], space: OPEN }, moor: { around: [['wind', 42, -0.35]], space: HILLS },
     wood: { around: [['wind in trees', 38, -0.45], ['wind', 30, 0.3]], space: WOOD }, canopy: { around: [['wind in trees', 43, 0.4], ['wind', 32, -0.25]], space: WOOD },
     ash: { around: [['wind', 41, 0], ['fire', 27, 0.35]], space: OPEN }, snow: { around: [['wind', 38, -0.3]], space: HILLS }, clouds: { around: [['wind', 45, -0.25]], space: { gone: 0.1, about: 0 } },
-    shore: { around: [['waves', 48, 0.2], ['wind', 38, -0.35]], space: { gone: 0.3, about: 0.03, far: [[0.35, 0.03]] } }, flats: { around: [['wind', 37, -0.35], ['waves', 32, 0.35]], space: OPEN },
-    spires: { around: [['wind', 43, -0.35]], space: { gone: 1.1, about: 0.05, far: [[0.45, 0.06], [0.95, 0.04], [1.7, 0.025]] } }, pond: { around: [['stream', 34, 0.2], ['wind', 28, -0.3], ['cricket', 30, 0.6, 5000]], space: { gone: 0.25, about: 0.05 } },
-    night: { around: [['cricket', 36, -0.6, 4150], ['cricket', 32, 0.65, 4680], ['wind', 30, 0]], space: OPEN }, room: { around: [['wind', 20, 0]], space: { gone: 0.45, about: 0.22 } }, sea: { around: [], space: { gone: 1.6, about: 0.2 } }, hive: { around: [], space: { gone: 0.1, about: 0.12 } },
+    shore: { around: [['waves', 48, 0.2], ['wind', 38, -0.35]], space: { gone: 0.1, about: 0, far: [[0.35, 0.03]] } }, flats: { around: [['wind', 37, -0.35], ['waves', 32, 0.35]], space: OPEN },
+    spires: { around: [['wind', 43, -0.35]], space: { gone: 0.8, about: 0.015, far: [[0.45, 0.06], [0.95, 0.04], [1.7, 0.025]] } }, pond: { around: [['stream', 34, 0.2], ['wind', 28, -0.3], ['cricket', 30, 0.6, 5000]], space: OPEN },
+    night: { around: [['cricket', 36, -0.6, 4150], ['cricket', 32, 0.65, 4680], ['wind', 30, 0]], space: OPEN }, room: { around: [['wind', 20, 0]], space: { gone: 0.4, about: 0.12 } }, sea: { around: [], space: { gone: 1.6, about: 0.2 } }, hive: { around: [], space: { gone: 0.1, about: 0.12 } },
 };
 export const scapeOf = (where, light) => SCAPES[light === 'night' || light === 'moon' ? 'night' : light === 'room' || light === 'hive' || light === 'pond' ? light : where] ?? SCAPES.plain;
 const MOVED = ['wind', 'wind in trees'];

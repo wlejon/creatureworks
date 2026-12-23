@@ -25,7 +25,7 @@ import { riding, standing } from "./ride.js";
 import { egg } from "./egg.js";
 import { fire } from "./fire.js";
 import { by, manifests } from "../lib/creatures.js"; import { whoActs } from "../acts/load.js";
-import { place } from "./places.js"; import { canopy } from "./canopy.js"; import { meadow } from "./meadow.js"; import { starred } from "./starred.js"; import { hundred } from "../motion/hundred.js"; import { ROCK, sitting } from "../motion/rime.js"; import { snowfall } from "./snowfall.js"; import { smoke } from "./smoke.js"; import { heard } from "./heard.js"; import { marksOf } from "../sound/marks.js"; import { mirrored, REED } from "../motion/mirror.js"; import { pond } from "./pond.js"; import { brooding } from "../motion/brood.js"; import { young } from "./brood.js"; import { hatching } from "../motion/hatch.js"; import { shell } from "./hatch.js"; import { hive } from "./comb.js"; import { HIVE } from "../motion/hive.js";
+import { place } from "./places.js"; import { canopy } from "./canopy.js"; import { meadow } from "./meadow.js"; import { starred } from "./starred.js"; import { hundred } from "../motion/hundred.js"; import { ROCK, sitting } from "../motion/rime.js"; import { snowfall } from "./snowfall.js"; import { smoke } from "./smoke.js"; import { earOf, heard } from "./heard.js"; import { marksOf } from "../sound/marks.js"; import { mirrored, REED } from "../motion/mirror.js"; import { pond } from "./pond.js"; import { brooding } from "../motion/brood.js"; import { young } from "./brood.js"; import { hatching } from "../motion/hatch.js"; import { shell } from "./hatch.js"; import { hive } from "./comb.js"; import { HIVE } from "../motion/hive.js";
 import { cloudsea } from "./cloudsea.js";
 import { lanterns } from "./lantern.js";
 import { shore } from "./shore.js";
@@ -442,7 +442,7 @@ vp.onFrame((went) => {
     if (playing) t += dt * pace;
     if (tour && playing && t >= (shown.loops === true || shown.time < 12 ? Math.max(9, Math.min(16, shown.time)) : shown.time)) { onward(); return; }
     if (!shown.loops && t >= shown.time) t = 0;
-    sound.go(shown.hears?.at(t) ?? t, playing, pace); const start = performance.now(); shown.draw(t, dt); viewer.spent = performance.now() - start;
+    sound.go(shown.hears?.at(t) ?? t, playing, pace, earOf(cam), shown.middle ? shown.middle(t) : shown.centre); const start = performance.now(); shown.draw(t, dt); viewer.spent = performance.now() - start;
     // Those that go on the spot have the ground go by under them; the others go, and the camera with them.
     grass.show(ground.visible); if (ground.visible) { grass.tall(HEAVY[shown.of.id] ?? 1); grass.go(shown.gone ? shown.gone(t) : 0); }
     // (Something this small is seen as through a lens held close: what is far before or behind it is soft.)

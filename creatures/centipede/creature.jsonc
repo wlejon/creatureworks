@@ -2,6 +2,7 @@
     "title": "Centipede",
     "group": "Crawlers",
     "family": "myriapod",
+    "sound": { "real": 0.04 },
     "order": 3,
     "shows": {
         "Think about its legs": ["alone", "centipede_thinks", { "where": "garden", "light": "left", "from": [0.1, -0.22], "size": 2.7 }],

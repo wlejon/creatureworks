@@ -1,0 +1,24 @@
+// Is each thing heard as loud as it should be beside the others, and from where it is?   bro-headless --no-gpu --grant files tests/_smoke_app judge/judgeloud.js -- <home> <nth part> <of how many> | <names...>      (tools/judgeloud.sh: four parts at once)
+// Of each act: what is scratched along the ground (not dug, nor gone along on, which is work and may be louder than a soft step) is under what comes down on it, and that under what is called; from twice as far all it does is half as loud (6 dB), and the place is as it was; what is on the left is heard on the left.
+// Of each ground (with the first part): a step is over when it is over: nothing of it rings.
+import { sourcesOf } from "../sound/world.js"; import { levelOf } from "../sound/loud.js"; import { listener, placeOf } from "../sound/ear.js"; import { MATTER } from "../lib/sound/matter.js"; import { stepOf } from "../lib/sound/steps.js";
+import { shown } from "./shown.js"; import { lasts, marked } from "../sound/marked.js";
+const [home, ...rest] = bro.app.argv, RATE = 48000, say = (s) => console.log(`COURSE ${s}`), parts = /^\d+$/.test(rest[0] ?? '0'), [part, of] = parts ? [+(rest[0] ?? 0), +(rest[1] ?? 1)] : [0, 1], all = shown(home).filter((a) => a.kind !== 'steered'), acts = parts ? all.filter((_, i) => i % of === part) : all.filter((a) => rest.includes(a.name));
+let wrong = 0; const bad = (s) => { wrong++; say(`FAIL ${s}`); }, mid = (l) => [...l].sort((a, b) => a - b)[l.length >> 1], dB = (e) => 10 * Math.log10(e + 1e-20);
+if (part === 0) for (const ground of ['soil', 'grass', 'litter', 'snow', 'stone']) for (const [who, kg, foot] of [['a dog', 20, 'pad'], ['a deer', 90, 'hoof'], ['one of us', 75, 'bare'], ['a horse', 500, 'hoof']]) {
+    // (Its blow is what could ring; what gives under it while it stands is another thing. A room's echo is a tenth of a second behind, and some 15 dB down.)
+    // (It is counted from when the foot has stopped: snow gives for some 40 ms, and crunches as long.)
+    const s = stepOf({ kg, ground, foot, long: 0.5 }), sinks = 0.5 * s.how.gives / s.how.speed, late = [1, 2, 3, 4].map((seed) => { const a = MATTER.met(RATE, { ...s, how: { ...s.how, weight: 0 } }, seed), e = (p, q) => { let v = 0; for (let i = Math.round(p * RATE); i < Math.min(a.length, Math.round(q * RATE)); i++) v += a[i] * a[i]; return v; }; return dB(e(0.17 + sinks, 0.5) / e(0, 0.5)); }); if (mid(late) > -18) bad(`a step of ${who} on ${ground} rings on: ${mid(late).toFixed(0)} dB of it is left 0.15 s after`);
+}
+for (const { name, kind, where, light, creature, time: long } of acts) try {
+    const marks = marked({ name, kind }), time = Math.min(30, marks?.round ? 24 : marks?.time ?? lasts({ name, kind }) ?? long ?? 24), W = await sourcesOf(name, { home, where, light, time, kind, marks, creature }), near = W.sources.filter((s) => !s.about), L = {}; for (const s of near) (L[s.is] ??= []).push(levelOf(W.clips[s.clip], s.gain));
+    const told = Object.entries(L).map(([k, l]) => `${k} ${mid(l).toFixed(0)}`).join(', '), over = (a, b, by) => { if (L[a]?.length > 2 && L[b]?.length > 2 && mid(L[a]) > 15 /* (under that nobody hears it out of doors) */ && mid(L[a]) > mid(L[b]) - by) bad(`${name}: ${a} is ${mid(L[a]).toFixed(0)} dB at 1 m and ${b} ${mid(L[b]).toFixed(0)}`); }; over('drawn', 'step', 3);
+    if (L.voice && L.step && Math.max(...L.voice) < mid(L.step) + 3) bad(`${name}: its loudest call is ${Math.max(...L.voice).toFixed(0)} dB at 1 m and its steps ${mid(L.step).toFixed(0)}`);
+    if (near.length) {
+        // (The loudest second of it, by an ear that looks at it along z: from 10 body's ways off, so that all of it is about as far.)
+        const top = near.reduce((m, s) => (levelOf(W.clips[s.clip], s.gain) > levelOf(W.clips[m.clip], m.gain) ? s : m), near[0]), t = Math.max(0, Math.min(W.long - 1, top.at)), still = { ...W, place: { left: new Float32Array(2), right: new Float32Array(2) }, sources: [top] }, ear = (p) => ({ pos: p, right: [1, 0, 0], up: [0, 1, 0], forward: [0, 0, -1] }), at = placeOf(W, top, t, [0, 0, 0], ear([0, 0, 0]));
+        const heard = (off) => { const out = new Float32Array(2 * RATE); listener(still).fill(out, t, 1, ear(at.map((v, e) => v + off[e])), [0, 0, 0], false); let l = 0, r = 0; for (let i = 0; i < out.length; i += 2) { l += out[i] ** 2; r += out[i + 1] ** 2; } return [dB(l), dB(r), dB(l + r)]; }, D = 20, [, , a] = heard([0, 0, D]), [, , b] = heard([0, 0, 2 * D]), [l, r] = heard([D, 0, 0]); if (top.rides !== 'body' || W.path) { if (Math.abs(a - b - 6) > 1.5) bad(`${name}: from twice as far it is ${(a - b).toFixed(1)} dB quieter, not 6`); if (l < r + 6) bad(`${name}: on the left, it is heard ${(l - r).toFixed(1)} dB more there`); }
+    }
+    if (!parts) say(`${name}: dB at 1 m: ${told}`);
+} catch (e) { bad(`${name}: ${e.stack ?? e}`); }
+say(wrong ? `${wrong} FAILED` : `${acts.length} acts: ALL PASSED`);

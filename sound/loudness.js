@@ -1,4 +1,4 @@
-// How loud one is against where it is, as an ear has it. What is played lifts whatever is quiet (bro's leveller, its night mode), so how loud a thing is is how far it stands over its place, and nothing else.
+// How loud one is against where it is, as an ear has it. How loud a small thing is is how far it stands over its place.
 //   stands(name, how, soundtrack) -> { place (dB), usual, most (dB over the place: the middle of what is heard of it, and its loudest tenth of a second), heard (how much of the time, 0..1), own (its sound alone) }
 const RATE = 48000;
 /** A-weighted, near enough: low cut at 21 Hz twice, 107 and 738, and the top let down over 12 kHz. */

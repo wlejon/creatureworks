@@ -1,6 +1,8 @@
 {
     "title": "Isle",
     "group": "Of the hills",
+    // (It calls as what treads as it does: sounds.js.)
+    "sound": { "weight": 1 },
     "order": 0,
     "shows": { "Be leant on": ["isle", "isle_wakes", { "where": "wood", "light": "low", "from": [0.85, -0.1] }], "Be followed by a cloud": ["isle", "isle_rained", { "where": "wood", "light": "low", "from": [0.85, -0.08] }] }
 }

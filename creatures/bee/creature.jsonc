@@ -2,7 +2,7 @@
     "title": "Bee",
     "group": "Insects",
     "family": "insect",
-    "sound": { "heavy": 0.0001, "hum": { "clear": 1, "rough": 0.1, "slope": 2.1, "sweep": 0.4, "near": 0.35 } },
+    "sound": { "real": 0.012, "heavy": 0.0001, "hum": { "clear": 1, "rough": 0.1, "slope": 2.1, "sweep": 0.4, "near": 0.35 } },
     "order": 0,
     "shows": { "Hover": ["fly", "bee", { "where": "garden", "light": "early", "from": [1, -0.06] }] }
 }
