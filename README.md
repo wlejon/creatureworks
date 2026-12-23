@@ -1,16 +1,24 @@
 # creatureworks
 
-Living things built in code by coding agents, real and invented, with how they move, act and sound. Every body is our own: nothing is downloaded, no motion is captured, and no picture is generated. An agent cannot watch motion or hear sound, so every motion and every sound is measured by a judge, and stills are looked at for shape, colour and light.
+![Keen, an invented creature that sails over frozen lakes on runners of its own horn](docs/keen.jpg)
+
+Living things built in code by coding agents, real and invented, with how they move, act and sound. Every body is our own: nothing is downloaded, no motion is captured, and no picture is generated. An agent cannot watch motion or hear sound, so motion and sound are measured by judges, and pictures are looked at for shape, colour, light and how one moment follows another.
 
 It runs on [bro](https://github.com/wlejon/bro), a native runtime for apps and games in HTML, CSS and JavaScript, and is plain JavaScript and GPU programs (`.bk`) compiled by bro's own compiler.
 
-![Twelve of them in their places](docs/creatures.jpg)
+![Twelve moments: Scoria flies, a chameleon with a fly on its nose, a fox, a great grey owl, an octopus, two Brims, a pangolin unrolls, a badger, Beck dances, Lull drinks, a thorny devil, Scoria breathes fire](docs/creatures.jpg)
+
+Every picture here is a frame of a film the creature's own code makes, rendered by bro.
 
 ## What there is
 
-- **Creatures:** some 65, in the viewer's groups: real animals on four legs (horse, red deer, fawn, mouse, elephant), invented beasts (a cliff glider, a fen hunter, a highland shear, a tidal shoal), and creatures made from words alone (two dragons, a giant, the tor, the croon, the stilt, the warden, the twain, the coil, the lume). There are also insects, birds and crawlers, and things that are not animals at all (cloth, smoke, paper, wire, fire, stones, a drop of goo, a murmuration).
-- **Acts:** about 180 things they do, alone and together, each worked out from what it means rather than from poses. Their weight is real: feet push the ground and wings push the air.
+- **Creatures:** 78 in the viewer.
+  - **Real:** a fox, a badger, a pangolin, a great grey owl, a chameleon, an octopus, a thorny devil, a horse, red deer, an elephant, a lynx, and insects, birds and crawlers.
+  - **Invented:** Keen, that is blown over frozen lakes; Beck, that dances and calls over the water; Brim, that lives on light in a cave; Lull, that drinks the stars out of a still lake; Scoria, a dragon asleep at the edge of a crater; a giant, the wraith, the twain, the coil and others.
+  - **Not animals at all:** cloth, smoke, paper, wire, fire, stones, a drop of goo, a murmuration.
+- **Acts:** 218 things they do, alone and together, each worked out from what it means rather than from poses. Their weight is real: feet push the ground and wings push the air.
 - **Sound:** made from the motion itself, with no recordings: footfalls on each ground, wingbeats, breath and throats.
+- **Tools to see with:** any moment in under a second once a creature is loaded, from any side, in its place or in clay; a tour of it from close by; the same part of every creature on one sheet; what a change changed; and its worst moments, found and pictured.
 - **Judges:** tools that measure what cannot be watched. They find feet that slip, skin that passes through itself or is stretched, motion that is stiff or dead, things heard too loud, too quiet or out of place, and creatures lost in their picture.
 
 ## The library
@@ -34,6 +42,10 @@ The engine's creature rig moves its bones and the creature's own skin is drawn o
 Every creature and act, to look at and listen to. From this folder:
 
     ../bro/build/Release/bro.exe . -- <creature>
+
+One that stages itself is filmed too, in 4K with its sound, to `film/<creature>.mp4`:
+
+    bash tools/staged.sh <creature> film
 
 ## Making a creature
 
