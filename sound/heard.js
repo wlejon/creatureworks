@@ -16,7 +16,7 @@ import { WRITTEN } from "../acts/scores.js";
 import { UPRIGHTS } from "../acts/uprights.js"; import { TEMPERS } from "../acts/tempers.js"; import { RESTS } from "../acts/rests.js"; import { SWUM } from "../acts/swims.js"; import { REEFS } from "../acts/reefs.js"; import { PLANTS } from "../acts/plants.js"; import { DUETS } from "../acts/duets.js"; import { DANCED } from "../acts/dances.js"; import { YAWNED } from "../acts/yawns.js"; import { SWUNG } from "../acts/swings.js"; import { DUELLED } from "../motion/duel.js";
 import { spoken, trodden } from "./mouths.js";
 import { borne } from "./borne.js";
-import { flown, footed, touched } from "./touched.js";
+import { beaten, flown, footed, touched } from "./touched.js";
 import { opened } from "./winged.js";
 import { swung } from "./hangs.js";
 import { sung } from "../acts/croons.js"; import { laid } from "../motion/rolling.js"; import { HOW } from "../motion/act.js";
@@ -37,7 +37,7 @@ export const writtenOf = async (name, creature = whoActs(name)) => (await ownSou
 /** All that is heard of act `name`. (A step that is written, by one whose motion is not read, is put on the ground as one that is read: footed(). In one that has a motion.js, what is written as a step is its mouth.) */
 export async function heardOf(name, how) {
     const all = await toldOf(name, how), owner = how.creature ?? whoActs(name); if (how.home && fs.existsSync(`${how.home}/creatures/${owner}/motion.js`)) return all;
-    return all.map((e) => (e.graph.matter === 'footfall' ? footed(e, owner) : e));
+    return all.map((e) => (e.graph.matter === 'footfall' ? footed(e, owner) : e.graph.matter === 'flutter' ? beaten(e, owner, soundOf(owner).weight) : e));
 }
 async function toldOf(name, how) {
     const { home, time, kind, marks } = how, place = how.place ?? placeOf(how.where ?? 'plain'), owner = how.creature ?? whoActs(name), mine = await ownSounds(owner);

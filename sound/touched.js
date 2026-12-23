@@ -105,6 +105,16 @@ function waded({ t, at, wide, deep, speed, long }, seed, who, pan) {
 
 /** For what is no body with bones (things.js). */
 export { AIRS, LOUD, OF, SOFT, airy, cloths };
+/**
+ * Feathered wings that are only told of (beats: [[s, how hard 0..1]...]), as the wings of recordings are (found.js's), as loud as the work they do: some 30 W for each kg that flies, of which a millionth is heard (a pigeon going up, some 60 dB at 1 m). A wing beats 3.9 / m^0.33 times a second. Estimates.
+ * weight: its creature's (lib/families.js).
+ */
+export function beaten(e, who, weight) {
+    const m = kilos(weight), T = Math.min(0.5, m ** 0.33 / 3.9), B = e.graph.beats, top = Math.max(0.05, ...B.map(([, v]) => v)), keys = [[0, 0]], put = (t, v) => { if (t > keys.at(-1)[0] + 1e-4) keys.push([+t.toFixed(4), v]); };
+    // (Down hard, up hardly; the next may begin before it is over.)
+    for (const [i, [t, v]] of B.entries()) { const next = B[i + 1]?.[0] ?? Infinity; put(t + 0.004, 0.1 * v / top); put(Math.min(next, t + 0.3 * T), v / top); put(Math.min(next, t + 0.65 * T), 0.2 * v / top); put(Math.min(next, t + T), 0); }
+    return { at: e.at, pan: e.pan ?? 0, seed: e.seed ?? 1, metres: Math.max(HERE, STANDS * 0.4 * m ** (1 / 3)), of: `${who}'s wings`, gain: 10 ** ((10 * Math.log10(Math.max(1e-16, 30 * m * top * top * 1e-6) / 1e-12) - 8 - 20 * Math.log10(HERE) - FULL) / 20) / 0.3, graph: { matter: 'goes', of: 'wings', long: +(keys.at(-1)[0] + 0.05).toFixed(3), keys } };
+}
 /** What a body weighs (kg) that is heard as heavy as `w` (lib/families.js's weight): an ant, a mouse, a robin, a pigeon, a dog, a deer, a horse, an elephant. */
 const KILOS = [[0, 1e-6], [0.002, 5e-6], [0.006, 0.02], [0.03, 0.022], [0.05, 0.3], [0.2, 20], [0.35, 100], [0.5, 500], [0.9, 5000], [1, 7000]];
 const kilos = (w) => { const i = Math.max(1, KILOS.findIndex(([v]) => v >= Math.min(1, w))), [a, m] = KILOS[i - 1], [b, n] = KILOS[i]; return m * (n / m) ** ((Math.min(1, w) - a) / (b - a)); };
