@@ -39,7 +39,8 @@ export const ACTS = {
 export const SOUND_EXPORTS = {
     SOUNDS: [(v) => isObj(v) && Object.values(v).every((f) => typeof f === 'function'), '{ act: (time, kit) => sounds }, the whole of an act, written'],
     VOICES: [(v) => isObj(v) && Object.values(v).every((f) => typeof f === 'function'), '{ act: (time, kit) => sounds }, what comes out of the creature itself; what it touches is read off its motion'],
-    ACTS: [(v) => isObj(v) && Object.values(v).every(isObj), '{ act: { ...sound } }, how it is heard in that act'],
+    WIND: [(v) => isObj(v) && Object.values(v).every((f) => typeof f === 'function'), '{ act: (t) => m/s }, the wind of an act that has one of its own'],
+    ACTS: [(v) => isObj(v) && Object.values(v).every(isObj),'{ act: { ...sound } }, how it is heard in that act'],
     also: [(v) => typeof v === 'function', '(act, kit) => sounds heard besides what it is given'],
     stepped: [(v) => typeof v === 'function', '(act, step, i) => each footfall as it is to be heard instead'],
 };

@@ -103,6 +103,20 @@ function waded({ t, at, wide, deep, speed, long }, seed, who, pan) {
     return { at: t, graph: { matter: 'goes', of: 'stream', long: +(long + 0.1).toFixed(3), keys }, gain: loudFor(500 * 0.3 * wide * Math.min(deep, wide) * top ** 3, 'stream'), pan, seed, of: who, where: at };
 }
 
+/** For what is no body with bones (things.js). */
+export { AIRS, LOUD, OF, SOFT, airy, cloths };
+/** What a body weighs (kg) that is heard as heavy as `w` (lib/families.js's weight): an ant, a mouse, a robin, a pigeon, a dog, a deer, a horse, an elephant. */
+const KILOS = [[0, 1e-6], [0.002, 5e-6], [0.006, 0.02], [0.03, 0.022], [0.05, 0.3], [0.2, 20], [0.35, 100], [0.5, 500], [0.9, 5000], [1, 7000]];
+const kilos = (w) => { const i = Math.max(1, KILOS.findIndex(([v]) => v >= Math.min(1, w))), [a, m] = KILOS[i - 1], [b, n] = KILOS[i]; return m * (n / m) ** ((Math.min(1, w) - a) / (b - a)); };
+/**
+ * A step that is only told of (kit.js's tread: when, how heavy, how hard), by one whose bones are not kept: put on the ground that lies there as a touch that is read is. How loud it is, is what it weighs and how fast it comes down, whatever gain it was given.
+ * A tenth of the body comes down with each foot, on half of all it weighs; a foot is a twentieth as wide as a body of that weight is long; hard 1 is 0.7 m/s. Estimates.
+ */
+export function footed(e, who) {
+    const { weight, ground, hard = 1, long = 0.25, foot = 'pad' } = e.graph, m = kilos(weight), on = OF[ground] ?? 'dirt';
+    return { at: e.at, pan: e.pan ?? 0, seed: e.seed ?? 1, gain: LOUD, metres: Math.max(HERE, STANDS * 0.4 * m ** (1 / 3)), of: who, graph: { matter: 'met', on, how: { mass: 0.1 * m, speed: 0.7 * hard, soft: SOFT[foot] ?? SOFT.skin, wide: 0.02 * m ** (1 / 3), weight: 0.5 * 9.81 * m, stand: Math.min(1.2, long), gives: GIVES[on] } } };
+}
+
 export async function touched(act, { ground = 'earth', foot = 'pad', own, sound, time } = {}) {
     const got = await contactsOf(act, own, sound, time); if (!got) return null; const { read, motion } = got, made = motion.MADE ?? (() => OF[ground] ?? 'dirt'), out = [];
     for (const [k, { who, made: stuff, hits, drags, HZ }] of read.entries()) {

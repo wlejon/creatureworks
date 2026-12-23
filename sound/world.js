@@ -4,7 +4,7 @@
 // creature nothing of the world but what it is told (the ground it is on, whether it is under water).
 //   soundtrack(name, { home, where, light, time, kind, marks, creature, only }) -> { rate, left, right }   (a few hundred ms: sounder.js does it on a worker)
 //   heardIn(name, how) -> what is heard of act `name` (kit.js's sounds), as the world has it where it is
-import { heardOf } from "./heard.js";
+import { heardOf, ownSounds } from "./heard.js";
 import { ABOUT, beds, placeOf } from "./places.js";
 import { around, clear, given, scapeOf } from "./scape.js";
 import { HERE } from "./touched.js"; import { whoActs } from "../acts/load.js";
@@ -19,15 +19,20 @@ const TAU = 2 * Math.PI;
 function dulled(a, far) { const k = 1 - Math.exp(-TAU * (9000 * (1 - far) ** 2 + 350) / RATE), out = new Float32Array(a.length); let y = 0, z = 0; for (let i = 0; i < a.length; i++) { y += k * (a[i] - y); z += k * (y - z); out[i] = z; } return out; }
 function added(to, a, from, gain) { const n = Math.min(a.length, to.length - from); for (let i = Math.max(0, -from); i < n; i++) to[from + i] += gain * a[i]; }
 function tiled(to, a, gain) { const n = a.length; for (let i = 0, j = 0; i < to.length; i++) { to[i] += gain * a[j]; if (++j === n) j = 0; } }
-/** Nothing over full: what is near it is bent down to it. */
-function held(a) { for (let i = 0; i < a.length; i++) { const v = a[i], m = Math.abs(v); if (m > 0.7) a[i] = Math.sign(v) * (0.7 + 0.28 * Math.tanh((m - 0.7) / 0.28)); } }
+/** Nothing over full: a blow far too loud for that turns all down, both sides alike, just before it comes (2 ms) and lets it up again after (60 ms), as an ear does. It is not cut off flat, which is another sound. */
+function held(l, r) {
+    const TOP = 0.9, n = l.length, down = new Float32Array(n), on = Math.exp(-1 / (0.002 * RATE)), off = Math.exp(-1 / (0.06 * RATE)); let any = false;
+    for (let i = 0; i < n; i++) { const m = Math.max(Math.abs(l[i]), Math.abs(r[i])); if (m > TOP) { down[i] = Math.log(m / TOP); any = true; } } if (!any) return;
+    for (let i = 1; i < n; i++) down[i] = Math.max(down[i], off * down[i - 1]); for (let i = n - 2; i >= 0; i--) down[i] = Math.max(down[i], on * down[i + 1]);
+    for (let i = 0; i < n; i++) if (down[i] > 1e-4) { const g = Math.exp(-down[i]); l[i] *= g; r[i] *= g; }
+}
 const MADE = new Map(), made = (graph) => { const k = JSON.stringify(graph); return MADE.get(k) ?? MADE.set(k, new SynthGraph(graph)).get(k); };
 /** A sound by itself: a graph's, something touched (matter.js), or a voice's song ({ song, of }). */
 const heard = (graph, seed, params, long) => (graph.matter ? MATTER[graph.matter](RATE, graph, seed) : graph.song ? voices.song(RATE, graph.song, graph.of) : made(graph).render({ sampleRate: RATE, seed, params, maxDuration: long }).getChannelData(0));
 /** Only what of it is under `hz`. */
 function below(a, hz) { const k = 1 - Math.exp(-TAU * hz / RATE), out = new Float32Array(a.length); let y = 0; for (let i = 0; i < a.length; i++) { y += k * (a[i] - y); out[i] = y; } return out; }
-/** What the motion.js of whoever stages act `name` says of where it is: PLACE (one of scape.js's, or by its name), WIND: { act: (t) => m/s }. */
-async function toldOf(name, home, creature) { const who = creature ?? whoActs(name); return home && require('fs').existsSync(`${home}/creatures/${who}/motion.js`) ? import(`../creatures/${who}/${'motion'}.js`) : {}; }
+/** What the motion.js of whoever stages act `name` says of where it is, or its sounds.js: PLACE (one of scape.js's, or by its name), WIND: { act: (t) => m/s }. */
+async function toldOf(name, home, creature) { const who = creature ?? whoActs(name), own = await ownSounds(who), M = home && require('fs').existsSync(`${home}/creatures/${who}/motion.js`) ? await import(`../creatures/${who}/${'motion'}.js`) : {}; return { PLACE: M.PLACE ?? own.PLACE, WIND: M.WIND ?? own.WIND }; }
 /** What is heard of act `name` where it is: under water the top of everything is lost. */
 export async function heardIn(name, how) {
     const place = placeOf(how.where ?? 'plain'), all = await heardOf(name, { ...how, place });
@@ -48,5 +53,5 @@ export async function soundtrack(name, { home, where = 'plain', light, time, kin
         put(a, at, gain, pan);
     }
     given(left, right, scape.space); if (only !== 'own') { const [l, r] = around(scape, time, { wind }); added(left, l, 0, 1); added(right, r, 0, 1); }
-    held(left); held(right); return { rate: RATE, left, right };
+    held(left, right); return { rate: RATE, left, right };
 }

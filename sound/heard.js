@@ -16,7 +16,7 @@ import { WRITTEN } from "../acts/scores.js";
 import { UPRIGHTS } from "../acts/uprights.js"; import { TEMPERS } from "../acts/tempers.js"; import { RESTS } from "../acts/rests.js"; import { SWUM } from "../acts/swims.js"; import { REEFS } from "../acts/reefs.js"; import { PLANTS } from "../acts/plants.js"; import { DUETS } from "../acts/duets.js"; import { DANCED } from "../acts/dances.js"; import { YAWNED } from "../acts/yawns.js"; import { SWUNG } from "../acts/swings.js"; import { DUELLED } from "../motion/duel.js";
 import { spoken, trodden } from "./mouths.js";
 import { borne } from "./borne.js";
-import { flown, touched } from "./touched.js";
+import { flown, footed, touched } from "./touched.js";
 import { opened } from "./winged.js";
 import { swung } from "./hangs.js";
 import { sung } from "../acts/croons.js"; import { laid } from "../motion/rolling.js"; import { HOW } from "../motion/act.js";
@@ -34,18 +34,25 @@ function judged(home, name) {
 }
 /** What is written for act `name`: by the creature it is shown as, else by the one its name begins with. */
 export const writtenOf = async (name, creature = whoActs(name)) => (await ownSounds(creature)).SOUNDS?.[name] ?? (await ownSounds(whoActs(name))).SOUNDS?.[name];
+/** All that is heard of act `name`. (A step that is written, by one whose motion is not read, is put on the ground as one that is read: footed(). In one that has a motion.js, what is written as a step is its mouth.) */
 export async function heardOf(name, how) {
+    const all = await toldOf(name, how), owner = how.creature ?? whoActs(name); if (how.home && fs.existsSync(`${how.home}/creatures/${owner}/motion.js`)) return all;
+    return all.map((e) => (e.graph.matter === 'footfall' ? footed(e, owner) : e));
+}
+async function toldOf(name, how) {
     const { home, time, kind, marks } = how, place = how.place ?? placeOf(how.where ?? 'plain'), owner = how.creature ?? whoActs(name), mine = await ownSounds(owner);
     const base = { home, time, kind, marks, place, ground: place.ground, weather: place.weather, ...MAKERS, perched: perching({ ground: place.ground, tread: MAKERS.tread }), soundOf };
     base.goes = going(base);
     const kit = { ...base, name, creature: owner, sound: soundOf(owner, mine.ACTS?.[name] ?? {}), given: () => given(name, how, base, owner, mine) }, whole = await writtenOf(name, owner);
     if (whole) return (await whole(time, kit)).filter((e) => e.at < time);
+    // (Of several at once that are given a voice together, each is read off its own motion.)
+    if (mine.VOICES?.[name] && name.includes('+')) return [...await mine.VOICES[name](time, kit), ...await given(name, how, base, owner, mine, true)].filter((e) => e.at >= 0 && e.at < time);
     // (One with a motion.js is read off it, whether or not it has a voice.)
     if (mine.VOICES?.[name] || (kind === 'staged' && home && fs.existsSync(`${home}/creatures/${owner}/motion.js`))) return [...(await mine.VOICES?.[name]?.(time, kit)) ?? [], ...await touched(name, { ground: place.ground, foot: kit.sound.feet?.foot, own: owner, sound: kit.sound }) ?? []].filter((e) => e.at >= 0 && e.at < time);
     return kit.given();
 }
 /** What act `name` is given: what its kind of going sounds like, or each of those in it heard from what they do. */
-async function given(name, how, base, owner, mine) {
+async function given(name, how, base, owner, mine, voiced = false) {
     const { home, time, kind, marks } = how, ground = base.ground;
     if (home && kind && GOINGS[kind]) {
         const kit = { ...base, name, creature: owner, sound: soundOf(owner, mine.ACTS?.[name] ?? {}) }, wings = kind === 'opening' ? flown(opened(time), owner, kit.sound) : [];
@@ -59,8 +66,8 @@ async function given(name, how, base, owner, mine) {
         const pan = names.length > 1 ? (i % 2 ? 0.4 : -0.4) : 0, less = names.length > 2 ? 0.6 : 1, score = SCORES[one] ?? await ownScore(one), creature = score?.creature ?? one.split('_')[0], body = creature === whose ? theirs : await ownSounds(creature);
         const sound = soundOf(creature, body.ACTS?.[one] ?? {}), kept = judged(home, one), kit = { ...base, name: one, creature, sound, score, pan, quieter: less, kept };
         const written = await writtenOf(one, whose); if (written) { all.push(...await written(time, { ...kit, given: () => [] })); continue; }
-        if (score) all.push(...spoken(score, time, base, pan, less));
-        if (score?.notes) all.push(...sung(score, base));
+        if (score && !voiced) all.push(...spoken(score, time, base, pan, less));
+        if (score?.notes && !voiced) all.push(...sung(score, base));
         // (An act that is kept with its bones: all that it touches, and the air it stirs, read off its motion. Among clouds there is nothing to touch.)
         const read = kept?.about.names && !kept.about.marks?.boughs ? (await touched(one, { ground, foot: sound.feet?.foot, own: creature, sound }))?.filter((e) => base.place.stands || base.place.water || !['met', 'drawn'].includes(e.graph.matter)) : null;
         if (read) { let k = 0; for (const e of read) { const s = theirs.stepped && e.graph.matter === 'met' ? theirs.stepped(one, e, k++) : e; all.push({ ...s, pan: clamp((s.pan ?? 0) + pan, -1, 1) }); } }

@@ -1,4 +1,4 @@
-// Thousands of wings: a wash that swells each time the whole flock goes somewhere, and roars where it is frightened.
+// Thousands of wings, each as fast as its bird goes (sound/things.js), from as far off as they are seen (creature.jsonc's `size`).
 import { FLOCKS } from "../../motion/flock.js";
-import { clamp } from "../../sound/kit.js";
-export const SOUNDS = Object.fromEntries(Object.entries(FLOCKS).map(([name, S]) => [name, (time, { air }) => S.will.slice(1).filter((w) => w[0] < time - 1).flatMap((w, i) => { const was = S.will[i], far = Math.hypot(w[1] - was[1], w[2] - was[2], w[3] - was[3]) + Math.abs(w[5] - was[5]) + Math.abs(w[4] - was[4]), over = w.at(-1), long = over + 1.6, hard = clamp(far / 22, 0.2, 1); return [{ at: w[0], graph: air({ long, f: [[0, 700], [0.05, 1500 + 900 * hard, 0.5 * over], [0.6 * over, 620, 0.9 * over]], a: [[0, 0], [0.02, hard, 0.45 * over], [0.5 * over, 0, long - 0.5 * over - 0.05]], q: 0.5 }), gain: 0.3, pan: clamp(0.03 * (was[1] + w[1])), seed: 1 + i }]; })]));
+import { flocking } from "../../sound/things.js";
+export const VOICES = Object.fromEntries(Object.keys(FLOCKS).map((name) => [name, () => flocking(name, 42)]));
