@@ -2,7 +2,6 @@
 //   whistled(sr, notes, seed) -> samples;   robin.song(seed, how many syllables), robin.tut(seed), robin.peek(seed) -> { notes, said: [[from, to]...] (when its bill is open) }
 // A note: { t (s), of: [[ms, Hz, dB]...] }. Two at once are its two voices: a thrush has one in each side of its chest.
 import { random } from "../lib/sound/noise.js";
-import { plash } from "./voices.js";
 import { MATTER, peaked } from "../lib/sound/matter.js";
 const TAU = 2 * Math.PI;
 export function whistled(sr, notes, seed, { tail = 0.1 } = {}) {
@@ -49,5 +48,4 @@ export const hummer = {
 };
 /** (As one of matter.js's: { matter: 'bird', who: 'robin', says: 'song', of: its seed, count }) */
 MATTER.bird = (sr, { who = 'robin', says = 'song', of = 1, count }, seed) => whistled(sr, ({ robin, hummer })[who][says](of, count).notes, seed);
-MATTER.plash = (sr, how, seed) => peaked(plash(sr, seed));
 MATTER.notes =(sr, { notes }, seed) => whistled(sr, notes, seed);

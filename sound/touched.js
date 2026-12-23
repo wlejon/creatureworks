@@ -9,16 +9,10 @@
 //   DROPS          [{ t, at, r: m, from: how far it falls (m), on: 'water' or what else }...] what drips there, and when it lands
 //   THINGS         [{ made, heavy: kg, corners: how many, at(t, i): where corner i of it is }...]
 import { whoActs } from '../acts/load.js'; import { HOME } from '../tools/home.js'; import { kept } from '../bodies/kept.js'; import { carrier, surfaceOf } from '../bodies/surface.js'; import { keptAct, strode } from './keptact.js';
-import { contacts } from './contacts.js'; import { MATTER, groundOf } from '../lib/sound/matter.js'; import { GIVES } from '../lib/sound/struck.js'; import { CLOTH_LOUD, HOLDS, WORN } from '../lib/sound/known.js'; import { moved } from './moved.js'; import { winged } from './winged.js'; import { FULL } from './scape.js'; import { pipe, some } from './kit.js';
+import { contacts } from './contacts.js'; import { MATTER, groundOf } from '../lib/sound/matter.js'; import { GIVES } from '../lib/sound/struck.js'; import { CLOTH_LOUD, HOLDS, WORN } from '../lib/sound/known.js'; import { moved } from './moved.js'; import { winged } from './winged.js'; import { FULL } from './scape.js'; import { pipe, some } from './kit.js'; import { HERE, LOUD, OF, SOFT, kilos, stepOf } from '../lib/sound/steps.js';
 const fs = require('fs');
-/** What each of matter.js's grounds is of, for a place that says no more. */
-const OF = { litter: 'leaf', soil: 'dirt', earth: 'dirt', mud: 'dirt', sedge: 'grass', snow: 'snow', stone: 'rock', ash: 'dirt' };
-/** One is as loud as this: a drumstick's blow, as the grounds were found by it. The same for all that is heard anywhere, so that a mouse is quiet and a stone is not. */
-const LOUD = 0.06;
-/** How far off one stands from what is heard, if nothing is said (m): all that is written elsewhere is written as it is there. A great body is seen, and heard, from further. */
-export const HERE = 3; const STANDS = 1.5;
-/** How long each kind of sole takes to give (s). */
-const SOFT = { pad: 0.009, bare: 0.010, hoof: 0.0012, claw: 0.0008, talon: 0.0010, chitin: 0.0005, skin: 0.012, rock: 0.0003 };
+/** A great body is seen, and heard, from further off than HERE. */
+const STANDS = 1.5;
 
 /** Each veil of an act (chains.js's: its film, R threads of K places a moment): how fast what lies side by side in it goes past itself, over all of it; and how big it is (m2, root of), which is how loud. */
 function cloths(a, rate) {
@@ -104,7 +98,7 @@ function waded({ t, at, wide, deep, speed, long }, seed, who, pan) {
 }
 
 /** For what is no body with bones (things.js, handled.js), and for what goes into water and is only told of. */
-export { AIRS, LOUD, OF, SOFT, airy, cloths, dripped, loudFor, waded };
+export { AIRS, HERE, LOUD, OF, SOFT, airy, cloths, dripped, kilos, loudFor, waded };
 /** How loud wings are that do all they can, by the work they do: some 30 W for each kg that flies, of which a millionth is heard. An estimate, and near what is measured: 32 dB at 3 m for a hummingbird of 3 g, whose hum is down to 20 dB some 10 m off (Costa's, J. Exp. Biol. jeb.214965), so 30 at 3 m. */
 const winging = (m) => 10 ** ((10 * Math.log10(30 * m * 1e-6 / 1e-12) - 8 - 20 * Math.log10(HERE) - FULL) / 20);
 const EVEN = new Map();
@@ -122,16 +116,9 @@ export function beaten(e, who, m) {
     for (const [i, [t, v]] of B.entries()) { const next = B[i + 1]?.[0] ?? Infinity; put(t + 0.004, 0.1 * v / top); put(Math.min(next, t + 0.3 * T), v / top); put(Math.min(next, t + 0.65 * T), 0.2 * v / top); put(Math.min(next, t + T), 0); }
     return { at: e.at, pan: e.pan ?? 0, seed: e.seed ?? 1, metres: Math.max(HERE, STANDS * 0.4 * m ** (1 / 3)), of: `${who}'s wings`, gain: top * winging(m) / 0.3, graph: { matter: 'goes', of: 'wings', long: +(keys.at(-1)[0] + 0.05).toFixed(3), keys } };
 }
-/** What a body weighs (kg) that is heard as heavy as `w` (lib/families.js's weight): an ant, a mouse, a robin, a pigeon, a dog, a deer, a horse, an elephant. */
-const KILOS = [[0, 1e-6], [0.002, 5e-6], [0.006, 0.02], [0.03, 0.022], [0.05, 0.3], [0.2, 20], [0.35, 100], [0.5, 500], [0.9, 5000], [1, 7000]];
-export const kilos = (w) => { const i = Math.max(1, KILOS.findIndex(([v]) => v >= Math.min(1, w))), [a, m] = KILOS[i - 1], [b, n] = KILOS[i]; return m * (n / m) ** ((Math.min(1, w) - a) / (b - a)); };
-/**
- * A step that is only told of (kit.js's tread: when, how heavy, how hard), by one whose bones are not kept: put on the ground that lies there as a touch that is read is. How loud it is, is what it weighs and how fast it comes down, whatever gain it was given.
- * A tenth of the body comes down with each foot, on half of all it weighs; a foot is a twentieth as wide as a body of that weight is long; hard 1 is 0.7 m/s. Estimates.
- */
+/** A step that is only told of (kit.js's tread: when, how heavy, how hard), by one whose bones are not kept: put on the ground that lies there as a touch that is read is (lib/sound/steps.js), whatever gain it was given. */
 export function footed(e, who) {
-    const { weight, ground, hard = 1, long = 0.25, foot = 'pad' } = e.graph, m = kilos(weight), on = OF[ground] ?? 'dirt';
-    return { at: e.at, pan: e.pan ?? 0, seed: e.seed ?? 1, gain: LOUD, metres: Math.max(HERE, STANDS * 0.4 * m ** (1 / 3)), of: who, graph: { matter: 'met', on, how: { mass: 0.1 * m, speed: 0.7 * hard, soft: SOFT[foot] ?? SOFT.skin, wide: 0.02 * m ** (1 / 3), weight: 0.5 * 9.81 * m, stand: Math.min(1.2, long), gives: GIVES[on] } } };
+    const { weight, ...how } = e.graph, kg = kilos(weight); return { at: e.at, pan: e.pan ?? 0, seed: e.seed ?? 1, gain: LOUD, metres: Math.max(HERE, STANDS * 0.4 * kg ** (1 / 3)), of: who, graph: stepOf({ ...how, kg }) };
 }
 
 export async function touched(act, { ground = 'earth', foot = 'pad', own, sound, time } = {}) {
