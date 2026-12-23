@@ -6,8 +6,8 @@
     "says": "A red fox in its winter coat: light, long-bodied and narrow-chested, on small neat feet, with a brush as long as half of it.",
     // (Both are show.js: seen from wherever one likes, and as it was filmed.)
     "shows": {
-        "Hunt a mouse under the snow": ["staged", "fox", { "from": [1.3, -0.12] }],
-        "The same, as it was filmed": ["staged", "fox", { "filmed": true }]
+        "Hunt a mouse under the snow": ["staged", "fox", { "time": 14.5, "from": [1.3, -0.12], "where": "snow", "light": "low" }],
+        "The same, as it was filmed": ["staged", "fox", { "time": 14.5, "filmed": true, "where": "snow", "light": "low" }]
     },
     "who": [
         "an adult red fox in its full winter coat",

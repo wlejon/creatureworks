@@ -5,7 +5,7 @@
     "skins": { "dragon": 2 },
     "rate": [0.16, 1.2, 0.09, 0.5],
     "family": "dragon",
-    "sound": { "weight": 0.9, "wings": { "size": 1, "loud": 0.4 }, "throat": { "f": 52, "up": 0.9, "tract": 0.36, "vowel": "o", "rough": 0.55, "breath": 0.8, "loud": 0.9, "air": 0.26, "echo": 0.5 } },
+    "sound": { "weight": 0.9, "heavy": 12000, "wears": { "of": "plates", "size": 0.15 }, "wings": { "size": 1, "loud": 0.4 }, "throat": { "f": 52, "up": 0.9, "tract": 0.36, "vowel": "o", "rough": 0.55, "breath": 0.8, "loud": 0.9, "air": 0.26, "echo": 0.5 } },
     "heavy": 0.35,
     "breath": { "bone": "head", "at": [0, 1.79, 1.66], "way": [0, -0.14, 0.99], "kindles": 2.2, "how": { "speed": 6.6, "burns": 0.85, "wide": 0.72, "bright": 15000, "light": 420000 } },
     "how": {

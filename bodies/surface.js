@@ -12,8 +12,9 @@ export function carrier({ all: A, nb, AT, UP, every = 1, n }) {
     return { o, base, on: (s, b, p) => { const c = base(b); return put(o(s, b), p[0] - c[0], p[1] - c[1], p[2] - c[2]); } };
 }
 
-export async function surfaceOf(own) {
-    const body = await import(`../creatures/${own}/${'body'}.js`), nb = body.NAMES.length, files = ['body', 'look', 'hide', 'groom', 'sizes'].map((f) => `creatures/${own}/${f}.js`).filter((f) => require('fs').existsSync(`${HOME}/${f}`));
+/** names: its bones', where its body.js does not say them (one whose acts are kept, viewer/gone). */
+export async function surfaceOf(own, names) {
+    const body = names ? { NAMES: names } : await import(`../creatures/${own}/${'body'}.js`), nb = body.NAMES.length, files = ['body', 'look', 'hide', 'groom', 'sizes'].map((f) => `creatures/${own}/${f}.js`).filter((f) => require('fs').existsSync(`${HOME}/${f}`));
     // (Plates and the like may each have a bone of its own, after the body's: they are left out, the skin under them is judged.)
     // (Its bare skin where its body.js gives it, and its horn, `hard()`, if it has such: what is laid over it, scale by scale, takes a minute to make and bears nothing. Else all that it gives to be drawn.)
     const bare = () => {

@@ -6,7 +6,7 @@
     "rate": [0.16, 1, 0.2, 0.6],
     "lids": { "up": 0.44, "down": 0.56, "wide": 0.8, "slant": -0.1, "out": 2.4, "lashes": 1.5, "thins": 0.5 },
     "family": "pachyderm",
-    "sound": { "throat": { "f": 31, "up": 0.5, "tract": 0.34, "vowel": "o", "rough": 0.1, "breath": 0.7, "loud": 0.7, "air": 0.2, "echo": 0.15 } },
+    "sound": { "heavy": 4500, "throat": { "f": 31, "up": 0.5, "tract": 0.34, "vowel": "o", "rough": 0.1, "breath": 0.7, "loud": 0.7, "air": 0.2, "echo": 0.15 } },
     "heavy": 0.4,
     "poses": { "stand": {} },
     "who": ["an adult African elephant", "a high domed forehead, large thin fan-shaped ears, a heavy trunk, deep barrel chest, wide haunches, straight pillar legs with round flat feet and toenails, thick wrinkled hide"],

@@ -6,7 +6,7 @@
     "lids": { "up": 0.92, "down": 0.9, "out": 1.12 },
     "rate": [1.5, 0.8, 0.28, 1.7],
     "family": "dragon",
-    "sound": { "weight": 0.02, "wings": { "size": 0.15, "loud": 0.06 }, "throat": { "f": 620, "up": 0.7, "tract": 2.4, "vowel": "e", "rough": 0, "breath": 0.25, "loud": 0.35, "air": 0.035 } },
+    "sound": { "weight": 0.02, "real": 0.08, "small": true, "wings": { "size": 0.15, "loud": 0.06 }, "throat": { "f": 620, "up": 0.7, "tract": 2.4, "vowel": "e", "rough": 0, "breath": 0.25, "loud": 0.35, "air": 0.035 } },
     "breath": {
         "bone": "head",
         "at": [0, 0.765, 1.5],

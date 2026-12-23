@@ -16,12 +16,12 @@ import { WRITTEN } from "../acts/scores.js";
 import { UPRIGHTS } from "../acts/uprights.js"; import { TEMPERS } from "../acts/tempers.js"; import { RESTS } from "../acts/rests.js"; import { SWUM } from "../acts/swims.js"; import { REEFS } from "../acts/reefs.js"; import { PLANTS } from "../acts/plants.js"; import { DUETS } from "../acts/duets.js"; import { DANCED } from "../acts/dances.js"; import { YAWNED } from "../acts/yawns.js"; import { SWUNG } from "../acts/swings.js"; import { DUELLED } from "../motion/duel.js";
 import { spoken, trodden } from "./mouths.js";
 import { borne } from "./borne.js";
-import { touched } from "./touched.js";
+import { flown, touched } from "./touched.js";
 import { swung } from "./hangs.js";
 import { sung } from "../acts/croons.js"; import { laid } from "../motion/rolling.js"; import { HOW } from "../motion/act.js";
 import { GOINGS, going } from "./goings.js"; import { perching } from "./perched.js";
 import { placeOf } from "./places.js";
-import { MAKERS } from "./kit.js";
+import { MAKERS, clamp } from "./kit.js";
 import { soundOf } from "../lib/sound/heard.js";
 const fs = require('fs'), SCORES = { ...WRITTEN, ...UPRIGHTS, ...TEMPERS, ...RESTS, ...DANCED, ...YAWNED, ...SWUM, ...REEFS, ...PLANTS, ...DUETS, ...SWUNG, ...DUELLED };
 /** Creature `creature`'s own sounds.js, or {} if it has none. */
@@ -39,7 +39,8 @@ export async function heardOf(name, how) {
     base.goes = going(base);
     const kit = { ...base, name, creature: owner, sound: soundOf(owner, mine.ACTS?.[name] ?? {}), given: () => given(name, how, base, owner, mine) }, whole = await writtenOf(name, owner);
     if (whole) return (await whole(time, kit)).filter((e) => e.at < time);
-    if (mine.VOICES?.[name]) return [...await mine.VOICES[name](time, kit), ...await touched(name, { ground: place.ground, foot: kit.sound.feet?.foot, own: owner }) ?? []].filter((e) => e.at >= 0 && e.at < time);
+    // (One with a motion.js is read off it, whether or not it has a voice.)
+    if (mine.VOICES?.[name] || (kind === 'staged' && home && fs.existsSync(`${home}/creatures/${owner}/motion.js`))) return [...(await mine.VOICES?.[name]?.(time, kit)) ?? [], ...await touched(name, { ground: place.ground, foot: kit.sound.feet?.foot, own: owner, sound: kit.sound }) ?? []].filter((e) => e.at >= 0 && e.at < time);
     return kit.given();
 }
 /** What act `name` is given: what its kind of going sounds like, or each of those in it heard from what they do. */
@@ -57,12 +58,15 @@ async function given(name, how, base, owner, mine) {
         const written = await writtenOf(one, whose); if (written) { all.push(...await written(time, { ...kit, given: () => [] })); continue; }
         if (score) all.push(...spoken(score, time, base, pan, less));
         if (score?.notes) all.push(...sung(score, base));
-        if (score?.lies || score?.turns) all.push(...laid(score, { ...HOW[creature], ...score.how }, time, { tread: base.tread, ground, weight: sound.weight, pan, quieter: less }));
+        // (An act that is kept with its bones: all that it touches, and the air it stirs, read off its motion. Among clouds there is nothing to touch.)
+        const read = kept?.about.names && !kept.about.marks?.boughs ? (await touched(one, { ground, foot: sound.feet?.foot, own: creature, sound }))?.filter((e) => base.place.stands || base.place.water || !['met', 'drawn'].includes(e.graph.matter)) : null;
+        if (read) { let k = 0; for (const e of read) { const s = theirs.stepped && e.graph.matter === 'met' ? theirs.stepped(one, e, k++) : e; all.push({ ...s, pan: clamp((s.pan ?? 0) + pan, -1, 1) }); } }
+        else if (score?.lies || score?.turns) all.push(...laid(score, { ...HOW[creature], ...score.how }, time, { tread: base.tread, ground, weight: sound.weight, pan, quieter: less }));
         all.push(...((await body.also?.(one, kit)) ?? []));
         if (!kept) continue;
         if (kept.about.marks?.boughs) { all.push(...swung(kept, base, pan)); continue; }   // (it has no feet on anything)
-        if (base.place.stands) { const steps = trodden(kept, sound, base.tread, ground, pan, less); all.push(...(theirs.stepped ? steps.map((e, k) => theirs.stepped(one, e, k)) : steps)); }
-        all.push(...borne(kept, base, { weight: sound.weight, pan, quieter: less }));
+        if (!read && base.place.stands) { const steps = trodden(kept, sound, base.tread, ground, pan, less); all.push(...(theirs.stepped ? steps.map((e, k) => theirs.stepped(one, e, k)) : steps)); }
+        all.push(...flown(kept, creature, sound, read?.[0]?.metres).map((e) => ({ ...e, pan })), ...borne(kept, base, { weight: sound.weight, pan, quieter: less }));
     }
     return all.filter((e) => e.at < time);
 }

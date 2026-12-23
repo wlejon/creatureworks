@@ -4,7 +4,7 @@
 import { CREATURES, jsonc, names } from "../lib/creatures.js";
 import { own, ownActs, whoActs } from "../acts/load.js";
 import { FAMILIES, lineage } from "../lib/families.js";
-import { FEET, WINGS } from "../lib/sound/heard.js";
+import { FEET, WINGS } from "../lib/sound/heard.js"; import { WORN } from "../lib/sound/known.js";
 const fs = require('fs'), asked = bro.app.argv.filter((a) => !a.includes('/') && !a.includes('\\')), say = (s) => console.log(`CREATURES ${s}`);
 
 /** What may be in a folder, and what each is. */
@@ -47,7 +47,7 @@ export const SOUND_EXPORTS = {
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v), isStr = (v) => typeof v === 'string' && v.length > 0, isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 /** What is wrong with a `sound` (creature.jsonc's, or an act's). */
 function soundWrong(s) {
-    const wrong = [], is = { weight: (v) => isNum(v) && v >= 0 && v <= 1, small: (v) => typeof v === 'boolean', quiet: (v) => typeof v === 'boolean', hum: (v) => isObj(v) && isNum(v.gain), throat: (v) => v === null || (isObj(v) && isNum(v.f)),
+    const wrong = [], is = { weight: (v) => isNum(v) && v >= 0 && v <= 1, heavy: (v) => isNum(v) && v > 0, real: (v) => isNum(v) && v > 0, wears: (v) => v === null || (isObj(v) && !!WORN[v.of] && (v.size === undefined || isNum(v.size))), small: (v) => typeof v === 'boolean', quiet: (v) => typeof v === 'boolean', hum: (v) => isObj(v) && isNum(v.gain), throat: (v) => v === null || (isObj(v) && isNum(v.f)),
         feet: (v) => v === null || (isObj(v) && (v.foot === undefined || FEET.includes(v.foot)) && ['weight', 'loud', 'soft'].every((k) => v[k] === undefined || isNum(v[k]))),
         wings: (v) => v === null || (isObj(v) && (v.kind === undefined || WINGS.includes(v.kind)) && ['size', 'loud'].every((k) => v[k] === undefined || isNum(v[k]))) };
     for (const [k, v] of Object.entries(s)) if (!is[k]) wrong.push(`sound says ${k}, which is not one of ${Object.keys(is).join(', ')}`); else if (!is[k](v)) wrong.push(`sound's ${k} is not as lib/families.js says`);

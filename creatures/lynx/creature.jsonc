@@ -7,7 +7,7 @@
     "rate": [0.38, 0.9, 0.14, 0.7],
     // (A cat's eye: wide open, its outer corner the higher.)
     "lids": { "up": 0.84, "down": 0.62, "wide": 1.0, "slant": 0.04, "out": 1.5, "sharp": 1.15, "dark": 1.5, "tear": 0.95 },
-    "sound": { "weight": 0.22, "feet": { "foot": "pad", "soft": 0.7, "loud": 0.02 }, "throat": { "f": 230, "up": 0.7, "tract": 0.62, "vowel": "a", "rough": 0.35, "breath": 0.5, "loud": 0.45, "air": 0.07 } },
+    "sound": { "weight": 0.22, "heavy": 22, "feet": { "foot": "pad", "soft": 0.7, "loud": 0.02 }, "throat": { "f": 230, "up": 0.7, "tract": 0.62, "vowel": "a", "rough": 0.35, "breath": 0.5, "loud": 0.45, "air": 0.07 } },
     "how": {
         "pace": 1.05,
         "loose": 0.62,

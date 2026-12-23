@@ -4,7 +4,7 @@
     "order": 3,
     "skins": { "shag": 2 },
     "rate": [0.9, 1.1, 0.32, 1.2],
-    "sound": { "weight": 0.35, "throat": { "f": 170, "up": 0.6, "tract": 1.05, "vowel": "o", "rough": 0.15, "breath": 0.5, "loud": 0.5, "air": 0.1 } },
+    "sound": { "weight": 0.35, "real": 0.25, "wears": { "of": "fur" }, "throat": { "f": 170, "up": 0.6, "tract": 1.05, "vowel": "o", "rough": 0.15, "breath": 0.5, "loud": 0.5, "air": 0.1 } },
     "how": {
         "lies": { "down": [0.12, 0.125], "slow": 1.3 },
         "turns": {
