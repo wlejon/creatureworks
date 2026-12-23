@@ -8,10 +8,11 @@ export const BANDS = 30, LOW = 60, HIGH = 12000, EVERY = 500;   // bands, Hz; en
 const RATES = [[3, 6], [6, 12], [12, 24], [24, 48], [48, 96], [96, 190]], APART = [1, 2, 3, 5, 8, 12], SLICES = [0, 0.012, 0.03, 0.07, 0.15, 0.3, 0.5], GROUPS = 10;
 const erb = (f) => 21.4 * Math.log10(1 + 0.00437 * f), hz = (e) => (10 ** (e / 21.4) - 1) / 0.00437;
 
+const TURNS = new Map(), turns = (h, way) => { let t = TURNS.get(way * h); if (!t) { t = [new Float64Array(h), new Float64Array(h)]; for (let k = 0; k < h; k++) { t[0][k] = Math.cos(way * Math.PI * k / h); t[1][k] = Math.sin(way * Math.PI * k / h); } TURNS.set(way * h, t); } return t; };
 /** In place, n a power of two; way: -1 there, 1 back (not divided by n). */
-function fft(re, im, way) {
+export function fft(re, im, way) {
     const n = re.length; for (let i = 1, j = 0; i < n; i++) { let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
-    for (let len = 2; len <= n; len <<= 1) { const h = len >> 1, a = way * 2 * Math.PI / len, C = new Float64Array(h), S = new Float64Array(h); for (let k = 0; k < h; k++) { C[k] = Math.cos(a * k); S[k] = Math.sin(a * k); } for (let i = 0; i < n; i += len) for (let k = 0; k < h; k++) { const p = i + k, q = p + h, x = re[q] * C[k] - im[q] * S[k], y = re[q] * S[k] + im[q] * C[k]; re[q] = re[p] - x; im[q] = im[p] - y; re[p] += x; im[p] += y; } }
+    for (let len = 2; len <= n; len <<= 1) { const h = len >> 1, [C, S] = turns(h, way); for (let i = 0; i < n; i += len) for (let k = 0; k < h; k++) { const p = i + k, q = p + h, x = re[q] * C[k] - im[q] * S[k], y = re[q] * S[k] + im[q] * C[k]; re[q] = re[p] - x; im[q] = im[p] - y; re[p] += x; im[p] += y; } }
 }
 /** How loud each band is over time (squared, EVERY a second): each band's part of the spectrum moved down to nothing and turned back, small. */
 export function envelopes(x, rate) {
@@ -56,6 +57,12 @@ export function crowd(D, of, { use = Object.keys(PARTS), ease = 0.7 } = {}) {
     const S = Array.from({ length: m }, () => new Float64Array(m)), v = new Float64Array(m); D.forEach((d, i) => { const k = which[i], w = 1 / n[k] / kinds.length; for (let j = 0; j < m; j++) v[j] = d[at[j]] - M[k][j]; for (let a = 0; a < m; a++) { const r = S[a], q = w * v[a]; for (let b = 0; b <= a; b++) r[b] += q * v[b]; } });
     const own = S.map((r, a) => r[a] + 1e-4); for (let a = 0; a < m; a++) for (let b = 0; b <= a; b++) S[a][b] = a === b ? own[a] : S[a][b] * (1 - ease);
     for (let a = 0; a < m; a++) for (let b = 0; b <= a; b++) { let s = S[a][b]; const A = S[a], B = S[b]; for (let k = 0; k < b; k++) s -= A[k] * B[k]; S[a][b] = a === b ? Math.sqrt(Math.max(1e-9, s)) : s / S[b][b]; }
-    const y = new Float64Array(m), odd = (d, kind) => { const c = M[kinds.indexOf(kind)]; let s = 0; for (let a = 0; a < m; a++) { let u = d[at[a]] - c[a]; const A = S[a]; for (let k = 0; k < a; k++) u -= A[k] * y[k]; y[a] = u / A[a]; s += y[a] * y[a]; } return Math.sqrt(s / m); };
-    return { kinds, odd, near: (d) => kinds.map((k) => [k, odd(d, k)]).sort((a, b) => a[1] - b[1]) };
+    const flat = new Float64Array(m * (m + 1) / 2); S.forEach((r, a) => flat.set(r.subarray(0, a + 1), a * (a + 1) / 2)); const c = { kinds, at, flat, centres: [] }; c.centres = M.map((v) => evened(c, v)); return asked(c);
+}
+/** What is told, turned so that each number of it differs by one within a kind and none goes with another: distances are then plain ones. */
+function evened({ flat, at }, v) { const m = at.length, y = new Float64Array(m); for (let a = 0, o = 0; a < m; o += ++a) { let u = v[a]; for (let k = 0; k < a; k++) u -= flat[o + k] * y[k]; y[a] = u / flat[o + a]; } return y; }
+/** A crowd to be asked, from its bare numbers (kinds, at, flat, centres: they can be sent to a worker). even(d): see evened; from(e, kind): how far one so turned is from the middle of a kind. */
+export function asked(c) {
+    const m = c.at.length, even = (d) => evened(c, c.at.map((a) => d[a])), from = (e, kind) => { const q = c.centres[c.kinds.indexOf(kind)]; let s = 0; for (let a = 0; a < m; a++) s += (e[a] - q[a]) ** 2; return Math.sqrt(s / m); };
+    return { ...c, even, from, bare: c, odd: (d, kind) => from(even(d), kind), near: (d) => { const e = even(d); return c.kinds.map((k) => [k, from(e, k)]).sort((a, b) => a[1] - b[1]); } };
 }

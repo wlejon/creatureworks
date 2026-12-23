@@ -16,12 +16,14 @@ export function wav(file) {
         for (let i = 0; i < all; i++) { let s = 0; for (let k = 0; k < c; k++) s += read(p + (i * f.ch + k) * w); x[i] = s / c; } return { x, rate: f.rate };
     } o = p + n + (n & 1); } throw new Error(`${file}: no sound in it`);
 }
+/** Where it is loudest (4 ms of it) within 80 ms of `t`: a sample. */
+export function loudest(x, rate, t) { const h = Math.round(rate * 0.004); let best = 0, at = 0; for (let k = Math.max(h, Math.round((t - 0.08) * rate)); k < (t + 0.08) * rate && k + h < x.length; k += h) { let s = 0; for (let j = 0; j < h; j++) s += x[k + j] ** 2; if (s > best) { best = s; at = k; } } return at; }
 /** The hits of one take: each from just before it is loudest near where it was marked, if nothing else comes too soon after. */
 function ofTake(id) {
     const { x, rate } = wav(`${ROOT}/greatest-hits/${id}_mic.wav`), marks = fs.readFileSync(`${ROOT}/greatest-hits/${id}_times.txt`, 'utf8').trim().split('\n').map((l) => l.trim().split(/\s+/)).map(([t, of, act]) => ({ t: +t, of, act })), out = [];
     marks.forEach((m, i) => {
-        if (m.of === 'None' || !['hit', 'scratch'].includes(m.act) || (marks[i + 1]?.t ?? 1e9) - m.t < HIT * 0.8) return; const h = Math.round(rate * 0.004); let best = 0, at = 0; for (let k = Math.max(h, Math.round((m.t - 0.08) * rate)); k < (m.t + 0.08) * rate && k + h < x.length; k += h) { let s = 0; for (let j = 0; j < h; j++) s += x[k + j] ** 2; if (s > best) { best = s; at = k; } }
-        const a = Math.max(0, at - Math.round(0.006 * rate)), z = a + Math.round(HIT * rate); if (z > x.length || !best) return; const d = described(x.subarray(a, z), rate, { event: true }); if (d.every(Number.isFinite)) out.push([{ of: m.of, act: m.act, from: id, apart: id.slice(0, 10), t: +(a / rate).toFixed(3) }, Array.from(d)]);
+        if (m.of === 'None' || !['hit', 'scratch'].includes(m.act) || (marks[i + 1]?.t ?? 1e9) - m.t < HIT * 0.8) return; const at = loudest(x, rate, m.t);
+        const a = Math.max(0, at - Math.round(0.006 * rate)), z = a + Math.round(HIT * rate); if (z > x.length || !at) return; const d = described(x.subarray(a, z), rate, { event: true }); if (d.every(Number.isFinite)) out.push([{ of: m.of, act: m.act, from: id, apart: id.slice(0, 10), t: +(a / rate).toFixed(3) }, Array.from(d)]);
     }); return out;
 }
 function ofClip(c) { const { x, rate } = wav(`${ROOT}/fsd50k/clips/${c.id}.wav`); if (x.length < GOES * rate) return []; const [a, z] = fullest(x, rate, GOES), d = described(x.subarray(a, z), rate); return d.every(Number.isFinite) ? [[{ of: c.kinds.join(','), from: c.id, apart: c.by, t: +(a / rate).toFixed(3) }, Array.from(d)]] : []; }
