@@ -6,12 +6,16 @@ import { limb } from '../../motion/grip.js';
 import { footing } from '../../motion/legs.js';
 import { follow, weigh } from '../../motion/weight.js';
 import { AT, EYE, LOOSE, NAMES, OF, OPEN, TAIL_END, UP, drawnOut } from './body.js';
-import { FEET, LEGS, LONG, STROKES, T, THUD, bears, going, gone, paw, phase, tilt } from './act.js';
+import { FEET, LEGS, LONG, STONE, STROKES, T, THUD, bears, going, gone, lies, paw, phase, tilt } from './act.js';
 import { LID, NOSE, eyeOf, lidAxis } from './head.js';
 import { write } from './look.js';
 export const RATE = 120, FROM = ['motion', 'act', 'body', 'head'].map((f) => `creatures/badger/${f}.js`);
 /** The ground as its feet find it (place.js digs it open). */
 export const GROUND = (x, z) => (z > 0.01 && z < 0.27 && Math.abs(x) < 0.20 ? -0.015 : 0) - 0.060 * smooth(0.085, 0.045, Math.hypot(x, (z + 0.035) * 0.8));
+/** What it is of: earth where the stone lay and where it digs, and under the leaves; leaves everywhere else (sound/touched.js). */
+export const MADE = (x, z, deep = 0) => (deep > 0.012 || (z > 0.01 && z < 0.27 && Math.abs(x) < 0.20) || Math.hypot(x, (z + 0.035) * 0.8) < 0.085 ? 'dirt' : 'leaf');
+/** The stone, by its eight corners: a slab of 2.6 to the litre, worn round. */
+export const THINGS = [{ made: 'rock', heavy: 0.75 * 2600 * STONE.deep * STONE.wide * STONE.thick, corners: 8, at: (t, i) => { const a = tilt(t), [x, y, z] = lies(t), s = (i & 1 ? 0.95 : 0.05) * STONE.deep, h = i & 2 ? STONE.thick : 0; return [x + (i & 4 ? 0.45 : -0.45) * STONE.wide, y + s * Math.sin(a) + h * Math.cos(a), z - s * Math.cos(a) + h * Math.sin(a)]; } }];
 const REST = (n) => AT[OF[n]], K = keys;
 
 // ── What each part of it does ────────────────────────────────────────────────

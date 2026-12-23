@@ -5,7 +5,8 @@
 // its lying down and rolling, its song; or, for those that only go, what that kind of going sounds like (goings.js).
 // What only it makes is in its own folder, creatures/<name>/sounds.js, which may export any of:
 //   SOUNDS  { act: (time, kit) => sounds }   the whole of what is heard of an act, written (kit.given() is what it would have been given)
-//   ACTS    { act: { ...sound } }             how it is heard in that act, laid over how it is heard
+//   VOICES  { act: (time, kit) => sounds }   what comes out of the creature itself in an act it stages: its breath, its voice. All it touches is read off its motion (touched.js)
+//   ACTS    { act: { ...sound } }            how it is heard in that act, laid over how it is heard
 //   also(act, kit) -> sounds                  heard besides what it is given, in each act of it
 //   stepped(act, step, i) -> step             each footfall it is given, as it is to be heard instead
 //   heardOf(name, { home, where, place, time, kind, marks, creature }) -> sounds
@@ -15,6 +16,7 @@ import { WRITTEN } from "../acts/scores.js";
 import { UPRIGHTS } from "../acts/uprights.js"; import { TEMPERS } from "../acts/tempers.js"; import { RESTS } from "../acts/rests.js"; import { SWUM } from "../acts/swims.js"; import { REEFS } from "../acts/reefs.js"; import { PLANTS } from "../acts/plants.js"; import { DUETS } from "../acts/duets.js"; import { DANCED } from "../acts/dances.js"; import { YAWNED } from "../acts/yawns.js"; import { SWUNG } from "../acts/swings.js"; import { DUELLED } from "../motion/duel.js";
 import { spoken, trodden } from "./mouths.js";
 import { borne } from "./borne.js";
+import { touched } from "./touched.js";
 import { swung } from "./hangs.js";
 import { sung } from "../acts/croons.js"; import { laid } from "../motion/rolling.js"; import { HOW } from "../motion/act.js";
 import { GOINGS, going } from "./goings.js"; import { perching } from "./perched.js";
@@ -37,6 +39,7 @@ export async function heardOf(name, how) {
     base.goes = going(base);
     const kit = { ...base, name, creature: owner, sound: soundOf(owner, mine.ACTS?.[name] ?? {}), given: () => given(name, how, base, owner, mine) }, whole = await writtenOf(name, owner);
     if (whole) return (await whole(time, kit)).filter((e) => e.at < time);
+    if (mine.VOICES?.[name]) return [...await mine.VOICES[name](time, kit), ...await touched(name, { ground: place.ground, foot: kit.sound.feet?.foot, own: owner }) ?? []].filter((e) => e.at >= 0 && e.at < time);
     return kit.given();
 }
 /** What act `name` is given: what its kind of going sounds like, or each of those in it heard from what they do. */
