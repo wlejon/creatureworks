@@ -35,6 +35,8 @@ export const WALKED = Math.max(...M.map((m) => m.land));
 go('FR', 35.38, 0.64, put(way(0), rest('FR')), 0.20);
 /** (She glides then: the air bears her. For judge/borne.js.) */
 export const UNBORNE = [[LEAP, LONG]];
+/** What it is all of, for what is heard of her (sound/touched.js): cinder, which is loose sharp stone; her plates, a hand across. */
+export const MADE = () => 'gravel', WEARS = { of: 'plates', size: 0.12 }, EAR = [3, 1.6, 9];   // (one stays on the ledge as she goes)
 export const FEET = footfalls(LYING, M, LONG), OFF = { FL: LEAP - 0.30, FR: LEAP - 0.27, HL: LEAP, HR: LEAP + 0.02 };
 /** Where a foot comes down: [x, z, when, how hard]. */
 export const FALLS = Object.entries(FEET).flatMap(([k, l]) => l.filter((s) => s.from > 0).map((s) => [s.at[0], s.at[1], s.from, k[0] === 'F' ? 1 : 0.8])).sort((a, b) => a[2] - b[2]);

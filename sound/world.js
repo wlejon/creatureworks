@@ -43,6 +43,7 @@ export async function soundtrack(name, { home, where = 'plain', light, time, kin
         // (metres: how far off it is. Half as loud at twice as far, later by what sound takes to come, and without its top.)
         const { graph, pan = 0, seed = 1, long = 100, far = 0, metres = 0, params } = e, at = e.at + metres / 343, gain = (e.gain ?? 1) * (metres ? HERE / metres : 1), k = `${seed} ${far} ${metres > 15 ? Math.round(metres) : 0}${JSON.stringify(params ?? 0)} ${JSON.stringify(graph)}`; let a = clips.get(k); if (!a) { a = heard(graph, seed, params, long); if (!graph.matter) { let top = 0; for (const v of a) top = Math.max(top, Math.abs(v)); if (top > 1.2) { a = a.slice(); for (let i = 0; i < a.length; i++) a[i] *= 1.2 / top; } /* (a throat whose pitch meets its mouth's is many times louder than it was meant) */ } if (far) a = dulled(a, far); if (metres > 15) a = below(a, clear(metres)); clips.set(k, a); }
         const put = (a, t, g, p) => { const q = (clamp(p, -1, 1) + 1) * Math.PI / 4, from = Math.round(t * RATE); added(left, a, from, g * Math.SQRT2 * Math.cos(q)); added(right, a, from, g * Math.SQRT2 * Math.sin(q)); };
+        if (e.fades) { const { hz, by } = e.fades; a = a.map((v, i) => { const x = i / RATE * hz, j = Math.min(by.length - 1, Math.floor(x)); return v * (by[j] + ((by[j + 1] ?? by[j]) - by[j]) * Math.min(1, x - j)); }); }
         put(a, at, gain, pan);
     }
     given(left, right, scape.space); if (only !== 'own') { const [l, r] = around(scape, time, { wind }); added(left, l, 0, 1); added(right, r, 0, 1); }

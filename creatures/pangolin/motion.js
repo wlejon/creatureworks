@@ -39,9 +39,12 @@ export const STROKE = 0.25, STROKES = TIMES.DIG.flatMap(([t, many]) => Array.fro
 const LAND = [STAND.x + 0.235, 0.0165, STAND.z + 0.300], REST = [STAND.x + 0.150, 0.0165, STAND.z + 0.455];
 /** The fruit: where it is, and how it has turned. */
 export function fruit(t) {
-    const g = 9.81, H = TIMES.HIT, r = LAND[1]; if (t <= H) return { at: [LAND[0], r + 0.5 * g * (H - t) ** 2, LAND[2]], roll: 0 };
+    // (It lets go five metres up, and comes down faster and faster.)
+    const g = 9.81, H = TIMES.HIT, r = LAND[1], UP5 = 5; if (t <= H) return { at: [LAND[0], r + UP5 - 0.5 * g * Math.max(0, t - H + Math.sqrt(2 * UP5 / g)) ** 2, LAND[2]], roll: 0 };
     const tau = t - H, hops = [[0, 0.225], [0.225, 0.115], [0.34, 0.055]]; let y = r; for (const [a, d] of hops) if (tau >= a && tau < a + d) y = r + 0.5 * g * (tau - a) * (a + d - tau); const u = 1 - Math.exp(-tau / 0.42) * (1 + 0.10 * Math.sin(7 * tau)), at = V.mix(LAND, REST, u); at[1] = y; return { at, roll: V.len(V.sub(REST, LAND)) * u / r };
 }
+/** What it is of, for what is heard of it (sound/touched.js): dry earth; plates of horn some 35 mm across; ten kilos; and the fruit, told by six places on it. */
+export const MADE = () => 'dirt', WEARS = { of: 'plates', size: 0.035 }, HEAVY = 10, THINGS = [{ made: 'skin', heavy: 0.02, corners: 6, at: (t, i) => { const { at, roll } = fruit(t), r = LAND[1], a = roll + i * Math.PI / 3; return [at[0], at[1] + r * Math.cos(a), at[2] + r * Math.sin(a)]; } }];
 
 // ── What its parts do ────────────────────────────────────────────────────────
 const { HIT, BALL, OUT, UP: RISE, SHAKE, GO, EAT } = TIMES;

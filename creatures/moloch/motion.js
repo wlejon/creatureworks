@@ -12,6 +12,8 @@ export const ALIVE = true;
 export const FROM = ['creatures/moloch/motion.js', 'creatures/moloch/place.js', 'creatures/moloch/body.js', 'creatures/moloch/creature.jsonc', 'lib/creature.js', 'lib/crawl.js', 'lib/rig.js'];
 /** How high the ground is that it stands on: judge/borne.js. */
 export const GROUND = high;
+/** What it is of, for what is heard of it (sound/touched.js): sand (of which there is no recording struck or scraped: dry earth is the nearest there is); and its thorns, as long as they are on it as it is here, a metre from end to end. */
+export const MADE = () => 'dirt', WEARS = { of: 'thorns', size: 0.05 };
 
 export const START = [0.55, -1.95], AT = [0.02, -0.195], AWAY = [-2.1, 2.3];
 /** What it is told, and when. */

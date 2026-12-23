@@ -14,6 +14,8 @@ export const LEAVE = GO + SINK + PUSH, TOUCH = LEAVE + AIR, LONG = TOUCH + 8.6;
 export const SETTLE = [TOUCH + 6.05, TOUCH + 6.65, TOUCH + 6.93];
 /** What its act is worked out from: when one of them changes it is worked out again. */
 export const FROM = ['creatures/owl/motion.js', 'creatures/owl/body.js', 'motion/trip.js', 'motion/perch.js', 'bodies/vec.js'];
+/** What it is of, for what is heard of it (sound/touched.js): snow; feathers, fringed, so that little that is high comes off its wings; and most of what is seen of it is feathers: it weighs hardly more than a kilo. */
+export const MADE = () => 'snow', WEARS = { of: 'feathers', soft: 6 }, HEAVY = 1.1;
 const RAD = Math.PI / 180, L = LEAVE, T = TOUCH;
 
 export const SPEC = {
