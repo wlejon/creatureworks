@@ -9,8 +9,8 @@ const bark = (throat, low = 1) => throat({ long: 0.32, f: [[0, 120 * low], [0.02
 const sigh = (air, long, from, to, loud = 1) => air({ long: long + 0.1, f: [[0, from], [0.02, to, long]], a: [[0, 0], [0.01, loud, 0.25 * long], [0.35 * long, 0, 0.65 * long]], q: 1.1 });
 export const VOICES = {
     'stag_roars+stag_answers': (time, { throat, air }) => [
-        ...all([[10.2, 3.4, 0.95], [27.6, 4.4, 1.05], [57.2, 5, 1.1]], ([t, l, h], i) => [{ at: t - 0.9, graph: sigh(air, 0.75, 500, 900), gain: 0.12 }, { at: t, graph: roar(throat, l, h), gain: 0.62, seed: 3 + i, echo: 0.5 }, { at: t + l + 0.25, graph: sigh(air, 0.8, 900, 400), gain: 0.14 }]),
-        ...all([14.6, 15.4, 16.2, 33.0], (t, i) => ({ at: t, graph: bark(throat, 1 - 0.03 * i), gain: 0.5, seed: 11 + i, echo: 0.5 })),
-        ...all([[36, 3.2], [53, 2.6], [63, 4]], ([t, l], i) => ({ at: t, graph: roar(throat, l, 0.95, 0.9), gain: 0.3, seed: 31 + i, pan: 0.6, far: 0.72, echo: 0.9 })),    ],
+        ...all([[10.2, 3.4, 0.95], [27.6, 4.4, 1.05], [57.2, 5, 1.1]], ([t, l, h], i) => [{ at: t - 0.9, graph: sigh(air, 0.75, 500, 900), gain: 0.12 }, { at: t, graph: roar(throat, l, h), gain: 0.62, seed: 3 + i }, { at: t + l + 0.25, graph: sigh(air, 0.8, 900, 400), gain: 0.14 }]),
+        ...all([14.6, 15.4, 16.2, 33.0], (t, i) => ({ at: t, graph: bark(throat, 1 - 0.03 * i), gain: 0.5, seed: 11 + i })),
+        ...all([[36, 3.2], [53, 2.6], [63, 4]], ([t, l], i) => ({ at: t, graph: roar(throat, l, 0.95, 0.9), gain: 0.3, seed: 31 + i, pan: 0.6, far: 0.72 })),    ],
 };
 export const also = (act, { tread, ground }) => (act === 'stag_a' ? clashes({ tread, ground }) : []);

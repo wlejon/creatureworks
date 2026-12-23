@@ -137,16 +137,6 @@ export function blaze(sr, seed, { seconds = 23 } = {}) {
 }
 
 /**
- * Rain, far off and all about: drops past counting on leaves and grass and
- * water, an even hush, fuller below than the air in the grass.
- */
-export function hush(sr, seed, { seconds = 19 } = {}) {
-    const rnd = random(seed), n = Math.round(sr * seconds);
-    const body = level(filtered(filtered(white(n, rnd), sr, 'high', 260), sr, 'low', 1500, 0.5), 1), top = level(filtered(filtered(white(n, rnd), sr, 'high', 2200), sr, 'low', 7500, 0.5), 1);
-    return level(body.map((v, i) => v + 0.55 * top[i]), 0.1);
-}
-
-/**
  * Rain near by: `drops` a second, each a dull tick on stone or leaf that
  * rings on nothing. (Few and sharp, they are heard as a fire: they are many,
  * none much over the rest, each `soft` s long or so.)

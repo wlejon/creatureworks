@@ -103,8 +103,8 @@ function waded({ t, at, wide, deep, speed, long }, seed, who, pan) {
     return { at: t, graph: { matter: 'goes', of: 'stream', long: +(long + 0.1).toFixed(3), keys }, gain: loudFor(500 * 0.3 * wide * Math.min(deep, wide) * top ** 3, 'stream'), pan, seed, of: who, where: at };
 }
 
-/** For what is no body with bones (things.js). */
-export { AIRS, LOUD, OF, SOFT, airy, cloths };
+/** For what is no body with bones (things.js, handled.js), and for what goes into water and is only told of. */
+export { AIRS, LOUD, OF, SOFT, airy, cloths, dripped, loudFor, waded };
 /** How loud wings are that do all they can, by the work they do: some 30 W for each kg that flies, of which a millionth is heard. An estimate, and near what is measured: 32 dB at 3 m for a hummingbird of 3 g, whose hum is down to 20 dB some 10 m off (Costa's, J. Exp. Biol. jeb.214965), so 30 at 3 m. */
 const winging = (m) => 10 ** ((10 * Math.log10(30 * m * 1e-6 / 1e-12) - 8 - 20 * Math.log10(HERE) - FULL) / 20);
 const EVEN = new Map();

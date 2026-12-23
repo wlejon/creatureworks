@@ -17,7 +17,7 @@ Every picture here is a frame of a film the creature's own code makes, rendered 
   - **Invented:** Keen, that is blown over frozen lakes; Beck, that dances and calls over the water; Brim, that lives on light in a cave; Lull, that drinks the stars out of a still lake; Scoria, a dragon asleep at the edge of a crater; a giant, the wraith, the twain, the coil and others.
   - **Not animals at all:** cloth, smoke, paper, wire, fire, stones, a drop of goo, a murmuration.
 - **Acts:** 218 things they do, alone and together, each worked out from what it means rather than from poses. Their weight is real: feet push the ground and wings push the air.
-- **Sound:** made from the motion itself, with no recordings: footfalls on each ground, wingbeats, breath and throats.
+- **Sound:** made from the motion itself: what touches what, how heavy and how fast, on which ground; wings, cloth, wind, water and fire; breath and throats. No recording is ever played. Recordings of real things only tuned the numbers, and judge them: gravel, wind, rain, fire and water are recognised about as often as real ones or more; grass that is struck, and scraping over grass and wood, are not yet.
 - **Tools to see with:** any moment in under a second once a creature is loaded, from any side, in its place or in clay; a tour of it from close by; the same part of every creature on one sheet; what a change changed; and its worst moments, found and pictured.
 - **Judges:** tools that measure what cannot be watched. They find feet that slip, skin that passes through itself or is stretched, motion that is stiff or dead, things heard too loud, too quiet or out of place, and creatures lost in their picture.
 

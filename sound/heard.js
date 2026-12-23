@@ -17,7 +17,7 @@ import { UPRIGHTS } from "../acts/uprights.js"; import { TEMPERS } from "../acts
 import { spoken, trodden } from "./mouths.js";
 import { borne } from "./borne.js";
 import { beaten, flown, footed, hummed, kilos, touched } from "./touched.js";
-import { opened } from "./winged.js";
+import { handled } from "./handled.js"; import { opened } from "./winged.js";
 import { swung } from "./hangs.js";
 import { sung } from "../acts/croons.js"; import { laid } from "../motion/rolling.js"; import { HOW } from "../motion/act.js";
 import { GOINGS, going } from "./goings.js"; import { perching } from "./perched.js";
@@ -38,7 +38,7 @@ export const writtenOf = async (name, creature = whoActs(name)) => (await ownSou
 export async function heardOf(name, how) {
     const all = await toldOf(name, how), owner = how.creature ?? whoActs(name); if (how.home && fs.existsSync(`${how.home}/creatures/${owner}/motion.js`)) return all;
     const s = soundOf(owner), m = s.heavy ?? kilos(s.weight), of = e => e.graph.matter;
-    return all.map((e) => (of(e) === 'footfall' ? footed(e, owner) : of(e) === 'flutter' ? beaten(e, owner, m) : ['wings', 'films', 'whisper'].includes(of(e)) ? hummed(e, owner, m) : e));
+    return all.map((e) => (of(e) === 'footfall' ? footed(e, owner) : of(e) === 'flutter' ? beaten(e, owner, m) : ['wings', 'films', 'whisper'].includes(of(e)) ? hummed(e, owner, m) : handled(e, owner, m)));
 }
 async function toldOf(name, how) {
     const { home, time, kind, marks } = how, place = how.place ?? placeOf(how.where ?? 'plain'), owner = how.creature ?? whoActs(name), mine = await ownSounds(owner);

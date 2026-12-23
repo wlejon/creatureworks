@@ -1,8 +1,14 @@
-// Paper: it creaks and rasps as it bends; a drop on it is a tap on a drum; a rush of air as it flies. The rain it is out in is asked of the world.
+// Paper: a stiff cloth, heard wherever it is bent; a drop on it; the air as it flies. The rain it is out in is asked of the world.
 import { PAPERS } from "../../acts/papers.js";
-import { clamp, some } from "../../sound/kit.js";
-export const SOUNDS = Object.fromEntries(Object.entries(PAPERS).map(([name, S]) => [name, (time, { bloop, swish, struck, weather }) => { const bends = ['arch', 'curl', 'nose', 'al', 'ar', 'bl', 'br', 'c', 'd'].flatMap((k) => { let was = 0; return (S.parts[k] ?? []).map(([t, v, over = 0.3]) => { const by = Math.abs(v - was); was = v; return [t, by, over]; }); }).filter(([t, by]) => t > 0 && t < time - 1 && by > 0.22).sort((a, b) => a[0] - b[0]).filter((b, i, A) => !i || b[0] - A[i - 1][0] > 0.06); return [
-    ...bends.map(([t, by, over], i) => ({ at: t, graph: { nodes: { a: { type: 'env', attack: 0.25 * over, decay: 0.7 * over, sustain: 0, release: 0.02 }, k: { type: 'impulses', shape: 'impulse', rate: 260, jitter: 1, ampJitter: 1 }, f: { type: 'filter', mode: 'bandpass', input: 'k', cutoff: 2300 + 900 * some(i), q: 0.8, gain: 'a' } }, output: 'f', duration: over + 0.06 }, gain: 0.5 * clamp(by, 0.25, 1), pan: 0.3 * (some(i) - 0.5), seed: 1 + i % 6 })),
-    ...(S.rain?.drops ?? []).map((d, i) => ({ at: d.t, graph: d.on ? struck({ freq: 210 + 130 * some(i), hard: 0.003, modes: [[1, 0.06, 1], [1.6, 0.04, 0.6], [2.4, 0.03, 0.4], [5.1, 0.012, 0.25]] }) : bloop(0.05, 900, 1500), gain: d.on ? 0.5 : 0.1, seed: 1 + i % 5 })), ...(S.rain?.falls ? [{ at: 0, graph: weather.rain({ long: time - 0.1, a: S.rain.falls.map(([t, v, over]) => (over ? [t, v, over] : [t, v])), drops: 0.35 }), gain: 0.36, seed: 9 }] : []),
-    ...(S.flights ?? []).filter((f) => !f.floats && f.at < time - 1).map((f, i) => ({ at: f.at, graph: swish(1.4, 600, 1500), gain: 0.3, seed: 21 + i })),
-]; }]));
+import { LONG, WIDE } from "../../motion/paper.js";
+import { creased, raining, through } from "../../sound/handled.js";
+import { dripped } from "../../sound/touched.js";
+export const SOUNDS = Object.fromEntries(Object.entries(PAPERS).map(([name, S]) => [name, (time, { weather }) => {
+    const bends = ['arch', 'curl', 'nose', 'al', 'ar', 'bl', 'br', 'c', 'd'].flatMap((k) => { let was = 0; return (S.parts[k] ?? []).map(([t, v, over = 0.3]) => { const by = Math.abs(v - was); was = v; return [t, by, Math.max(0.05, over)]; }); }).filter(([t, by]) => t > 0 && t < time - 1 && by > 0.02);
+    return [creased(bends, time - 0.1, LONG * WIDE),
+        // (A great drop, 4 mm across, falls no faster than 8 m/s: as from 3.3 m.)
+        ...(S.rain?.drops ?? []).flatMap((d, i) => dripped({ t: d.t, at: [d.on?.[0] ?? d.at[0], 0, 0], r: 0.002, from: 3.3, on: 'paper' }, 1 + i)),
+        ...(S.rain?.falls ? [raining(weather.rain({ long: time - 0.1, a: S.rain.falls.map(([t, v, over]) => (over ? [t, v, over] : [t, v])) }))] : []),
+        ...(S.flights ?? []).filter((f) => !f.floats && f.at < time - 1).map((f, i) => { const K = f.keys, long = Math.min(K.at(-1)[0], time - f.at - 0.1), far = K.slice(1).reduce((s, k, j) => s + Math.hypot(k[1] - K[j][1], k[2] - K[j][2], k[3] - K[j][3]), 0); return through(f.at, long, 1.5 * far / K.at(-1)[0], WIDE, 21 + i); }),
+    ];
+}]));

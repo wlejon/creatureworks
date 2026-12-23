@@ -7,7 +7,7 @@
     "family": "spirit",
     // (made: it was made with no lids of its own; what lies near its eyes is its lips.)
     "lids": { "up": 0.62, "down": 0.6, "wide": 1.0, "slant": -0.06, "out": 1.75, "made": 0 },
-    "sound": { "weight": 0, "throat": { "f": 92, "up": 1.1, "tract": 0.34, "vowel": "u", "breath": 0.3, "loud": 0.75, "air": 0.22, "echo": 0.9 } },
+    "sound": { "weight": 0, "throat": { "f": 92, "up": 1.1, "tract": 0.34, "vowel": "u", "breath": 0.3, "loud": 0.75, "air": 0.22 } },
     "poses": { "stand": {} },
     "who": [
         "an enormous gentle creature without legs that swims in the air",

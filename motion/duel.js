@@ -71,7 +71,7 @@ export function fight(body, who) {
 function bend(body) { for (const l of body.legs) { l.bend ??= l.fore ? [-1.1, 1] : [1, -1.05]; l.hold ??= l.fore ? [-1, 0.25] : [1, -0.9]; } }
 /** What is heard of it besides their steps and their breath: bone on bone as they strike, and as they strain, dry, never twice the same; their weight thrown onto the ground they are on. `clack(hard, many)`: matter.js's, `pan`. */
 export function clashes({ tread, ground }) {
-    const out = [], put = (at, hard, many, gain, i) => out.push({ at, graph: { matter: 'clack', hard, many }, gain, seed: 3 + i, pan: 0.15 * Math.sin(2.3 * i), echo: 0.25 });
+    const out = [], put = (at, hard, many, gain, i) => out.push({ at, graph: { matter: 'clack', hard, many }, gain, seed: 3 + i, pan: 0.15 * Math.sin(2.3 * i) });
     for (const [k, [a, b]] of LOCKS.entries()) {
         put(a - 0.02, 1, 7, 0.62, 20 * k); out.push({ at: a, graph: tread(0.5, ground, { hard: 1 }), gain: 0.4, seed: 9 + k }); put(a + 0.16, 0.6, 4, 0.3, 20 * k + 1);
         // (As they push and twist, the limbs slip on each other and catch.)
