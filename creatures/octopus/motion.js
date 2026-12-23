@@ -6,7 +6,7 @@ import { ONE, V, about, clamp, euler, facing, keys, mul, rx, ry, smooth, turn } 
 import { arms, reaching } from '../../motion/arms.js';
 import { faced, limbs } from '../../motion/boneless.js';
 import { ALONG, ARMS, AT, EYE, LINK, LINKS, LONG as ARM, ROOT, TRUNK, UP, aside, carried, link, outward, sucker, thick, upTrunk, way } from './body.js';
-import { GROUND, HOLE, HOME, STAND, WAY } from './ground.js';
+import { GROUND, HOLE, HOME, STAND, WAY, rocky } from './ground.js';
 export { GROUND };
 export const LONG = 33.5, RATE = 60, FROM = ['creatures/octopus/motion.js', 'creatures/octopus/body.js', 'creatures/octopus/ground.js', 'motion/arms.js', 'motion/boneless.js', 'bodies/vec.js'];
 
@@ -18,6 +18,8 @@ export const UNBORNE =[[WHEN.gone, WHEN.down]];
 /** What of the act its film leaves out, picture and sound: the walk is long, and its arm is not yet in the picture of the hole. It ends a breath after its eye is shut. */
 export const CUTS = [[10.2, 11.35], [16.3, 16.75], [33.2, 99]];
 const G = WHEN.gone, BITE = WHEN.bite;
+/** What is under it, for what is heard of it (sound/touched.js): old reef, and sand between. (Sand by itself was never recorded: it is told as dry earth, the nearest.) */
+export const MADE = (x, z) => (rocky(x, z) > 0.03 ? 'rock' : 'dirt');
 /** Each push of its mantle as it flees: when, how hard. */
 export const PUSHES = [[G, 1], [G + 0.72, 0.72], [G + 1.38, 0.42]];
 // ── Its trunk ────────────────────────────────────────────────────────────────

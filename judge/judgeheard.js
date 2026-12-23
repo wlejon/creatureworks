@@ -11,12 +11,13 @@ for (const { name, kind, where, light, time: long, creature } of those) {
     if (kind === 'staged' && !(long > 0)) wrong.push(`how long it is is not known (its "time" in creature.jsonc): only its first ${time} s were judged`);
     // (The place by itself: the quietest tenth of it.)
     const bits = []; for (let t = 0; t + 0.1 < time; t += 0.1) bits.push(power(t, t + 0.1)); bits.sort((a, b) => a - b); const still = bits[Math.floor(0.1 * bits.length)], most = Math.max(...bits);
-    const steps = sounds.filter((e) => e.graph.matter === 'footfall' && e.graph.weight > 0.015 && e.at < time - 0.2).sort((a, b) => a.at - b.at), over = steps.map((e) => dB(power(e.at, e.at + 0.03 + 0.12 * e.graph.weight)) - dB(still)).sort((a, b) => a - b), mid = over[over.length >> 1];
+    // (Of one whose touches are read off its motion those are its steps, each as loud as it is by what it weighs, over its place or not; a footfall there is its mouth.)
+    const read = sounds.some((e) => e.of && e.metres), steps = sounds.filter((e) => (read ? e.graph.matter === 'met' && e.graph.how.mass > 0.015 : e.graph.matter === 'footfall' && e.graph.weight > 0.015) && e.at < time - 0.2).sort((a, b) => a.at - b.at), over = steps.map((e) => dB(power(e.at, e.at + 0.03 + 0.12 * (e.graph.weight ?? 0.3))) - dB(still)).sort((a, b) => a - b), mid = over[over.length >> 1];
     // (What is given is heard on the place's ground. One that writes its own act says for itself what it stands on; birds perch on branches too.)
-    if (steps.some((e) => e.graph.ground !== ground) && !(await writtenOf(name, creature)) && !['trip', 'hunt', 'prey'].includes(kind)) wrong.push(`its feet are heard on ${[...new Set(steps.map((e) => e.graph.ground))].join(', ')}, and it stands on ${ground}`);
+    if (!read && steps.some((e) => e.graph.ground !== ground) &&!(await writtenOf(name, creature)) && !['trip', 'hunt', 'prey'].includes(kind)) wrong.push(`its feet are heard on ${[...new Set(steps.map((e) => e.graph.ground))].join(', ')}, and it stands on ${ground}`);
     if (!sounds.length) wrong.push(`nothing of it is heard (${kind})`);
     let same = 0; for (let i = 1; i < steps.length; i++) if (steps[i].seed === steps[i - 1].seed && JSON.stringify(steps[i].graph) === JSON.stringify(steps[i - 1].graph)) same++; if (same > 0.2 * steps.length && steps.length > 4) wrong.push(`${same} of its ${steps.length} steps are the one before struck again`);
-    if (over.length > 2 && mid < 1) wrong.push(`its steps are lost in the place (${mid.toFixed(1)} dB over it)`);
+    if (!read && over.length > 2 && mid < 1) wrong.push(`its steps are lost in the place (${mid.toFixed(1)} dB over it)`);
     // (An insect's wings: nothing low in them, and near the place's own loudness, not over it.)
     if (it.wings?.kind === 'insect') for (const e of sounds) if (['flutter', 'wings'].includes(e.graph.matter) && !it.hum) { wrong.push(`an insect is heard with a bird's wings (${e.graph.matter})`); break; }
     const wing = sounds.filter((e) => ['whisper', 'films'].includes(e.graph.matter)).sort((a, b) => b.gain - a.gain)[0];

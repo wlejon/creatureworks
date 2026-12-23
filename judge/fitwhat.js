@@ -52,6 +52,7 @@ export const SUBJECTS = {
     wings: { ...goesOn('wings', BED, BRUSHES, TICKS, [['heard.beat', 3, 14]]), make: (W, seed) => goes(SR, W, { long: 2, hard: beating(W.heard.beat, seed) }, seed) }, splash: { ...goesOn('splash', BED, TICKS, BUBBLES, [['heard.gone', 0.05, 1.2]]), make: (W, seed) => goes(SR, W, { long: 2, hard: plunged(W.heard.gone, seed) }, seed) },
     // (Snow, which nobody struck with a stick: told by its steps alone.)
     snow: { kind: 'steps snow', set: 'steps', place: true, fixed: BARE, dials: [...not(hard, 'body'), ...SHOD], make: (G, seed) => step({ ...G, body: 0 }, GIVES.snow, seed, shod(G)) },
+    wood: { kind: 'wood', ...hit(hard, BARE) }, 'wood drag': { kind: 'wood', ...scratch('wood', ['drag.blades', 'drag.bloud']) },
     leaf: { kind: 'leaf', ...hit(GROUND) }, dirt: { kind: 'dirt', ...hit(GROUND) }, grass: { kind: 'grass', ...hit(GROUND) },
     gravel: { kind: 'gravel', ...hit(hard, BARE) }, rock: { kind: 'rock', ...hit(narrowed(hard, { 'grains.n': [0.5, 40] }), BARE) },
     'leaf drag': { kind: 'leaf', ...scratch('leaf') }, 'dirt drag': { kind: 'dirt', ...scratch('dirt') }, 'grass drag': { kind: 'grass', ...scratch('grass') }, 'gravel drag': { kind: 'gravel', ...scratch('gravel', ['drag.blades', 'drag.bloud']) }, 'rock drag': { kind: 'rock', ...scratch('rock', ['drag.blades', 'drag.bloud']) },

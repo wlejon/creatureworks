@@ -8,7 +8,7 @@ import { LID } from '../../bodies/eyes.js';
 import { chains } from '../../motion/chains.js';
 import { follow } from '../../motion/weight.js';
 import { AT, AXES, EYE, FEEL, FINGERS, HEAD, JOINTS, LINKS, MID, NAMES, NAPE, OF, RAY, RAYS, SOLE, SPAN, STALK, STEP, TAIL, UP, along } from './body.js';
-import { GROUND, NORMAL, TIP } from './ground.js';
+import { GROUND, LEVEL, NORMAL, TIP, falls } from './ground.js';
 export { GROUND };
 export const LONG = 37, RATE = 60, FROM = ['creatures/brim/motion.js', 'creatures/brim/body.js', 'creatures/brim/ground.js', 'motion/chains.js', 'motion/weight.js', 'bodies/vec.js', 'bodies/eyes.js'];
 const D = Math.PI / 180, mix = (a, b, t) => a + (b - a) * t, bell = (a, b, t, e = 0.35) => smooth(a, a + e * (b - a), t) * smooth(b, b - e * (b - a), t);
@@ -25,6 +25,9 @@ const HURT = HIT1;
 const REST = 0.60, FELL = 0.84;
 /** How big the drop is that falls (m, half), and how much smaller the one it gives. */
 export const DROP = 0.0046, GIFT = 0.0034;
+/** For what is heard of them (sound/touched.js): wet stone under both; what drips, on it and into the pool; and a cave, that is long in giving back what is heard in it. */
+export const MADE = () => 'rock', ALSO = [{ who: 'small', size: 0.42 }], DROPS = [...[HIT1, HIT2].map((t, i) => ({ t, at: [0, LANDS[i], 0], r: DROP, from: TIP[1] - LANDS[i], on: 'skin' })), ...falls(LONG).map(({ x, z, t }) => ({ t, at: [x, LEVEL, z], r: 0.8 * DROP, from: TIP[1] - LEVEL, on: 'water' }))];
+export const PLACE = { around: [['wind', 20, 0], ['stream', 22, 0.4]] /* (what made it still runs, somewhere) */, space: { gone: 2.2, about: 0.30 } };
 const S = (quick, loose, ...K) => follow(keys(...K), { time: LONG, quick, loose });
 
 // ── What each does ───────────────────────────────────────────────────────────

@@ -3,13 +3,11 @@
 //   place(scene, { white, act }) -> { tell(name, value), at(t, glow, small), eye(p), destroy() }
 import { V, random, smooth } from '../../bodies/vec.js';
 import { mottle } from '../../bodies/noise.js';
-import { GROUND, LAND, LEVEL, TIP } from './ground.js';
+import { GROUND, LAND, LEVEL, TIP, falls } from './ground.js';
 import { DOWN, HEADER, MODULES, PARAMS, uniforms } from './look.js';
 import { DOWNWARD, DROP, HIT1, HIT2 } from './motion.js';
 
-/** Where else it drips, into the pool: x, z, when first, how often. */
-export const DRIPS = [[0.36, -0.22, 1.9, 9.7], [-0.52, 0.34, 5.6, 11.3], [0.62, 0.20, 9.1, 13.1], [-0.30, -0.42, 3.7, 12.1], [0.22, 0.42, 16.3, 14.9], [1.0, -0.7, 0.6, 7.9]], RINGS = 6;
-export const falls = (time) => DRIPS.flatMap(([x, z, t0, every], i) => { const l = []; for (let t = t0; t < time; t += every) l.push({ x, z, t, i }); return l; });
+const RINGS = 6;
 
 const STONE = `
 /** Wet limestone: laid down film by film; cream where it still grows, ochre and rust where it is old, its grain a sparkle. h: how steep. -> its colour, and in w how wet. */

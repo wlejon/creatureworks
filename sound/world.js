@@ -26,7 +26,7 @@ const MADE = new Map(), made = (graph) => { const k = JSON.stringify(graph); ret
 const heard = (graph, seed, params, long) => (graph.matter ? MATTER[graph.matter](RATE, graph, seed) : graph.song ? voices.song(RATE, graph.song, graph.of) : made(graph).render({ sampleRate: RATE, seed, params, maxDuration: long }).getChannelData(0));
 /** Only what of it is under `hz`. */
 function below(a, hz) { const k = 1 - Math.exp(-TAU * hz / RATE), out = new Float32Array(a.length); let y = 0; for (let i = 0; i < a.length; i++) { y += k * (a[i] - y); out[i] = y; } return out; }
-/** What the motion.js of whoever stages act `name` says of where it is: PLACE (scape.js's), WIND: { act: (t) => m/s }. */
+/** What the motion.js of whoever stages act `name` says of where it is: PLACE (one of scape.js's, or by its name), WIND: { act: (t) => m/s }. */
 async function toldOf(name, home, creature) { const who = creature ?? whoActs(name); return home && require('fs').existsSync(`${home}/creatures/${who}/motion.js`) ? import(`../creatures/${who}/${'motion'}.js`) : {}; }
 /** What is heard of act `name` where it is: under water the top of everything is lost. */
 export async function heardIn(name, how) {
@@ -36,8 +36,9 @@ export async function heardIn(name, how) {
 /** kind: the viewer's way of showing it; marks: what its motion was seen to do (marks.js); creature: whose act it is, if its name does not say. */
 export async function soundtrack(name, { home, where = 'plain', light, time, kind, marks, creature, only /* 'own': without its place; 'place': without it */ }) {
     const n = Math.ceil(time * RATE), left = new Float32Array(n), right = new Float32Array(n), clips = new Map();
-    const about = (light ?? 'day') === 'day' || light === 'left' || light === 'low' || light === 'tops' ? ABOUT[where] : null, visits = []; if (about) { const rnd = random([...name].reduce((h, c) => (31 * h + c.charCodeAt(0)) >>> 0, 7)); for (let t = about[1] * (0.3 + 0.5 * rnd()), i = 0; t < time - 3; t += about[1] * (0.6 + 0.8 * rnd()), i++) visits.push({ at: t, graph: { song: about[0][Math.floor(rnd() * about[0].length)], of: 1 + Math.floor(40 * rnd()) }, gain: 0.018 + 0.03 * rnd() ** 2, pan: 1.6 * rnd() - 0.8, far: 0.45 + 0.2 * rnd(), echo: 0.3 }); }
-    const says = await toldOf(name, home, creature), scape = says.PLACE ?? scapeOf(where, light), wind = says.WIND?.[name];
+    const says = await toldOf(name, home, creature), at = says.PLACE ?? where;   // (a place of its own has nobody about but whom it says: nothing sings in a cave)
+    const about = (light ?? 'day') === 'day' || light === 'left' || light === 'low' || light === 'tops' ? (typeof at === 'string' ? ABOUT[at] : null) : null, visits = []; if (about) { const rnd = random([...name].reduce((h, c) => (31 * h + c.charCodeAt(0)) >>> 0, 7)); for (let t = about[1] * (0.3 + 0.5 * rnd()), i = 0; t < time - 3; t += about[1] * (0.6 + 0.8 * rnd()), i++) visits.push({ at: t, graph: { song: about[0][Math.floor(rnd() * about[0].length)], of: 1 + Math.floor(40 * rnd()) }, gain: 0.018 + 0.03 * rnd() ** 2, pan: 1.6 * rnd() - 0.8, far: 0.45 + 0.2 * rnd(), echo: 0.3 }); }
+    const scape = typeof says.PLACE === 'string' ? scapeOf(says.PLACE) : says.PLACE ?? scapeOf(where, light), wind = says.WIND?.[name];
     for (const [gain, graph, length, pan] of only === 'own' ? [] : beds(where, light)) { const a = made(graph).render({ sampleRate: RATE, seed: 5, loop: { length, crossfade: 1.5, start: 0.5 } }).getChannelData(0); tiled(left, a, 1.8 * gain * Math.SQRT2 * Math.cos((pan + 1) * Math.PI / 4)); tiled(right, a, 1.8 * gain * Math.SQRT2 * Math.sin((pan + 1) * Math.PI / 4)); }
     for (const e of only === 'place' ? visits : [...(only === 'own' ? [] : visits), ...(await heardIn(name, { home, where, time, kind, marks, creature }))]) {
         // (metres: how far off it is. Half as loud at twice as far, later by what sound takes to come, and without its top.)

@@ -104,6 +104,8 @@ export function fly(t, nose) {
 export const SEAT = [0.012, 0.475, 1.82];
 /** The ground it stands on is the top of the bough. */
 export const GROUND = (x, z) => { const [bx, by] = bough(z), d = x - bx, r = thick(z); return Math.abs(d) < r ? by + Math.sqrt(r * r - d * d) : by - 1; };
+/** For what is heard of it (sound/touched.js): it closes round the bough, so what touches is told by how far it is from that all round; it is made five times as large as life, and weighs what such a one does. */
+export const GAP = ([x, y, z]) => { const [bx, by] = bough(z); return Math.hypot(x - bx, y - by) - thick(z); }, MADE = () => 'wood', REAL = 0.2, HEAVY = 0.15;
 
 export function bake() {
     const N = Math.ceil(LONG * RATE) + 1, B = AT.length, all = new Float32Array(16 * B * N), dt = 1 / RATE, R = new Array(B), P = new Array(B), nose = new Float32Array(3 * N), perch = new Float32Array(3 * N), heart = new Float32Array(3 * N), mouth = new Float32Array(3 * N), lip = new Float32Array(3 * N), judge = { short: 0, when: 0, whose: '' };

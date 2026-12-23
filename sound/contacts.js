@@ -1,18 +1,18 @@
 // What of a body touches the ground in an act, read off its finished motion: where, how hard, how fast, how wide, for how long, and how it is drawn along. Nothing here knows what makes a sound, or whose body it is.
-//   contacts({ all, count, rate, nb, AT, UP }, { pts, hard, W }, { ground: (x, z) => how high, heavy: kg, long: m, near: how near is touching (m), most: how many moments a second are looked at }) ->
+//   contacts({ all, count, rate, nb, AT, UP }, { pts, hard, W }, { ground: (x, z) => how high, or gap: ([x, y, z]) => how far off what is touched (a bough, a wall: under 0 inside), heavy: kg, long: m, near: how near is touching (m), most: how many moments a second are looked at }) ->
 //     { hits: [{ t, at, bone, speed (m/s, into the ground), mass (kg behind it), wide (m), weight (N it comes to bear), stand (s), hard (it is horn that meets the ground) }...],
 //       drags: [{ t, long, at, bone, wide, press (N), deep (m under the ground), hard, speed: [m/s, one each 1 / HZ s] }...], HZ }
 import { carrier } from '../bodies/surface.js';
 export const HZ = 120; const G = 9.81;
 
-export function contacts({ all, count, rate, nb, AT, UP }, { pts, hard, W }, { ground = () => 0, heavy, long, near: NEAR = 0.006 * long, most = HZ }) {
+export function contacts({ all, count, rate, nb, AT, UP }, { pts, hard, W }, { ground = () => 0, gap = (p) => p[1] - ground(p[0], p[2]), heavy, long, near: NEAR = 0.006 * long, most = HZ }) {
     const every = Math.max(1, Math.round(rate / most)), hz = rate / every, n = Math.floor((count - 1) / every) + 1, { on } = carrier({ all, nb, AT, UP, every, n }), OFF = 1.8 * NEAR, volume = W.reduce((s, w) => s + Math.max(0, w[3]), 0) || 1;
     // (What is behind a part that strikes: itself, and most of each part it hangs from, less the further up: a limb comes down nearly stiff.)
     const own = W.map((w) => heavy * Math.max(0, w[3]) / volume), behind = (b) => { let m = 0, k = 1; for (let i = b, j = 0; i >= 0 && j < 6; i = UP[i], j++) { m += k * own[i]; k *= 0.7; } return Math.min(m, 0.3 * heavy); };
     // Of each bone at each moment: how near its lowest place is, how fast that goes down and along, how wide what touches is.
     const low = new Float32Array(n * nb), along = new Float32Array(n * nb), wide = new Float32Array(n * nb), horn = new Uint8Array(n * nb), X = new Float32Array(3 * n * nb), many = new Uint8Array(n);
     for (let b = 0; b < nb; b++) { if (!pts[b].length) { for (let s = 0; s < n; s++) low[s * nb + b] = 1e3; continue; } let was = null; for (let s = 0; s < n; s++) {
-        const P = pts[b].map((p) => on(s, b, p)), i = s * nb + b; let m = 1e9, k = 0; for (const [j, q] of P.entries()) { q[3] = q[1] - ground(q[0], q[2]); if (q[3] < m) { m = q[3]; k = j; } } low[i] = m; horn[i] = hard[b][k]; X.set(P[k].slice(0, 3), 3 * i);
+        const P = pts[b].map((p) => on(s, b, p)), i = s * nb + b; let m = 1e9, k = 0; for (const [j, q] of P.entries()) { q[3] = gap(q); if (q[3] < m) { m = q[3]; k = j; } } low[i] = m; horn[i] = hard[b][k]; X.set(P[k].slice(0, 3), 3 * i);
         // (All of it that touches, and the slowest of that: one that rolls over its heel does not slide.)
         if (m < OFF) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, v = 1e9; for (const [j, q] of P.entries()) if (q[3] < m + NEAR && q[3] < OFF) { x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); z0 = Math.min(z0, q[2]); z1 = Math.max(z1, q[2]); if (was) v = Math.min(v, hz * Math.hypot(q[0] - was[j][0], q[2] - was[j][2])); } wide[i] = Math.hypot(x1 - x0, z1 - z0); along[i] = v < 1e8 ? v : 0; }
         was = P;

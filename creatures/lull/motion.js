@@ -10,6 +10,8 @@ export const LONG = 25, RATE = 60, BEAT = 0.40;     // (BEAT: its strokes a seco
 export const FROM = ['creatures/lull/motion.js', 'creatures/lull/body.js', 'motion/chains.js', 'motion/ways.js', 'bodies/vec.js'];
 /** Where it drinks; where it is seen from; the star it drinks, straight up out of the water there; when each swallow goes. */
 export const DRINK = [-1.30, 0, 0.10], SEEN = [0.42, 1.30, 3.88], STAR = V.unit([DRINK[0] - SEEN[0], SEEN[1], DRINK[2] - SEEN[2]]), GULPS = [9.35, 10.15, 10.95], RINGS = [[DRINK[0], DRINK[2], 8.75, 1], [DRINK[0], DRINK[2], 10.2, 0.45], [DRINK[0], DRINK[2], 11.75, 0.9]];
+/** For what is heard of it (sound/touched.js): under it is water; one stands where it is seen from as it goes up; a still lake, with hills about it. */
+export const MADE = () => 'water', EAR = SEEN, PLACE = { around: [['wind', 26, -0.3], ['waves', 24, 0.3]], space: { gone: 0.3, about: 0.03, far: [[1.3, 0.020], [2.1, 0.014]] } };
 
 // ── Its way: a line in the air, by length ────────────────────────────────────
 const far = (d) => V.add(SEEN, V.mul(STAR, d)), WAY = wayThrough([[-3.0, 1.6, -22], [-1.9, 1.30, -16], [-1.6, 1.00, -11], [-2.6, 0.72, -7.2], [-4.2, 0.60, -4.4], [-4.75, 0.66, -2.1], [-3.95, 0.72, -0.35], [-2.75, 0.55, 0.22], [-1.86, 0.24, 0.24], [DRINK[0], 0.020, DRINK[2]], [-0.72, 0.22, -0.16], [0.02, 0.62, -0.85], [0.18, 0.95, -1.95], [-0.70, 1.08, -2.75], [-2.05, 1.18, -2.55], [-2.95, 1.32, -1.50], [-2.55, 1.56, -0.25], [-1.25, 1.88, 0.15], [-0.25, 2.30, -0.75], [-0.75, 2.95, -2.05], far(8.6), far(13), far(20), far(32), far(52), far(80)]);

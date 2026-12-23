@@ -92,14 +92,14 @@ function cross(names) {
  * Told by each half of the days by itself too: where those are far apart it was the place or the hand, not the ground. Kept in told/levels.json: what to make each louder by, all of them about the same as before.
  */
 function levels() {
-    const dB = (e) => 10 * Math.log10(e + 1e-14), mid = (l) => [...l].sort((a, b) => a - b)[l.length >> 1], long = 0.4, takes = new Map(), out = {}, had = found();
-    for (const [act, set] of [['it', 'hits'], ['drag', 'scratches']]) for (const r of rowsOf(set)) if (WHERE.includes(r.of)) { if (!takes.has(r.from)) takes.set(r.from, []); takes.get(r.from).push({ ...r, d: null, act }); }
+    const EACH = [...WHERE, 'wood'], dB = (e) => 10 * Math.log10(e + 1e-14), mid = (l) => [...l].sort((a, b) => a - b)[l.length >> 1], long = 0.4, takes = new Map(), out = {}, had = found();
+    for (const [act, set] of [['it', 'hits'], ['drag', 'scratches']]) for (const r of rowsOf(set)) if (EACH.includes(r.of)) { if (!takes.has(r.from)) takes.set(r.from, []); takes.get(r.from).push({ ...r, d: null, act }); }
     const real = {}; for (const [id, rows] of takes) { const { x, rate } = wav(`${ROOT}/greatest-hits/${id}_mic.wav`), h = Math.round(0.05 * rate), q = []; for (let i = 0; i + h < x.length; i += h) q.push(energy(x, i, i + h)); const still = q.sort((a, b) => a - b)[Math.floor(q.length / 10)]; for (const r of rows) { const a = Math.round(r.t * rate), e = energy(x, a, Math.min(x.length, a + Math.round(long * rate))) - still; if (e > 0) ((real[`${r.of} ${r.act}`] ??= [[], []])[r.half]).push(dB(e)); } }
-    for (const of of WHERE) for (const act of ['it', 'drag']) {
+    for (const of of EACH) for (const act of ['it', 'drag']) {
         const name = act === 'it' ? of : `${of} drag`, S = SUBJECTS[name], G = { ...merged(S.needs ? had[S.needs] : {}, had[name]), heard: { ...had[name].heard, about: 0.01 } }, E = []; for (let k = 0; k < 60; k++) { const x = S.make(G, 7000 + k); let at = 0, best = 0; const h = Math.round(0.004 * SR); for (let i = 0; i + h < x.length; i += h) { const e = energy(x, i, i + h); if (e > best) { best = e; at = i; } } if (act === 'drag') at = Math.round(0.05 * SR); E.push(dB(energy(x, at, Math.min(x.length, at + Math.round(long * SR))))); }
         const [p, q] = real[`${of} ${act}`]; out[of] = { ...out[of], [act]: { real: mid([...p, ...q]), halves: [mid(p), mid(q)], ours: mid(E), of: p.length + q.length } };
     }
-    const all = WHERE.map((of) => out[of].it.real - out[of].it.ours), mean = all.reduce((s, v) => s + v, 0) / all.length; for (const of of WHERE) for (const act of ['it', 'drag']) { const o = out[of][act]; o.by = +(10 ** ((o.real - o.ours - mean) / 20)).toFixed(3); say(`${of.padEnd(7)} ${act.padEnd(5)} real ${o.real.toFixed(1)} dB (by halves ${o.halves.map((v) => v.toFixed(1)).join(', ')}; ${o.of} of them)   ours ${o.ours.toFixed(1)}   made ${(20 * Math.log10(o.by)).toFixed(1)} dB louder`); }
+    const all = WHERE.map((of) => out[of].it.real - out[of].it.ours), mean = all.reduce((s, v) => s + v, 0) / all.length; for (const of of EACH) for (const act of ['it', 'drag']) { const o = out[of][act]; o.by = +(10 ** ((o.real - o.ours - mean) / 20)).toFixed(3); say(`${of.padEnd(7)} ${act.padEnd(5)} real ${o.real.toFixed(1)} dB (by halves ${o.halves.map((v) => v.toFixed(1)).join(', ')}; ${o.of} of them)   ours ${o.ours.toFixed(1)}   made ${(20 * Math.log10(o.by)).toFixed(1)} dB louder`); }
     fs.writeFileSync(`${ROOT}/told/levels.json`, JSON.stringify(out, null, 1));
 }
 /** What has been found, as the library has it: a thing's scrape goes with its hit, and how well each is known beside the real one with both. */

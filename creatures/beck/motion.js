@@ -33,6 +33,8 @@ go('R', 24.15, 2.55, stand(0.05, 0.40, Y0 + 8 * D, 'R'), 0.36);
 // It turns to the far water; and when it is answered it goes a step that way.
 [['L', 27.30, 42], ['R', 27.86, 88], ['L', 28.42, 134], ['R', 28.98, 168], ['L', 29.54, 186]].forEach(([k, t, y]) => go(k, t, 0.46, stand(0.06, 0.38, Y0 + y * D, k), 0.12)); go('R', 31.15, 1.15, stand(0.04, 0.14,Y0 + 188 * D, 'R'), 0.24);
 export const STEPS = footfalls({ L: stand(...inWay(0), 'L'), R: stand(...inWay(0), 'R') }, M, LONG), FEET = { '+': STEPS.L, '-': STEPS.R };
+/** For what is heard of it (sound/touched.js): it goes in water, and is feathers for the most part: it weighs what a crane as tall does. */
+export const MADE = () => 'water', WEARS = { of: 'feathers', soft: 2 }, HEAVY = 6, PLACE = 'flats';
 /** Where the water is stirred: [x, z, when, how hard]. */
 export const STIRRED = [...STEPS.L, ...STEPS.R].flatMap((s) => [...(s.from > 0 ? [[s.at[0], s.at[1], s.from, LEAPS.some(([, b]) => Math.abs(b - s.from) < 0.05) ? 1.8 : s.from > 15.9 && s.from < 20 ? 0.62 : 0.45]] : []), ...(s.to < LONG ? [[s.at[0], s.at[1], s.to, 0.22]] : [])]).sort((a, b) => a[2] - b[2]);
 
