@@ -27,6 +27,8 @@ Each find has a moment, a sentence, and how bad it is (1 is the limit of what pa
 | gives | a joint could be there, but not hold what the hit sends back through it (`HOLD`) |
 
 | no brace, by the hand, by the tip | the pose is possible and would push nothing: feet under the hips, or the blow lands where the weapon has no swing (`force.js`) |
+| lands before it stands, turns in the air | the fore foot is not down when the weapon lands, or when the hips turn fastest (`ground.js`) |
+| dragged | with nothing in the way, the hips turn back while the weapon goes on: it leads him (`ground.js`) |
 | swaps | the feet change places under a body that goes nowhere |
 | floats | a foot hangs in the air for longer than a step takes |
 
@@ -83,7 +85,24 @@ Of the second film it said: the legs are limp, and an arm like that would have n
 | the hinder knee snaps as the hips go by | measured (jolt), then printed moment by moment: two rules each lifted the heel, and between them it dropped | 93 mm | 51 mm in one blow in the air, none on the post |
 | a foot tipped over past upright | measured (hurts) at the first run after a cure: what was held from the last moment was added to again at each | 180° | gone |
 
+Of the third film it said: the sword lands before the foot is planted, and it is the planted foot that lets the core twist and the arm strike; the sword leads the character, who is limp behind it; the hand does not hold the haft; the face shows no focus. Every pose could carry a blow by then. Nobody had asked **when** each part did its share.
+
+| fault | how it was found | before | after |
+|---|---|---|---|
+| **it lands before it stands** | told by the person; then `ground.js` was written, and measured it | fore foot down 25 ms before it lands in one blow, 25 ms after it in another | 84 to 359 ms before |
+| **the hips are spent on the wind-up** | measured, once the moments of foot, hips, chest and tip were printed side by side | hips fastest 100 to 142 ms before the foot is down | with the foot down, or within 8 ms of it |
+| **the weapon leads him** | told by the person, then measured, in the back cut in the air | hips turn back 12° while the blade goes on | 0° |
+| the hand is a ring about the haft | told by the person; four ways of closing it drawn in rows from four sides, one chosen by eye. Nothing measures it | | fingers and thumb closed on it |
+| the face says nothing of the blow | told by the person. Nothing measures it | one face | calm, set, teeth together, a cry as it lands, set |
+| a light cut from overhead goes too far in its time | measured (goes through) | 60 m/s, 15 cm in | a shorter cut for the light blow, 37 m/s |
+| the search was steered by a fault of the program | its numbers did not agree with those of the act; one was printed moment by moment, and was not a number | a free hand told as turned 179° | the hand had been right |
+
+`third.json` is that strike, three blows on the post: `bash tools/action.sh action/third.json third.jpg` tells the first two.
+
 What to take from it:
+
+- **Ask first when the foot is down.** Then the hips, the chest, the hand, the tip, in that order; only then the joints. A right pose at the wrong moment is a wrong blow.
+- **When a search and a picture disagree, doubt the search**: print what it sees before running it longer.
 
 - **Possible is not strong.** Ask of every hit what stands behind it, and where on the weapon it lands.
 - **A film shows only the acts that are in it.** Look at every blow in every order, not only the ones to be shown.
