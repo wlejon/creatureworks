@@ -60,6 +60,7 @@ One that stages itself is filmed too, in 4K with its sound, to `film/<creature>.
 | `motion/` | what makes motion of those: courses, upright, swimming, flight, crowds, cloth, goo |
 | `sound/` | what they and what they touch sound like |
 | `judge/` | the measuring tools |
+| `action/` | whether a blow is any good: contact, weight, timing; and how each fault in one was found |
 | `tools/` | the shell scripts that run everything |
 | `viewer/` | the app they are seen and heard in |
 | `tests/` | the library's tests |
