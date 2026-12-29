@@ -23,6 +23,8 @@ Each find has a moment, a sentence, and how bad it is (1 is the limit of what pa
 | goes through, sinks in, lies in it | the weapon is inside what it hit: at the blow, at any time, after it. The last two ask the thing as it is drawn (`solid`) |
 | meets nothing, no answer, wrong way | the weapon keeps its speed; what is hit does not move, or not the way it was struck |
 | late to begin | nothing is seen to happen soon after the key |
+| hurts | a joint is turned further than anybody's goes (`joints.js`, `REACH`) |
+| gives | a joint could be there, but not hold what the hit sends back through it (`HOLD`) |
 
 ## How to use it
 
@@ -50,6 +52,29 @@ From making a sword strike of a person, 2026-12. *Seen*: in stills. *Measured*: 
 | the trail lies over the head | seen, and only in the film | | drawn only ahead of the body |
 | the post swings back into the resting blade | seen in the film; the measure said nothing | 8 cm | none |
 | the overhead cut is sunk in the straw | in the first film's stills and **passed over**; measured once the measure was right | 16 cm | 2 cm |
+
+### After somebody had watched the film
+
+The one it was made for said: much better, but stiff, and at angles that would break bones; hands, feet and head bad. The measure had told none of it, and neither had the one looking at the stills. What came of it:
+
+| fault | how it was found | before | after |
+|---|---|---|---|
+| wrist and forearm turned past what they can do | told by the person; then `joints.js` was written, and measured it | wrist 109 to 178°, forearm 169 to 180° | none past its limit as it hits; a wrist 8 to 10° past for a moment in two blows |
+| an angle is out of limits in every pose tried by hand | measured | | `Grip`: elbow, slant of the haft and edge are left to the arm, which takes what is easiest |
+| the forearm turns over as the elbow straightens | measured. Its cost was left out for an almost straight arm | 147° | none |
+| the free elbow stays on the wrong side | measured. The search only went downhill | 89° across | none |
+| **feet put up on their toes were bent the wrong way** | measured (`hurts: ankle`), and disbelieved: it grew when the heel was raised. Then read: the sign was wrong | 110° | none |
+| **soles stayed where the feet had stood**, as pink strips on the ground | in every strip since the feet had toes, and **passed over as shadow**; seen when one foot was enlarged three times. 6250 places of the skin were held by no bone | | every place's weights come to 1 |
+| muscles that swell tore the skin | seen; the same picture at no swelling at all showed it was not the swelling. The skin had been told of fewer bones than it named | | gone |
+| the hinder foot hangs in the air as the heel comes up | seen in the film | 5 cm | on the ground |
+
+What to take from it:
+
+- **A body without shape hides its angles.** They could be seen only once it had an adult's build: shoulders, elbows, a wrist.
+- **When a find gets worse as its cure grows, the sign is wrong.** Do not turn it down; read the line.
+- **Enlarge hands and feet** three times or more, always. What is a few pixels on a sheet is taken for shadow.
+- **Turn a thing off wholly before mending it.** If the fault stays, it is elsewhere.
+- **Lay it beside a drawing of the same view.** Alone, a head looks passable; beside one, too wide, its eyes too far apart, no jaw.
 
 `before.json` is the strike as it was, three blows on the post: `bash tools/action.sh action/before.json before.jpg` tells most of the above.
 

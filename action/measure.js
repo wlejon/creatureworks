@@ -4,6 +4,7 @@
 //            events: [{ t, what: 'key' | 'begin' | 'hit' | 'end' }], hold: s (a pause meant at a hit) }
 //   measure(track) -> { v (speeds, m/s), turn (deg/s), chain, touch, finds: [{ what, t, bad (1: at the limit of what passes), says }] }
 // Kept apart on purpose: what is measured here, and what is only seen in pictures. A find is where to look.
+import { joints } from './joints.js';
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(a[0], a[1], a[2]), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** Between two stretches a..b and c..d: how far, and where on the first. */
 export function apart(a, b, c, d) {
@@ -53,7 +54,8 @@ export function measure(T) {
         }
     }
     const key = when('key'); let seen = null; if (key !== undefined) { const k = F(key); for (let f = k; f < n; f++) if (len(sub(P(f, T.hand), P(k, T.hand))) > 0.03) { seen = (f - k) / hz; break; } if (seen === null || seen > 0.05) say('late to begin', key, seen === null ? 3 : seen / 0.05, `the hand has gone 3 cm only ${seen === null ? 'never' : (seen * 1000).toFixed(0) + ' ms after the key'}`); }
-    finds.sort((a, b) => b.bad - a.bad); return { v, turn, yaws, chain, does, touch, slides, windup: windup / hz, peak: peak / hz, top: v.tip[peak], dips: dips.map((d) => ({ t: d.f / hz, share: d.share, wound: d === wound })), off, jolt, seen, finds };
+    const J = T.bones.includes('f0aR') ? joints(T) : null; if (J) finds.push(...J.finds);
+    finds.sort((a, b) => b.bad - a.bad); return { angles: J?.angles, v, turn, yaws, chain, does, touch, slides, windup: windup / hz, peak: peak / hz, top: v.tip[peak], dips: dips.map((d) => ({ t: d.f / hz, share: d.share, wound: d === wound })), off, jolt, seen, finds };
 }
 
 /** How deep a weapon [guard, tip] is in a cylinder with flat ends { a, b, r }: 0 when it is outside. */
