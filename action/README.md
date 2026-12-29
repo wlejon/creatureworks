@@ -125,6 +125,19 @@ What to take from it:
 - **Three tries at a jolt that was none.** An elbow told as 21 mm off its path at the start was mended by its thumb, by its easing and by where it starts from, and did not change. Printed moment by moment, the elbow goes back as the hand comes up, quickly. It is still told, and is left.
 - **Too strict**: `planted` spoke of one who already stood ready to strike; `jolt` of any quick bend; `miss` of a blade 1 cm away from a post that was swinging. Each limit was changed after looking at the still, not before.
 
+- **Turning is not sliding.** A foot that turns on its ball was told as one that slides; now the ball of the foot is asked as well. And a blow that comes straight down says nothing of which way a thing on a pole should lean, so `wrong way` speaks only of blows that go level.
+
+### A new body under the same motion
+
+The strikes were then given to a sculpted body, with other proportions, and shown in a landscape. What that taught:
+
+- **A motion is tuned to one body.** On the new one the second cut missed by 2 cm and the heavy one landed before the foot. Tune again for each build, from every way the blow can begin: from standing at ease, from the stance, and hard upon the blow before it. A search that never began from ease left a shin that jumped 74 mm there.
+- **"Late" and "goes through" were one fault.** The heavy cut scraped down the side of the post. It touched early, and coming off it went through the straw. Print, moment by moment, how far the blade is from the thing, and on which side: the cause is plain at once. The search had never been asked to come down on the middle.
+- **Aim at where a thing stands, not at where it leans just now.** It has swung back by the time the blade is there.
+- **Layers of clothing must bend by one rule.** Making only the outer one stiffer brought the shirt and the skin out through it. Take away what is wholly covered, and look at the hands and feet after each cut made by place: one such cut took the side of a foot.
+- **If a fault does not change at all, the wrong part was mended.** Skin that showed through the chest belonged to the head's mesh, not the body's.
+- **Judge stills before motion.** Eyes, mouth, hands and feet, large, from four sides, then every feeling side by side. Eyes stay on what is to be hit from the first moment; without that no strike looks meant.
+
 ### What it cannot say
 
 Whether it looks good, whether it is fit for who does it, whether the face goes with it, whether two blows are alike. It has been tried on one-handed sword cuts against a post that gives, and in the air: not on a partner, a parry, a grapple or a fall.
