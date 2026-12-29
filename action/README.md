@@ -26,6 +26,10 @@ Each find has a moment, a sentence, and how bad it is (1 is the limit of what pa
 | hurts | a joint is turned further than anybody's goes (`joints.js`, `REACH`) |
 | gives | a joint could be there, but not hold what the hit sends back through it (`HOLD`) |
 
+| no brace, by the hand, by the tip | the pose is possible and would push nothing: feet under the hips, or the blow lands where the weapon has no swing (`force.js`) |
+| swaps | the feet change places under a body that goes nowhere |
+| floats | a foot hangs in the air for longer than a step takes |
+
 ## How to use it
 
 1. Record the act and make two pictures: the sheet, and a strip of 16 to 32 stills over the act, each large enough to see the feet and the hands.
@@ -68,7 +72,22 @@ The one it was made for said: much better, but stiff, and at angles that would b
 | muscles that swell tore the skin | seen; the same picture at no swelling at all showed it was not the swelling. The skin had been told of fewer bones than it named | | gone |
 | the hinder foot hangs in the air as the heel comes up | seen in the film | 5 cm | on the ground |
 
+Of the second film it said: the legs are limp, and an arm like that would have no impact. Every joint was within its limits by then; nobody had asked whether the pose could **carry** the blow.
+
+| fault | how it was found | before | after |
+|---|---|---|---|
+| **legs that hold nothing** | told by the person; then `force.js` was written, and measured it | hinder foot 4 cm behind the hips, knees almost straight | 30 to 47 cm behind, fore knee bent 41 to 55° |
+| **it lands by the hand** | told by the person, then measured | down to a fifth of the blade | 63 to 73 % of the way from hand to tip |
+| dents before the elbow, a shelf at the hip | told by the person. Skin shared by two bones falls in as they turn apart | | a bone half way between them at each joint |
+| he stands on one leg, the other hanging | seen, and only in the air: on the post the blow with the other foot ahead never came. It was a passing step by a body that is kept in its place, so both feet changed places on the spot, twice | | no such step; `swaps` tells it |
+| the hinder knee snaps as the hips go by | measured (jolt), then printed moment by moment: two rules each lifted the heel, and between them it dropped | 93 mm | 51 mm in one blow in the air, none on the post |
+| a foot tipped over past upright | measured (hurts) at the first run after a cure: what was held from the last moment was added to again at each | 180° | gone |
+
 What to take from it:
+
+- **Possible is not strong.** Ask of every hit what stands behind it, and where on the weapon it lands.
+- **A film shows only the acts that are in it.** Look at every blow in every order, not only the ones to be shown.
+- **Two finds may have one cause.** The hanging foot of one blow and the floating foot of the next were the same swap.
 
 - **A body without shape hides its angles.** They could be seen only once it had an adult's build: shoulders, elbows, a wrist.
 - **When a find gets worse as its cure grows, the sign is wrong.** Do not turn it down; read the line.

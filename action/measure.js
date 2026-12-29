@@ -4,6 +4,7 @@
 //            events: [{ t, what: 'key' | 'begin' | 'hit' | 'end' }], hold: s (a pause meant at a hit) }
 //   measure(track) -> { v (speeds, m/s), turn (deg/s), chain, touch, finds: [{ what, t, bad (1: at the limit of what passes), says }] }
 // Kept apart on purpose: what is measured here, and what is only seen in pictures. A find is where to look.
+import { force, forceless } from './force.js';
 import { joints } from './joints.js';
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(a[0], a[1], a[2]), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** Between two stretches a..b and c..d: how far, and where on the first. */
@@ -36,6 +37,10 @@ export function measure(T) {
     // 4. It stands: where its weight is, over its feet.
     let off = 0, offAt = f0; for (let f = f0; f <= f1; f++) { const h = mid(f, T.hips), s = mid(f, T.shoulders), m = [0.55 * h[0] + 0.45 * s[0], 0, 0.55 * h[2] + 0.45 * s[2]], [a, b] = T.feet.map((k) => { const p = P(f, k); return [p[0], 0, p[2]]; }), d = apart(a, b, m, m).far; if (d > off) { off = d; offAt = f; } } if (off > 0.13 * tall) say('falls', offAt / hz, off / (0.13 * tall), `its weight is ${(off * 100).toFixed(0)} cm outside its feet`);
     // 5. Feet that are down stay.
+    // A foot that nothing holds up: its ball off the ground for longer than a step takes.
+    for (const b of T.feet) { const toe = b.replace('foot', 'toe'); if (!T.bones.includes(toe)) continue; let run = 0, long = 0, at = 0, high = 0, top = 0; for (let f = f0; f <= f1; f++) { const y = P(f, toe)[1]; if (y > 0.035) { run++; top = Math.max(top, y); if (run > long) { long = run; at = f; high = top; } } else { run = 0; top = 0; } } if (long / hz > 0.26) say('floats', (at - long / 2) / hz, 1 + high / 0.06, `${b} hangs ${(high * 100).toFixed(0)} cm over the ground for ${(long / hz * 1000).toFixed(0)} ms`); }
+    // Feet that change places under a body that goes nowhere: a passing step only makes sense with the hips passing too.
+    if (T.feet.length === 2) { const [a, b] = T.feet, apart = (f) => { const p = P(f, a), q = P(f, b); return [p[0] - q[0], p[2] - q[2]]; }, mid = (f) => { const p = P(f, a), q = P(f, b); return [(p[0] + q[0]) / 2, (p[2] + q[2]) / 2]; }, d0 = apart(f0), l0 = Math.hypot(...d0), m0 = mid(f0); if (l0 > 0.3) for (let f = f0 + 1; f <= f1; f++) { const d = apart(f), l = Math.hypot(...d), m = mid(f), gone = Math.hypot(m[0] - m0[0], m[1] - m0[1]); if (l > 0.3 && (d[0] * d0[0] + d[1] * d0[1]) / (l * l0) < -0.3 && gone < 0.3) { say('swaps', f / hz, 3, `the feet change places while the body goes only ${(gone * 100).toFixed(0)} cm`); break; } } }
     const slides = T.feet.map((b, i) => { let far = 0, at = 0, sum = 0; const floor = Math.min(...frames.map((f) => P(f, b)[1])); for (let f = f0 + 1; f <= f1; f++) { const p = P(f, b), q = P(f - 1, b); if (Math.max(p[1], q[1]) < floor + 0.012) { sum += Math.hypot(p[0] - q[0], p[2] - q[2]); } else sum = 0; if (sum > far) { far = sum; at = f; } } if (far > 0.03) say('slides', at / hz, far / 0.03, `${b} goes ${(far * 100).toFixed(0)} cm over the ground without being lifted`); return far; });
     // 6. Jolts: a joint that is not where the moments a thirtieth of a second about it say.
     let jolt = 0, joltAt = 0, who = ''; const w = Math.max(1, Math.round(hz / 60)); for (const b of T.bones) for (let f = w * 2; f < n - w * 2; f++) { const t = f / hz; if (t > held[0] - 0.02 && t < held[1]) continue; const p = P(f, b), q = [-2, -1, 1, 2].map((k) => P(f + k * w, b)), e = len(p.map((x, c) => x - (-q[0][c] + 4 * q[1][c] + 4 * q[2][c] - q[3][c]) / 6)); const path = len(sub(q[1], q[0])) + len(sub(q[2], q[1])) + len(sub(q[3], q[2])); if (e < 0.22 * path) continue; /* (quick, and round a bend: no jolt) */ if (e > jolt) { jolt = e; joltAt = f; who = b; } } if (jolt > 0.012) say('jolt', joltAt / hz, jolt / 0.012, `${who} jumps ${(jolt * 1000).toFixed(0)} mm off its own path`);
@@ -55,7 +60,8 @@ export function measure(T) {
     }
     const key = when('key'); let seen = null; if (key !== undefined) { const k = F(key); for (let f = k; f < n; f++) if (len(sub(P(f, T.hand), P(k, T.hand))) > 0.03) { seen = (f - k) / hz; break; } if (seen === null || seen > 0.05) say('late to begin', key, seen === null ? 3 : seen / 0.05, `the hand has gone 3 cm only ${seen === null ? 'never' : (seen * 1000).toFixed(0) + ' ms after the key'}`); }
     const J = T.bones.includes('f0aR') ? joints(T) : null; if (J) finds.push(...J.finds);
-    finds.sort((a, b) => b.bad - a.bad); return { angles: J?.angles, v, turn, yaws, chain, does, touch, slides, windup: windup / hz, peak: peak / hz, top: v.tip[peak], dips: dips.map((d) => ({ t: d.f / hz, share: d.share, wound: d === wound })), off, jolt, seen, finds };
+    const drive = force(T); for (const [what, bad, says] of forceless(drive)) say(what, drive.t, bad, says);
+    finds.sort((a, b) => b.bad - a.bad); return { drive, angles: J?.angles, v, turn, yaws, chain, does, touch, slides, windup: windup / hz, peak: peak / hz, top: v.tip[peak], dips: dips.map((d) => ({ t: d.f / hz, share: d.share, wound: d === wound })), off, jolt, seen, finds };
 }
 
 /** How deep a weapon [guard, tip] is in a cylinder with flat ends { a, b, r }: 0 when it is outside. */
