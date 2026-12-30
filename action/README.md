@@ -138,6 +138,28 @@ The strikes were then given to a sculpted body, with other proportions, and show
 - **If a fault does not change at all, the wrong part was mended.** Skin that showed through the chest belonged to the head's mesh, not the body's.
 - **Judge stills before motion.** Eyes, mouth, hands and feet, large, from four sides, then every feeling side by side. Eyes stay on what is to be hit from the first moment; without that no strike looks meant.
 
+### Getting about: walking, running, turning, riding
+
+From people, animals and riders in a game's world, 2026-12-30. Nothing in `measure.js` speaks of these; each was seen in stills or by a person at the keys, and the number that settles it is given.
+
+| fault | how it was found | what it was |
+|---|---|---|
+| legs trail when one steps sideways, "breaks the leg" | a person, in the first minutes | the legs walked where the *chest* looked. Hips and stride go where the body travels, the chest keeps looking ahead |
+| jagged up and down on a slope | a person | the drawn height was the height of the ground under the middle. The body rides on a spring, each foot asks for its own ground |
+| some figures shake as they move, others do not | a person; nobody could say which | those posed only every 2nd to 5th frame (far off, to save time) stood still between while the eye moved smoothly past them. What is not posed anew must still be carried along by as much as it has gone |
+| a body folds up, a head goes missing, after a blow | a person, once; then a strip taken at 30 frames a second | springs stepped by adding (`v += a * dt`) run away when a frame takes about 30 ms or more. Step a spring by its exact solution |
+| a head vanishes beside a crowd | stills in third person | the camera was pushed forward by people who stood behind, into the head. A camera passes people, and does not draw who is in between |
+| cloth comes through the leg in a stride | stills at the widest step, from the side | a skirt cannot be a shape turned with the hips. Strings laid round *both* legs, longer than the straight way between two of them |
+| two people hand something over into the air | stills at the moment of giving | they stood as far apart as the counter was deep plus a step. Measure hand to hand at the moment, and make the *furniture* fit the arms |
+
+What it taught:
+
+- **Look at the slowest frame rate that anybody has.** Most of what shook or folded did so only at 30 frames a second, and the stills had been taken at 60. Run each strip again with frames twice as long.
+- **"It shakes" is a question of who, how far off and whose eye.** The one who sees it may not know. Near and far, one's own and others', animals and people take different ways through the code: compare those first.
+- **Walking is solved by people who walked.** A cycle built from sines was mended for days and stayed stiff. Where a project may hold recordings, a recorded walk, run, side step, start and stop, with the feet then held to the ground, was better the same evening. What must still be made is what lies between: the push off the standing foot, the lean into it, hanging back over the heels to stop, small steps to turn about.
+- **Speed belongs to the game, not to the clip.** How long two steps last goes with the speed (1.3 s at 0.84 m/s, 1.0 s at 1.65, 0.67 s at 4.1, 0.48 s at 7.2), how far they reach follows from it, and walk, brisk walk, jog and run are blended by the speed. The feet then stay where they are put.
+- **Nobody walks alone.** Half of what looks wrong in a street is not the gait: people through each other, through a crate, wedged at a corner they only touch. Count, over a thousand people and a minute, how many are inside something; slide along what is touched instead of stopping.
+
 ### What it cannot say
 
 Whether it looks good, whether it is fit for who does it, whether the face goes with it, whether two blows are alike. It has been tried on one-handed sword cuts against a post that gives, and in the air: not on a partner, a parry, a grapple or a fall.
